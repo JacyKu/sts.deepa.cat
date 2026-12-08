@@ -6,20 +6,23 @@ import {
     isSnowEnabledByUser,
     isSpookyEnabledByUser,
     markSnowSwitch,
+    markSpookySwitch,
     setSnowEnabledByUser,
+    setSpookyEnabledByUser,
     subscribeSeasonalPrefs,
 } from '../utils/seasonalPrefs';
 
 // The site-wide seasonal switches (moderation -> Theme). The root layout
-// reads them server-side and provides them here; each decoration component
-// renders nothing when its switch is off. Visitors can additionally hide
-// either effect for themselves in Settings -> Seasonal effects.
+// reads them server-side and provides them here. Changing a switch resets
+// every browser's preference, but visitors can still turn either effect on or
+// off for themselves in Settings -> Seasonal effects, even while the site-wide
+// switch is off.
 //
 // Spooky Month has an extra farewell state: switching the site-wide theme off
 // starts a one-day goodbye during which the art stays up and this browser is
 // asked once whether to end it (with the Deltarune explosion). That prompt
-// belongs to the global theme only - a visitor who turned the decorations off
-// in their own settings never sees it.
+// belongs to the site-wide theme only - a visitor who turned the decorations
+// off in their own settings never sees it.
 const SpookyThemeContext = React.createContext(true);
 const SnowThemeContext = React.createContext(false);
 const SPOOKY_ENDED_KEY = 'sts.spookyEndedAt';
@@ -84,6 +87,18 @@ export function SpookyThemeProvider({ enabled, ending = false, endedAt = null, s
         markSnowSwitch(Boolean(live.snow));
     }, [live.snow]);
 
+    // The site-wide Halloween switch works the same way: when the theme turns
+    // on (or the farewell expires and the art finally goes away) every browser
+    // follows it. In between, the decoration follows the visitor's preference,
+    // so they can turn it on even while the site-wide theme is off.
+    const spookySwitch = React.useRef(enabled !== false);
+    React.useEffect(() => {
+        if (spookySwitch.current === Boolean(live.active)) return;
+        spookySwitch.current = Boolean(live.active);
+        setSpookyEnabledByUser(Boolean(live.active));
+        markSpookySwitch(Boolean(live.active));
+    }, [live.active]);
+
     // One explosion per farewell event: the confirmed event id is remembered
     // in this browser (and mirrored on <html> so the boot script can hide the
     // art before the first paint).
@@ -108,11 +123,11 @@ export function SpookyThemeProvider({ enabled, ending = false, endedAt = null, s
 
     // Notice the switches (and the end of the farewell day) without a reload.
     // Runs while either decoration is up (or the prompt is waiting), so a tab
-    // that confirmed still notices a theme being turned back on. Snow keeps
-    // polling while this browser enabled it, even if the site-wide switch is
-    // off, so a later toggle is noticed too.
+    // that confirmed still notices a theme being turned back on. Each effect
+    // keeps polling while this browser enabled it, even if the site-wide
+    // switch is off, so a later toggle is noticed too.
     React.useEffect(() => {
-        if (!live.active && !live.ending && !live.snow && !prefs.snow) return undefined;
+        if (!live.active && !live.ending && !live.snow && !prefs.snow && !prefs.spooky) return undefined;
         let cancelled = false;
         const timer = setInterval(async () => {
             if (document.visibilityState === 'hidden') return;
@@ -135,7 +150,7 @@ export function SpookyThemeProvider({ enabled, ending = false, endedAt = null, s
             cancelled = true;
             clearInterval(timer);
         };
-    }, [live.active, live.ending, live.snow, prefs.snow]);
+    }, [live.active, live.ending, live.snow, prefs.snow, prefs.spooky]);
 
     function confirmEnd() {
         try {
@@ -147,7 +162,7 @@ export function SpookyThemeProvider({ enabled, ending = false, endedAt = null, s
         setEnded(true);
     }
 
-    const show = live.active && !ended && prefs.spooky;
+    const show = prefs.spooky && !ended;
     const prompt = live.ending && ready && prefs.spooky;
     const showSnow = prefs.snow;
 

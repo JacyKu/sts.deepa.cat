@@ -1,8 +1,7 @@
 // User-level toggles for the seasonal decorations (Settings -> Seasonal
-// effects). Halloween decorations start off (visitors opt in) and gate the
-// site-wide theme. Snow follows the site-wide switch by default, but changing
-// that switch resets every browser, so a visitor can still enable or disable
-// snow for themselves whether it is on or off globally.
+// effects). Each effect follows its site-wide switch: changing that switch
+// resets every browser, so a visitor can still turn the effect on or off for
+// themselves whether it is enabled globally or not.
 const SPOOKY_KEY = 'sts.spookyDecorations';
 const SNOW_KEY = 'sts.snowEffects';
 
@@ -50,6 +49,15 @@ export function setSnowEnabledByUser(enabled) {
 export function markSnowSwitch(globalEnabled) {
     try {
         window.localStorage.setItem('sts.snowGlobal', globalEnabled ? '1' : '0');
+    } catch (e) {
+        // storage unavailable
+    }
+}
+
+// Same as markSnowSwitch, for the Halloween theme.
+export function markSpookySwitch(globalEnabled) {
+    try {
+        window.localStorage.setItem('sts.spookyGlobal', globalEnabled ? '1' : '0');
     } catch (e) {
         // storage unavailable
     }

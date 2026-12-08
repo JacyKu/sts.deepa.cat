@@ -55,9 +55,6 @@ const LOOK_BOOT_SCRIPT = `
         if (font && ['ubuntu', 'dyslexia', 'minecraft', 'default', 'mono'].indexOf(font) !== -1) {
             root.setAttribute('data-font', font);
         }
-        if (localStorage.getItem('sts.spookyDecorations') !== 'true') {
-            root.setAttribute('data-spooky-hidden', '1');
-        }
     } catch (e) {}
 })();
 `;
@@ -117,6 +114,17 @@ export default async function StsLayout({ children }) {
                         // that; the stored switch value makes the reset happen
                         // exactly once per change.
                         __html: `try{var c='${snow ? '1' : '0'}';if(localStorage.getItem('sts.snowGlobal')!==c){localStorage.setItem('sts.snowGlobal',c);localStorage.setItem('sts.snowEffects',c==='1'?'true':'false')}}catch(e){}`,
+                    }}
+                />
+                <script
+                    nonce={nonce}
+                    dangerouslySetInnerHTML={{
+                        // Same idea for the Halloween theme: when the theme
+                        // turns on (or the farewell expires) every browser
+                        // follows it, but a visitor can still opt back in
+                        // afterwards. The hidden attribute is applied here so
+                        // the art never flashes before the provider hydrates.
+                        __html: `try{var sc='${spooky ? '1' : '0'}';if(localStorage.getItem('sts.spookyGlobal')!==sc){localStorage.setItem('sts.spookyGlobal',sc);localStorage.setItem('sts.spookyDecorations',sc==='1'?'true':'false')}if(localStorage.getItem('sts.spookyDecorations')!=='true')document.documentElement.setAttribute('data-spooky-hidden','1')}catch(e){}`,
                     }}
                 />
                 {spookyState.endedAt && (
