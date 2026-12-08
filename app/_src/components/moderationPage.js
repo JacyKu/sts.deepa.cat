@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Select from 'react-select';
 import styles from '../styles/Moderation.module.css';
 import { useTranslation } from './useTranslation';
+import MarkdownToolbar from './markdownToolbar';
 import { formatDateString } from '../utils/dateFormat';
 import { selectTheme, selectStyles } from './builds/filterRow';
 
@@ -1044,6 +1045,7 @@ function NotificationsPanel({ t }) {
     const [items, setItems] = React.useState(null);
     const [error, setError] = React.useState(null);
     const [busy, setBusy] = React.useState(false);
+    const messageRef = React.useRef(null);
 
     const load = React.useCallback(() => {
         fetch('/api/v2/moderation/notifications')
@@ -1094,7 +1096,9 @@ function NotificationsPanel({ t }) {
     return (
         <>
             <form className={styles.notificationForm} onSubmit={post}>
+                <MarkdownToolbar textareaRef={messageRef} value={message} onChange={setMessage} />
                 <textarea
+                    ref={messageRef}
                     className={`${styles.input} ${styles.textarea}`}
                     value={message}
                     maxLength={500}

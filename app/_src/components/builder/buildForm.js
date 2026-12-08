@@ -11,6 +11,7 @@ import BuildImportBar from './buildImportBar';
 import SavedSetsPanel from './savedSetsPanel';
 import BuilderHeader from '../items/builderHeader';
 import MarkdownText from '../markdownText';
+import MarkdownToolbar from '../markdownToolbar';
 import styles from '../../styles/Items.module.css';
 import React from 'react';
 import { getStsBase } from '../../utils/base';
@@ -1260,6 +1261,7 @@ export default function BuildForm({
     const [showRevisionNotice, setShowRevisionNotice] = React.useState(Boolean(revisionNotice));
     const [loggedIn, setLoggedIn] = React.useState(null); // null = checking
     const [notesDraft, setNotesDraft] = React.useState(notes || '');
+    const notesInputRef = React.useRef(null);
     const [notesSaveState, setNotesSaveState] = React.useState(null); // 'saving' | 'saved' | 'error'
     const [publicState, setPublicState] = React.useState({
         isPublic: Boolean(isPublic),
@@ -2878,6 +2880,12 @@ export default function BuildForm({
     function copyToNewBuild() {
         detachFromSaved();
         setSaveState(null);
+    }
+
+    function updateNotesDraft(next) {
+        const { cleaned, found } = filterBadWords(next);
+        if (found) triggerRedX();
+        setNotesDraft(cleaned);
     }
 
     function saveNotes() {
@@ -4760,14 +4768,16 @@ export default function BuildForm({
                             </div>
                         ) : (
                             <>
+                                <MarkdownToolbar
+                                    textareaRef={notesInputRef}
+                                    value={notesDraft}
+                                    onChange={updateNotesDraft}
+                                />
                                 <textarea
+                                    ref={notesInputRef}
                                     className={styles.buildNotesInput}
                                     value={notesDraft}
-                                    onChange={(e) => {
-                                        const { cleaned, found } = filterBadWords(e.target.value);
-                                        if (found) triggerRedX();
-                                        setNotesDraft(cleaned);
-                                    }}
+                                    onChange={(e) => updateNotesDraft(e.target.value)}
                                     placeholder={t('builder.notes.placeholder')}
                                     rows={3}
                                     maxLength={500}
