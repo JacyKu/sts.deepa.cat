@@ -87,7 +87,7 @@ export default function DeletedBuildsPage() {
                     ]}
                 />
             </div>
-            <p className={styles.muted}>
+            <p className={`${styles.muted} ${styles.deletedDescription}`}>
                 <TranslatableText identifier="builds.deletedDescription" />
             </p>
 
@@ -159,7 +159,7 @@ export default function DeletedBuildsPage() {
                 </div>
             )}
 
-            <p>
+            <p className={styles.deletedBack}>
                 <a className={styles.subNavBtn} href={`${base}/builds`}>
                     <TranslatableText identifier="builds.backToBuilds" />
                 </a>
