@@ -1014,7 +1014,7 @@ html
         [class*='themeCard']
     ):not([class*='danger']):not([class*='negative']):not([class*='logout']):not([class*='unlink']):not(
         [class*='cardExpanded']
-    ):hover,
+    ):not([class*='navButton']):hover,
 html
     :is(
         a,
@@ -1038,7 +1038,7 @@ html
         [class*='themeCard']
     ):not([class*='danger']):not([class*='negative']):not([class*='logout']):not([class*='unlink']):not(
         [class*='cardExpanded']
-    ):focus {
+    ):not([class*='navButton']):focus {
     border-color: var(--accent-line, var(--control-border-hover)) !important;
 }
 

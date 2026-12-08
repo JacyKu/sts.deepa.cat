@@ -12,8 +12,7 @@
     font-size: 40px;
     font-weight: 500;
     line-height: 48px;
-    margin: 0 0 8px;
-    text-align: center;
+    text-align: start;
 }
 
 .muted {
@@ -157,9 +156,20 @@
 
 .searchRow {
     display: flex;
+    align-items: center;
     gap: 8px;
     width: 100%;
     max-width: 560px;
+}
+
+/* Match the search input exactly so the button and input line up. */
+.searchRow .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 42px;
+    padding: 0 16px;
+    font-size: 18px;
 }
 
 .hint {
@@ -251,17 +261,57 @@
     text-align: center;
 }
 
+/* The last-updated line sits directly under the description. */
+.description {
+    margin-bottom: 0;
+}
+
+.updated {
+    max-width: 560px;
+    margin: 0 0 12px;
+    color: var(--text-2);
+    font-size: 13px;
+    text-align: center;
+}
+
 .boardCol {
     text-align: left;
     white-space: nowrap;
 }
 
-@media (max-width: 600px) {
-    .title {
-        font-size: 32px;
-        line-height: 40px;
-    }
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    width: 100%;
+    max-width: 1000px;
+    margin: 24px 0 12px;
+}
 
+.playerResults {
+    width: 100%;
+    max-width: 1000px;
+}
+
+.filterField {
+    display: flex;
+    flex: 1 1 220px;
+    flex-direction: column;
+}
+
+.filterField > div {
+    width: 100%;
+}
+
+/* Match the global phone heading size used by the other pages. */
+@media (max-width: 700px) {
+    .title {
+        font-size: 1.7rem;
+        line-height: 1.2;
+    }
+}
+
+@media (max-width: 600px) {
     .searchRow {
         flex-direction: column;
     }

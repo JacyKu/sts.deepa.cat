@@ -56,7 +56,7 @@ const tooltipStyle = { display: 'inline-flex', alignItems: 'center', gap: 5 };
 // opt into a full-width sheet under the top bar: the hamburger sits in the
 // middle of the bar, so right-anchoring the panel to it pushed the panel off
 // the left edge of the screen.
-function useMenuPortal(open, { fullWidthOnMobile = false } = {}) {
+function useMenuPortal(open, { fullWidthOnMobile = false, align = 'right' } = {}) {
     const [anchor, setAnchor] = React.useState(null);
     const ref = React.useRef(null);
     const panelRef = React.useRef(null);
@@ -73,10 +73,21 @@ function useMenuPortal(open, { fullWidthOnMobile = false } = {}) {
             // dragged sideways on a normal window.
             const panel = panelRef.current;
             const scroll = Boolean(panel && panel.scrollHeight > available);
-            const placement =
-                fullWidthOnMobile && window.innerWidth <= 700
-                    ? { left: 12, right: 12 }
-                    : { right: Math.max(8, window.innerWidth - rect.right) };
+            let placement;
+            if (fullWidthOnMobile && window.innerWidth <= 700) {
+                placement = { left: 12, right: 12 };
+            } else if (align === 'center') {
+                // Centre the panel under its trigger, keeping it on screen.
+                const half = (panel ? panel.offsetWidth : 220) / 2;
+                const center = rect.left + rect.width / 2;
+                const left = Math.min(
+                    Math.max(center, half + 8),
+                    window.innerWidth - half - 8
+                );
+                placement = { left, transform: 'translateX(-50%)' };
+            } else {
+                placement = { right: Math.max(8, window.innerWidth - rect.right) };
+            }
             setAnchor(
                 scroll
                     ? { top, ...placement, maxHeight: available, scroll: true }
@@ -90,7 +101,7 @@ function useMenuPortal(open, { fullWidthOnMobile = false } = {}) {
             window.removeEventListener('resize', measure);
             window.removeEventListener('scroll', measure, true);
         };
-    }, [open, fullWidthOnMobile]);
+    }, [open, fullWidthOnMobile, align]);
     return {
         ref,
         panelRef,
@@ -100,7 +111,8 @@ function useMenuPortal(open, { fullWidthOnMobile = false } = {}) {
                   position: 'fixed',
                   top: anchor.top,
                   ...(anchor.left !== undefined ? { left: anchor.left } : {}),
-                  right: anchor.right,
+                  right: anchor.right !== undefined ? anchor.right : 'auto',
+                  ...(anchor.transform ? { transform: anchor.transform } : {}),
                   ...(anchor.scroll ? { maxHeight: anchor.maxHeight } : {}),
                   zIndex: 61,
               }
@@ -266,9 +278,6 @@ export const FONT_STACKS = {
         "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif",
 };
 
-// Each arrow step is roughly two nav pills wide.
-const NAV_SCROLL_STEP = 220;
-
 // Marks a link active for its own page and any nested page below it (for
 // example Items stays active on /items/changes).
 function sameSection(pathname, href) {
@@ -277,182 +286,262 @@ function sameSection(pathname, href) {
     return pathname.startsWith(href.endsWith('/') ? href : href + '/');
 }
 
-// The STS nav links, rendered in the center of the shared SiteNav top bar.
-// The links sit in a horizontal rail: when they do not fit, the edges fade and
-// arrow buttons appear instead of the bar wrapping or crowding the brand. On
-// small screens the inline links still collapse into a hamburger menu.
+// The longest matching link wins, so a nested page such as /items/changes
+// highlights API changes instead of also lighting up Item browser.
+function activeHrefFor(links, pathname) {
+    return links.reduce((best, link) => {
+        if (link.comingSoon || !sameSection(pathname, link.href)) return best;
+        return !best || link.href.length > best.length ? link.href : best;
+    }, null);
+}
+
+// A single link inside a nav dropdown. Links that are not built yet render as
+// disabled rows with a "Coming soon" tag instead of navigating anywhere.
+function NavMenuItem({ link, active, onNavigate }) {
+    if (link.comingSoon) {
+        return (
+            <span className={`${styles.navMenuItem} ${styles.navMenuItemDisabled}`} aria-disabled="true">
+                <span>{link.label}</span>
+                <span className={styles.comingSoon}>{link.comingSoonLabel}</span>
+            </span>
+        );
+    }
+    return (
+        <Link
+            href={link.href}
+            className={`${styles.navMenuItem}${active ? ' ' + styles.navMenuItemActive : ''}`}
+            title={link.title}
+            aria-current={active ? 'page' : undefined}
+            onClick={onNavigate}
+        >
+            {link.label}
+        </Link>
+    );
+}
+
+// One dropdown trigger in the desktop nav. The panel is portaled so it can
+// frost the page underneath it (see useMenuPortal).
+function NavDropdown({ group, pathname, open, onOpen, onToggle, onClose }) {
+    // Keep the panel mounted through its close transition, then unmount it.
+    const [mounted, setMounted] = React.useState(false);
+    const [visible, setVisible] = React.useState(false);
+    const menuPortal = useMenuPortal(open || mounted, { align: 'center' });
+    const activeHref = activeHrefFor(group.links, pathname);
+    const active = Boolean(activeHref);
+    const openTimer = React.useRef(null);
+    const closeTimer = React.useRef(null);
+
+    React.useEffect(() => {
+        if (open) {
+            setMounted(true);
+            return undefined;
+        }
+        setVisible(false);
+        const timer = window.setTimeout(() => setMounted(false), 180);
+        return () => window.clearTimeout(timer);
+    }, [open]);
+
+    React.useEffect(() => {
+        if (!open || !mounted) return undefined;
+        const frame = window.requestAnimationFrame(() => setVisible(true));
+        return () => window.cancelAnimationFrame(frame);
+    }, [open, mounted]);
+
+    React.useEffect(
+        () => () => {
+            if (openTimer.current) window.clearTimeout(openTimer.current);
+            if (closeTimer.current) window.clearTimeout(closeTimer.current);
+        },
+        []
+    );
+
+    const cancelOpen = () => {
+        if (openTimer.current) {
+            window.clearTimeout(openTimer.current);
+            openTimer.current = null;
+        }
+    };
+
+    const cancelClose = () => {
+        if (closeTimer.current) {
+            window.clearTimeout(closeTimer.current);
+            closeTimer.current = null;
+        }
+    };
+
+    // Hover opens the panel after a short intent delay. Leaving the trigger
+    // starts a close timer that the panel cancels when the pointer arrives, so
+    // the gap between the button and the panel does not close the menu.
+    const handlePointerEnter = (event) => {
+        if (event.pointerType !== 'mouse') return;
+        cancelClose();
+        if (open) return;
+        cancelOpen();
+        openTimer.current = window.setTimeout(() => {
+            openTimer.current = null;
+            onOpen();
+        }, 50);
+    };
+
+    const handlePointerLeave = (event) => {
+        if (event.pointerType !== 'mouse') return;
+        cancelOpen();
+        cancelClose();
+        closeTimer.current = window.setTimeout(() => {
+            closeTimer.current = null;
+            onClose();
+        }, 140);
+    };
+
+    const handleKeepOpen = (event) => {
+        if (event.pointerType !== 'mouse') return;
+        cancelOpen();
+        cancelClose();
+    };
+
+    const handleClick = () => {
+        cancelOpen();
+        cancelClose();
+        onToggle();
+    };
+
+    return (
+        <div className={styles.navDropdown}>
+            <button
+                ref={menuPortal.ref}
+                type="button"
+                className={`${styles.navButton}${active ? ' ' + styles.navButtonActive : ''}`}
+                onClick={handleClick}
+                onPointerEnter={handlePointerEnter}
+                onPointerLeave={handlePointerLeave}
+                aria-haspopup="true"
+                aria-expanded={open}
+            >
+                {group.label}
+                <svg
+                    className={`${styles.navChevron}${open ? ' ' + styles.navChevronOpen : ''}`}
+                    viewBox="0 0 24 24"
+                    width="14"
+                    height="14"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    aria-hidden="true"
+                >
+                    <path d="M6 9l6 6 6-6" />
+                </svg>
+            </button>
+            {(open || mounted) &&
+                typeof document !== 'undefined' &&
+                createPortal(
+                    <>
+                        <div className={styles.navBackdrop} onClick={onClose} />
+                        <div
+                            ref={menuPortal.panelRef}
+                            className={`${styles.menuPanel} ${styles.menuOpen} ${styles.navMenu}${
+                                visible ? ' ' + styles.navMenuVisible : ''
+                            }${menuPortal.scroll ? ' ' + styles.menuScroll : ''}`}
+                            style={menuPortal.style}
+                            onPointerEnter={handleKeepOpen}
+                            onPointerLeave={handlePointerLeave}
+                        >
+                            {group.links.map((link) => (
+                                <NavMenuItem
+                                    key={link.href || link.label}
+                                    link={link}
+                                    active={link.href === activeHref}
+                                    onNavigate={onClose}
+                                />
+                            ))}
+                        </div>
+                    </>,
+                    document.body
+                )}
+        </div>
+    );
+}
+
+// The STS nav, rendered in the center of the shared SiteNav top bar. The main
+// sections are dropdowns so the bar stays compact and does not need a scrolling
+// rail. On small screens the same groups collapse into a hamburger menu.
 export function HeaderNav() {
     const t = useTranslation();
     const base = getStsBase();
     const pathname = usePathname();
     const [open, setOpen] = React.useState(false);
+    const [openGroup, setOpenGroup] = React.useState(null);
     const menuPortal = useMenuPortal(open, { fullWidthOnMobile: true });
-    const railRef = React.useRef(null);
-    const activeRef = React.useRef(null);
-    const [overflow, setOverflow] = React.useState({ left: false, right: false });
 
-    const links = [
-        { href: base + '/items', translation: 'index.pages.items.title' },
-        { href: base + '/builder', translation: 'index.pages.builder.title' },
-        { href: base + '/database', translation: 'index.pages.database.title' },
+    // Close any open panel when the route changes (including browser back).
+    React.useEffect(() => {
+        setOpenGroup(null);
+        setOpen(false);
+    }, [pathname]);
+
+    const groups = [
         {
-            href: base + '/items/changes',
-            label: t('header.apiChanges'),
-            menuLabel: t('items.changes.title'),
-            title: t('items.changes.title'),
+            key: 'items',
+            label: t('header.navItems'),
+            links: [
+                { href: base + '/items', label: t('header.itemBrowser') },
+                { href: base + '/items/changes', label: t('header.apiChangesFull') },
+            ],
         },
-        { href: base + '/compare', label: t('header.compare') },
-        { href: base + '/polls', label: t('header.polls') },
-        { href: base + '/leaderboards', translation: 'header.leaderboards' },
+        {
+            key: 'builds',
+            label: t('header.navBuilds'),
+            links: [
+                { href: base + '/builder', label: t('header.builder') },
+                { href: base + '/database', label: t('header.database') },
+                { href: base + '/compare', label: t('header.compareBuilds') },
+            ],
+        },
+        {
+            key: 'community',
+            label: t('header.navCommunity'),
+            links: [
+                { href: base + '/polls', label: t('header.polls') },
+                { href: base + '/leaderboards', label: t('header.leaderboards') },
+            ],
+        },
+        {
+            key: 'runestones',
+            label: t('header.navRunestones'),
+            links: [
+                {
+                    label: t('header.cards'),
+                    comingSoon: true,
+                    comingSoonLabel: t('header.comingSoon'),
+                },
+                {
+                    label: t('header.deckBuilder'),
+                    comingSoon: true,
+                    comingSoonLabel: t('header.comingSoon'),
+                },
+            ],
+        },
     ];
 
-    // The longest matching link wins, so a nested page such as /items/changes
-    // highlights its own pill instead of also lighting up Items.
-    const activeHref = links.reduce((best, link) => {
-        if (!sameSection(pathname, link.href)) return best;
-        return !best || link.href.length > best.length ? link.href : best;
-    }, null);
-
     const close = () => setOpen(false);
-
-    const updateOverflow = React.useCallback(() => {
-        const rail = railRef.current;
-        if (!rail) return;
-        const max = rail.scrollWidth - rail.clientWidth;
-        setOverflow((current) => {
-            const next = {
-                left: rail.scrollLeft > 2,
-                right: rail.scrollLeft < max - 2,
-            };
-            if (current.left === next.left && current.right === next.right) return current;
-            return next;
-        });
-    }, []);
-
-    // Show the arrows/fades only while there is something to scroll towards.
-    // Observe the links themselves too, since a late font load can widen them.
-    React.useEffect(() => {
-        const rail = railRef.current;
-        if (!rail) return undefined;
-        updateOverflow();
-        rail.addEventListener('scroll', updateOverflow, { passive: true });
-        window.addEventListener('resize', updateOverflow);
-        let observer = null;
-        if (typeof ResizeObserver !== 'undefined') {
-            observer = new ResizeObserver(updateOverflow);
-            observer.observe(rail);
-            Array.from(rail.children).forEach((child) => observer.observe(child));
-        }
-        return () => {
-            rail.removeEventListener('scroll', updateOverflow);
-            window.removeEventListener('resize', updateOverflow);
-            if (observer) observer.disconnect();
-        };
-    }, [updateOverflow]);
-
-    // Keep the current page's pill in view, centring it in the rail.
-    React.useEffect(() => {
-        const rail = railRef.current;
-        const active = activeRef.current;
-        if (!rail || !active) return;
-        const left = active.offsetLeft - (rail.clientWidth - active.offsetWidth) / 2;
-        rail.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
-        updateOverflow();
-    }, [pathname, updateOverflow]);
-
-    // A vertical mouse wheel over the rail scrolls it sideways while there is
-    // room, then hands the gesture back to the page at either end.
-    React.useEffect(() => {
-        const rail = railRef.current;
-        if (!rail) return undefined;
-        const onWheel = (event) => {
-            if (event.shiftKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-            const max = rail.scrollWidth - rail.clientWidth;
-            if (max <= 0) return;
-            const next = Math.max(0, Math.min(max, rail.scrollLeft + event.deltaY));
-            if (Math.abs(next - rail.scrollLeft) < 1) return;
-            event.preventDefault();
-            rail.scrollLeft = next;
-        };
-        rail.addEventListener('wheel', onWheel, { passive: false });
-        return () => rail.removeEventListener('wheel', onWheel);
-    }, []);
-
-    const scrollRail = (direction) => {
-        const rail = railRef.current;
-        if (!rail) return;
-        rail.scrollBy({ left: direction * NAV_SCROLL_STEP, behavior: 'smooth' });
-    };
-
-    const railClasses = [
-        styles.navRail,
-        overflow.left ? styles.navRailLeft : '',
-        overflow.right ? styles.navRailRight : '',
-    ]
-        .filter(Boolean)
-        .join(' ');
+    const toggleGroup = (key) => setOpenGroup((current) => (current === key ? null : key));
 
     return (
         <>
-            <div className={railClasses}>
-                {overflow.left && (
-                    <button
-                        type="button"
-                        className={`${styles.railArrow} ${styles.railArrowLeft}`}
-                        onClick={() => scrollRail(-1)}
-                        aria-label={t('header.scrollNavLeft')}
-                    >
-                        <svg
-                            viewBox="0 0 24 24"
-                            width="16"
-                            height="16"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            aria-hidden="true"
-                        >
-                            <path d="M15 5l-7 7 7 7" />
-                        </svg>
-                    </button>
-                )}
-                <nav ref={railRef} className={styles.navScroll} aria-label={t('header.primaryNav')}>
-                    {links.map((link) => {
-                        const active = link.href === activeHref;
-                        return (
-                            <Link
-                                key={link.href}
-                                ref={active ? activeRef : undefined}
-                                className={`${styles.navButton} ${active ? styles.navButtonActive : ''}`}
-                                href={link.href}
-                                title={link.title}
-                                aria-current={active ? 'page' : undefined}
-                            >
-                                {link.label ? link.label : <TranslatableText identifier={link.translation} />}
-                            </Link>
-                        );
-                    })}
-                </nav>
-                {overflow.right && (
-                    <button
-                        type="button"
-                        className={`${styles.railArrow} ${styles.railArrowRight}`}
-                        onClick={() => scrollRail(1)}
-                        aria-label={t('header.scrollNavRight')}
-                    >
-                        <svg
-                            viewBox="0 0 24 24"
-                            width="16"
-                            height="16"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            aria-hidden="true"
-                        >
-                            <path d="M9 5l7 7-7 7" />
-                        </svg>
-                    </button>
-                )}
-            </div>
+            <nav className={styles.navGroups} aria-label={t('header.primaryNav')}>
+                {groups.map((group) => (
+                    <NavDropdown
+                        key={group.key}
+                        group={group}
+                        pathname={pathname}
+                        open={openGroup === group.key}
+                        onOpen={() => setOpenGroup(group.key)}
+                        onToggle={() => toggleGroup(group.key)}
+                        onClose={() =>
+                            setOpenGroup((current) => (current === group.key ? null : current))
+                        }
+                    />
+                ))}
+            </nav>
             <div className={styles.mobileNav}>
                 <button
                     ref={menuPortal.ref}
@@ -471,14 +560,26 @@ export function HeaderNav() {
                     createPortal(
                         <>
                             <div className={styles.menuBackdrop} onClick={close} />
-                            <div className={`${styles.menuPanel} ${styles.menuOpen}`} style={menuPortal.style}>
-                                {links.map((link) => (
-                                    <Link key={link.href} className={styles.navButton} href={link.href} onClick={close}>
-                                        {link.menuLabel || link.label || (
-                                            <TranslatableText identifier={link.translation} />
-                                        )}
-                                    </Link>
-                                ))}
+                            <div
+                                className={`${styles.menuPanel} ${styles.menuOpen} ${styles.mobileNavPanel}`}
+                                style={menuPortal.style}
+                            >
+                                {groups.map((group) => {
+                                    const activeHref = activeHrefFor(group.links, pathname);
+                                    return (
+                                        <div className={styles.mobileNavGroup} key={group.key}>
+                                            <p className={styles.mobileNavHeading}>{group.label}</p>
+                                            {group.links.map((link) => (
+                                                <NavMenuItem
+                                                    key={link.href || link.label}
+                                                    link={link}
+                                                    active={link.href === activeHref}
+                                                    onNavigate={close}
+                                                />
+                                            ))}
+                                        </div>
+                                    );
+                                })}
                             </div>
                         </>,
                         document.body
