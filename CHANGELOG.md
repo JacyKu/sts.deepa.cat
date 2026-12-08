@@ -26,6 +26,7 @@ Please report issues or feature requests on [Github](https://github.com/JacyKu/s
 - **Potion regeneration** - calculated separately from the gear Regeneration enchant.
 - **Skill points** - builds count skill point levels correctly.
 - **Item data** - large item and history files no longer fail to load.
+- **Arena of Terth charms** - the four Malevolent Reverie drops stay visible with Hide unobtainable enabled.
 - **Removed 2deem**
 
 ## Spare the Sympathy Minecraft mod
