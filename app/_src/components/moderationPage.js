@@ -566,8 +566,12 @@ const DATA_ENDPOINT = '/api/v2/moderation/items';
 function DataPanel({ t }) {
     const [status, setStatus] = React.useState(null);
     const [latest, setLatest] = React.useState(null);
+    const [schedule, setSchedule] = React.useState(null);
+    const [nextRunAt, setNextRunAt] = React.useState(null);
     const [error, setError] = React.useState(null);
     const [busy, setBusy] = React.useState(false);
+    const [scheduleBusy, setScheduleBusy] = React.useState(false);
+    const [scheduleSaved, setScheduleSaved] = React.useState(false);
 
     const load = React.useCallback(() => {
         fetch(DATA_ENDPOINT)
@@ -575,6 +579,8 @@ function DataPanel({ t }) {
             .then((d) => {
                 setStatus(d.status);
                 setLatest(d.latest || null);
+                setSchedule(d.schedule || null);
+                setNextRunAt(d.nextRunAt || null);
             })
             .catch(() => setError(t('moderation.error')));
     }, [t]);
@@ -605,6 +611,29 @@ function DataPanel({ t }) {
         }
     }
 
+    async function saveSchedule() {
+        if (!schedule) return;
+        setScheduleBusy(true);
+        setError(null);
+        setScheduleSaved(false);
+        try {
+            const response = await fetch(DATA_ENDPOINT, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ day: schedule.day, hour: schedule.hour }),
+            });
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            const data = await response.json();
+            if (data?.schedule) setSchedule(data.schedule);
+            if (data?.nextRunAt) setNextRunAt(data.nextRunAt);
+            setScheduleSaved(true);
+        } catch (e) {
+            setError(t('moderation.error'));
+        } finally {
+            setScheduleBusy(false);
+        }
+    }
+
     const result =
         status?.ok === true
             ? t('moderation.data.result.ok')
@@ -625,6 +654,14 @@ function DataPanel({ t }) {
             .filter(Boolean)
             .join(' · ');
 
+    // Weekly auto-update schedule pickers.
+    const dayKeys = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+    const dayOptions = dayKeys.map((key, value) => ({ value, label: t(`moderation.data.day.${key}`) }));
+    const hourOptions = Array.from({ length: 24 }, (_, hour) => ({
+        value: hour,
+        label: `${String(hour).padStart(2, '0')}:00`,
+    }));
+
     return (
         <>
             <p className={styles.muted}>{t('moderation.data.description')}</p>
@@ -634,6 +671,57 @@ function DataPanel({ t }) {
                 </button>
             </div>
             {error && <p className={styles.error}>{error}</p>}
+            {schedule && (
+                <div className={styles.field}>
+                    <span>{t('moderation.data.scheduleLabel')}</span>
+                    <div className={styles.formActions}>
+                        <div className={styles.rowSelect}>
+                            <Select
+                                instanceId="mod-schedule-day"
+                                options={dayOptions}
+                                value={dayOptions.find((option) => option.value === schedule.day) || dayOptions[0]}
+                                onChange={(option) =>
+                                    setSchedule((current) => ({ ...current, day: option ? option.value : 0 }))
+                                }
+                                isSearchable={false}
+                                menuPosition="absolute"
+                                aria-label={t('moderation.data.dayLabel')}
+                                theme={selectTheme}
+                                styles={selectStyles}
+                            />
+                        </div>
+                        <div className={styles.rowSelect}>
+                            <Select
+                                instanceId="mod-schedule-hour"
+                                options={hourOptions}
+                                value={hourOptions.find((option) => option.value === schedule.hour) || hourOptions[0]}
+                                onChange={(option) =>
+                                    setSchedule((current) => ({ ...current, hour: option ? option.value : 0 }))
+                                }
+                                isSearchable={false}
+                                menuPosition="absolute"
+                                aria-label={t('moderation.data.hourLabel')}
+                                theme={selectTheme}
+                                styles={selectStyles}
+                            />
+                        </div>
+                        <button type="button" className={styles.button} onClick={saveSchedule} disabled={scheduleBusy}>
+                            {t('moderation.data.saveSchedule')}
+                        </button>
+                        {scheduleSaved && (
+                            <span className={`${styles.badge} ${styles.badgeOk}`}>
+                                {t('moderation.data.scheduleSaved')}
+                            </span>
+                        )}
+                    </div>
+                    {nextRunAt && (
+                        <p className={styles.rowMeta}>
+                            {t('moderation.data.nextRun')}:{' '}
+                            {formatDateString(nextRunAt, { includeTime: true, utc: true })} UTC
+                        </p>
+                    )}
+                </div>
+            )}
             <div className={styles.field}>
                 <span>{t('moderation.data.latestLabel')}</span>
                 {latest?.items || latest?.classes ? (
