@@ -266,6 +266,12 @@
     border-color: rgba(97, 184, 111, 0.5);
 }
 
+.badgeMod {
+    align-self: center;
+    color: var(--accent, #9c59d1);
+    border-color: var(--accent, #9c59d1);
+}
+
 .actionPanel {
     width: 100%;
     display: flex;

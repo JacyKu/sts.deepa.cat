@@ -44,7 +44,7 @@
    the backdrop; a border marks the active section or the open panel. */
 .navGroups .navButton {
     min-height: 42px;
-    padding: 8px 14px;
+    padding: 0;
     /* Transparent by default so the highlight border below does not change
        the trigger's size or shift the bar. */
     border: 2px solid transparent;
@@ -63,7 +63,7 @@
 }
 
 .navGroups .navButtonActive:hover,
-.navGroups .navButton[aria-expanded='true']:hover {
+.navGroups .navButtonOpen:hover {
     border-color: var(--accent-line, var(--control-border-hover)) !important;
 }
 
@@ -72,15 +72,49 @@
     background: var(--accent-soft);
 }
 
+.navGroups .navButtonOpen {
+    border-color: var(--accent-line, var(--control-border-hover));
+    background: var(--glass-2);
+}
+
+.navGroups .navButtonActive.navButtonOpen {
+    background: var(--accent-soft);
+}
+
 .navDropdown {
     position: relative;
     display: inline-flex;
 }
 
+.navButtonLabel {
+    display: inline-flex;
+    align-items: center;
+    align-self: stretch;
+    padding: 8px 4px 8px 14px;
+    color: inherit;
+    font: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+
+.navButtonChevron {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: stretch;
+    padding: 8px 12px 8px 2px;
+    color: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+
 .navChevron {
     width: 13px;
     height: 13px;
-    margin-left: 6px;
     opacity: 0.7;
     transition:
         transform 150ms ease,
@@ -88,17 +122,8 @@
 }
 
 .navGroups .navButton:hover .navChevron,
-.navGroups .navButton[aria-expanded='true'] .navChevron {
+.navGroups .navButtonOpen .navChevron {
     opacity: 1;
-}
-
-.navGroups .navButton[aria-expanded='true'] {
-    border-color: var(--accent-line, var(--control-border-hover));
-    background: var(--glass-2);
-}
-
-.navGroups .navButtonActive[aria-expanded='true'] {
-    background: var(--accent-soft);
 }
 
 .navChevronOpen {
@@ -378,7 +403,8 @@
     background: transparent;
 }
 
-.comingSoon {
+.comingSoon,
+.navTag {
     padding: 0 4px;
     border: 1px solid var(--glass-border);
     background: var(--glass-1);
@@ -389,6 +415,12 @@
     letter-spacing: 0.05em;
     text-transform: uppercase;
     white-space: nowrap;
+}
+
+.navTag {
+    border-color: var(--accent, #9c59d1);
+    background: var(--surface-2);
+    color: var(--accent, #9c59d1);
 }
 
 /* Grouped link lists in the phone hamburger menu. Like the desktop panels,

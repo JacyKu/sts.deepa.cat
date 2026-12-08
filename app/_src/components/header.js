@@ -314,7 +314,8 @@ function NavMenuItem({ link, active, onNavigate }) {
             aria-current={active ? 'page' : undefined}
             onClick={onNavigate}
         >
-            {link.label}
+            <span>{link.label}</span>
+            {link.tag ? <span className={styles.navTag}>{link.tag}</span> : null}
         </Link>
     );
 }
@@ -322,6 +323,7 @@ function NavMenuItem({ link, active, onNavigate }) {
 // One dropdown trigger in the desktop nav. The panel is portaled so it can
 // frost the page underneath it (see useMenuPortal).
 function NavDropdown({ group, pathname, open, onOpen, onToggle, onClose }) {
+    const t = useTranslation();
     // Keep the panel mounted through its close transition, then unmount it.
     const [mounted, setMounted] = React.useState(false);
     const [visible, setVisible] = React.useState(false);
@@ -405,19 +407,46 @@ function NavDropdown({ group, pathname, open, onOpen, onToggle, onClose }) {
         onToggle();
     };
 
+    const menuLabel = t('header.openMenu').replace('{section}', group.label);
+
     return (
-        <div className={styles.navDropdown}>
+        <div
+            ref={menuPortal.ref}
+            className={`${styles.navDropdown} ${styles.navButton}${
+                active ? ' ' + styles.navButtonActive : ''
+            }${open ? ' ' + styles.navButtonOpen : ''}`}
+            onPointerEnter={handlePointerEnter}
+            onPointerLeave={handlePointerLeave}
+        >
+            {group.href ? (
+                <Link
+                    href={group.href}
+                    className={styles.navButtonLabel}
+                    onClick={onClose}
+                    aria-current={active ? 'page' : undefined}
+                >
+                    {group.label}
+                </Link>
+            ) : (
+                <button
+                    type="button"
+                    className={styles.navButtonLabel}
+                    onClick={handleClick}
+                    aria-haspopup="true"
+                    aria-expanded={open}
+                >
+                    {group.label}
+                </button>
+            )}
             <button
-                ref={menuPortal.ref}
                 type="button"
-                className={`${styles.navButton}${active ? ' ' + styles.navButtonActive : ''}`}
+                className={styles.navButtonChevron}
                 onClick={handleClick}
-                onPointerEnter={handlePointerEnter}
-                onPointerLeave={handlePointerLeave}
                 aria-haspopup="true"
                 aria-expanded={open}
+                aria-label={menuLabel}
+                title={menuLabel}
             >
-                {group.label}
                 <svg
                     className={`${styles.navChevron}${open ? ' ' + styles.navChevronOpen : ''}`}
                     viewBox="0 0 24 24"
@@ -482,6 +511,7 @@ export function HeaderNav() {
         {
             key: 'items',
             label: t('header.navItems'),
+            href: base + '/items',
             links: [
                 { href: base + '/items', label: t('header.itemBrowser') },
                 { href: base + '/items/changes', label: t('header.apiChangesFull') },
@@ -490,6 +520,7 @@ export function HeaderNav() {
         {
             key: 'builds',
             label: t('header.navBuilds'),
+            href: base + '/builder',
             links: [
                 { href: base + '/builder', label: t('header.builder') },
                 { href: base + '/database', label: t('header.database') },
@@ -499,9 +530,14 @@ export function HeaderNav() {
         {
             key: 'community',
             label: t('header.navCommunity'),
+            href: base + '/leaderboards',
             links: [
+                {
+                    href: base + '/leaderboards',
+                    label: t('header.leaderboards'),
+                    tag: t('header.new'),
+                },
                 { href: base + '/polls', label: t('header.polls') },
-                { href: base + '/leaderboards', label: t('header.leaderboards') },
             ],
         },
         {

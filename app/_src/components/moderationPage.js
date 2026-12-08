@@ -46,6 +46,15 @@ function UsersPanel({ t, moderatorId }) {
     const [reason, setReason] = React.useState('');
     const [until, setUntil] = React.useState('');
     const [busy, setBusy] = React.useState(false);
+    const [moderators, setModerators] = React.useState(null);
+    const [modBusyId, setModBusyId] = React.useState(null);
+
+    const loadModerators = React.useCallback(() => {
+        fetch('/api/v2/moderation/moderators')
+            .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
+            .then((d) => setModerators(d.moderators || []))
+            .catch(() => setError(t('moderation.error')));
+    }, [t]);
 
     const load = React.useCallback(
         (q, nextPage = 1) => {
@@ -67,7 +76,32 @@ function UsersPanel({ t, moderatorId }) {
 
     React.useEffect(() => {
         load('');
-    }, [load]);
+        loadModerators();
+    }, [load, loadModerators]);
+
+    const moderatorMap = React.useMemo(
+        () => new Map((moderators || []).map((row) => [row.id, row])),
+        [moderators]
+    );
+
+    async function changeModerator(id, add) {
+        setModBusyId(id);
+        setError(null);
+        try {
+            const response = await fetch('/api/v2/moderation/moderators', {
+                method: add ? 'POST' : 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId: id }),
+            });
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            const data = await response.json();
+            setModerators(data.moderators || []);
+        } catch (e) {
+            setError(t('moderation.error'));
+        } finally {
+            setModBusyId(null);
+        }
+    }
 
     function openActions(row, nextMode) {
         setActiveId(row.id);
@@ -143,7 +177,14 @@ function UsersPanel({ t, moderatorId }) {
                     {users.map((row) => (
                         <li key={row.id} className={styles.row}>
                             <div className={styles.rowMain}>
-                                <span className={styles.rowTitle}>{displayName(row)}</span>
+                                <span className={styles.rowTitle}>
+                                    {displayName(row)}
+                                    {moderatorMap.has(row.id) ? (
+                                        <span className={`${styles.badge} ${styles.badgeMod}`}>
+                                            {t('moderation.users.moderator')}
+                                        </span>
+                                    ) : null}
+                                </span>
                                 <span className={styles.rowMeta}>
                                     {row.id}
                                     {row.username ? ` · @${row.username}` : ''} · {row.build_count}{' '}
@@ -252,6 +293,32 @@ function UsersPanel({ t, moderatorId }) {
                                             {t('moderation.actions.lift')}
                                         </button>
                                     )}
+                                    {moderators !== null &&
+                                        (moderatorMap.has(row.id) ? (
+                                            moderatorMap.get(row.id).server ? (
+                                                <span className={styles.rowMeta}>
+                                                    {t('moderation.users.serverModerator')}
+                                                </span>
+                                            ) : (
+                                                <button
+                                                    type="button"
+                                                    className={styles.button}
+                                                    onClick={() => changeModerator(row.id, false)}
+                                                    disabled={busy || modBusyId === row.id}
+                                                >
+                                                    {t('moderation.users.removeModerator')}
+                                                </button>
+                                            )
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                className={styles.button}
+                                                onClick={() => changeModerator(row.id, true)}
+                                                disabled={busy || modBusyId === row.id}
+                                            >
+                                                {t('moderation.users.makeModerator')}
+                                            </button>
+                                        ))}
                                 </div>
                             )}
                         </li>
