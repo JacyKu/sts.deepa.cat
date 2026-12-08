@@ -4,6 +4,7 @@ import React from 'react';
 import styles from '../styles/Leaderboards.module.css';
 import { useTranslation } from './useTranslation';
 import { LeaderboardTabs } from './databaseTabs';
+import { formatCategory } from '../utils/leaderboardCategory';
 
 const PAGE_SIZE = 100;
 
@@ -81,7 +82,7 @@ function BoardList({ boards, loadFailed, onSelect }) {
             <div className={styles.groups}>
                 {groups.map(([category, categoryBoards]) => (
                     <section key={category} className={styles.group}>
-                        <h2 className={styles.groupTitle}>{category}</h2>
+                        <h2 className={styles.groupTitle}>{formatCategory(category)}</h2>
                         <div className={styles.boardGrid}>
                             {categoryBoards.map((board) => (
                                 <button
@@ -171,7 +172,7 @@ function BoardDetail({ board, onBack }) {
                 </button>
                 <h1 className={styles.title}>{board.displayName || board.objective}</h1>
                 <LeaderboardTabs active="boards" />
-                {board.category && <p className={styles.boardMeta}>{board.category}</p>}
+                {board.category && <p className={styles.boardMeta}>{formatCategory(board.category)}</p>}
                 <form className={styles.searchRow} onSubmit={submitSearch}>
                     <input
                         type="text"
