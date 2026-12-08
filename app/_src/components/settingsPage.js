@@ -11,6 +11,7 @@ import { CacheSearchToggle, CacheBuildsToggle, CacheCustomItemsToggle } from './
 import LocationIdsToggle from './locationIdsToggle';
 import CharmTradersToggle from './charmTradersToggle';
 import DateFormatToggle from './dateFormatToggle';
+import { SnowEffectsToggle, SpookyDecorationsToggle } from './seasonalToggles';
 import { HEADER_TITLE_MAX, HEADER_TITLE_KEY, saveHeaderTitle } from './headerTitle';
 import { getInfusionInputMode, setInfusionInputMode, DEFAULT_INFUSION_INPUT_MODE } from '../utils/infusionPrefs';
 import { getDateFormat, setDateFormat } from '../utils/dateFormat';
@@ -770,6 +771,14 @@ export default function SettingsPage() {
                         </div>
                     </label>
                     <BuilderLayoutToggle className={styles.themeToggleRow} />
+                </div>
+            </section>
+
+            <section className={styles.card}>
+                <h2 className={styles.cardTitle}>{t('settings.seasonal')}</h2>
+                <div className={styles.siteOptions}>
+                    <SpookyDecorationsToggle className={styles.themeToggleRow} />
+                    <SnowEffectsToggle className={styles.themeToggleRow} />
                 </div>
             </section>
 

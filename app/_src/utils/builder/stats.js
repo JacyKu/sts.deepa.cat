@@ -65,6 +65,8 @@ class Stats {
         // stacks for Stamina, full uptime for Tempo, just-triggered Reflexes and
         // no Scorch.
         this.scorchStacks = clampStat(formData.scorchStacks, 0, SCORCH_MAX_STACKS, 0);
+        // Greed stages 1-5; stage 1 is the first critical hit.
+        this.greedStacks = clampStat(formData.greedStacks, 1, 5, 5);
         this.staminaStacks = clampStat(formData.staminaStacks, 0, STAMINA_MAX_STACKS, STAMINA_MAX_STACKS);
         this.tempoSeconds = clampStat(formData.tempoSeconds, 0, Infinity, TEMPO_FULL_SECONDS);
         this.reflexesSeconds = clampStat(formData.reflexesSeconds, 0, Infinity, 0);
@@ -167,6 +169,7 @@ class Stats {
             regicide: { enabled: enabledBoxes.regicide, level: 0 },
             trivium: { enabled: enabledBoxes.trivium, level: 0 },
             stamina: { enabled: enabledBoxes.stamina, level: 0 },
+            greed: { enabled: enabledBoxes.greed, level: 0 },
             technique: { enabled: enabledBoxes.technique, level: 0 },
             abyssal: { enabled: enabledBoxes.abyssal, level: 0 },
             fractal: { enabled: enabledBoxes.fractal, level: 0 },
@@ -305,6 +308,8 @@ class Stats {
         let staminaSit = this.situationals.stamina.enabled
             ? 10 * this.situationals.stamina.level * (this.staminaStacks / STAMINA_MAX_STACKS)
             : 0;
+        // Greed: +20% melee gear damage per critical stage, 1-5.
+        let greedSit = this.situationals.greed.enabled ? 20 * this.greedStacks : 0;
         let techniqueSit = this.situationals.technique.enabled ? 10 * this.situationals.technique.level : 0;
         let abyssalSit = this.situationals.abyssal.enabled ? 10 * this.situationals.abyssal.level : 0;
         let fractalSit = this.situationals.fractal.enabled ? 10 * this.situationals.fractal.level : 0;
@@ -341,6 +346,7 @@ class Stats {
         this.attackDamagePercent.add(momentumSit);
         this.attackDamagePercent.add(regicideSit);
         this.attackDamagePercent.add(staminaSit);
+        this.attackDamagePercent.add(greedSit);
         this.attackDamagePercent.add(abyssalSit);
         this.attackDamagePercent.add(skyseekerSit);
         this.attackDamagePercent.add(backstabSit);
@@ -696,6 +702,13 @@ class Stats {
             bonusResistanceMultiplier *= 1 - 0.05 * this.situationals.earth_aspect.level;
         }
 
+        // Greed: stage 2+ adds resistance; stage 3+ adds speed.
+        const greedStage = this.situationals.greed.enabled ? this.greedStacks : 0;
+        const greedResistance = [0, 0, 7.5, 12.5, 20, 30][greedStage] || 0;
+        if (greedResistance > 0) {
+            bonusResistanceMultiplier *= 1 - greedResistance / 100;
+        }
+
         // So... situational changes, huh? Fun!
         //
         // Situationals provide enough armor/agi to give additive ehp. The
@@ -890,6 +903,15 @@ class Stats {
             delveCommonMultiplier * delveOrbitalMultiplier,
             potionTaken('ailment')
         );
+        // Ailment Protection / Fragility: 0.96^(2 * level) per level, with
+        // fragility using the inverse exponent.
+        const ailmentProtectionMultiplier = Math.pow(
+            0.96,
+            2 * (this.ailmentProt - this.ailmentFragility)
+        );
+        ailmentDamage.base *= ailmentProtectionMultiplier;
+        ailmentDamage.secondwind *= ailmentProtectionMultiplier;
+
         // Toughness: +20%/+40% ailment resistance.
         if (this.enabledClassAbilityBuffs.toughness_lv1) {
             const toughnessAilment = this.enabledClassAbilityBuffs.toughness_lv2 ? 0.4 : 0.2;
@@ -1014,6 +1036,11 @@ class Stats {
                 );
             }
         }
+        // Greed: +10% / +15% / +25% Speed at stages 3 / 4 / 5.
+        const greedSpeedStage = this.situationals.greed.enabled ? this.greedStacks : 0;
+        const greedSpeed = [0, 0, 0, 10, 15, 25][greedSpeedStage] || 0;
+        if (greedSpeed > 0) this.speedPercent.add(greedSpeed);
+
         // Fix speed percentage to account for base speed
         this.speedPercent = this.roundPerc(
             'speedPercent',
@@ -1067,6 +1094,27 @@ class Stats {
         if (this.enabledClassAbilityBuffs.taboo) effHealingNonRounded.mul(50);
         this.effHealingRate = this.roundPerc('effHealingRate', effHealingNonRounded);
         let regenPerSecNonRounded = (1 / 3) * Math.sqrt(this.baseRegenLevel) * this.healingRate.val;
+        // Potion/food healing is independent of the gear Regeneration
+        // enchantment. Vanilla Regeneration heals 1 HP every
+        // 50 >> (level - 1) ticks, while HealOverTime heals its strength as a
+        // fraction of max health over its duration.
+        if (this.potionEffects) {
+            const potionRegenLevel = Math.max(0, Math.floor(Number(this.potionEffects.regenLevel) || 0));
+            let potionRegenPerSec = 0;
+            if (potionRegenLevel > 0) {
+                // Minecraft applies Regeneration once every `50 >> amplifier`
+                // ticks (integer shift), so level 3 is 1.667 HP/s rather than
+                // a continuous 1.6.
+                const amplifier = Math.min(30, potionRegenLevel - 1);
+                potionRegenPerSec += 20 / (50 >> amplifier);
+            }
+            const healOverTimePercentPerSecond = Math.max(
+                0,
+                Number(this.potionEffects.healOverTimePercentPerSecond) || 0
+            );
+            potionRegenPerSec += this.healthFinal * healOverTimePercentPerSecond;
+            regenPerSecNonRounded += potionRegenPerSec * this.healingRate.val;
+        }
         // Curse of the Veil: drains level health every 3 seconds (level/3 per
         // second), but only while its situational checkbox is ticked (hostile
         // mob nearby / recently dealt damage).
@@ -1078,11 +1126,7 @@ class Stats {
         if (this.hasDelveInfusion('Soothing'))
             regenPerSecNonRounded += DELVE_REGEN_PER_LEVEL * this.getDelveLevel('Soothing');
         // Rejuvenation (Cleric Seraph): heal 5% max HP every 3s while below 50% HP.
-        if (
-            this.currentHealthPercent.perc < 50 &&
-            this.buffEffects &&
-            this.buffEffects.lowHealthRegenPercent
-        ) {
+        if (this.currentHealthPercent.perc < 50 && this.buffEffects && this.buffEffects.lowHealthRegenPercent) {
             // Healing received modifiers (AntiHeal / Heal potions, Dark Pact,
             // etc.) scale this heal like every other healing event.
             const healingMultiplier =
@@ -1158,6 +1202,8 @@ class Stats {
                 this.magicFragility += this.sumNumberStat(itemStats, 'magic_fragility');
                 this.blastFragility += this.sumNumberStat(itemStats, 'blast_fragility');
                 this.fireFragility += this.sumNumberStat(itemStats, 'fire_fragility');
+                this.ailmentProt += this.sumNumberStat(itemStats, 'ailment_protection');
+                this.ailmentFragility += this.sumNumberStat(itemStats, 'ailment_fragility');
 
                 this.attackDamagePercent.add(this.sumNumberStat(itemStats, 'attack_damage_percent'));
                 this.attackSpeedPercent.add(this.sumNumberStat(itemStats, 'attack_speed_percent'));
@@ -1193,7 +1239,7 @@ class Stats {
             this.speedPercent.add(buffs.speedPercent);
             this.attackSpeedPercent.add(buffs.attackSpeedPercent);
             this.knockbackRes += buffs.knockbackRes;
-            this.baseRegenLevel += buffs.regenLevels;
+            this.baseRegenLevel += Number(buffs.regenLevels) || 0;
         }
         if (this.potionEffects) {
             const potions = this.potionEffects;
@@ -1261,6 +1307,7 @@ class Stats {
             (this.fireProt = 0),
             (this.fallProt = 0),
             (this.ailmentProt = 0),
+            (this.ailmentFragility = 0),
             (this.meleeFragility = 0),
             (this.projectileFragility = 0),
             (this.magicFragility = 0),

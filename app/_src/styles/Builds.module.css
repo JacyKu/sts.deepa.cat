@@ -24,6 +24,16 @@
     text-align: center;
 }
 
+/* The Recently deleted page is a gap-less flex column, so the description,
+   empty state and back link would otherwise sit flush. */
+.deletedDescription {
+    margin-bottom: 1.5rem;
+}
+
+.deletedBack {
+    margin-top: 1.5rem;
+}
+
 .loginPrompt {
     display: flex;
     flex-direction: column;

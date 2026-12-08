@@ -1,0 +1,46 @@
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 6px;
+}
+
+.toolButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 8px;
+    background: var(--glass-1);
+    border: 2px solid var(--glass-border);
+    border-radius: 0;
+    color: var(--text-1);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.toolButton:hover {
+    background: var(--glass-2);
+    border-color: var(--accent-line, var(--control-border-hover));
+}
+
+.toolButton:focus-visible {
+    outline: 2px solid var(--accent-line, var(--control-border-hover));
+    outline-offset: 1px;
+}
+
+.bold {
+    font-weight: 800;
+}
+
+.italic {
+    font-style: italic;
+}
+
+.strike {
+    text-decoration: line-through;
+}

@@ -9,6 +9,8 @@
     backdrop-filter: blur(10px);
     color: var(--text-1);
     text-decoration: none;
+    flex: 0 0 auto;
+    white-space: nowrap;
     transition:
         background-color 150ms ease,
         border-color 150ms ease,
@@ -25,9 +27,115 @@
     transform: translateY(1px);
 }
 
-.nav {
+.navButtonActive {
+    border-color: var(--accent-line, var(--control-border-hover));
+    background: var(--glass-2);
+}
+
+/* Main nav dropdown row. Four grouped triggers replace the old scrolling rail. */
+.navGroups {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+}
+
+/* The triggers read as navigation, not form buttons: plain hover only brightens
+   the backdrop; a border marks the active section or the open panel. */
+.navGroups .navButton {
+    min-height: 42px;
+    padding: 0;
+    /* Transparent by default so the highlight border below does not change
+       the trigger's size or shift the bar. */
+    border: 2px solid transparent;
+    background: transparent;
+    backdrop-filter: none;
+    font-size: 17px;
+    font-weight: 500;
+}
+
+.navGroups .navButton:hover {
+    /* The app's generic button hover rule adds an accent border with
+       !important; plain nav hovers should stay borderless. */
+    border-color: transparent !important;
+    filter: none;
+    background: var(--surface-2);
+}
+
+.navGroups .navButtonActive:hover,
+.navGroups .navButtonOpen:hover {
+    border-color: var(--accent-line, var(--control-border-hover)) !important;
+}
+
+.navGroups .navButtonActive {
+    border-color: var(--accent-line, var(--control-border-hover));
+    background: var(--accent-soft);
+}
+
+.navGroups .navButtonOpen {
+    border-color: var(--accent-line, var(--control-border-hover));
+    background: var(--glass-2);
+}
+
+.navGroups .navButtonActive.navButtonOpen {
+    background: var(--accent-soft);
+}
+
+.navDropdown {
+    position: relative;
     display: inline-flex;
-    gap: 10px;
+}
+
+.navButtonLabel {
+    display: inline-flex;
+    align-items: center;
+    align-self: stretch;
+    padding: 8px 4px 8px 14px;
+    color: inherit;
+    font: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+
+.navButtonChevron {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: stretch;
+    padding: 8px 12px 8px 2px;
+    color: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+
+.navChevron {
+    width: 13px;
+    height: 13px;
+    opacity: 0.7;
+    transition:
+        transform 150ms ease,
+        opacity 150ms ease;
+}
+
+.navGroups .navButton:hover .navChevron,
+.navGroups .navButtonOpen .navChevron {
+    opacity: 1;
+}
+
+.navChevronOpen {
+    transform: rotate(180deg);
+}
+
+/* Below the sticky nav (z-index 50) so another dropdown can be clicked while
+   one panel is open, but above the page content. */
+.navBackdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 49;
 }
 
 .controls {
@@ -163,7 +271,8 @@
         background-color 150ms ease;
 }
 
-.menuBtn:hover {
+.menuBtn:hover,
+.menuBtn[aria-expanded='true'] {
     border-color: var(--control-border-hover);
     background: var(--glass-2);
 }
@@ -206,6 +315,137 @@
     flex: 0 0 auto;
 }
 
+/* Nav dropdown panels: entries run edge to edge inside the panel so each row
+   is as wide as the box around it, with no inner padding or gaps. */
+.navMenu {
+    min-width: 200px;
+    gap: 0;
+    padding: 0;
+    opacity: 0;
+    /* Individual transform properties keep the portal's centring transform
+       intact while the panel scales and slides in. */
+    translate: 0 -6px;
+    scale: 0.98;
+    transform-origin: top center;
+    pointer-events: none;
+    transition:
+        opacity 130ms ease,
+        translate 160ms cubic-bezier(0.22, 1, 0.36, 1),
+        scale 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.navMenuVisible {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+    pointer-events: auto;
+}
+
+.navMenuVisible .navMenuItem {
+    animation: navMenuItemIn 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.navMenuVisible .navMenuItem:nth-child(2) {
+    animation-delay: 20ms;
+}
+
+.navMenuVisible .navMenuItem:nth-child(3) {
+    animation-delay: 40ms;
+}
+
+.navMenuVisible .navMenuItem:nth-child(4) {
+    animation-delay: 60ms;
+}
+
+@keyframes navMenuItemIn {
+    from {
+        opacity: 0;
+        transform: translateY(-5px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.navMenuItem {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    width: 100%;
+    min-height: 36px;
+    padding: 6px 12px;
+    color: var(--text-1);
+    font-size: 14px;
+    line-height: 20px;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 150ms ease;
+}
+
+.navMenuItem:hover {
+    background: var(--surface-2);
+}
+
+.navMenuItemActive,
+.navMenuItemActive:hover {
+    background: var(--accent-soft);
+}
+
+.navMenuItemDisabled {
+    color: var(--text-2);
+    cursor: default;
+}
+
+.navMenuItemDisabled:hover {
+    background: transparent;
+}
+
+.comingSoon,
+.navTag {
+    padding: 0 4px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-1);
+    color: var(--text-2);
+    font-size: 9px;
+    font-weight: 600;
+    line-height: 14px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.navTag {
+    border-color: var(--accent, #9c59d1);
+    background: var(--surface-2);
+    color: var(--accent, #9c59d1);
+}
+
+/* Grouped link lists in the phone hamburger menu. Like the desktop panels,
+   rows run edge to edge with no padding around them. */
+.mobileNavPanel {
+    padding: 0;
+    gap: 0;
+}
+
+.mobileNavGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.mobileNavHeading {
+    margin: 0;
+    padding: 8px 12px 4px;
+    color: var(--text-2);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
 .menuPanel .fontSelect,
 .menuPanel .themeSelect {
     width: 100%;
@@ -224,10 +464,6 @@
 }
 
 @media (max-width: 600px) {
-    .nav {
-        gap: 6px;
-    }
-
     .navButton {
         padding: 4px 8px;
         min-height: 30px;
@@ -242,7 +478,7 @@
 }
 
 @media (max-width: 700px) {
-    .nav {
+    .navGroups {
         display: none;
     }
 
@@ -302,4 +538,15 @@
     padding-top: 0;
     padding-bottom: 0;
     white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .navMenu,
+    .navChevron {
+        transition: none;
+    }
+
+    .navMenuVisible .navMenuItem {
+        animation: none;
+    }
 }

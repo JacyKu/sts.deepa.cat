@@ -19,5 +19,5 @@ export default async function Page() {
     // Sanctioned moderators lose the tools as well (they cannot lift their own
     // sanction through the API either; see requireModerator).
     if (sanctionBlockForId(user.id)) notFound();
-    return <ModerationPage moderator={user.globalName || user.username || ''} moderatorId={user.id} />;
+    return <ModerationPage moderatorId={user.id} />;
 }

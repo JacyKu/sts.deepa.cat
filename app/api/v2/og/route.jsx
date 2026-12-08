@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og';
+import { limitRequest } from '../../../../lib/rate-limit';
 import fs from 'fs/promises';
 import path from 'path';
 import { createHash } from 'node:crypto';
@@ -421,7 +422,9 @@ function EquipmentGrid({ itemLines, size = 56 }) {
                                     {name && tier && masterwork != null && (
                                         <>
                                             <MasterworkStars tier={tier} masterwork={masterwork} />
-                                            <div style={{ color: DIM, fontSize: 12, marginLeft: 7 }}>{displayTier(tier)}</div>
+                                            <div style={{ color: DIM, fontSize: 12, marginLeft: 7 }}>
+                                                {displayTier(tier)}
+                                            </div>
                                         </>
                                     )}
                                 </div>
@@ -713,6 +716,15 @@ async function setCardResponse(setId, origin) {
 }
 
 export async function GET(request) {
+    const limited = limitRequest({
+        request,
+        bucket: 'og-render',
+        limit: 60,
+        windowMs: 60 * 1000,
+        hint: 'Too many preview images, try again shortly.',
+    });
+    if (limited) return limited;
+
     const { searchParams } = new URL(request.url);
     const build = searchParams.get('build');
     const buildId = searchParams.get('id');
@@ -745,7 +757,8 @@ export async function GET(request) {
         cacheKey = `token:${createHash('sha1').update(build).digest('hex')}`;
         cacheImmutable = true;
     } else if (buildId) {
-        const row = getBuild(buildId);
+        // Deleted builds keep their OG embed so old shared links still preview.
+        const row = getBuild(buildId, { includeDeleted: true });
         if (row) {
             // ?v=<revision> renders that stored revision (old shared links);
             // the current revision (or an unknown one) renders the live row.

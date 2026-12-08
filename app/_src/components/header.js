@@ -19,6 +19,7 @@ import styles from '../styles/Header.module.css';
 import itemsStyles from '../styles/Items.module.css';
 import searchStyles from '../styles/SearchForm.module.css';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { getStsBase } from '../utils/base';
 import { useLowResource } from './lowResourceContext';
 import {
@@ -55,7 +56,7 @@ const tooltipStyle = { display: 'inline-flex', alignItems: 'center', gap: 5 };
 // opt into a full-width sheet under the top bar: the hamburger sits in the
 // middle of the bar, so right-anchoring the panel to it pushed the panel off
 // the left edge of the screen.
-function useMenuPortal(open, { fullWidthOnMobile = false } = {}) {
+function useMenuPortal(open, { fullWidthOnMobile = false, align = 'right' } = {}) {
     const [anchor, setAnchor] = React.useState(null);
     const ref = React.useRef(null);
     const panelRef = React.useRef(null);
@@ -72,10 +73,21 @@ function useMenuPortal(open, { fullWidthOnMobile = false } = {}) {
             // dragged sideways on a normal window.
             const panel = panelRef.current;
             const scroll = Boolean(panel && panel.scrollHeight > available);
-            const placement =
-                fullWidthOnMobile && window.innerWidth <= 700
-                    ? { left: 12, right: 12 }
-                    : { right: Math.max(8, window.innerWidth - rect.right) };
+            let placement;
+            if (fullWidthOnMobile && window.innerWidth <= 700) {
+                placement = { left: 12, right: 12 };
+            } else if (align === 'center') {
+                // Centre the panel under its trigger, keeping it on screen.
+                const half = (panel ? panel.offsetWidth : 220) / 2;
+                const center = rect.left + rect.width / 2;
+                const left = Math.min(
+                    Math.max(center, half + 8),
+                    window.innerWidth - half - 8
+                );
+                placement = { left, transform: 'translateX(-50%)' };
+            } else {
+                placement = { right: Math.max(8, window.innerWidth - rect.right) };
+            }
             setAnchor(
                 scroll
                     ? { top, ...placement, maxHeight: available, scroll: true }
@@ -89,7 +101,7 @@ function useMenuPortal(open, { fullWidthOnMobile = false } = {}) {
             window.removeEventListener('resize', measure);
             window.removeEventListener('scroll', measure, true);
         };
-    }, [open, fullWidthOnMobile]);
+    }, [open, fullWidthOnMobile, align]);
     return {
         ref,
         panelRef,
@@ -99,7 +111,8 @@ function useMenuPortal(open, { fullWidthOnMobile = false } = {}) {
                   position: 'fixed',
                   top: anchor.top,
                   ...(anchor.left !== undefined ? { left: anchor.left } : {}),
-                  right: anchor.right,
+                  right: anchor.right !== undefined ? anchor.right : 'auto',
+                  ...(anchor.transform ? { transform: anchor.transform } : {}),
                   ...(anchor.scroll ? { maxHeight: anchor.maxHeight } : {}),
                   zIndex: 61,
               }
@@ -265,33 +278,304 @@ export const FONT_STACKS = {
         "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif",
 };
 
-// The STS nav links, rendered in the center of the shared SiteNav top bar.
-// On small screens the inline links collapse into a hamburger menu (the top
-// bar has too little room for the brand, five links, the account and the
-// settings button at once).
+// Marks a link active for its own page and any nested page below it (for
+// example Items stays active on /items/changes).
+function sameSection(pathname, href) {
+    if (!pathname || !href) return false;
+    if (pathname === href) return true;
+    return pathname.startsWith(href.endsWith('/') ? href : href + '/');
+}
+
+// The longest matching link wins, so a nested page such as /items/changes
+// highlights API changes instead of also lighting up Item browser.
+function activeHrefFor(links, pathname) {
+    return links.reduce((best, link) => {
+        if (link.comingSoon || !sameSection(pathname, link.href)) return best;
+        return !best || link.href.length > best.length ? link.href : best;
+    }, null);
+}
+
+// A single link inside a nav dropdown. Links that are not built yet render as
+// disabled rows with a "Coming soon" tag instead of navigating anywhere.
+function NavMenuItem({ link, active, onNavigate }) {
+    if (link.comingSoon) {
+        return (
+            <span className={`${styles.navMenuItem} ${styles.navMenuItemDisabled}`} aria-disabled="true">
+                <span>{link.label}</span>
+                <span className={styles.comingSoon}>{link.comingSoonLabel}</span>
+            </span>
+        );
+    }
+    return (
+        <Link
+            href={link.href}
+            className={`${styles.navMenuItem}${active ? ' ' + styles.navMenuItemActive : ''}`}
+            title={link.title}
+            aria-current={active ? 'page' : undefined}
+            onClick={onNavigate}
+        >
+            <span>{link.label}</span>
+            {link.tag ? <span className={styles.navTag}>{link.tag}</span> : null}
+        </Link>
+    );
+}
+
+// One dropdown trigger in the desktop nav. The panel is portaled so it can
+// frost the page underneath it (see useMenuPortal).
+function NavDropdown({ group, pathname, open, onOpen, onToggle, onClose }) {
+    const t = useTranslation();
+    // Keep the panel mounted through its close transition, then unmount it.
+    const [mounted, setMounted] = React.useState(false);
+    const [visible, setVisible] = React.useState(false);
+    const menuPortal = useMenuPortal(open || mounted, { align: 'center' });
+    const activeHref = activeHrefFor(group.links, pathname);
+    const active = Boolean(activeHref);
+    const openTimer = React.useRef(null);
+    const closeTimer = React.useRef(null);
+
+    React.useEffect(() => {
+        if (open) {
+            setMounted(true);
+            return undefined;
+        }
+        setVisible(false);
+        const timer = window.setTimeout(() => setMounted(false), 180);
+        return () => window.clearTimeout(timer);
+    }, [open]);
+
+    React.useEffect(() => {
+        if (!open || !mounted) return undefined;
+        const frame = window.requestAnimationFrame(() => setVisible(true));
+        return () => window.cancelAnimationFrame(frame);
+    }, [open, mounted]);
+
+    React.useEffect(
+        () => () => {
+            if (openTimer.current) window.clearTimeout(openTimer.current);
+            if (closeTimer.current) window.clearTimeout(closeTimer.current);
+        },
+        []
+    );
+
+    const cancelOpen = () => {
+        if (openTimer.current) {
+            window.clearTimeout(openTimer.current);
+            openTimer.current = null;
+        }
+    };
+
+    const cancelClose = () => {
+        if (closeTimer.current) {
+            window.clearTimeout(closeTimer.current);
+            closeTimer.current = null;
+        }
+    };
+
+    // Hover opens the panel after a short intent delay. Leaving the trigger
+    // starts a close timer that the panel cancels when the pointer arrives, so
+    // the gap between the button and the panel does not close the menu.
+    const handlePointerEnter = (event) => {
+        if (event.pointerType !== 'mouse') return;
+        cancelClose();
+        if (open) return;
+        cancelOpen();
+        openTimer.current = window.setTimeout(() => {
+            openTimer.current = null;
+            onOpen();
+        }, 50);
+    };
+
+    const handlePointerLeave = (event) => {
+        if (event.pointerType !== 'mouse') return;
+        cancelOpen();
+        cancelClose();
+        closeTimer.current = window.setTimeout(() => {
+            closeTimer.current = null;
+            onClose();
+        }, 140);
+    };
+
+    const handleKeepOpen = (event) => {
+        if (event.pointerType !== 'mouse') return;
+        cancelOpen();
+        cancelClose();
+    };
+
+    const handleClick = () => {
+        cancelOpen();
+        cancelClose();
+        onToggle();
+    };
+
+    const menuLabel = t('header.openMenu').replace('{section}', group.label);
+
+    return (
+        <div
+            ref={menuPortal.ref}
+            className={`${styles.navDropdown} ${styles.navButton}${
+                active ? ' ' + styles.navButtonActive : ''
+            }${open ? ' ' + styles.navButtonOpen : ''}`}
+            onPointerEnter={handlePointerEnter}
+            onPointerLeave={handlePointerLeave}
+        >
+            {group.href ? (
+                <Link
+                    href={group.href}
+                    className={styles.navButtonLabel}
+                    onClick={onClose}
+                    aria-current={active ? 'page' : undefined}
+                >
+                    {group.label}
+                </Link>
+            ) : (
+                <button
+                    type="button"
+                    className={styles.navButtonLabel}
+                    onClick={handleClick}
+                    aria-haspopup="true"
+                    aria-expanded={open}
+                >
+                    {group.label}
+                </button>
+            )}
+            <button
+                type="button"
+                className={styles.navButtonChevron}
+                onClick={handleClick}
+                aria-haspopup="true"
+                aria-expanded={open}
+                aria-label={menuLabel}
+                title={menuLabel}
+            >
+                <svg
+                    className={`${styles.navChevron}${open ? ' ' + styles.navChevronOpen : ''}`}
+                    viewBox="0 0 24 24"
+                    width="14"
+                    height="14"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    aria-hidden="true"
+                >
+                    <path d="M6 9l6 6 6-6" />
+                </svg>
+            </button>
+            {(open || mounted) &&
+                typeof document !== 'undefined' &&
+                createPortal(
+                    <>
+                        <div className={styles.navBackdrop} onClick={onClose} />
+                        <div
+                            ref={menuPortal.panelRef}
+                            className={`${styles.menuPanel} ${styles.menuOpen} ${styles.navMenu}${
+                                visible ? ' ' + styles.navMenuVisible : ''
+                            }${menuPortal.scroll ? ' ' + styles.menuScroll : ''}`}
+                            style={menuPortal.style}
+                            onPointerEnter={handleKeepOpen}
+                            onPointerLeave={handlePointerLeave}
+                        >
+                            {group.links.map((link) => (
+                                <NavMenuItem
+                                    key={link.href || link.label}
+                                    link={link}
+                                    active={link.href === activeHref}
+                                    onNavigate={onClose}
+                                />
+                            ))}
+                        </div>
+                    </>,
+                    document.body
+                )}
+        </div>
+    );
+}
+
+// The STS nav, rendered in the center of the shared SiteNav top bar. The main
+// sections are dropdowns so the bar stays compact and does not need a scrolling
+// rail. On small screens the same groups collapse into a hamburger menu.
 export function HeaderNav() {
     const t = useTranslation();
     const base = getStsBase();
+    const pathname = usePathname();
     const [open, setOpen] = React.useState(false);
+    const [openGroup, setOpenGroup] = React.useState(null);
     const menuPortal = useMenuPortal(open, { fullWidthOnMobile: true });
 
-    const links = [
-        { href: base + '/items', translation: 'index.pages.items.title' },
-        { href: base + '/builder', translation: 'index.pages.builder.title' },
-        { href: base + '/database', translation: 'index.pages.database.title' },
-        { href: base + '/compare', label: t('header.compare') },
-        { href: base + '/polls', label: t('header.polls') },
+    // Close any open panel when the route changes (including browser back).
+    React.useEffect(() => {
+        setOpenGroup(null);
+        setOpen(false);
+    }, [pathname]);
+
+    const groups = [
+        {
+            key: 'items',
+            label: t('header.navItems'),
+            href: base + '/items',
+            links: [
+                { href: base + '/items', label: t('header.itemBrowser') },
+                { href: base + '/items/changes', label: t('header.apiChangesFull') },
+            ],
+        },
+        {
+            key: 'builds',
+            label: t('header.navBuilds'),
+            href: base + '/builder',
+            links: [
+                { href: base + '/builder', label: t('header.builder') },
+                { href: base + '/database', label: t('header.database') },
+                { href: base + '/compare', label: t('header.compareBuilds') },
+            ],
+        },
+        {
+            key: 'community',
+            label: t('header.navCommunity'),
+            href: base + '/leaderboards',
+            links: [
+                {
+                    href: base + '/leaderboards',
+                    label: t('header.leaderboards'),
+                    tag: t('header.new'),
+                },
+                { href: base + '/polls', label: t('header.polls') },
+            ],
+        },
+        {
+            key: 'runestones',
+            label: t('header.navRunestones'),
+            links: [
+                {
+                    label: t('header.cards'),
+                    comingSoon: true,
+                    comingSoonLabel: t('header.comingSoon'),
+                },
+                {
+                    label: t('header.deckBuilder'),
+                    comingSoon: true,
+                    comingSoonLabel: t('header.comingSoon'),
+                },
+            ],
+        },
     ];
 
     const close = () => setOpen(false);
+    const toggleGroup = (key) => setOpenGroup((current) => (current === key ? null : key));
 
     return (
         <>
-            <nav className={styles.nav} aria-label={t('header.primaryNav')}>
-                {links.map((link) => (
-                    <Link key={link.href} className={styles.navButton} href={link.href}>
-                        {link.label ? link.label : <TranslatableText identifier={link.translation} />}
-                    </Link>
+            <nav className={styles.navGroups} aria-label={t('header.primaryNav')}>
+                {groups.map((group) => (
+                    <NavDropdown
+                        key={group.key}
+                        group={group}
+                        pathname={pathname}
+                        open={openGroup === group.key}
+                        onOpen={() => setOpenGroup(group.key)}
+                        onToggle={() => toggleGroup(group.key)}
+                        onClose={() =>
+                            setOpenGroup((current) => (current === group.key ? null : current))
+                        }
+                    />
                 ))}
             </nav>
             <div className={styles.mobileNav}>
@@ -312,12 +596,26 @@ export function HeaderNav() {
                     createPortal(
                         <>
                             <div className={styles.menuBackdrop} onClick={close} />
-                            <div className={`${styles.menuPanel} ${styles.menuOpen}`} style={menuPortal.style}>
-                                {links.map((link) => (
-                                    <Link key={link.href} className={styles.navButton} href={link.href} onClick={close}>
-                                        {link.label ? link.label : <TranslatableText identifier={link.translation} />}
-                                    </Link>
-                                ))}
+                            <div
+                                className={`${styles.menuPanel} ${styles.menuOpen} ${styles.mobileNavPanel}`}
+                                style={menuPortal.style}
+                            >
+                                {groups.map((group) => {
+                                    const activeHref = activeHrefFor(group.links, pathname);
+                                    return (
+                                        <div className={styles.mobileNavGroup} key={group.key}>
+                                            <p className={styles.mobileNavHeading}>{group.label}</p>
+                                            {group.links.map((link) => (
+                                                <NavMenuItem
+                                                    key={link.href || link.label}
+                                                    link={link}
+                                                    active={link.href === activeHref}
+                                                    onNavigate={close}
+                                                />
+                                            ))}
+                                        </div>
+                                    );
+                                })}
                             </div>
                         </>,
                         document.body

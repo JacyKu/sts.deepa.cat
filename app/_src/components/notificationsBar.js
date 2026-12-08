@@ -3,6 +3,7 @@
 import React from 'react';
 import styles from '../styles/NotificationsBar.module.css';
 import { useTranslation } from './useTranslation';
+import MarkdownText from './markdownText';
 
 // Site-wide announcements, posted by the site owner through the Discord bot
 // (/notify - see apps/discord-bot). Rendered as a full-width bar under the
@@ -66,7 +67,9 @@ export default function NotificationsBar() {
         <div className={styles.list}>
             {visible.map((n) => (
                 <div key={n.id} className={`${styles.banner} ${TYPE_CLASS[n.type] || styles.info}`} role="status">
-                    <span className={styles.message}>{n.message}</span>
+                    <div className={styles.message}>
+                        <MarkdownText text={n.message} />
+                    </div>
                     <button
                         type="button"
                         className={styles.dismiss}

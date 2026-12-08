@@ -756,12 +756,12 @@ body:has(.spooky-off) .spooky-corners {
     display: none !important;
 }
 
-/* A browser that already confirmed the one-time farewell event keeps the
-   decorations hidden before the first paint; the provider also unmounts them
-   after hydration and clears this attribute once the event is over. */
-html[data-spooky-ended='1'] .spooky-corners,
-html[data-spooky-ended='1'] .spooky-footer-art,
-html[data-spooky-ended='1'] img[src*='/images/scarlet_art/spooky_month/'] {
+/* A browser whose "Halloween decorations" preference is off keeps the
+   decorations hidden before the first paint; the provider mirrors the same
+   preference while it hydrates. */
+html[data-spooky-hidden='1'] .spooky-corners,
+html[data-spooky-hidden='1'] .spooky-footer-art,
+html[data-spooky-hidden='1'] img[src*='/images/scarlet_art/spooky_month/'] {
     display: none !important;
 }
 
@@ -1014,7 +1014,7 @@ html
         [class*='themeCard']
     ):not([class*='danger']):not([class*='negative']):not([class*='logout']):not([class*='unlink']):not(
         [class*='cardExpanded']
-    ):hover,
+    ):not([class*='navButton']):hover,
 html
     :is(
         a,
@@ -1038,7 +1038,7 @@ html
         [class*='themeCard']
     ):not([class*='danger']):not([class*='negative']):not([class*='logout']):not([class*='unlink']):not(
         [class*='cardExpanded']
-    ):focus {
+    ):not([class*='navButton']):focus {
     border-color: var(--accent-line, var(--control-border-hover)) !important;
 }
 

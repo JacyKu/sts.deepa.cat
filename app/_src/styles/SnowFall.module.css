@@ -1,0 +1,50 @@
+/* Falling snow for the site-wide snow theme. The layer sits behind page
+   content (z-index -1, like the Spooky Month corner art) so cards, panels and
+   text always paint over it; the body background is painted on the canvas, so
+   the flakes stay visible in the gutters. Reduced-motion and light themes get
+   a subtler treatment. */
+.snow {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.flake {
+    position: absolute;
+    top: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 0 6px rgba(255, 255, 255, 0.65);
+    animation-name: fall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    will-change: transform;
+}
+
+/* White flakes disappear on the white themes, so tint them there. */
+:global(html[data-theme='light']) .flake,
+:global(html[data-theme='glass-light']) .flake {
+    background: rgba(96, 118, 148, 0.6);
+    box-shadow: 0 0 4px rgba(96, 118, 148, 0.35);
+}
+
+:global(html[data-motion='off']) .snow {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .snow {
+        display: none;
+    }
+}
+
+@keyframes fall {
+    from {
+        transform: translate3d(0, -10vh, 0);
+    }
+    to {
+        transform: translate3d(var(--drift, 0px), 110vh, 0);
+    }
+}

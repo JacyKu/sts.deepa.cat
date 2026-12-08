@@ -10,6 +10,8 @@ const nextConfig = {
                 headers: [
                     { key: 'X-Content-Type-Options', value: 'nosniff' },
                     { key: 'X-Frame-Options', value: 'DENY' },
+                    { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+                    { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },
                     // The full Content-Security-Policy (with a per-request script
                     // nonce) is set in proxy.js so it can vary per request.
                     { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },

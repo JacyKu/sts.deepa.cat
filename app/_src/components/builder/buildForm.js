@@ -10,7 +10,8 @@ import ConsumableTile from '../items/consumableTile';
 import BuildImportBar from './buildImportBar';
 import SavedSetsPanel from './savedSetsPanel';
 import BuilderHeader from '../items/builderHeader';
-import BuildEmojiText from '../buildEmojiText';
+import MarkdownText from '../markdownText';
+import MarkdownToolbar from '../markdownToolbar';
 import styles from '../../styles/Items.module.css';
 import React from 'react';
 import { getStsBase } from '../../utils/base';
@@ -367,9 +368,11 @@ const enabledBoxes = {
     trivium: false,
     stamina: false,
     technique: false,
-    // Scorch scales every Inferno damage tick; no item carries it in the data
-    // yet, so its chip is always offered and the stack count is manual.
+    // Scorch is a manual stack toggle: it has no stat in the item data, so
+    // its chip is always offered. Greed is derived from the equipped gear's
+    // greed stat like the other enchant situationals.
     scorch: false,
+    greed: false,
     abyssal: false,
     fractal: false,
     skyseeker: false,
@@ -430,6 +433,7 @@ const situationalPercentDamage = [
     'trivium',
     'stamina',
     'technique',
+    'greed',
     'abyssal',
     'fractal',
     'skyseeker',
@@ -461,12 +465,54 @@ const DEFAULT_STAT_INPUTS = { health: '100', tenacity: '0', vitality: '0', vigor
 // stats.js for the maths). The defaults are each situational at full effect:
 // full Scorch and Stamina stacks, full Tempo, just-triggered Reflexes.
 const STACK_INPUTS = {
-    scorch: { name: 'scorchStacks', label: 'Scorch stacks', hintKey: 'builder.misc.scorchStacksHint', min: 0, max: 15, step: 1 },
-    stamina: { name: 'staminaStacks', label: 'Stamina stacks', hintKey: 'builder.misc.staminaStacksHint', min: 0, max: 4, step: 1 },
-    tempo: { name: 'tempoSeconds', label: 'Tempo (s)', hintKey: 'builder.misc.tempoSecondsHint', min: 0, max: 4, step: 1 },
-    reflexes: { name: 'reflexesSeconds', label: 'Reflexes (s)', hintKey: 'builder.misc.reflexesSecondsHint', min: 0, max: 1, step: 0.1 },
+    scorch: {
+        name: 'scorchStacks',
+        label: 'Scorch stacks',
+        hintKey: 'builder.misc.scorchStacksHint',
+        min: 0,
+        max: 15,
+        step: 1,
+    },
+    greed: {
+        name: 'greedStacks',
+        label: 'Greed stage',
+        hintKey: 'builder.misc.greedStacksHint',
+        min: 1,
+        max: 5,
+        step: 1,
+    },
+    stamina: {
+        name: 'staminaStacks',
+        label: 'Stamina stacks',
+        hintKey: 'builder.misc.staminaStacksHint',
+        min: 0,
+        max: 4,
+        step: 1,
+    },
+    tempo: {
+        name: 'tempoSeconds',
+        label: 'Tempo (s)',
+        hintKey: 'builder.misc.tempoSecondsHint',
+        min: 0,
+        max: 4,
+        step: 1,
+    },
+    reflexes: {
+        name: 'reflexesSeconds',
+        label: 'Reflexes (s)',
+        hintKey: 'builder.misc.reflexesSecondsHint',
+        min: 0,
+        max: 1,
+        step: 0.1,
+    },
 };
-const DEFAULT_STACK_INPUTS = { scorchStacks: '15', staminaStacks: '4', tempoSeconds: '4', reflexesSeconds: '0' };
+const DEFAULT_STACK_INPUTS = {
+    scorchStacks: '15',
+    greedStacks: '5',
+    staminaStacks: '4',
+    tempoSeconds: '4',
+    reflexesSeconds: '0',
+};
 // The inputs (and the form fields) are keyed by state name, the definition map
 // by situational, so the caps are looked up by state name.
 const STACK_INPUT_BY_STATE = Object.fromEntries(Object.values(STACK_INPUTS).map((input) => [input.name, input]));
@@ -622,7 +668,14 @@ function groupMasterwork(items, itemData) {
     }
 
     Object.keys(masterworkItems).forEach((item) => {
-        items.push({ value: `${item}-${masterworkItems[item][0].masterwork}`, label: item });
+        // One selector entry per item family, defaulting to its highest tier.
+        // The tile's star control can still choose a lower tier; saved builds
+        // restore their exact key through the controlled select.
+        const highest = masterworkItems[item].slice().sort((a, b) => Number(b.masterwork) - Number(a.masterwork))[0];
+        items.push({
+            value: `${item}-${highest.masterwork}`,
+            label: item,
+        });
     });
 
     return items;
@@ -650,8 +703,10 @@ function getRelevantItems(types, itemData, favourites = new Set()) {
     // sort keeps the original order within each group). Masterwork groups
     // and custom items are {value, label} objects whose label is the item name.
     return [...items].sort((a, b) => {
-        const aName = typeof a == 'object' ? a.label : itemData[a].name;
-        const bName = typeof b == 'object' ? b.label : itemData[b].name;
+        // Masterwork options carry a tier suffix in their label, but
+        // favourites are stored against the base item name.
+        const aName = typeof a == 'object' ? itemData[a.value]?.name || a.label : itemData[a].name;
+        const bName = typeof b == 'object' ? itemData[b.value]?.name || b.label : itemData[b].name;
         return Number(favourites.has(bName)) - Number(favourites.has(aName));
     });
 }
@@ -928,6 +983,8 @@ function generateSituationalCheckboxes(itemsToDisplay, checkboxChanged, delveInf
             </div>
         );
     }
+    // Greed's chip is rendered above with the other percent situationals,
+    // only when the equipped gear actually carries the greed stat.
     if (itemsToDisplay.retaliation) {
         ['normal', 'elite', 'boss'].forEach((type) => {
             tempPercentDmg.push(
@@ -1204,6 +1261,7 @@ export default function BuildForm({
     const [showRevisionNotice, setShowRevisionNotice] = React.useState(Boolean(revisionNotice));
     const [loggedIn, setLoggedIn] = React.useState(null); // null = checking
     const [notesDraft, setNotesDraft] = React.useState(notes || '');
+    const notesInputRef = React.useRef(null);
     const [notesSaveState, setNotesSaveState] = React.useState(null); // 'saving' | 'saved' | 'error'
     const [publicState, setPublicState] = React.useState({
         isPublic: Boolean(isPublic),
@@ -1335,14 +1393,14 @@ export default function BuildForm({
         redXTimeoutRef.current = setTimeout(() => setShowRedX(false), 1600);
     }
 
-    function setBuildNameFiltered(value) {
+    function setBuildNameFiltered(value, notify = true) {
         const { cleaned, found } = filterBadWords(String(value ?? ''));
         if (found) triggerRedX();
         // The ref is the source of truth, but the Save button compares against
-        // it during render. Bump the name signal so committing an edit updates
-        // the button (and the header) without re-rendering on every keystroke.
+        // it during render. Notify once per edit session so the button enables
+        // while typing without re-rendering on every keystroke.
         buildNameRef.current = cleaned || 'Monumenta Builder';
-        setNameSignal((v) => v + 1);
+        if (notify) setNameSignal((v) => v + 1);
         // The draft must follow the name even though nothing else re-rendered:
         // otherwise reopening the build restores the cached older name.
         scheduleDraftSave();
@@ -1679,10 +1737,7 @@ export default function BuildForm({
         // infusion drops its points too.
         let nextLevel = null;
         if (option) {
-            nextLevel = Math.min(
-                DELVE_POINT_MAX_PER_SLOT,
-                Math.max(delvePoints[slot] ?? 0, DELVE_POINT_DEFAULT)
-            );
+            nextLevel = Math.min(DELVE_POINT_MAX_PER_SLOT, Math.max(delvePoints[slot] ?? 0, DELVE_POINT_DEFAULT));
             setDelvePoints((prev) => ({ ...prev, [slot]: nextLevel }));
         } else {
             setDelvePoints((prev) => {
@@ -2827,6 +2882,12 @@ export default function BuildForm({
         setSaveState(null);
     }
 
+    function updateNotesDraft(next) {
+        const { cleaned, found } = filterBadWords(next);
+        if (found) triggerRedX();
+        setNotesDraft(cleaned);
+    }
+
     function saveNotes() {
         if (!activeBuildId) return;
         setNotesSaveState('saving');
@@ -3134,10 +3195,7 @@ export default function BuildForm({
                 for (const slot of Object.keys(loadedDelve)) {
                     loadedDelvePoints[slot] = Math.max(
                         1,
-                        Math.min(
-                            DELVE_POINT_MAX_PER_SLOT,
-                            Math.floor(Number(savedPoints[slot]) || DELVE_POINT_DEFAULT)
-                        )
+                        Math.min(DELVE_POINT_MAX_PER_SLOT, Math.floor(Number(savedPoints[slot]) || DELVE_POINT_DEFAULT))
                     );
                 }
                 setDelveInfusions(loadedDelve);
@@ -3878,13 +3936,10 @@ export default function BuildForm({
         const map = new Map();
         let passive = null;
         if (!skillsData) return { map, passive };
-        const cls = (skillsData.classes || []).find(
-            (c) => (c.className || '').toLowerCase() === gameClass
-        );
+        const cls = (skillsData.classes || []).find((c) => (c.className || '').toLowerCase() === gameClass);
         if (!cls) return { map, passive };
         const add = (skill) => {
-            const text =
-                skill.simpleDescription || cleanDescription((skill.descriptions || []).join('\n'));
+            const text = skill.simpleDescription || cleanDescription((skill.descriptions || []).join('\n'));
             if (text) map.set(skill.scoreboardId, text);
         };
         (cls.skills || []).forEach(add);
@@ -4709,18 +4764,20 @@ export default function BuildForm({
                     <div className="col-12 col-lg-8 col-xl-6">
                         {canEditNotes === false ? (
                             <div className={styles.buildNotesBody}>
-                                <BuildEmojiText text={notes} />
+                                <MarkdownText text={notes} />
                             </div>
                         ) : (
                             <>
+                                <MarkdownToolbar
+                                    textareaRef={notesInputRef}
+                                    value={notesDraft}
+                                    onChange={updateNotesDraft}
+                                />
                                 <textarea
+                                    ref={notesInputRef}
                                     className={styles.buildNotesInput}
                                     value={notesDraft}
-                                    onChange={(e) => {
-                                        const { cleaned, found } = filterBadWords(e.target.value);
-                                        if (found) triggerRedX();
-                                        setNotesDraft(cleaned);
-                                    }}
+                                    onChange={(e) => updateNotesDraft(e.target.value)}
                                     placeholder={t('builder.notes.placeholder')}
                                     rows={3}
                                     maxLength={500}
@@ -5277,10 +5334,7 @@ export default function BuildForm({
                                                             checked={enhanced && !enhanceDisabled}
                                                             disabled={enhanceDisabled}
                                                             onChange={(e) =>
-                                                                enhancementToggled(
-                                                                    skill.scoreboardId,
-                                                                    e.target.checked
-                                                                )
+                                                                enhancementToggled(skill.scoreboardId, e.target.checked)
                                                             }
                                                             aria-label={`${skill.displayName} ${t('builder.skills.enhancement')}`}
                                                         />

@@ -11,11 +11,12 @@ export const dynamic = 'force-dynamic';
 //   /api/v2/builds/<id>/skills
 // The stored token is decoded here rather than in the browser, so the token
 // itself is never exposed. Private builds are not listed in the public
-// database, but their share links are viewable by anyone, so the skill
-// portion is served for any existing id. Unknown ids still return 404.
+// database, but their share links are viewable by anyone (including deleted
+// builds, whose links keep working), so the skill portion is served for any
+// existing id. Unknown ids still return 404.
 export async function GET(request, { params }) {
     const p = await params;
-    const row = getBuild(p.id);
+    const row = getBuild(p.id, { includeDeleted: true });
     if (!row) {
         return NextResponse.json({ error: 'build not found' }, { status: 404 });
     }

@@ -15,4 +15,38 @@ export async function register() {
     } catch (error) {
         console.error('[items-update] failed to start scheduler:', error);
     }
+    // Purge builds whose 30-day restore window has expired. Runs once at boot
+    // and every six hours so old soft-deleted rows never accumulate.
+    try {
+        const { purgeExpiredDeletedBuilds } = await import('./lib/sts-builds.js');
+        const purge = () => {
+            try {
+                purgeExpiredDeletedBuilds();
+            } catch (error) {
+                console.error('[sts-builds] failed to purge deleted builds:', error);
+            }
+        };
+        purge();
+        const timer = setInterval(purge, 6 * 60 * 60 * 1000);
+        timer.unref?.();
+    } catch (error) {
+        console.error('[sts-builds] failed to start deleted-build purge:', error);
+    }
+
+    // Keep the player-leaderboard snapshot fresh (daily; env override).
+    try {
+        const { ensureLeaderboardCache } = await import('./lib/leaderboard-cache.js');
+        const ensure = () => {
+            try {
+                ensureLeaderboardCache();
+            } catch (error) {
+                console.error('[leaderboard-cache] failed to refresh:', error);
+            }
+        };
+        ensure();
+        const timer = setInterval(ensure, 6 * 60 * 60 * 1000);
+        timer.unref?.();
+    } catch (error) {
+        console.error('[leaderboard-cache] failed to start scheduler:', error);
+    }
 }

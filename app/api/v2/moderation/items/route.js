@@ -1,18 +1,44 @@
 import { NextResponse } from 'next/server';
-import { getItemUpdateStatus, startItemUpdate } from '../../../../../lib/item-update-scheduler';
+import {
+    getItemUpdateStatus,
+    startItemUpdate,
+    getUpdateSchedule,
+    getNextRunAt,
+    setUpdateSchedule,
+} from '../../../../../lib/item-update-scheduler';
+import { getLatestDataRuns } from '../../../../../lib/update-runs';
 import { limitRequest } from '../../../../../lib/rate-limit';
 import { requireModerator } from '../../../../../lib/moderation';
 
 // Moderator-triggered item data refresh: the same run the weekly scheduler
 // performs (fetch items/skills from the Monumenta API, rewrite public/items).
 // Only one run happens at a time; the moderation panel polls GET for progress
-// and the last run's result/output.
+// and the last run's result/output. `latest` carries the most recent recorded
+// run of both archives (item-history.json / class-history.json), which is the
+// source of truth across server restarts. `schedule`/`nextRunAt` describe the
+// weekly auto-update time, which moderators can change with PATCH.
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
     const { error } = await requireModerator();
     if (error) return error;
-    return NextResponse.json({ status: getItemUpdateStatus() });
+    return NextResponse.json({
+        status: getItemUpdateStatus(),
+        latest: getLatestDataRuns(),
+        schedule: getUpdateSchedule(),
+        nextRunAt: getNextRunAt(),
+    });
+}
+
+export async function PATCH(request) {
+    const { error } = await requireModerator();
+    if (error) return error;
+    const body = await request.json().catch(() => null);
+    const schedule = setUpdateSchedule({ day: body?.day, hour: body?.hour });
+    if (!schedule) {
+        return NextResponse.json({ error: 'day must be 0-6 and hour 0-23' }, { status: 400 });
+    }
+    return NextResponse.json({ schedule, nextRunAt: getNextRunAt() });
 }
 
 export async function POST(request) {

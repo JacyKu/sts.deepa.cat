@@ -2,11 +2,14 @@
 
 import React from 'react';
 import { useRouter } from 'next/navigation';
+import Select from 'react-select';
 import styles from '../styles/Moderation.module.css';
 import { useTranslation } from './useTranslation';
+import MarkdownToolbar from './markdownToolbar';
 import { formatDateString } from '../utils/dateFormat';
+import { selectTheme, selectStyles } from './builds/filterRow';
 
-const TABS = ['users', 'builds', 'items', 'classes', 'updates', 'polls', 'notifications', 'theme'];
+const TABS = ['users', 'builds', 'data', 'polls', 'notifications', 'theme'];
 const NOTIFICATION_TYPES = ['info', 'warning', 'error'];
 
 function displayName(row) {
@@ -14,7 +17,7 @@ function displayName(row) {
 }
 
 function SanctionBadge({ sanction, t }) {
-    if (!sanction) return <span className={`${styles.badge} ${styles.badgeOk}`}>{t('moderation.sanction.none')}</span>;
+    if (!sanction) return null;
     const banned = sanction.kind === 'ban';
     const until = sanction.expires_at
         ? formatDateString(sanction.expires_at, { spaceToT: true, includeTime: true })
@@ -35,18 +38,37 @@ function SanctionBadge({ sanction, t }) {
 function UsersPanel({ t, moderatorId }) {
     const [query, setQuery] = React.useState('');
     const [users, setUsers] = React.useState(null);
+    const [hasMore, setHasMore] = React.useState(false);
+    const [page, setPage] = React.useState(1);
     const [error, setError] = React.useState(null);
     const [activeId, setActiveId] = React.useState(null);
     const [mode, setMode] = React.useState('ban');
     const [reason, setReason] = React.useState('');
     const [until, setUntil] = React.useState('');
     const [busy, setBusy] = React.useState(false);
+    const [moderators, setModerators] = React.useState(null);
+    const [modBusyId, setModBusyId] = React.useState(null);
+
+    const loadModerators = React.useCallback(() => {
+        fetch('/api/v2/moderation/moderators')
+            .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
+            .then((d) => setModerators(d.moderators || []))
+            .catch(() => setError(t('moderation.error')));
+    }, [t]);
 
     const load = React.useCallback(
-        (q) => {
-            fetch(`/api/v2/moderation/users?q=${encodeURIComponent(q)}`)
+        (q, nextPage = 1) => {
+            fetch(`/api/v2/moderation/users?q=${encodeURIComponent(q)}&page=${nextPage}`)
                 .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
-                .then((d) => setUsers(d.users || []))
+                .then((d) => {
+                    const rows = d.users || [];
+                    setUsers(rows);
+                    setHasMore(Boolean(d.hasMore));
+                    setPage(nextPage);
+                    // Deleting the last row on a page can leave it empty; step
+                    // back instead of showing a blank list.
+                    if (rows.length === 0 && nextPage > 1) load(q, nextPage - 1);
+                })
                 .catch(() => setError(t('moderation.error')));
         },
         [t]
@@ -54,7 +76,32 @@ function UsersPanel({ t, moderatorId }) {
 
     React.useEffect(() => {
         load('');
-    }, [load]);
+        loadModerators();
+    }, [load, loadModerators]);
+
+    const moderatorMap = React.useMemo(
+        () => new Map((moderators || []).map((row) => [row.id, row])),
+        [moderators]
+    );
+
+    async function changeModerator(id, add) {
+        setModBusyId(id);
+        setError(null);
+        try {
+            const response = await fetch('/api/v2/moderation/moderators', {
+                method: add ? 'POST' : 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId: id }),
+            });
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            const data = await response.json();
+            setModerators(data.moderators || []);
+        } catch (e) {
+            setError(t('moderation.error'));
+        } finally {
+            setModBusyId(null);
+        }
+    }
 
     function openActions(row, nextMode) {
         setActiveId(row.id);
@@ -75,7 +122,7 @@ function UsersPanel({ t, moderatorId }) {
             });
             if (!response.ok) throw new Error('HTTP ' + response.status);
             setActiveId(null);
-            load(query);
+            load(query, page);
         } catch (e) {
             setError(t('moderation.error'));
         } finally {
@@ -92,7 +139,7 @@ function UsersPanel({ t, moderatorId }) {
             });
             if (!response.ok) throw new Error('HTTP ' + response.status);
             setActiveId(null);
-            load(query);
+            load(query, page);
         } catch (e) {
             setError(t('moderation.error'));
         } finally {
@@ -101,7 +148,7 @@ function UsersPanel({ t, moderatorId }) {
     }
 
     return (
-        <section className={styles.panel}>
+        <>
             <form
                 className={styles.searchRow}
                 onSubmit={(e) => {
@@ -130,7 +177,14 @@ function UsersPanel({ t, moderatorId }) {
                     {users.map((row) => (
                         <li key={row.id} className={styles.row}>
                             <div className={styles.rowMain}>
-                                <span className={styles.rowTitle}>{displayName(row)}</span>
+                                <span className={styles.rowTitle}>
+                                    {displayName(row)}
+                                    {moderatorMap.has(row.id) ? (
+                                        <span className={`${styles.badge} ${styles.badgeMod}`}>
+                                            {t('moderation.users.moderator')}
+                                        </span>
+                                    ) : null}
+                                </span>
                                 <span className={styles.rowMeta}>
                                     {row.id}
                                     {row.username ? ` · @${row.username}` : ''} · {row.build_count}{' '}
@@ -239,13 +293,62 @@ function UsersPanel({ t, moderatorId }) {
                                             {t('moderation.actions.lift')}
                                         </button>
                                     )}
+                                    {moderators !== null &&
+                                        (moderatorMap.has(row.id) ? (
+                                            moderatorMap.get(row.id).server ? (
+                                                <span className={styles.rowMeta}>
+                                                    {t('moderation.users.serverModerator')}
+                                                </span>
+                                            ) : (
+                                                <button
+                                                    type="button"
+                                                    className={styles.button}
+                                                    onClick={() => changeModerator(row.id, false)}
+                                                    disabled={busy || modBusyId === row.id}
+                                                >
+                                                    {t('moderation.users.removeModerator')}
+                                                </button>
+                                            )
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                className={styles.button}
+                                                onClick={() => changeModerator(row.id, true)}
+                                                disabled={busy || modBusyId === row.id}
+                                            >
+                                                {t('moderation.users.makeModerator')}
+                                            </button>
+                                        ))}
                                 </div>
                             )}
                         </li>
                     ))}
                 </ul>
             )}
-        </section>
+            {users !== null && users.length > 0 && (
+                <div className={styles.formActions}>
+                    <button
+                        type="button"
+                        className={styles.button}
+                        onClick={() => load(query, page - 1)}
+                        disabled={page <= 1 || busy}
+                    >
+                        {t('common.previous')}
+                    </button>
+                    <span className={styles.rowMeta}>
+                        {t('moderation.pagination.page')} {page}
+                    </span>
+                    <button
+                        type="button"
+                        className={styles.button}
+                        onClick={() => load(query, page + 1)}
+                        disabled={!hasMore || busy}
+                    >
+                        {t('common.next')}
+                    </button>
+                </div>
+            )}
+        </>
     );
 }
 
@@ -259,6 +362,8 @@ function BuildsPanel({ t }) {
     const MOD_NAME_LIMIT = 1000;
     const [query, setQuery] = React.useState('');
     const [builds, setBuilds] = React.useState(null);
+    const [hasMore, setHasMore] = React.useState(false);
+    const [page, setPage] = React.useState(1);
     const [error, setError] = React.useState(null);
     const [busy, setBusy] = React.useState(false);
     const [confirmId, setConfirmId] = React.useState(null);
@@ -266,10 +371,18 @@ function BuildsPanel({ t }) {
     const [nameDraft, setNameDraft] = React.useState('');
 
     const load = React.useCallback(
-        (q) => {
-            fetch(`/api/v2/moderation/builds?q=${encodeURIComponent(q)}`)
+        (q, nextPage = 1) => {
+            fetch(`/api/v2/moderation/builds?q=${encodeURIComponent(q)}&page=${nextPage}`)
                 .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
-                .then((d) => setBuilds(d.builds || []))
+                .then((d) => {
+                    const rows = d.builds || [];
+                    setBuilds(rows);
+                    setHasMore(Boolean(d.hasMore));
+                    setPage(nextPage);
+                    // Deleting the last build on a page can leave it empty; step
+                    // back instead of showing a blank list.
+                    if (rows.length === 0 && nextPage > 1) load(q, nextPage - 1);
+                })
                 .catch(() => setError(t('moderation.error')));
         },
         [t]
@@ -289,7 +402,7 @@ function BuildsPanel({ t }) {
                 body: JSON.stringify({ isPublic: row.is_public !== 1 }),
             });
             if (!response.ok) throw new Error('HTTP ' + response.status);
-            load(query);
+            load(query, page);
         } catch (e) {
             setError(t('moderation.error'));
         } finally {
@@ -306,7 +419,7 @@ function BuildsPanel({ t }) {
             });
             if (!response.ok) throw new Error('HTTP ' + response.status);
             setConfirmId(null);
-            load(query);
+            load(query, page);
         } catch (e) {
             setError(t('moderation.error'));
         } finally {
@@ -343,7 +456,7 @@ function BuildsPanel({ t }) {
             if (!response.ok) throw new Error('HTTP ' + response.status);
             setRenamingId(null);
             setNameDraft('');
-            load(query);
+            load(query, page);
         } catch (e) {
             setError(t('moderation.error'));
         } finally {
@@ -352,7 +465,7 @@ function BuildsPanel({ t }) {
     }
 
     return (
-        <section className={styles.panel}>
+        <>
             <form
                 className={styles.searchRow}
                 onSubmit={(e) => {
@@ -481,28 +594,64 @@ function BuildsPanel({ t }) {
                     ))}
                 </ul>
             )}
-        </section>
+            {builds !== null && builds.length > 0 && (
+                <div className={styles.formActions}>
+                    <button
+                        type="button"
+                        className={styles.button}
+                        onClick={() => load(query, page - 1)}
+                        disabled={page <= 1 || busy}
+                    >
+                        {t('common.previous')}
+                    </button>
+                    <span className={styles.rowMeta}>
+                        {t('moderation.pagination.page')} {page}
+                    </span>
+                    <button
+                        type="button"
+                        className={styles.button}
+                        onClick={() => load(query, page + 1)}
+                        disabled={!hasMore || busy}
+                    >
+                        {t('common.next')}
+                    </button>
+                </div>
+            )}
+        </>
     );
 }
 
 // ---------------------------------------------------------------------------
-// Data updates (items, classes)
+// Data updates (items + classes)
 // ---------------------------------------------------------------------------
 
-// Shared panel for the on-demand data refresh runs: the endpoint returns the
-// same status shape (running / ok / output / finishedAt) for items and
-// classes, only the copy differs.
-function UpdatePanel({ t, endpoint, descriptionKey, updateKey }) {
+// Merged panel for the on-demand data refresh: update-items.mjs always
+// fetches and archives the class data after the item data (a separate
+// classes-only trigger exists, but this one update covers both). So the
+// panel drives the items endpoint alone and shows that single run.
+const DATA_ENDPOINT = '/api/v2/moderation/items';
+
+function DataPanel({ t }) {
     const [status, setStatus] = React.useState(null);
+    const [latest, setLatest] = React.useState(null);
+    const [schedule, setSchedule] = React.useState(null);
+    const [nextRunAt, setNextRunAt] = React.useState(null);
     const [error, setError] = React.useState(null);
     const [busy, setBusy] = React.useState(false);
+    const [scheduleBusy, setScheduleBusy] = React.useState(false);
+    const [scheduleSaved, setScheduleSaved] = React.useState(false);
 
     const load = React.useCallback(() => {
-        fetch(endpoint)
+        fetch(DATA_ENDPOINT)
             .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
-            .then((d) => setStatus(d.status))
+            .then((d) => {
+                setStatus(d.status);
+                setLatest(d.latest || null);
+                setSchedule(d.schedule || null);
+                setNextRunAt(d.nextRunAt || null);
+            })
             .catch(() => setError(t('moderation.error')));
-    }, [t, endpoint]);
+    }, [t]);
 
     React.useEffect(() => {
         load();
@@ -519,7 +668,7 @@ function UpdatePanel({ t, endpoint, descriptionKey, updateKey }) {
         setBusy(true);
         setError(null);
         try {
-            const response = await fetch(endpoint, { method: 'POST' });
+            const response = await fetch(DATA_ENDPOINT, { method: 'POST' });
             const data = await response.json().catch(() => null);
             if (data?.status) setStatus(data.status);
             else if (!response.ok) throw new Error('HTTP ' + response.status);
@@ -530,167 +679,170 @@ function UpdatePanel({ t, endpoint, descriptionKey, updateKey }) {
         }
     }
 
+    async function saveSchedule() {
+        if (!schedule) return;
+        setScheduleBusy(true);
+        setError(null);
+        setScheduleSaved(false);
+        try {
+            const response = await fetch(DATA_ENDPOINT, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ day: schedule.day, hour: schedule.hour }),
+            });
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            const data = await response.json();
+            if (data?.schedule) setSchedule(data.schedule);
+            if (data?.nextRunAt) setNextRunAt(data.nextRunAt);
+            setScheduleSaved(true);
+        } catch (e) {
+            setError(t('moderation.error'));
+        } finally {
+            setScheduleBusy(false);
+        }
+    }
+
     const result =
         status?.ok === true
-            ? t('moderation.items.result.ok')
+            ? t('moderation.data.result.ok')
             : status?.ok === false
-              ? t('moderation.items.result.failed')
+              ? t('moderation.data.result.failed')
               : null;
     const finishedAt = status?.finishedAt
         ? formatDateString(status.finishedAt, { includeTime: true, utc: true })
         : null;
 
+    // Latest recorded run summary: "1 added · 129 changed · 11 removed".
+    const runCounts = (run) =>
+        [
+            run?.added ? `${run.added} ${t('items.changes.added')}` : null,
+            run?.changed ? `${run.changed} ${t('items.changes.changed')}` : null,
+            run?.removed ? `${run.removed} ${t('items.changes.removed')}` : null,
+        ]
+            .filter(Boolean)
+            .join(' · ');
+
+    // Weekly auto-update schedule pickers.
+    const dayKeys = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+    const dayOptions = dayKeys.map((key, value) => ({ value, label: t(`moderation.data.day.${key}`) }));
+    const hourOptions = Array.from({ length: 24 }, (_, hour) => ({
+        value: hour,
+        label: `${String(hour).padStart(2, '0')}:00`,
+    }));
+
     return (
-        <section className={styles.panel}>
-            <p className={styles.muted}>{t(descriptionKey)}</p>
+        <>
+            <p className={styles.muted}>{t('moderation.data.description')}</p>
             <div className={styles.formActions}>
                 <button type="button" className={styles.button} onClick={update} disabled={busy || running}>
-                    {running || busy ? t('moderation.items.running') : t(updateKey)}
+                    {running || busy ? t('moderation.data.running') : t('moderation.data.update')}
                 </button>
-                {result && (
-                    <span className={`${styles.badge} ${status.ok ? styles.badgeOk : styles.badgeBan}`}>{result}</span>
-                )}
-                {finishedAt && !running && (
-                    <span className={styles.rowMeta}>
-                        {t('moderation.items.finished')} {finishedAt} UTC
-                    </span>
-                )}
             </div>
             {error && <p className={styles.error}>{error}</p>}
+            {schedule && (
+                <div className={styles.field}>
+                    <span>{t('moderation.data.scheduleLabel')}</span>
+                    <div className={styles.formActions}>
+                        <div className={styles.rowSelect}>
+                            <Select
+                                instanceId="mod-schedule-day"
+                                options={dayOptions}
+                                value={dayOptions.find((option) => option.value === schedule.day) || dayOptions[0]}
+                                onChange={(option) =>
+                                    setSchedule((current) => ({ ...current, day: option ? option.value : 0 }))
+                                }
+                                isSearchable={false}
+                                menuPosition="absolute"
+                                aria-label={t('moderation.data.dayLabel')}
+                                theme={selectTheme}
+                                styles={selectStyles}
+                            />
+                        </div>
+                        <div className={styles.rowSelect}>
+                            <Select
+                                instanceId="mod-schedule-hour"
+                                options={hourOptions}
+                                value={hourOptions.find((option) => option.value === schedule.hour) || hourOptions[0]}
+                                onChange={(option) =>
+                                    setSchedule((current) => ({ ...current, hour: option ? option.value : 0 }))
+                                }
+                                isSearchable={false}
+                                menuPosition="absolute"
+                                aria-label={t('moderation.data.hourLabel')}
+                                theme={selectTheme}
+                                styles={selectStyles}
+                            />
+                        </div>
+                        <button type="button" className={styles.button} onClick={saveSchedule} disabled={scheduleBusy}>
+                            {t('moderation.data.saveSchedule')}
+                        </button>
+                        {scheduleSaved && (
+                            <span className={`${styles.badge} ${styles.badgeOk}`}>
+                                {t('moderation.data.scheduleSaved')}
+                            </span>
+                        )}
+                    </div>
+                    {nextRunAt && (
+                        <p className={styles.rowMeta}>
+                            {t('moderation.data.nextRun')}:{' '}
+                            {formatDateString(nextRunAt, { includeTime: true, utc: true })} UTC
+                        </p>
+                    )}
+                </div>
+            )}
+            <div className={styles.field}>
+                <span>{t('moderation.data.latestLabel')}</span>
+                {latest?.items || latest?.classes ? (
+                    <div className={styles.latestRuns}>
+                        {latest.items && (
+                            <p className={styles.rowMeta}>
+                                <strong>{t('moderation.data.itemsLabel')}</strong> ·{' '}
+                                {formatDateString(latest.items.at, { includeTime: true, utc: true })} UTC ·{' '}
+                                {runCounts(latest.items) || t('items.changes.empty')}
+                            </p>
+                        )}
+                        {latest.classes && (
+                            <p className={styles.rowMeta}>
+                                <strong>{t('moderation.data.classesLabel')}</strong> ·{' '}
+                                {formatDateString(latest.classes.at, { includeTime: true, utc: true })} UTC ·{' '}
+                                {runCounts(latest.classes) || t('items.changes.empty')}
+                            </p>
+                        )}
+                    </div>
+                ) : (
+                    <p className={styles.muted}>{t('moderation.data.noRun')}</p>
+                )}
+            </div>
             {status === null ? (
                 <p className={styles.muted}>{t('moderation.loading')}</p>
-            ) : running || status.output?.length ? (
+            ) : (
                 <div className={styles.field}>
-                    <span>{running ? t('moderation.items.running') : t('moderation.items.output')}</span>
-                    {status.output?.length ? <pre className={styles.output}>{status.output.join('\n')}</pre> : null}
+                    <span>{t('moderation.data.runLabel')}</span>
+                    <div className={styles.formActions}>
+                        {result && (
+                            <span className={`${styles.badge} ${status.ok ? styles.badgeOk : styles.badgeBan}`}>
+                                {result}
+                            </span>
+                        )}
+                        {finishedAt && !status.running && (
+                            <span className={styles.rowMeta}>
+                                {t('moderation.data.finished')} {finishedAt} UTC
+                            </span>
+                        )}
+                    </div>
+                    {status.running || status.output?.length ? (
+                        <>
+                            {status.running ? <p className={styles.muted}>{t('moderation.data.running')}</p> : null}
+                            {status.output?.length ? (
+                                <pre className={styles.output}>{status.output.join('\n')}</pre>
+                            ) : null}
+                        </>
+                    ) : (
+                        <p className={styles.muted}>{t('moderation.data.idle')}</p>
+                    )}
                 </div>
-            ) : (
-                <p className={styles.muted}>{t('moderation.items.idle')}</p>
             )}
-        </section>
-    );
-}
-
-function ItemsPanel({ t }) {
-    return (
-        <UpdatePanel
-            t={t}
-            endpoint="/api/v2/moderation/items"
-            descriptionKey="moderation.items.description"
-            updateKey="moderation.items.update"
-        />
-    );
-}
-
-function ClassesPanel({ t }) {
-    return (
-        <UpdatePanel
-            t={t}
-            endpoint="/api/v2/moderation/classes"
-            descriptionKey="moderation.classes.description"
-            updateKey="moderation.classes.update"
-        />
-    );
-}
-
-// ---------------------------------------------------------------------------
-// Update dates
-// ---------------------------------------------------------------------------
-
-// Corrects the recorded date of an API update entry. The run's timestamp keys
-// every archived item diff (and any attached name poll) to its update, so the
-// correction rewrites those records with it.
-function UpdateDatesPanel({ t }) {
-    const [runs, setRuns] = React.useState(null);
-    const [drafts, setDrafts] = React.useState({});
-    const [error, setError] = React.useState(null);
-    const [busy, setBusy] = React.useState(false);
-    const [savedAt, setSavedAt] = React.useState(null);
-
-    const load = React.useCallback(() => {
-        fetch('/api/v2/moderation/update-runs')
-            .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
-            .then((d) => {
-                setRuns(d.runs || []);
-                setDrafts({});
-            })
-            .catch(() => setError(t('moderation.error')));
-    }, [t]);
-
-    React.useEffect(() => {
-        load();
-    }, [load]);
-
-    const valueFor = (run) => drafts[run.at] ?? String(run.at).slice(0, 19);
-
-    async function save(run) {
-        const value = valueFor(run);
-        setBusy(true);
-        setError(null);
-        setSavedAt(null);
-        try {
-            const response = await fetch('/api/v2/moderation/update-runs', {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ at: run.at, newAt: `${value}Z` }),
-            });
-            const data = await response.json().catch(() => null);
-            if (!response.ok) throw new Error((data && data.error) || 'HTTP ' + response.status);
-            setSavedAt(data && data.run ? data.run.newAt : null);
-            load();
-        } catch (e) {
-            setError(e.message || t('moderation.error'));
-        } finally {
-            setBusy(false);
-        }
-    }
-
-    return (
-        <section className={styles.panel}>
-            <p className={styles.muted}>{t('moderation.updates.description')}</p>
-            {error && <p className={styles.error}>{error}</p>}
-            {runs === null ? (
-                <p className={styles.muted}>{t('moderation.loading')}</p>
-            ) : runs.length === 0 ? (
-                <p className={styles.muted}>{t('moderation.updates.none')}</p>
-            ) : (
-                <ul className={styles.list}>
-                    {runs.map((run) => (
-                        <li key={run.at} className={styles.row}>
-                            <div className={styles.rowMain}>
-                                <span className={styles.rowTitle}>
-                                    {formatDateString(run.at, { includeTime: true, utc: true })}{' '}
-                                    <span className={styles.rowMeta}>UTC</span>
-                                </span>
-                                <span className={styles.rowMeta}>
-                                    {run.added} {t('items.changes.added')} · {run.changed} {t('items.changes.changed')}{' '}
-                                    · {run.removed} {t('items.changes.removed')}
-                                    {savedAt === run.at ? ` · ${t('moderation.updates.saved')}` : ''}
-                                </span>
-                            </div>
-                            <div className={styles.rowActions}>
-                                <input
-                                    type="datetime-local"
-                                    step="1"
-                                    className={styles.input}
-                                    value={valueFor(run)}
-                                    aria-label={t('moderation.updates.dateLabel')}
-                                    onChange={(e) => setDrafts({ ...drafts, [run.at]: e.target.value })}
-                                />
-                                <button
-                                    type="button"
-                                    className={styles.button}
-                                    disabled={busy || valueFor(run) === String(run.at).slice(0, 19)}
-                                    onClick={() => save(run)}
-                                >
-                                    {t('moderation.updates.save')}
-                                </button>
-                            </div>
-                        </li>
-                    ))}
-                </ul>
-            )}
-        </section>
+        </>
     );
 }
 
@@ -774,13 +926,18 @@ function PollsPanel({ t }) {
     }
 
     const runs = data ? data.runs.class || [] : [];
+    const runOptions = [
+        { value: '', label: t('moderation.polls.noRun') },
+        ...runs.map((run) => ({
+            value: run.at,
+            label: `${formatDateString(run.at, { spaceToT: true })} · ${run.total} ${t('moderation.polls.changes')}`,
+        })),
+    ];
+    const runValue = runOptions.find((o) => o.value === form.runAt) || null;
 
     return (
-        <section className={styles.panel}>
-            <p className={styles.muted}>
-                {t('moderation.polls.description')}{' '}
-                <span className={styles.experimentalBadge}>{t('moderation.experimental')}</span>
-            </p>
+        <>
+            <p className={styles.muted}>{t('moderation.polls.description')}</p>
             <form className={styles.notificationForm} onSubmit={create}>
                 <input
                     className={styles.input}
@@ -791,20 +948,17 @@ function PollsPanel({ t }) {
                     onChange={(e) => setForm({ ...form, title: e.target.value })}
                 />
                 <div className={styles.formActions}>
-                    <select
-                        className={styles.input}
-                        value={form.runAt}
+                    <Select
+                        instanceId="mod-run"
+                        options={runOptions}
+                        value={runValue}
+                        onChange={(opt) => setForm({ ...form, runAt: opt ? opt.value : '' })}
+                        isSearchable={false}
                         aria-label={t('moderation.polls.runLabel')}
-                        onChange={(e) => setForm({ ...form, runAt: e.target.value })}
-                    >
-                        <option value="">{t('moderation.polls.noRun')}</option>
-                        {runs.map((run) => (
-                            <option key={run.at} value={run.at}>
-                                {formatDateString(run.at, { spaceToT: true })} · {run.total}{' '}
-                                {t('moderation.polls.changes')}
-                            </option>
-                        ))}
-                    </select>
+                        menuPosition="absolute"
+                        theme={selectTheme}
+                        styles={selectStyles}
+                    />
                 </div>
                 <textarea
                     className={`${styles.input} ${styles.textarea}`}
@@ -814,7 +968,7 @@ function PollsPanel({ t }) {
                     aria-label={t('moderation.polls.optionsPlaceholder')}
                     onChange={(e) => setForm({ ...form, options: e.target.value })}
                 />
-                <div className={styles.formActions}>
+                <div className={`${styles.formActions} ${styles.formActionsRight}`}>
                     <button type="submit" className={styles.button} disabled={busy || !form.title.trim()}>
                         {t('moderation.polls.create')}
                     </button>
@@ -827,110 +981,124 @@ function PollsPanel({ t }) {
                 <p className={styles.muted}>{t('moderation.polls.none')}</p>
             ) : (
                 <ul className={styles.list}>
-                    {data.polls.map((poll) => (
-                        <li key={poll.id} className={styles.row}>
-                            <div className={styles.rowMain}>
-                                <span className={styles.rowTitle}>
-                                    {poll.title}
-                                    {poll.winnerName ? (
-                                        <span className={styles.badge}>
-                                            {t('polls.winner')}: {poll.winnerName}
-                                        </span>
-                                    ) : null}
-                                </span>
-                                <span className={styles.rowMeta}>
-                                    {poll.status === 'open' ? t('polls.open') : t('polls.closed')} · {poll.totalVotes}{' '}
-                                    {t('polls.votes')}
-                                    {poll.runAt
-                                        ? ` · ${t('polls.attachedRun')} ${formatDateString(poll.runAt, { spaceToT: true })}`
-                                        : ''}
-                                </span>
-                                <span className={styles.rowMeta}>
-                                    {poll.options.map((option) => (
-                                        <span key={option.id} className={styles.optionLine}>
-                                            {option.name} ({option.votes})
-                                            {option.voters && option.voters.length > 0 ? (
-                                                <span
-                                                    className={styles.optionVoters}
-                                                    title={option.voters
-                                                        .map((voter) => voter.name || voter.id)
-                                                        .join(', ')}
+                    {data.polls.map((poll) => {
+                        const winnerOptions = poll.options.map((option) => ({
+                            value: String(option.id),
+                            label: option.name,
+                        }));
+                        const currentWinner = winnerOptions.find((o) => o.value === winners[poll.id]) || null;
+                        return (
+                            <li key={poll.id} className={styles.row}>
+                                <div className={styles.rowMain}>
+                                    <span className={styles.rowTitle}>
+                                        {poll.title}
+                                        {poll.winnerName ? (
+                                            <span className={styles.badge}>
+                                                {t('polls.winner')}: {poll.winnerName}
+                                            </span>
+                                        ) : null}
+                                    </span>
+                                    <span className={styles.rowMeta}>
+                                        {poll.status === 'open' ? t('polls.open') : t('polls.closed')} ·{' '}
+                                        {poll.totalVotes} {t('polls.votes')}
+                                        {poll.runAt
+                                            ? ` · ${t('polls.attachedRun')} ${formatDateString(poll.runAt, { spaceToT: true })}`
+                                            : ''}
+                                    </span>
+                                    <span className={styles.rowMeta}>
+                                        {poll.options.map((option) => (
+                                            <span key={option.id} className={styles.optionLine}>
+                                                {option.name} ({option.votes})
+                                                {option.voters && option.voters.length > 0 ? (
+                                                    <span
+                                                        className={styles.optionVoters}
+                                                        title={option.voters
+                                                            .map((voter) => voter.name || voter.id)
+                                                            .join(', ')}
+                                                    >
+                                                        {' — '}
+                                                        {option.voters
+                                                            .slice(0, 12)
+                                                            .map((voter) => voter.name || voter.id)
+                                                            .join(', ')}
+                                                        {option.voters.length > 12
+                                                            ? ` +${option.voters.length - 12}`
+                                                            : ''}
+                                                    </span>
+                                                ) : null}
+                                                <button
+                                                    type="button"
+                                                    className={styles.optionRemove}
+                                                    disabled={busy}
+                                                    title={t('moderation.polls.removeOption')}
+                                                    aria-label={`${t('moderation.polls.removeOption')}: ${option.name}`}
+                                                    onClick={() => act(poll, 'removeOption', { optionId: option.id })}
                                                 >
-                                                    {' — '}
-                                                    {option.voters
-                                                        .slice(0, 12)
-                                                        .map((voter) => voter.name || voter.id)
-                                                        .join(', ')}
-                                                    {option.voters.length > 12 ? ` +${option.voters.length - 12}` : ''}
-                                                </span>
-                                            ) : null}
+                                                    ×
+                                                </button>
+                                            </span>
+                                        ))}
+                                    </span>
+                                </div>
+                                <div className={styles.rowActions}>
+                                    {poll.status === 'open' ? (
+                                        <>
+                                            <div className={styles.rowSelect}>
+                                                <Select
+                                                    instanceId={`mod-winner-${poll.id}`}
+                                                    options={winnerOptions}
+                                                    value={currentWinner}
+                                                    onChange={(opt) =>
+                                                        setWinners({ ...winners, [poll.id]: opt ? opt.value : '' })
+                                                    }
+                                                    placeholder={t('moderation.polls.topVoted')}
+                                                    isSearchable={false}
+                                                    aria-label={t('moderation.polls.winnerLabel')}
+                                                    menuPosition="absolute"
+                                                    theme={selectTheme}
+                                                    styles={selectStyles}
+                                                />
+                                            </div>
                                             <button
                                                 type="button"
-                                                className={styles.optionRemove}
+                                                className={styles.button}
                                                 disabled={busy}
-                                                title={t('moderation.polls.removeOption')}
-                                                aria-label={`${t('moderation.polls.removeOption')}: ${option.name}`}
-                                                onClick={() => act(poll, 'removeOption', { optionId: option.id })}
+                                                onClick={() =>
+                                                    act(poll, 'close', {
+                                                        winnerOptionId: winners[poll.id]
+                                                            ? Number(winners[poll.id])
+                                                            : null,
+                                                    })
+                                                }
                                             >
-                                                ×
+                                                {t('moderation.polls.close')}
                                             </button>
-                                        </span>
-                                    ))}
-                                </span>
-                            </div>
-                            <div className={styles.rowActions}>
-                                {poll.status === 'open' ? (
-                                    <>
-                                        <select
-                                            className={styles.input}
-                                            value={winners[poll.id] || ''}
-                                            aria-label={t('moderation.polls.winnerLabel')}
-                                            onChange={(e) => setWinners({ ...winners, [poll.id]: e.target.value })}
-                                        >
-                                            <option value="">{t('moderation.polls.topVoted')}</option>
-                                            {poll.options.map((option) => (
-                                                <option key={option.id} value={option.id}>
-                                                    {option.name}
-                                                </option>
-                                            ))}
-                                        </select>
+                                        </>
+                                    ) : (
                                         <button
                                             type="button"
                                             className={styles.button}
                                             disabled={busy}
-                                            onClick={() =>
-                                                act(poll, 'close', {
-                                                    winnerOptionId: winners[poll.id] ? Number(winners[poll.id]) : null,
-                                                })
-                                            }
+                                            onClick={() => act(poll, 'reopen')}
                                         >
-                                            {t('moderation.polls.close')}
+                                            {t('moderation.polls.reopen')}
                                         </button>
-                                    </>
-                                ) : (
+                                    )}
                                     <button
                                         type="button"
-                                        className={styles.button}
+                                        className={`${styles.button} ${styles.buttonDanger}`}
                                         disabled={busy}
-                                        onClick={() => act(poll, 'reopen')}
+                                        onClick={() => act(poll, 'delete')}
                                     >
-                                        {t('moderation.polls.reopen')}
+                                        {t('common.delete')}
                                     </button>
-                                )}
-                                <button
-                                    type="button"
-                                    className={`${styles.button} ${styles.buttonDanger}`}
-                                    disabled={busy}
-                                    onClick={() => act(poll, 'delete')}
-                                >
-                                    {t('common.delete')}
-                                </button>
-                            </div>
-                        </li>
-                    ))}
+                                </div>
+                            </li>
+                        );
+                    })}
                 </ul>
             )}
-        </section>
+        </>
     );
 }
 
@@ -944,6 +1112,7 @@ function NotificationsPanel({ t }) {
     const [items, setItems] = React.useState(null);
     const [error, setError] = React.useState(null);
     const [busy, setBusy] = React.useState(false);
+    const messageRef = React.useRef(null);
 
     const load = React.useCallback(() => {
         fetch('/api/v2/moderation/notifications')
@@ -992,9 +1161,11 @@ function NotificationsPanel({ t }) {
     }
 
     return (
-        <section className={styles.panel}>
+        <>
             <form className={styles.notificationForm} onSubmit={post}>
+                <MarkdownToolbar textareaRef={messageRef} value={message} onChange={setMessage} />
                 <textarea
+                    ref={messageRef}
                     className={`${styles.input} ${styles.textarea}`}
                     value={message}
                     maxLength={500}
@@ -1003,13 +1174,22 @@ function NotificationsPanel({ t }) {
                     aria-label={t('moderation.notifications.placeholder')}
                 />
                 <div className={styles.formActions}>
-                    <select className={styles.input} value={type} onChange={(e) => setType(e.target.value)}>
-                        {NOTIFICATION_TYPES.map((value) => (
-                            <option key={value} value={value}>
-                                {t(`moderation.notifications.type.${value}`)}
-                            </option>
-                        ))}
-                    </select>
+                    <div className={styles.rowSelect}>
+                        <Select
+                            instanceId="mod-type"
+                            options={NOTIFICATION_TYPES.map((value) => ({
+                                value,
+                                label: t(`moderation.notifications.type.${value}`),
+                            }))}
+                            value={{ value: type, label: t(`moderation.notifications.type.${type}`) }}
+                            onChange={(opt) => setType(opt ? opt.value : 'info')}
+                            isSearchable={false}
+                            aria-label={t('moderation.notifications.typeLabel')}
+                            menuPosition="absolute"
+                            theme={selectTheme}
+                            styles={selectStyles}
+                        />
+                    </div>
                     <button type="submit" className={styles.button} disabled={busy || !message.trim()}>
                         {t('moderation.notifications.post')}
                     </button>
@@ -1045,7 +1225,7 @@ function NotificationsPanel({ t }) {
                     ))}
                 </ul>
             )}
-        </section>
+        </>
     );
 }
 
@@ -1058,6 +1238,7 @@ function NotificationsPanel({ t }) {
 function ThemePanel({ t }) {
     const router = useRouter();
     const [spooky, setSpooky] = React.useState(null);
+    const [snow, setSnow] = React.useState(null);
     const [busy, setBusy] = React.useState(false);
     const [error, setError] = React.useState(null);
 
@@ -1065,25 +1246,30 @@ function ThemePanel({ t }) {
         let cancelled = false;
         fetch('/api/v2/moderation/theme')
             .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
-            .then((d) => !cancelled && setSpooky(Boolean(d.spooky)))
+            .then((d) => {
+                if (cancelled) return;
+                setSpooky(Boolean(d.spooky));
+                setSnow(Boolean(d.snow));
+            })
             .catch(() => !cancelled && setError(t('moderation.theme.loadError')));
         return () => {
             cancelled = true;
         };
     }, [t]);
 
-    async function toggle(enabled) {
+    async function toggle(key, enabled) {
         setBusy(true);
         setError(null);
         try {
             const response = await fetch('/api/v2/moderation/theme', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ spooky: enabled }),
+                body: JSON.stringify({ [key]: enabled }),
             });
             if (!response.ok) throw new Error('HTTP ' + response.status);
             const data = await response.json();
             setSpooky(Boolean(data.spooky));
+            setSnow(Boolean(data.snow));
             router.refresh();
         } catch (e) {
             setError(t('moderation.theme.saveError'));
@@ -1093,24 +1279,33 @@ function ThemePanel({ t }) {
     }
 
     return (
-        <section className={styles.panel}>
+        <>
             <label className={styles.toggle}>
                 <input
                     type="checkbox"
                     checked={Boolean(spooky)}
                     disabled={busy || spooky === null}
-                    onChange={(e) => toggle(e.target.checked)}
+                    onChange={(e) => toggle('spooky', e.target.checked)}
                     aria-label={t('moderation.theme.enable')}
                 />
                 {t('moderation.theme.enable')}
             </label>
-            <p className={styles.muted}>{t('moderation.theme.hint')}</p>
+            <label className={styles.toggle}>
+                <input
+                    type="checkbox"
+                    checked={Boolean(snow)}
+                    disabled={busy || snow === null}
+                    onChange={(e) => toggle('snow', e.target.checked)}
+                    aria-label={t('moderation.theme.snow')}
+                />
+                {t('moderation.theme.snow')}
+            </label>
             {error && <p className={styles.error}>{error}</p>}
-        </section>
+        </>
     );
 }
 
-export default function ModerationPage({ moderator, moderatorId }) {
+export default function ModerationPage({ moderatorId }) {
     const t = useTranslation();
     const [tab, setTab] = React.useState('users');
     return (
@@ -1118,11 +1313,6 @@ export default function ModerationPage({ moderator, moderatorId }) {
             <h1 className={styles.title}>
                 {t('moderation.title')} <span className={styles.experimentalBadge}>{t('moderation.experimental')}</span>
             </h1>
-            {moderator ? (
-                <p className={styles.muted}>
-                    {t('moderation.signedInAs')} {moderator}
-                </p>
-            ) : null}
             <nav className={styles.tabs} aria-label={t('moderation.title')}>
                 {TABS.map((key) => (
                     <button
@@ -1138,9 +1328,7 @@ export default function ModerationPage({ moderator, moderatorId }) {
             </nav>
             {tab === 'users' && <UsersPanel t={t} moderatorId={moderatorId} />}
             {tab === 'builds' && <BuildsPanel t={t} />}
-            {tab === 'items' && <ItemsPanel t={t} />}
-            {tab === 'classes' && <ClassesPanel t={t} />}
-            {tab === 'updates' && <UpdateDatesPanel t={t} />}
+            {tab === 'data' && <DataPanel t={t} />}
             {tab === 'polls' && <PollsPanel t={t} />}
             {tab === 'notifications' && <NotificationsPanel t={t} />}
             {tab === 'theme' && <ThemePanel t={t} />}

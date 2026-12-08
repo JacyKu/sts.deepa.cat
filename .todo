@@ -481,24 +481,45 @@ bot stuff:
         [x] get dev bot working
         - add entire enemy lyrics to status
 
-
-
-
-
-
         - add gayify option and change the favicon to the pride version
         - add wawa cat image option with transflag overlay
 
-        - add stats to embed
-            kbr healing rate regen/s are probably all useful
-            life drain even
-            speed too but u alr got that
-        - do something with leaderboard api
         - check item skin options
-        - change the icon for on server error pages
-        - add mini filters for the builder page
         - make notifications support markdown
 
 - add actual 3d model of the blobcat on deepa.cat
-- let people select skins for items (need to be signed in with discord) (later update)
 - add willow.deepa.cat with image https://discord.com/channels/1477301297131819039/1477304584010465352/1540841300755218502 with squeak noise
+
+
+[] 08-12-2026
+site stuff:
+        [x] do something with leaderboard api
+        - add mini filters for the builder page
+        [x] add coming soon page for monumenta runestone cards (deck builder)
+        [x] update navigation to support more pages
+        [x] add a way in moderation to add/remove users as a mod
+
+        [x] remove "Signed in as <user>" from the moderation pages
+        [x] update Moderation header to match that of the other main pages
+        [x] deleting a build should remove it from the users profile and from the public database but fully wipe the build from the database
+        [x] add build restore option for builds that were recently deleted (max 30 days, viewable on my builds > recently deleted (new page))
+        [x] check if making a build private disallows other users from viewing it (it should still show for direct links but not in the public database)
+        [x] update items and classes should become the same page, updating in one go
+        [x] check if the auto updater for items and classes actually works, since it doesn't seem to currently
+        [x] add a way for mods to change the time of the auto updater
+        [x] remove "The site reads these files from disk, so changes appear without a rebuild."
+        [x] disable Updates functionality from the moderation page, we don't really need to change the recorded date of an API update entry
+        [x] Remove Experimental badge in description for Polls
+        [x] update the style of the dropdown for poll options to match the rest of the site
+        [x] move the create poll button to the right below the poll starter options
+        [x] add support for markdown in notifications and build descriptions
+        [x] change Announcements to Notifications in the moderation page
+        [x] remove "Turns the Spooky Month artwork on or off everywhere: corner pieces, the footer art, empty-state images and the error-page artwork. Turning it off starts a one-day farewell where visitors see an "End Halloween?" prompt and can explode the decorations; after that the site stays plain."
+        [x] add the halloween theme toggle to site settings for users (remove the end halloween prompt for that funtionality, that should only be kept for global halloween theme)
+        [x] add snow theme toggle to moderation page for global snow and a toggle for users to enable/disable it in site settings
+        [x] remove the border and backdrop around moderation windows where inputs and lists etc are placed within
+        [x] update the dropdown for notification types to match the rest of the site
+        [x] change the inputs and the list entries for moderation pages to match that of the rest of the site
+        [x] remove the No sanction badge
+        [x] show the latest run of the items and classes fetch on the moderation page
+        [x] add pages to users and builds pages instead of showing a whole list on a single page

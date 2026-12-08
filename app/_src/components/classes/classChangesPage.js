@@ -8,6 +8,7 @@ import { formatDateString, formatMonthString } from '../../utils/dateFormat';
 import { buildClassRunGroups, classDiffLines } from '../../utils/classes/classDiff';
 import { useTranslation } from '../useTranslation';
 import { useRunNames } from '../useRunNames';
+import { ChangesTabs } from '../databaseTabs';
 
 // Runs are grouped by month; each run shows its full timestamp (UTC) so
 // several runs on one day stay distinct.
@@ -260,6 +261,7 @@ export default function ClassChangesPage({ classData, history }) {
                     {t('classes.changes.title')}{' '}
                     <span className={styles.experimentalBadge}>{t('items.changes.experimental')}</span>
                 </h1>
+                <ChangesTabs active="classes" />
                 <div className={styles.summaryLine}>
                     <Link href="/items" className={styles.backLink}>
                         ← {t('items.changes.backToItems')}

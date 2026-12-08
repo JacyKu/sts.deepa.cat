@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import TranslatableText from './translatableText';
 import BuildEmojiText from './buildEmojiText';
+import MarkdownText from './markdownText';
 import { stripSeahorseShortcode } from '../utils/buildEmoji';
 import styles from '../styles/Database.module.css';
 import { formatDateString } from '../utils/dateFormat';
@@ -953,7 +954,7 @@ function BuildCard({ build, user, base, onToggleFavourite, onAddCompare, compare
                 <div className={styles.mobileNotes}>
                     <div className={styles.cardNotesLabel}>{t('builds.notes')}</div>
                     <div className={styles.cardNotesBody}>
-                        <BuildEmojiText text={build.notes} />
+                        <MarkdownText text={build.notes} />
                     </div>
                 </div>
             )}
@@ -976,7 +977,7 @@ function BuildCard({ build, user, base, onToggleFavourite, onAddCompare, compare
                 >
                     <div className={styles.cardNotesLabel}>{t('builds.notes')}</div>
                     <div className={styles.cardNotesBody}>
-                        <BuildEmojiText text={build.notes} />
+                        <MarkdownText text={build.notes} />
                     </div>
                 </div>
             )}

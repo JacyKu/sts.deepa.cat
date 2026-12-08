@@ -1,8 +1,9 @@
 'use client';
 
-// Two tab switchers for the site's paired pages: Builds / Custom items on the
-// public database pages, and My Builds / My Favourites / My Items on the
-// account pages. Both share the same tab styling.
+// Four tab switchers for the site's paired pages: Builds / Custom items on the
+// public database pages, My Builds / My Favourites / My Items on the account
+// pages, API / Class changes on the changes pages, and Boards / Players on the
+// leaderboards pages. All share the same tab styling.
 import React from 'react';
 import Link from 'next/link';
 import styles from '../styles/DatabaseTabs.module.css';
@@ -49,7 +50,7 @@ export default function DatabaseTabs({ active, tabs, className }) {
     );
 }
 
-export function MyPagesTabs({ active, className }) {
+export function MyPagesTabs({ active, className, extraTabs = [] }) {
     const t = useTranslation();
     const base = getStsBase();
     return (
@@ -61,6 +62,43 @@ export function MyPagesTabs({ active, className }) {
                 { key: 'builds', label: t('builds.title'), href: `${base}/builds` },
                 { key: 'favourites', label: t('auth.myFavourites'), href: `${base}/builds/favourites` },
                 { key: 'custom-items', label: t('auth.myItems'), href: `${base}/custom-items` },
+                ...extraTabs,
+            ]}
+        />
+    );
+}
+
+export function ChangesTabs({ active, className }) {
+    const t = useTranslation();
+    const base = getStsBase();
+    return (
+        <Tabs
+            active={active}
+            className={className}
+            label={t('changes.tabs.sections')}
+            tabs={[
+                { key: 'api', label: t('items.changes.title'), href: `${base}/items/changes` },
+                { key: 'classes', label: t('classes.changes.title'), href: `${base}/classes/changes` },
+            ]}
+        />
+    );
+}
+
+export function LeaderboardTabs({ active, className }) {
+    const t = useTranslation();
+    const base = getStsBase();
+    return (
+        <Tabs
+            active={active}
+            className={className}
+            label={t('leaderboards.tabs.label')}
+            tabs={[
+                { key: 'boards', label: t('leaderboards.tabs.boards'), href: `${base}/leaderboards` },
+                {
+                    key: 'players',
+                    label: t('leaderboards.tabs.players'),
+                    href: `${base}/leaderboards/players`,
+                },
             ]}
         />
     );
