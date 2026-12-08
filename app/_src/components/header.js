@@ -293,6 +293,8 @@ export function HeaderNav() {
 
     const links = [
         { href: base + '/items', translation: 'index.pages.items.title' },
+        { href: base + '/builder', translation: 'index.pages.builder.title' },
+        { href: base + '/database', translation: 'index.pages.database.title' },
         {
             href: base + '/items/changes',
             label: t('header.apiChanges'),
@@ -305,8 +307,6 @@ export function HeaderNav() {
             menuLabel: t('classes.changes.title'),
             title: t('classes.changes.title'),
         },
-        { href: base + '/builder', translation: 'index.pages.builder.title' },
-        { href: base + '/database', translation: 'index.pages.database.title' },
         { href: base + '/compare', label: t('header.compare') },
         { href: base + '/polls', label: t('header.polls') },
     ];
