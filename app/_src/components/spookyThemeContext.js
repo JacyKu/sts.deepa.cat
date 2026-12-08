@@ -100,13 +100,13 @@ export function SpookyThemeProvider({ enabled, ending = false, endedAt = null, s
     }, [live.active]);
 
     // One explosion per farewell event: the confirmed event id is remembered
-    // in this browser (and mirrored on <html> so the boot script can hide the
-    // art before the first paint).
+    // in this browser so the prompt never repeats for the same event. Ending
+    // the theme also turns the per-browser decoration off; enabling it again
+    // in Settings brings the art back without showing the prompt again.
     React.useEffect(() => {
         if (!live.ending || !live.endedAt) {
             setEnded(false);
             setReady(true);
-            document.documentElement.removeAttribute('data-spooky-ended');
             return;
         }
         let done = false;
@@ -117,8 +117,6 @@ export function SpookyThemeProvider({ enabled, ending = false, endedAt = null, s
         }
         setEnded(done);
         setReady(true);
-        if (done) document.documentElement.setAttribute('data-spooky-ended', '1');
-        else document.documentElement.removeAttribute('data-spooky-ended');
     }, [live.ending, live.endedAt]);
 
     // Notice the switches (and the end of the farewell day) without a reload.
@@ -158,12 +156,14 @@ export function SpookyThemeProvider({ enabled, ending = false, endedAt = null, s
         } catch (e) {
             // storage unavailable; the explosion still plays once per page view
         }
-        document.documentElement.setAttribute('data-spooky-ended', '1');
+        // Ending the theme hides the art in this browser, so keep the
+        // per-browser toggle in sync. Turning it back on shows the art again.
+        setSpookyEnabledByUser(false);
         setEnded(true);
     }
 
-    const show = prefs.spooky && !ended;
-    const prompt = live.ending && ready && prefs.spooky;
+    const show = prefs.spooky;
+    const prompt = live.ending && ready && prefs.spooky && !ended;
     const showSnow = prefs.snow;
 
     return (
