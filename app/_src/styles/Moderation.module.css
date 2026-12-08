@@ -200,6 +200,13 @@
     flex-wrap: wrap;
 }
 
+/* Winner picker on open poll rows: react-select fills its container, so give
+   it a bounded flex slot beside the action buttons. */
+.rowSelect {
+    flex: 1 1 220px;
+    min-width: 160px;
+}
+
 /* Moderator rename: a full-width editor under the build row. Names can be
    much longer than the normal limit, so the textarea gets room and the
    counter sits at the right of the actions. */
@@ -307,6 +314,12 @@
     gap: 0.5rem;
     align-items: center;
     flex-wrap: wrap;
+}
+
+/* Right-aligned action row (e.g. the create-poll button under the starter
+   options). */
+.formActionsRight {
+    justify-content: flex-end;
 }
 
 .notificationForm {

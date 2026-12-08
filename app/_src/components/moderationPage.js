@@ -2,9 +2,11 @@
 
 import React from 'react';
 import { useRouter } from 'next/navigation';
+import Select from 'react-select';
 import styles from '../styles/Moderation.module.css';
 import { useTranslation } from './useTranslation';
 import { formatDateString } from '../utils/dateFormat';
+import { selectTheme, selectStyles } from './builds/filterRow';
 
 const TABS = ['users', 'builds', 'items', 'classes', 'updates', 'polls', 'notifications', 'theme'];
 const NOTIFICATION_TYPES = ['info', 'warning', 'error'];
@@ -774,13 +776,18 @@ function PollsPanel({ t }) {
     }
 
     const runs = data ? data.runs.class || [] : [];
+    const runOptions = [
+        { value: '', label: t('moderation.polls.noRun') },
+        ...runs.map((run) => ({
+            value: run.at,
+            label: `${formatDateString(run.at, { spaceToT: true })} · ${run.total} ${t('moderation.polls.changes')}`,
+        })),
+    ];
+    const runValue = runOptions.find((o) => o.value === form.runAt) || null;
 
     return (
         <section className={styles.panel}>
-            <p className={styles.muted}>
-                {t('moderation.polls.description')}{' '}
-                <span className={styles.experimentalBadge}>{t('moderation.experimental')}</span>
-            </p>
+            <p className={styles.muted}>{t('moderation.polls.description')}</p>
             <form className={styles.notificationForm} onSubmit={create}>
                 <input
                     className={styles.input}
@@ -791,20 +798,17 @@ function PollsPanel({ t }) {
                     onChange={(e) => setForm({ ...form, title: e.target.value })}
                 />
                 <div className={styles.formActions}>
-                    <select
-                        className={styles.input}
-                        value={form.runAt}
+                    <Select
+                        instanceId="mod-run"
+                        options={runOptions}
+                        value={runValue}
+                        onChange={(opt) => setForm({ ...form, runAt: opt ? opt.value : '' })}
+                        isSearchable={false}
                         aria-label={t('moderation.polls.runLabel')}
-                        onChange={(e) => setForm({ ...form, runAt: e.target.value })}
-                    >
-                        <option value="">{t('moderation.polls.noRun')}</option>
-                        {runs.map((run) => (
-                            <option key={run.at} value={run.at}>
-                                {formatDateString(run.at, { spaceToT: true })} · {run.total}{' '}
-                                {t('moderation.polls.changes')}
-                            </option>
-                        ))}
-                    </select>
+                        menuPosition="absolute"
+                        theme={selectTheme}
+                        styles={selectStyles}
+                    />
                 </div>
                 <textarea
                     className={`${styles.input} ${styles.textarea}`}
@@ -814,7 +818,7 @@ function PollsPanel({ t }) {
                     aria-label={t('moderation.polls.optionsPlaceholder')}
                     onChange={(e) => setForm({ ...form, options: e.target.value })}
                 />
-                <div className={styles.formActions}>
+                <div className={`${styles.formActions} ${styles.formActionsRight}`}>
                     <button type="submit" className={styles.button} disabled={busy || !form.title.trim()}>
                         {t('moderation.polls.create')}
                     </button>
@@ -827,107 +831,121 @@ function PollsPanel({ t }) {
                 <p className={styles.muted}>{t('moderation.polls.none')}</p>
             ) : (
                 <ul className={styles.list}>
-                    {data.polls.map((poll) => (
-                        <li key={poll.id} className={styles.row}>
-                            <div className={styles.rowMain}>
-                                <span className={styles.rowTitle}>
-                                    {poll.title}
-                                    {poll.winnerName ? (
-                                        <span className={styles.badge}>
-                                            {t('polls.winner')}: {poll.winnerName}
-                                        </span>
-                                    ) : null}
-                                </span>
-                                <span className={styles.rowMeta}>
-                                    {poll.status === 'open' ? t('polls.open') : t('polls.closed')} · {poll.totalVotes}{' '}
-                                    {t('polls.votes')}
-                                    {poll.runAt
-                                        ? ` · ${t('polls.attachedRun')} ${formatDateString(poll.runAt, { spaceToT: true })}`
-                                        : ''}
-                                </span>
-                                <span className={styles.rowMeta}>
-                                    {poll.options.map((option) => (
-                                        <span key={option.id} className={styles.optionLine}>
-                                            {option.name} ({option.votes})
-                                            {option.voters && option.voters.length > 0 ? (
-                                                <span
-                                                    className={styles.optionVoters}
-                                                    title={option.voters
-                                                        .map((voter) => voter.name || voter.id)
-                                                        .join(', ')}
+                    {data.polls.map((poll) => {
+                        const winnerOptions = poll.options.map((option) => ({
+                            value: String(option.id),
+                            label: option.name,
+                        }));
+                        const currentWinner = winnerOptions.find((o) => o.value === winners[poll.id]) || null;
+                        return (
+                            <li key={poll.id} className={styles.row}>
+                                <div className={styles.rowMain}>
+                                    <span className={styles.rowTitle}>
+                                        {poll.title}
+                                        {poll.winnerName ? (
+                                            <span className={styles.badge}>
+                                                {t('polls.winner')}: {poll.winnerName}
+                                            </span>
+                                        ) : null}
+                                    </span>
+                                    <span className={styles.rowMeta}>
+                                        {poll.status === 'open' ? t('polls.open') : t('polls.closed')} ·{' '}
+                                        {poll.totalVotes} {t('polls.votes')}
+                                        {poll.runAt
+                                            ? ` · ${t('polls.attachedRun')} ${formatDateString(poll.runAt, { spaceToT: true })}`
+                                            : ''}
+                                    </span>
+                                    <span className={styles.rowMeta}>
+                                        {poll.options.map((option) => (
+                                            <span key={option.id} className={styles.optionLine}>
+                                                {option.name} ({option.votes})
+                                                {option.voters && option.voters.length > 0 ? (
+                                                    <span
+                                                        className={styles.optionVoters}
+                                                        title={option.voters
+                                                            .map((voter) => voter.name || voter.id)
+                                                            .join(', ')}
+                                                    >
+                                                        {' — '}
+                                                        {option.voters
+                                                            .slice(0, 12)
+                                                            .map((voter) => voter.name || voter.id)
+                                                            .join(', ')}
+                                                        {option.voters.length > 12
+                                                            ? ` +${option.voters.length - 12}`
+                                                            : ''}
+                                                    </span>
+                                                ) : null}
+                                                <button
+                                                    type="button"
+                                                    className={styles.optionRemove}
+                                                    disabled={busy}
+                                                    title={t('moderation.polls.removeOption')}
+                                                    aria-label={`${t('moderation.polls.removeOption')}: ${option.name}`}
+                                                    onClick={() => act(poll, 'removeOption', { optionId: option.id })}
                                                 >
-                                                    {' — '}
-                                                    {option.voters
-                                                        .slice(0, 12)
-                                                        .map((voter) => voter.name || voter.id)
-                                                        .join(', ')}
-                                                    {option.voters.length > 12 ? ` +${option.voters.length - 12}` : ''}
-                                                </span>
-                                            ) : null}
+                                                    ×
+                                                </button>
+                                            </span>
+                                        ))}
+                                    </span>
+                                </div>
+                                <div className={styles.rowActions}>
+                                    {poll.status === 'open' ? (
+                                        <>
+                                            <div className={styles.rowSelect}>
+                                                <Select
+                                                    instanceId={`mod-winner-${poll.id}`}
+                                                    options={winnerOptions}
+                                                    value={currentWinner}
+                                                    onChange={(opt) =>
+                                                        setWinners({ ...winners, [poll.id]: opt ? opt.value : '' })
+                                                    }
+                                                    placeholder={t('moderation.polls.topVoted')}
+                                                    isSearchable={false}
+                                                    aria-label={t('moderation.polls.winnerLabel')}
+                                                    menuPosition="absolute"
+                                                    theme={selectTheme}
+                                                    styles={selectStyles}
+                                                />
+                                            </div>
                                             <button
                                                 type="button"
-                                                className={styles.optionRemove}
+                                                className={styles.button}
                                                 disabled={busy}
-                                                title={t('moderation.polls.removeOption')}
-                                                aria-label={`${t('moderation.polls.removeOption')}: ${option.name}`}
-                                                onClick={() => act(poll, 'removeOption', { optionId: option.id })}
+                                                onClick={() =>
+                                                    act(poll, 'close', {
+                                                        winnerOptionId: winners[poll.id]
+                                                            ? Number(winners[poll.id])
+                                                            : null,
+                                                    })
+                                                }
                                             >
-                                                ×
+                                                {t('moderation.polls.close')}
                                             </button>
-                                        </span>
-                                    ))}
-                                </span>
-                            </div>
-                            <div className={styles.rowActions}>
-                                {poll.status === 'open' ? (
-                                    <>
-                                        <select
-                                            className={styles.input}
-                                            value={winners[poll.id] || ''}
-                                            aria-label={t('moderation.polls.winnerLabel')}
-                                            onChange={(e) => setWinners({ ...winners, [poll.id]: e.target.value })}
-                                        >
-                                            <option value="">{t('moderation.polls.topVoted')}</option>
-                                            {poll.options.map((option) => (
-                                                <option key={option.id} value={option.id}>
-                                                    {option.name}
-                                                </option>
-                                            ))}
-                                        </select>
+                                        </>
+                                    ) : (
                                         <button
                                             type="button"
                                             className={styles.button}
                                             disabled={busy}
-                                            onClick={() =>
-                                                act(poll, 'close', {
-                                                    winnerOptionId: winners[poll.id] ? Number(winners[poll.id]) : null,
-                                                })
-                                            }
+                                            onClick={() => act(poll, 'reopen')}
                                         >
-                                            {t('moderation.polls.close')}
+                                            {t('moderation.polls.reopen')}
                                         </button>
-                                    </>
-                                ) : (
+                                    )}
                                     <button
                                         type="button"
-                                        className={styles.button}
+                                        className={`${styles.button} ${styles.buttonDanger}`}
                                         disabled={busy}
-                                        onClick={() => act(poll, 'reopen')}
+                                        onClick={() => act(poll, 'delete')}
                                     >
-                                        {t('moderation.polls.reopen')}
+                                        {t('common.delete')}
                                     </button>
-                                )}
-                                <button
-                                    type="button"
-                                    className={`${styles.button} ${styles.buttonDanger}`}
-                                    disabled={busy}
-                                    onClick={() => act(poll, 'delete')}
-                                >
-                                    {t('common.delete')}
-                                </button>
-                            </div>
-                        </li>
-                    ))}
+                                </div>
+                            </li>
+                        );
+                    })}
                 </ul>
             )}
         </section>
@@ -1104,7 +1122,6 @@ function ThemePanel({ t }) {
                 />
                 {t('moderation.theme.enable')}
             </label>
-            <p className={styles.muted}>{t('moderation.theme.hint')}</p>
             {error && <p className={styles.error}>{error}</p>}
         </section>
     );
