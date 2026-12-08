@@ -75,7 +75,17 @@ export default function DeletedBuildsPage() {
                 <TranslatableText identifier="builds.deletedTitle" />
             </h1>
             <div className={styles.subNav}>
-                <MyPagesTabs active="builds" className={styles.subNavTabs} />
+                <MyPagesTabs
+                    active="deleted"
+                    className={styles.subNavTabs}
+                    extraTabs={[
+                        {
+                            key: 'deleted',
+                            label: t('builds.deletedLink'),
+                            href: `${base}/builds/deleted`,
+                        },
+                    ]}
+                />
             </div>
             <p className={styles.muted}>
                 <TranslatableText identifier="builds.deletedDescription" />

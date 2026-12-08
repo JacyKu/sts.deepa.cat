@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
 import Select from 'react-select';
 import TranslatableText from './translatableText';
 import BuildCard from './buildCard';
@@ -485,10 +484,17 @@ export default function BuildsPage({ classOptions, specMap, itemGroups, skillOpt
                 <TranslatableText identifier="builds.title" />
             </h1>
             <div className={styles.subNav}>
-                <MyPagesTabs active="builds" className={styles.subNavTabs} />
-                <Link href={`${base}/builds/deleted`} className={styles.subNavBtn}>
-                    <TranslatableText identifier="builds.deletedLink" />
-                </Link>
+                <MyPagesTabs
+                    active="builds"
+                    className={styles.subNavTabs}
+                    extraTabs={[
+                        {
+                            key: 'deleted',
+                            label: t('builds.deletedLink'),
+                            href: `${base}/builds/deleted`,
+                        },
+                    ]}
+                />
             </div>
 
             {!authChecked ? (

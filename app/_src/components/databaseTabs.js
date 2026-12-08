@@ -49,7 +49,7 @@ export default function DatabaseTabs({ active, tabs, className }) {
     );
 }
 
-export function MyPagesTabs({ active, className }) {
+export function MyPagesTabs({ active, className, extraTabs = [] }) {
     const t = useTranslation();
     const base = getStsBase();
     return (
@@ -61,6 +61,7 @@ export function MyPagesTabs({ active, className }) {
                 { key: 'builds', label: t('builds.title'), href: `${base}/builds` },
                 { key: 'favourites', label: t('auth.myFavourites'), href: `${base}/builds/favourites` },
                 { key: 'custom-items', label: t('auth.myItems'), href: `${base}/custom-items` },
+                ...extraTabs,
             ]}
         />
     );
