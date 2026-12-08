@@ -303,6 +303,7 @@ export function HeaderNav() {
         },
         { href: base + '/compare', label: t('header.compare') },
         { href: base + '/polls', label: t('header.polls') },
+        { href: base + '/leaderboards', translation: 'header.leaderboards' },
     ];
 
     // The longest matching link wins, so a nested page such as /items/changes

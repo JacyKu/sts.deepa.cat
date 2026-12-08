@@ -34,10 +34,7 @@ async function getLeaderboards() {
     }
 }
 
-export default async function Leaderboards({ searchParams }) {
+export default async function Leaderboards() {
     const { boards, failed } = await getLeaderboards();
-    // Deep links from the player search open a board directly.
-    const params = await searchParams;
-    const initialBoard = typeof params?.board === 'string' ? params.board : null;
-    return <LeaderboardsView boards={boards} loadFailed={failed} initialBoard={initialBoard} />;
+    return <LeaderboardsView boards={boards} loadFailed={failed} />;
 }

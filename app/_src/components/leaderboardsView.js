@@ -3,8 +3,6 @@
 import React from 'react';
 import styles from '../styles/Leaderboards.module.css';
 import { useTranslation } from './useTranslation';
-import { LeaderboardTabs } from './databaseTabs';
-import { formatCategory } from '../utils/leaderboardCategory';
 
 const PAGE_SIZE = 100;
 
@@ -66,10 +64,9 @@ function BoardList({ boards, loadFailed, onSelect }) {
     return (
         <main className={styles.page}>
             <h1 className={styles.title}>{t('leaderboards.title')}</h1>
-            <LeaderboardTabs active="boards" />
             <p className={styles.muted}>{t('leaderboards.description')}</p>
             <input
-                type="text"
+                type="search"
                 className={`${styles.input} ${styles.boardSearch}`}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
@@ -82,7 +79,7 @@ function BoardList({ boards, loadFailed, onSelect }) {
             <div className={styles.groups}>
                 {groups.map(([category, categoryBoards]) => (
                     <section key={category} className={styles.group}>
-                        <h2 className={styles.groupTitle}>{formatCategory(category)}</h2>
+                        <h2 className={styles.groupTitle}>{category}</h2>
                         <div className={styles.boardGrid}>
                             {categoryBoards.map((board) => (
                                 <button
@@ -171,11 +168,10 @@ function BoardDetail({ board, onBack }) {
                     ← {t('leaderboards.back')}
                 </button>
                 <h1 className={styles.title}>{board.displayName || board.objective}</h1>
-                <LeaderboardTabs active="boards" />
-                {board.category && <p className={styles.boardMeta}>{formatCategory(board.category)}</p>}
+                {board.category && <p className={styles.boardMeta}>{board.category}</p>}
                 <form className={styles.searchRow} onSubmit={submitSearch}>
                     <input
-                        type="text"
+                        type="search"
                         className={styles.input}
                         value={playerName}
                         onChange={(event) => setPlayerName(event.target.value)}
@@ -256,10 +252,8 @@ function BoardDetail({ board, onBack }) {
     );
 }
 
-export default function LeaderboardsView({ boards, loadFailed, initialBoard }) {
-    const [selected, setSelected] = React.useState(() =>
-        Array.isArray(boards) ? boards.find((board) => board.objective === initialBoard) || null : null
-    );
+export default function LeaderboardsView({ boards, loadFailed }) {
+    const [selected, setSelected] = React.useState(null);
     if (selected) {
         return <BoardDetail board={selected} onBack={() => setSelected(null)} />;
     }
