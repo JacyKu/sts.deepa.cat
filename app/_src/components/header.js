@@ -301,12 +301,6 @@ export function HeaderNav() {
             menuLabel: t('items.changes.title'),
             title: t('items.changes.title'),
         },
-        {
-            href: base + '/classes/changes',
-            label: t('header.classChanges'),
-            menuLabel: t('classes.changes.title'),
-            title: t('classes.changes.title'),
-        },
         { href: base + '/compare', label: t('header.compare') },
         { href: base + '/polls', label: t('header.polls') },
     ];

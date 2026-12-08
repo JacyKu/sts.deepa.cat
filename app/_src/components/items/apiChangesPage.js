@@ -15,6 +15,7 @@ import { formatDateString, formatMonthString } from '../../utils/dateFormat';
 import { buildRunGroups } from '../../utils/items/apiChanges';
 import { allStatLines, itemDataDiffs, humanizeField } from '../../utils/items/itemDiff';
 import { useTranslation } from '../useTranslation';
+import { ChangesTabs } from '../databaseTabs';
 import { wikiHref } from '../../utils/items/charmWiki';
 
 // Runs are processed and rendered a page at a time, and an open run renders
@@ -299,6 +300,7 @@ export default function ApiChangesPage({ itemData, history }) {
                     {t('items.changes.title')}{' '}
                     <span className={styles.experimentalBadge}>{t('items.changes.experimental')}</span>
                 </h1>
+                <ChangesTabs active="api" />
                 <div className={styles.summaryLine}>
                     <Link href="/items" className={styles.backLink}>
                         ← {t('items.changes.backToItems')}

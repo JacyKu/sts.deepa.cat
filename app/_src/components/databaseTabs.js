@@ -1,8 +1,9 @@
 'use client';
 
-// Two tab switchers for the site's paired pages: Builds / Custom items on the
-// public database pages, and My Builds / My Favourites / My Items on the
-// account pages. Both share the same tab styling.
+// Three tab switchers for the site's paired pages: Builds / Custom items on the
+// public database pages, My Builds / My Favourites / My Items on the account
+// pages, and API / Class changes on the changes pages. All share the same tab
+// styling.
 import React from 'react';
 import Link from 'next/link';
 import styles from '../styles/DatabaseTabs.module.css';
@@ -62,6 +63,22 @@ export function MyPagesTabs({ active, className, extraTabs = [] }) {
                 { key: 'favourites', label: t('auth.myFavourites'), href: `${base}/builds/favourites` },
                 { key: 'custom-items', label: t('auth.myItems'), href: `${base}/custom-items` },
                 ...extraTabs,
+            ]}
+        />
+    );
+}
+
+export function ChangesTabs({ active, className }) {
+    const t = useTranslation();
+    const base = getStsBase();
+    return (
+        <Tabs
+            active={active}
+            className={className}
+            label={t('changes.tabs.sections')}
+            tabs={[
+                { key: 'api', label: t('items.changes.title'), href: `${base}/items/changes` },
+                { key: 'classes', label: t('classes.changes.title'), href: `${base}/classes/changes` },
             ]}
         />
     );
