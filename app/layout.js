@@ -55,7 +55,7 @@ const LOOK_BOOT_SCRIPT = `
         if (font && ['ubuntu', 'dyslexia', 'minecraft', 'default', 'mono'].indexOf(font) !== -1) {
             root.setAttribute('data-font', font);
         }
-        if (localStorage.getItem('sts.spookyDecorations') === 'false') {
+        if (localStorage.getItem('sts.spookyDecorations') !== 'true') {
             root.setAttribute('data-spooky-hidden', '1');
         }
     } catch (e) {}

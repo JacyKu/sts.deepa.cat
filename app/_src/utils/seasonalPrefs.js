@@ -1,23 +1,25 @@
 // User-level toggles for the seasonal decorations (Settings -> Seasonal
 // effects). They only gate what the site-wide moderation switches allow:
 // turning one off hides the effect in this browser even while it is live
-// globally. Both default to ON, like the other appearance settings.
+// globally. Halloween decorations start off (visitors opt in); snow starts on.
 const SPOOKY_KEY = 'sts.spookyDecorations';
 const SNOW_KEY = 'sts.snowEffects';
 
 export const SEASONAL_PREF_EVENT = 'sts.seasonalPref';
 
-function readFlag(key) {
-    if (typeof window === 'undefined') return true;
+function readFlag(key, fallback) {
+    if (typeof window === 'undefined') return fallback;
     try {
-        return window.localStorage.getItem(key) !== 'false';
+        const value = window.localStorage.getItem(key);
+        if (value === null) return fallback;
+        return value === 'true';
     } catch (e) {
-        return true;
+        return fallback;
     }
 }
 
-export const isSpookyEnabledByUser = () => readFlag(SPOOKY_KEY);
-export const isSnowEnabledByUser = () => readFlag(SNOW_KEY);
+export const isSpookyEnabledByUser = () => readFlag(SPOOKY_KEY, false);
+export const isSnowEnabledByUser = () => readFlag(SNOW_KEY, true);
 
 function writeFlag(key, enabled, detail) {
     try {

@@ -38,7 +38,9 @@ export function SpookyThemeProvider({ enabled, ending = false, endedAt = null, s
     // until then so an already-exploded browser never flashes the modal.
     const [ready, setReady] = React.useState(!ending);
     // This browser's own preferences (Settings -> Seasonal effects).
-    const [prefs, setPrefs] = React.useState({ spooky: true, snow: true });
+    // Halloween starts off (the boot script hides the art until it is
+    // enabled); snow starts on.
+    const [prefs, setPrefs] = React.useState({ spooky: false, snow: true });
 
     React.useEffect(() => {
         setLive({
