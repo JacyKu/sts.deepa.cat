@@ -10,7 +10,7 @@ import ConsumableTile from '../items/consumableTile';
 import BuildImportBar from './buildImportBar';
 import SavedSetsPanel from './savedSetsPanel';
 import BuilderHeader from '../items/builderHeader';
-import BuildEmojiText from '../buildEmojiText';
+import MarkdownText from '../markdownText';
 import styles from '../../styles/Items.module.css';
 import React from 'react';
 import { getStsBase } from '../../utils/base';
@@ -670,9 +670,7 @@ function groupMasterwork(items, itemData) {
         // One selector entry per item family, defaulting to its highest tier.
         // The tile's star control can still choose a lower tier; saved builds
         // restore their exact key through the controlled select.
-        const highest = masterworkItems[item]
-            .slice()
-            .sort((a, b) => Number(b.masterwork) - Number(a.masterwork))[0];
+        const highest = masterworkItems[item].slice().sort((a, b) => Number(b.masterwork) - Number(a.masterwork))[0];
         items.push({
             value: `${item}-${highest.masterwork}`,
             label: item,
@@ -4758,7 +4756,7 @@ export default function BuildForm({
                     <div className="col-12 col-lg-8 col-xl-6">
                         {canEditNotes === false ? (
                             <div className={styles.buildNotesBody}>
-                                <BuildEmojiText text={notes} />
+                                <MarkdownText text={notes} />
                             </div>
                         ) : (
                             <>
