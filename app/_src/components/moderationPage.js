@@ -1110,7 +1110,7 @@ function ThemePanel({ t }) {
     );
 }
 
-export default function ModerationPage({ moderator, moderatorId }) {
+export default function ModerationPage({ moderatorId }) {
     const t = useTranslation();
     const [tab, setTab] = React.useState('users');
     return (
@@ -1118,11 +1118,6 @@ export default function ModerationPage({ moderator, moderatorId }) {
             <h1 className={styles.title}>
                 {t('moderation.title')} <span className={styles.experimentalBadge}>{t('moderation.experimental')}</span>
             </h1>
-            {moderator ? (
-                <p className={styles.muted}>
-                    {t('moderation.signedInAs')} {moderator}
-                </p>
-            ) : null}
             <nav className={styles.tabs} aria-label={t('moderation.title')}>
                 {TABS.map((key) => (
                     <button
