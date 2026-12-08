@@ -60,7 +60,9 @@ export default async function BuildLinkPage({ params, searchParams }) {
     // when the build is actually updated (the revision bumps) instead of
     // serving a stale embed. A ?v= pointing at a stored older revision opens
     // that revision; missing/unknown revisions fall back to the latest one.
-    const row = getBuild(parsed.id);
+    // Deleted builds keep resolving (their share link must keep working); they
+    // are unlinked from the account and absent from every listing.
+    const row = getBuild(parsed.id, { includeDeleted: true });
     if (row) {
         const tokenVersion = getBuildTokenVersion(row.token);
         // Use the stored id (row.id): lookups are case-insensitive, so a link
@@ -79,10 +81,7 @@ export default async function BuildLinkPage({ params, searchParams }) {
         if (requestedRevision !== currentRevision && !getBuildRevision(row.id, requestedRevision)) {
             redirect(canonical + '?v=' + currentRevision);
         }
-        return BuildLinkPageView(
-            row.id,
-            requestedRevision === currentRevision ? null : requestedRevision
-        );
+        return BuildLinkPageView(row.id, requestedRevision === currentRevision ? null : requestedRevision);
     }
 
     return BuildLinkPageView(parsed.id);

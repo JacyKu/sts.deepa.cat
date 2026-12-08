@@ -26,7 +26,8 @@ const keywords = 'Monumenta, Minecraft, MMORPG, Items, Builder';
 // stored token disagrees. A ?v=<revision> older than the current revision
 // renders that stored revision instead.
 export async function buildLinkMetadata(id, revision = null) {
-    const row = getBuild(id);
+    // includeDeleted: a deleted build's link and Discord embed keep working.
+    const row = getBuild(id, { includeDeleted: true });
     if (!row) {
         return { title: 'Monumenta Builder', description: 'Make and share Monumenta builds.' };
     }
@@ -78,7 +79,8 @@ export async function buildLinkMetadata(id, revision = null) {
 }
 
 export async function BuildLinkPageView(id, revision = null) {
-    const row = getBuild(id);
+    // Deleted builds stay readable from their link (just unlisted/unlinked).
+    const row = getBuild(id, { includeDeleted: true });
 
     const headersList = await headers();
     const base = stsBaseForHost(headersList.get('host') || '');

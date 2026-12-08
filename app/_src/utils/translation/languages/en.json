@@ -417,7 +417,7 @@
     "builds.confirmDelete": "Confirm?",
     "builds.deletedLink": "Recently deleted",
     "builds.deletedTitle": "Recently deleted builds",
-    "builds.deletedDescription": "Builds you delete are kept for 30 days so you can restore them. After that they are permanently removed.",
+    "builds.deletedDescription": "Builds you delete are kept for 30 days so you can restore them. After that they are permanently removed from your account and the public database.",
     "builds.deletedEmpty": "No recently deleted builds.",
     "builds.deletedLogin": "Log in with Discord to see your recently deleted builds.",
     "builds.deletedLoadError": "Could not load your deleted builds.",

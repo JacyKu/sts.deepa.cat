@@ -421,7 +421,9 @@ function EquipmentGrid({ itemLines, size = 56 }) {
                                     {name && tier && masterwork != null && (
                                         <>
                                             <MasterworkStars tier={tier} masterwork={masterwork} />
-                                            <div style={{ color: DIM, fontSize: 12, marginLeft: 7 }}>{displayTier(tier)}</div>
+                                            <div style={{ color: DIM, fontSize: 12, marginLeft: 7 }}>
+                                                {displayTier(tier)}
+                                            </div>
                                         </>
                                     )}
                                 </div>
@@ -745,7 +747,8 @@ export async function GET(request) {
         cacheKey = `token:${createHash('sha1').update(build).digest('hex')}`;
         cacheImmutable = true;
     } else if (buildId) {
-        const row = getBuild(buildId);
+        // Deleted builds keep their OG embed so old shared links still preview.
+        const row = getBuild(buildId, { includeDeleted: true });
         if (row) {
             // ?v=<revision> renders that stored revision (old shared links);
             // the current revision (or an unknown one) renders the live row.
