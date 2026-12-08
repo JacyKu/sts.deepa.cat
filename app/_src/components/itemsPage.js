@@ -41,6 +41,15 @@ const SKIN_LOCATIONS = new Set([
 // Skinned items whose location looks ordinary (checked against the wiki).
 const SKIN_EXCEPTIONS = new Set(['Phantasm', "Refit King's Crown", 'Sacrificial Dagger']);
 
+// Arena of Terth charms that also drop in the Malevolent Reverie dungeon, so
+// they are still obtainable and should survive the "Hide unobtainable" toggle.
+const MALEVOLENT_REVERIE_CHARMS = new Set([
+    'Speed Charm',
+    'Earth Charm (green_dye)',
+    'Blood Charm',
+    'Life Charm (yellow_dye)',
+]);
+
 // Quest items carry a "* Quest Item *" lore marker and a "#Q<id>I<index>"
 // code. The id can be decimal (Q154), hex (QAF), carry letter suffixes
 // (Q103n), omit the I separator (Q22801), or be wrapped in <obfuscated> tags.
@@ -311,11 +320,14 @@ function getRelevantItems(data, itemData, hideSkins) {
     }
 
     // Quick-hide unobtainable items: key items, obfuscated items (Gallery of Fear
-    // and Darkest Depths), and Arena of Terth items.
+    // and Darkest Depths), and Arena of Terth items. The Malevolent Reverie
+    // charms are real drops even though their location is Arena of Terth.
     if (data.hideUnobtainable) {
         items = items.filter((name) => {
             const item = itemData[name];
-            return item.tier !== 'Key' && item.tier !== 'Obfuscated' && item.location !== 'Arena of Terth';
+            const arenaUnobtainable =
+                item.location === 'Arena of Terth' && !MALEVOLENT_REVERIE_CHARMS.has(name);
+            return item.tier !== 'Key' && item.tier !== 'Obfuscated' && !arenaUnobtainable;
         });
     }
 
