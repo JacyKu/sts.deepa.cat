@@ -103,7 +103,7 @@ function UsersPanel({ t, moderatorId }) {
     }
 
     return (
-        <section className={styles.panel}>
+        <>
             <form
                 className={styles.searchRow}
                 onSubmit={(e) => {
@@ -247,7 +247,7 @@ function UsersPanel({ t, moderatorId }) {
                     ))}
                 </ul>
             )}
-        </section>
+        </>
     );
 }
 
@@ -354,7 +354,7 @@ function BuildsPanel({ t }) {
     }
 
     return (
-        <section className={styles.panel}>
+        <>
             <form
                 className={styles.searchRow}
                 onSubmit={(e) => {
@@ -483,7 +483,7 @@ function BuildsPanel({ t }) {
                     ))}
                 </ul>
             )}
-        </section>
+        </>
     );
 }
 
@@ -543,7 +543,7 @@ function UpdatePanel({ t, endpoint, descriptionKey, updateKey }) {
         : null;
 
     return (
-        <section className={styles.panel}>
+        <>
             <p className={styles.muted}>{t(descriptionKey)}</p>
             <div className={styles.formActions}>
                 <button type="button" className={styles.button} onClick={update} disabled={busy || running}>
@@ -569,7 +569,7 @@ function UpdatePanel({ t, endpoint, descriptionKey, updateKey }) {
             ) : (
                 <p className={styles.muted}>{t('moderation.items.idle')}</p>
             )}
-        </section>
+        </>
     );
 }
 
@@ -648,7 +648,7 @@ function UpdateDatesPanel({ t }) {
     }
 
     return (
-        <section className={styles.panel}>
+        <>
             <p className={styles.muted}>{t('moderation.updates.description')}</p>
             {error && <p className={styles.error}>{error}</p>}
             {runs === null ? (
@@ -692,7 +692,7 @@ function UpdateDatesPanel({ t }) {
                     ))}
                 </ul>
             )}
-        </section>
+        </>
     );
 }
 
@@ -786,7 +786,7 @@ function PollsPanel({ t }) {
     const runValue = runOptions.find((o) => o.value === form.runAt) || null;
 
     return (
-        <section className={styles.panel}>
+        <>
             <p className={styles.muted}>{t('moderation.polls.description')}</p>
             <form className={styles.notificationForm} onSubmit={create}>
                 <input
@@ -948,7 +948,7 @@ function PollsPanel({ t }) {
                     })}
                 </ul>
             )}
-        </section>
+        </>
     );
 }
 
@@ -1010,7 +1010,7 @@ function NotificationsPanel({ t }) {
     }
 
     return (
-        <section className={styles.panel}>
+        <>
             <form className={styles.notificationForm} onSubmit={post}>
                 <textarea
                     className={`${styles.input} ${styles.textarea}`}
@@ -1072,7 +1072,7 @@ function NotificationsPanel({ t }) {
                     ))}
                 </ul>
             )}
-        </section>
+        </>
     );
 }
 
@@ -1120,7 +1120,7 @@ function ThemePanel({ t }) {
     }
 
     return (
-        <section className={styles.panel}>
+        <>
             <label className={styles.toggle}>
                 <input
                     type="checkbox"
@@ -1132,7 +1132,7 @@ function ThemePanel({ t }) {
                 {t('moderation.theme.enable')}
             </label>
             {error && <p className={styles.error}>{error}</p>}
-        </section>
+        </>
     );
 }
 
