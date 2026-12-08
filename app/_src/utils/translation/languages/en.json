@@ -1054,6 +1054,8 @@
     "header.navigation": "Navigation",
     "header.primaryNav": "Primary",
     "header.settings": "Settings",
+    "header.scrollNavLeft": "Scroll navigation left",
+    "header.scrollNavRight": "Scroll navigation right",
     "header.signOut": "Sign out",
     "header.siteSettings": "Site settings",
     "index.itemsCatalogued": "items catalogued",

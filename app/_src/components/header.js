@@ -19,6 +19,7 @@ import styles from '../styles/Header.module.css';
 import itemsStyles from '../styles/Items.module.css';
 import searchStyles from '../styles/SearchForm.module.css';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { getStsBase } from '../utils/base';
 import { useLowResource } from './lowResourceContext';
 import {
@@ -265,15 +266,30 @@ export const FONT_STACKS = {
         "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif",
 };
 
+// Each arrow step is roughly two nav pills wide.
+const NAV_SCROLL_STEP = 220;
+
+// Marks a link active for its own page and any nested page below it (for
+// example My Builds stays active on /builds/favourites).
+function sameSection(pathname, href) {
+    if (!pathname || !href) return false;
+    if (pathname === href) return true;
+    return pathname.startsWith(href.endsWith('/') ? href : href + '/');
+}
+
 // The STS nav links, rendered in the center of the shared SiteNav top bar.
-// On small screens the inline links collapse into a hamburger menu (the top
-// bar has too little room for the brand, five links, the account and the
-// settings button at once).
+// The links sit in a horizontal rail: when they do not fit, the edges fade and
+// arrow buttons appear instead of the bar wrapping or crowding the brand. On
+// small screens the inline links still collapse into a hamburger menu.
 export function HeaderNav() {
     const t = useTranslation();
     const base = getStsBase();
+    const pathname = usePathname();
     const [open, setOpen] = React.useState(false);
     const menuPortal = useMenuPortal(open, { fullWidthOnMobile: true });
+    const railRef = React.useRef(null);
+    const activeRef = React.useRef(null);
+    const [overflow, setOverflow] = React.useState({ left: false, right: false });
 
     const links = [
         { href: base + '/items', translation: 'index.pages.items.title' },
@@ -281,19 +297,149 @@ export function HeaderNav() {
         { href: base + '/database', translation: 'index.pages.database.title' },
         { href: base + '/compare', label: t('header.compare') },
         { href: base + '/polls', label: t('header.polls') },
+        { href: base + '/builds', translation: 'auth.myBuilds' },
+        { href: base + '/custom-items', translation: 'auth.myItems' },
     ];
 
     const close = () => setOpen(false);
 
+    const updateOverflow = React.useCallback(() => {
+        const rail = railRef.current;
+        if (!rail) return;
+        const max = rail.scrollWidth - rail.clientWidth;
+        setOverflow((current) => {
+            const next = {
+                left: rail.scrollLeft > 2,
+                right: rail.scrollLeft < max - 2,
+            };
+            if (current.left === next.left && current.right === next.right) return current;
+            return next;
+        });
+    }, []);
+
+    // Show the arrows/fades only while there is something to scroll towards.
+    // Observe the links themselves too, since a late font load can widen them.
+    React.useEffect(() => {
+        const rail = railRef.current;
+        if (!rail) return undefined;
+        updateOverflow();
+        rail.addEventListener('scroll', updateOverflow, { passive: true });
+        window.addEventListener('resize', updateOverflow);
+        let observer = null;
+        if (typeof ResizeObserver !== 'undefined') {
+            observer = new ResizeObserver(updateOverflow);
+            observer.observe(rail);
+            Array.from(rail.children).forEach((child) => observer.observe(child));
+        }
+        return () => {
+            rail.removeEventListener('scroll', updateOverflow);
+            window.removeEventListener('resize', updateOverflow);
+            if (observer) observer.disconnect();
+        };
+    }, [updateOverflow]);
+
+    // Keep the current page's pill in view, centring it in the rail.
+    React.useEffect(() => {
+        const rail = railRef.current;
+        const active = activeRef.current;
+        if (!rail || !active) return;
+        const left = active.offsetLeft - (rail.clientWidth - active.offsetWidth) / 2;
+        rail.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+        updateOverflow();
+    }, [pathname, updateOverflow]);
+
+    // A vertical mouse wheel over the rail scrolls it sideways while there is
+    // room, then hands the gesture back to the page at either end.
+    React.useEffect(() => {
+        const rail = railRef.current;
+        if (!rail) return undefined;
+        const onWheel = (event) => {
+            if (event.shiftKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+            const max = rail.scrollWidth - rail.clientWidth;
+            if (max <= 0) return;
+            const next = Math.max(0, Math.min(max, rail.scrollLeft + event.deltaY));
+            if (Math.abs(next - rail.scrollLeft) < 1) return;
+            event.preventDefault();
+            rail.scrollLeft = next;
+        };
+        rail.addEventListener('wheel', onWheel, { passive: false });
+        return () => rail.removeEventListener('wheel', onWheel);
+    }, []);
+
+    const scrollRail = (direction) => {
+        const rail = railRef.current;
+        if (!rail) return;
+        rail.scrollBy({ left: direction * NAV_SCROLL_STEP, behavior: 'smooth' });
+    };
+
+    const railClasses = [
+        styles.navRail,
+        overflow.left ? styles.navRailLeft : '',
+        overflow.right ? styles.navRailRight : '',
+    ]
+        .filter(Boolean)
+        .join(' ');
+
     return (
         <>
-            <nav className={styles.nav} aria-label={t('header.primaryNav')}>
-                {links.map((link) => (
-                    <Link key={link.href} className={styles.navButton} href={link.href}>
-                        {link.label ? link.label : <TranslatableText identifier={link.translation} />}
-                    </Link>
-                ))}
-            </nav>
+            <div className={railClasses}>
+                {overflow.left && (
+                    <button
+                        type="button"
+                        className={`${styles.railArrow} ${styles.railArrowLeft}`}
+                        onClick={() => scrollRail(-1)}
+                        aria-label={t('header.scrollNavLeft')}
+                    >
+                        <svg
+                            viewBox="0 0 24 24"
+                            width="16"
+                            height="16"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            aria-hidden="true"
+                        >
+                            <path d="M15 5l-7 7 7 7" />
+                        </svg>
+                    </button>
+                )}
+                <nav ref={railRef} className={styles.navScroll} aria-label={t('header.primaryNav')}>
+                    {links.map((link) => {
+                        const active = sameSection(pathname, link.href);
+                        return (
+                            <Link
+                                key={link.href}
+                                ref={active ? activeRef : undefined}
+                                className={`${styles.navButton} ${active ? styles.navButtonActive : ''}`}
+                                href={link.href}
+                                aria-current={active ? 'page' : undefined}
+                            >
+                                {link.label ? link.label : <TranslatableText identifier={link.translation} />}
+                            </Link>
+                        );
+                    })}
+                </nav>
+                {overflow.right && (
+                    <button
+                        type="button"
+                        className={`${styles.railArrow} ${styles.railArrowRight}`}
+                        onClick={() => scrollRail(1)}
+                        aria-label={t('header.scrollNavRight')}
+                    >
+                        <svg
+                            viewBox="0 0 24 24"
+                            width="16"
+                            height="16"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            aria-hidden="true"
+                        >
+                            <path d="M9 5l7 7-7 7" />
+                        </svg>
+                    </button>
+                )}
+            </div>
             <div className={styles.mobileNav}>
                 <button
                     ref={menuPortal.ref}

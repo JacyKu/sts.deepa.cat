@@ -9,6 +9,8 @@
     backdrop-filter: blur(10px);
     color: var(--text-1);
     text-decoration: none;
+    flex: 0 0 auto;
+    white-space: nowrap;
     transition:
         background-color 150ms ease,
         border-color 150ms ease,
@@ -25,9 +27,85 @@
     transform: translateY(1px);
 }
 
-.nav {
-    display: inline-flex;
+.navButtonActive {
+    border-color: var(--accent-line, var(--control-border-hover));
+    background: var(--glass-2);
+}
+
+/* Horizontal navigation rail. The links keep one row; when they do not fit,
+   the edges fade and the arrow buttons scroll the rail instead of the bar
+   wrapping or pushing into the brand / account controls. */
+.navRail {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    max-width: min(900px, calc(100vw - 400px));
+}
+
+.navScroll {
+    display: flex;
+    align-items: center;
     gap: 10px;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    overscroll-behavior-x: contain;
+}
+
+.navScroll::-webkit-scrollbar {
+    display: none;
+}
+
+.navRailLeft .navScroll {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 34px, #000 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 34px, #000 100%);
+}
+
+.navRailRight .navScroll {
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 34px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 34px), transparent 100%);
+}
+
+.navRailLeft.navRailRight .navScroll {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 34px, #000 calc(100% - 34px), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 34px, #000 calc(100% - 34px), transparent 100%);
+}
+
+.railArrow {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 30px;
+    padding: 0;
+    border: 2px solid var(--glass-border);
+    background: var(--glass-1);
+    color: var(--text-1);
+    cursor: pointer;
+    transform: translateY(-50%);
+    transition:
+        border-color 150ms ease,
+        background-color 150ms ease;
+}
+
+.railArrow:hover {
+    border-color: var(--control-border-hover);
+    background: var(--glass-2);
+}
+
+.railArrowLeft {
+    left: 0;
+}
+
+.railArrowRight {
+    right: 0;
 }
 
 .controls {
@@ -224,7 +302,7 @@
 }
 
 @media (max-width: 600px) {
-    .nav {
+    .navScroll {
         gap: 6px;
     }
 
@@ -242,7 +320,7 @@
 }
 
 @media (max-width: 700px) {
-    .nav {
+    .navRail {
         display: none;
     }
 
