@@ -491,26 +491,21 @@ function BuildsPanel({ t }) {
 // Data updates (items + classes)
 // ---------------------------------------------------------------------------
 
-// Merged panel for the on-demand data refresh runs: items and classes are
-// fetched together in one go, so one update starts both. The endpoint returns
-// the same status shape (running / ok / output / finishedAt) for both, only
-// the command differs.
-const DATA_ENDPOINTS = ['/api/v2/moderation/items', '/api/v2/moderation/classes'];
+// Merged panel for the on-demand data refresh: update-items.mjs always
+// fetches and archives the class data after the item data (a separate
+// classes-only trigger exists, but this one update covers both). So the
+// panel drives the items endpoint alone and shows that single run.
+const DATA_ENDPOINT = '/api/v2/moderation/items';
 
 function DataPanel({ t }) {
-    const [statuses, setStatuses] = React.useState(null);
+    const [status, setStatus] = React.useState(null);
     const [error, setError] = React.useState(null);
     const [busy, setBusy] = React.useState(false);
 
     const load = React.useCallback(() => {
-        Promise.all(
-            DATA_ENDPOINTS.map((endpoint) =>
-                fetch(endpoint)
-                    .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
-                    .then((d) => d.status)
-            )
-        )
-            .then(([items, classes]) => setStatuses({ items, classes }))
+        fetch(DATA_ENDPOINT)
+            .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
+            .then((d) => setStatus(d.status))
             .catch(() => setError(t('moderation.error')));
     }, [t]);
 
@@ -518,7 +513,7 @@ function DataPanel({ t }) {
         load();
     }, [load]);
 
-    const running = Boolean(statuses && (statuses.items?.running || statuses.classes?.running));
+    const running = Boolean(status?.running);
     React.useEffect(() => {
         if (!running) return undefined;
         const timer = setInterval(load, 3000);
@@ -529,14 +524,10 @@ function DataPanel({ t }) {
         setBusy(true);
         setError(null);
         try {
-            const results = await Promise.all(
-                DATA_ENDPOINTS.map((endpoint) =>
-                    fetch(endpoint, { method: 'POST' })
-                        .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
-                        .then((d) => d.status)
-                )
-            );
-            setStatuses({ items: results[0], classes: results[1] });
+            const response = await fetch(DATA_ENDPOINT, { method: 'POST' });
+            const data = await response.json().catch(() => null);
+            if (data?.status) setStatus(data.status);
+            else if (!response.ok) throw new Error('HTTP ' + response.status);
         } catch (e) {
             setError(t('moderation.error'));
         } finally {
@@ -544,42 +535,15 @@ function DataPanel({ t }) {
         }
     }
 
-    function RunBlock({ label, status }) {
-        const result =
-            status?.ok === true
-                ? t('moderation.data.result.ok')
-                : status?.ok === false
-                  ? t('moderation.data.result.failed')
-                  : null;
-        const finishedAt = status?.finishedAt
-            ? formatDateString(status.finishedAt, { includeTime: true, utc: true })
-            : null;
-        return (
-            <div className={styles.field}>
-                <span>{label}</span>
-                <div className={styles.formActions}>
-                    {result && (
-                        <span className={`${styles.badge} ${status.ok ? styles.badgeOk : styles.badgeBan}`}>
-                            {result}
-                        </span>
-                    )}
-                    {finishedAt && !status?.running && (
-                        <span className={styles.rowMeta}>
-                            {t('moderation.data.finished')} {finishedAt} UTC
-                        </span>
-                    )}
-                </div>
-                {status?.running || status?.output?.length ? (
-                    <>
-                        {status.running ? <p className={styles.muted}>{t('moderation.data.running')}</p> : null}
-                        {status.output?.length ? <pre className={styles.output}>{status.output.join('\n')}</pre> : null}
-                    </>
-                ) : (
-                    <p className={styles.muted}>{t('moderation.data.idle')}</p>
-                )}
-            </div>
-        );
-    }
+    const result =
+        status?.ok === true
+            ? t('moderation.data.result.ok')
+            : status?.ok === false
+              ? t('moderation.data.result.failed')
+              : null;
+    const finishedAt = status?.finishedAt
+        ? formatDateString(status.finishedAt, { includeTime: true, utc: true })
+        : null;
 
     return (
         <>
@@ -590,13 +554,34 @@ function DataPanel({ t }) {
                 </button>
             </div>
             {error && <p className={styles.error}>{error}</p>}
-            {statuses === null ? (
+            {status === null ? (
                 <p className={styles.muted}>{t('moderation.loading')}</p>
             ) : (
-                <>
-                    <RunBlock label={t('moderation.data.itemsLabel')} status={statuses.items} />
-                    <RunBlock label={t('moderation.data.classesLabel')} status={statuses.classes} />
-                </>
+                <div className={styles.field}>
+                    <span>{t('moderation.data.runLabel')}</span>
+                    <div className={styles.formActions}>
+                        {result && (
+                            <span className={`${styles.badge} ${status.ok ? styles.badgeOk : styles.badgeBan}`}>
+                                {result}
+                            </span>
+                        )}
+                        {finishedAt && !status.running && (
+                            <span className={styles.rowMeta}>
+                                {t('moderation.data.finished')} {finishedAt} UTC
+                            </span>
+                        )}
+                    </div>
+                    {status.running || status.output?.length ? (
+                        <>
+                            {status.running ? <p className={styles.muted}>{t('moderation.data.running')}</p> : null}
+                            {status.output?.length ? (
+                                <pre className={styles.output}>{status.output.join('\n')}</pre>
+                            ) : null}
+                        </>
+                    ) : (
+                        <p className={styles.muted}>{t('moderation.data.idle')}</p>
+                    )}
+                </div>
             )}
         </>
     );
