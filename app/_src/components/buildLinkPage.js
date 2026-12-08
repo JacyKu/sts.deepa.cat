@@ -135,7 +135,9 @@ export async function BuildLinkPageView(id, revision = null) {
     // creator cookie (the browser that created them), even after logging in.
     const cookieStore = await cookies();
     const creatorToken = cookieStore.get(`sts-build-owner-${id}`)?.value || null;
-    const isCreator = Boolean(user && !row.user_id && creatorToken);
+    const isCreator = Boolean(
+        user && !row.user_id && creatorToken && creatorToken === row.creator_token
+    );
     return (
         <>
             <BootstrapStyles />

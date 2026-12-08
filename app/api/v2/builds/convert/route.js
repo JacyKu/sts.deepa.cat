@@ -133,7 +133,7 @@ export async function GET(request) {
             const user = await getDiscordUser();
             const creatorToken = request.cookies.get(`sts-build-owner-${shortId}`)?.value || null;
             const isOwner = Boolean(user && row.user_id && user.id === row.user_id);
-            const isCreator = Boolean(!row.user_id && creatorToken);
+            const isCreator = Boolean(!row.user_id && creatorToken && creatorToken === row.creator_token);
             if (!isOwner && !isCreator) {
                 return NextResponse.json({ error: 'build not found' }, { status: 404 });
             }
