@@ -1,10 +1,12 @@
-/* Falling snow for the site-wide snow theme. The layer sits above the page
-   but never intercepts input; reduced-motion and light themes get a subtler
-   treatment. */
+/* Falling snow for the site-wide snow theme. The layer sits behind page
+   content (z-index -1, like the Spooky Month corner art) so cards, panels and
+   text always paint over it; the body background is painted on the canvas, so
+   the flakes stay visible in the gutters. Reduced-motion and light themes get
+   a subtler treatment. */
 .snow {
     position: fixed;
     inset: 0;
-    z-index: 9997;
+    z-index: -1;
     pointer-events: none;
     overflow: hidden;
 }
