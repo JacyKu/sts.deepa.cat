@@ -1,9 +1,9 @@
 'use client';
 
-// Three tab switchers for the site's paired pages: Builds / Custom items on the
+// Four tab switchers for the site's paired pages: Builds / Custom items on the
 // public database pages, My Builds / My Favourites / My Items on the account
-// pages, and API / Class changes on the changes pages. All share the same tab
-// styling.
+// pages, API / Class changes on the changes pages, and Boards / Players on the
+// leaderboards pages. All share the same tab styling.
 import React from 'react';
 import Link from 'next/link';
 import styles from '../styles/DatabaseTabs.module.css';
@@ -79,6 +79,26 @@ export function ChangesTabs({ active, className }) {
             tabs={[
                 { key: 'api', label: t('items.changes.title'), href: `${base}/items/changes` },
                 { key: 'classes', label: t('classes.changes.title'), href: `${base}/classes/changes` },
+            ]}
+        />
+    );
+}
+
+export function LeaderboardTabs({ active, className }) {
+    const t = useTranslation();
+    const base = getStsBase();
+    return (
+        <Tabs
+            active={active}
+            className={className}
+            label={t('leaderboards.tabs.label')}
+            tabs={[
+                { key: 'boards', label: t('leaderboards.tabs.boards'), href: `${base}/leaderboards` },
+                {
+                    key: 'players',
+                    label: t('leaderboards.tabs.players'),
+                    href: `${base}/leaderboards/players`,
+                },
             ]}
         />
     );

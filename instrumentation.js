@@ -32,4 +32,21 @@ export async function register() {
     } catch (error) {
         console.error('[sts-builds] failed to start deleted-build purge:', error);
     }
+
+    // Keep the player-leaderboard snapshot fresh (daily; env override).
+    try {
+        const { ensureLeaderboardCache } = await import('./lib/leaderboard-cache.js');
+        const ensure = () => {
+            try {
+                ensureLeaderboardCache();
+            } catch (error) {
+                console.error('[leaderboard-cache] failed to refresh:', error);
+            }
+        };
+        ensure();
+        const timer = setInterval(ensure, 6 * 60 * 60 * 1000);
+        timer.unref?.();
+    } catch (error) {
+        console.error('[leaderboard-cache] failed to start scheduler:', error);
+    }
 }

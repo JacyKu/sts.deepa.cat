@@ -6,7 +6,6 @@ import styles from '../styles/Leaderboards.module.css';
 import { LeaderboardTabs } from './databaseTabs';
 import { useTranslation } from './useTranslation';
 import { formatDateString } from '../utils/dateFormat';
-import { formatCategory } from '../utils/leaderboardCategory';
 
 function formatNumber(value) {
     const number = Number(value);
@@ -152,7 +151,7 @@ export default function LeaderboardsPlayersView({ initialStatus }) {
                                 <div className={styles.groups}>
                                     {groups.map(([category, boards]) => (
                                         <section className={styles.group} key={category}>
-                                            <h2 className={styles.groupTitle}>{formatCategory(category)}</h2>
+                                            <h2 className={styles.groupTitle}>{category}</h2>
                                             <div className={styles.tableWrap}>
                                                 <table className={styles.table}>
                                                     <thead>
