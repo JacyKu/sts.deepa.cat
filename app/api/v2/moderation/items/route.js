@@ -1,18 +1,21 @@
 import { NextResponse } from 'next/server';
 import { getItemUpdateStatus, startItemUpdate } from '../../../../../lib/item-update-scheduler';
+import { getLatestDataRuns } from '../../../../../lib/update-runs';
 import { limitRequest } from '../../../../../lib/rate-limit';
 import { requireModerator } from '../../../../../lib/moderation';
 
 // Moderator-triggered item data refresh: the same run the weekly scheduler
 // performs (fetch items/skills from the Monumenta API, rewrite public/items).
 // Only one run happens at a time; the moderation panel polls GET for progress
-// and the last run's result/output.
+// and the last run's result/output. `latest` carries the most recent recorded
+// run of both archives (item-history.json / class-history.json), which is the
+// source of truth across server restarts.
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
     const { error } = await requireModerator();
     if (error) return error;
-    return NextResponse.json({ status: getItemUpdateStatus() });
+    return NextResponse.json({ status: getItemUpdateStatus(), latest: getLatestDataRuns() });
 }
 
 export async function POST(request) {

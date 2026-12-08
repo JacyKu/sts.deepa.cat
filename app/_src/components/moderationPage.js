@@ -499,13 +499,17 @@ const DATA_ENDPOINT = '/api/v2/moderation/items';
 
 function DataPanel({ t }) {
     const [status, setStatus] = React.useState(null);
+    const [latest, setLatest] = React.useState(null);
     const [error, setError] = React.useState(null);
     const [busy, setBusy] = React.useState(false);
 
     const load = React.useCallback(() => {
         fetch(DATA_ENDPOINT)
             .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
-            .then((d) => setStatus(d.status))
+            .then((d) => {
+                setStatus(d.status);
+                setLatest(d.latest || null);
+            })
             .catch(() => setError(t('moderation.error')));
     }, [t]);
 
@@ -545,6 +549,16 @@ function DataPanel({ t }) {
         ? formatDateString(status.finishedAt, { includeTime: true, utc: true })
         : null;
 
+    // Latest recorded run summary: "1 added · 129 changed · 11 removed".
+    const runCounts = (run) =>
+        [
+            run?.added ? `${run.added} ${t('items.changes.added')}` : null,
+            run?.changed ? `${run.changed} ${t('items.changes.changed')}` : null,
+            run?.removed ? `${run.removed} ${t('items.changes.removed')}` : null,
+        ]
+            .filter(Boolean)
+            .join(' · ');
+
     return (
         <>
             <p className={styles.muted}>{t('moderation.data.description')}</p>
@@ -554,6 +568,29 @@ function DataPanel({ t }) {
                 </button>
             </div>
             {error && <p className={styles.error}>{error}</p>}
+            <div className={styles.field}>
+                <span>{t('moderation.data.latestLabel')}</span>
+                {latest?.items || latest?.classes ? (
+                    <div className={styles.latestRuns}>
+                        {latest.items && (
+                            <p className={styles.rowMeta}>
+                                <strong>{t('moderation.data.itemsLabel')}</strong> ·{' '}
+                                {formatDateString(latest.items.at, { includeTime: true, utc: true })} UTC ·{' '}
+                                {runCounts(latest.items) || t('items.changes.empty')}
+                            </p>
+                        )}
+                        {latest.classes && (
+                            <p className={styles.rowMeta}>
+                                <strong>{t('moderation.data.classesLabel')}</strong> ·{' '}
+                                {formatDateString(latest.classes.at, { includeTime: true, utc: true })} UTC ·{' '}
+                                {runCounts(latest.classes) || t('items.changes.empty')}
+                            </p>
+                        )}
+                    </div>
+                ) : (
+                    <p className={styles.muted}>{t('moderation.data.noRun')}</p>
+                )}
+            </div>
             {status === null ? (
                 <p className={styles.muted}>{t('moderation.loading')}</p>
             ) : (

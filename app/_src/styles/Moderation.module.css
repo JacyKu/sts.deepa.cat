@@ -170,6 +170,13 @@
     word-break: break-word;
 }
 
+/* Latest recorded run summaries on the moderation data tab. */
+.latestRuns {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
 /* Item update progress/result from the update script's stdout+stderr. */
 .output {
     margin: 0;
