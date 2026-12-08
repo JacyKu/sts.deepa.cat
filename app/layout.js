@@ -107,6 +107,18 @@ export default async function StsLayout({ children }) {
         <html lang="en" suppressHydrationWarning>
             <head>
                 <script nonce={nonce} dangerouslySetInnerHTML={{ __html: LOOK_BOOT_SCRIPT }} />
+                <script
+                    nonce={nonce}
+                    dangerouslySetInnerHTML={{
+                        // The site-wide snow switch doubles as a default: when a
+                        // moderator changes it, every browser follows the new
+                        // value (off turns snow off for everyone, on turns it
+                        // on). Visitors can still override it in Settings after
+                        // that; the stored switch value makes the reset happen
+                        // exactly once per change.
+                        __html: `try{var c='${snow ? '1' : '0'}';if(localStorage.getItem('sts.snowGlobal')!==c){localStorage.setItem('sts.snowGlobal',c);localStorage.setItem('sts.snowEffects',c==='1'?'true':'false')}}catch(e){}`,
+                    }}
+                />
                 {spookyState.endedAt && (
                     // A browser that already confirmed this farewell event
                     // hides the artwork before the first paint (the provider

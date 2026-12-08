@@ -2,7 +2,13 @@
 
 import React from 'react';
 import SpookyEnding from './spookyEnding';
-import { isSnowEnabledByUser, isSpookyEnabledByUser, subscribeSeasonalPrefs } from '../utils/seasonalPrefs';
+import {
+    isSnowEnabledByUser,
+    isSpookyEnabledByUser,
+    markSnowSwitch,
+    setSnowEnabledByUser,
+    subscribeSeasonalPrefs,
+} from '../utils/seasonalPrefs';
 
 // The site-wide seasonal switches (moderation -> Theme). The root layout
 // reads them server-side and provides them here; each decoration component
@@ -39,8 +45,8 @@ export function SpookyThemeProvider({ enabled, ending = false, endedAt = null, s
     const [ready, setReady] = React.useState(!ending);
     // This browser's own preferences (Settings -> Seasonal effects).
     // Halloween starts off (the boot script hides the art until it is
-    // enabled); snow starts on.
-    const [prefs, setPrefs] = React.useState({ spooky: false, snow: true });
+    // enabled); snow follows the site-wide switch until changed.
+    const [prefs, setPrefs] = React.useState({ spooky: false, snow: Boolean(snow) });
 
     React.useEffect(() => {
         setLive({
@@ -64,6 +70,19 @@ export function SpookyThemeProvider({ enabled, ending = false, endedAt = null, s
         read();
         return subscribeSeasonalPrefs(read);
     }, []);
+
+    // The site-wide snow switch resets this browser's choice when a moderator
+    // flips it: turning it off turns snow off for everyone, turning it on
+    // turns it on. Visitors can still toggle it back in Settings afterwards,
+    // which is why the decoration follows their preference below instead of
+    // the switch directly.
+    const snowSwitch = React.useRef(Boolean(snow));
+    React.useEffect(() => {
+        if (snowSwitch.current === Boolean(live.snow)) return;
+        snowSwitch.current = Boolean(live.snow);
+        setSnowEnabledByUser(Boolean(live.snow));
+        markSnowSwitch(Boolean(live.snow));
+    }, [live.snow]);
 
     // One explosion per farewell event: the confirmed event id is remembered
     // in this browser (and mirrored on <html> so the boot script can hide the
@@ -89,9 +108,11 @@ export function SpookyThemeProvider({ enabled, ending = false, endedAt = null, s
 
     // Notice the switches (and the end of the farewell day) without a reload.
     // Runs while either decoration is up (or the prompt is waiting), so a tab
-    // that confirmed still notices a theme being turned back on.
+    // that confirmed still notices a theme being turned back on. Snow keeps
+    // polling while this browser enabled it, even if the site-wide switch is
+    // off, so a later toggle is noticed too.
     React.useEffect(() => {
-        if (!live.active && !live.ending && !live.snow) return undefined;
+        if (!live.active && !live.ending && !live.snow && !prefs.snow) return undefined;
         let cancelled = false;
         const timer = setInterval(async () => {
             if (document.visibilityState === 'hidden') return;
@@ -114,7 +135,7 @@ export function SpookyThemeProvider({ enabled, ending = false, endedAt = null, s
             cancelled = true;
             clearInterval(timer);
         };
-    }, [live.active, live.ending, live.snow]);
+    }, [live.active, live.ending, live.snow, prefs.snow]);
 
     function confirmEnd() {
         try {
@@ -128,7 +149,7 @@ export function SpookyThemeProvider({ enabled, ending = false, endedAt = null, s
 
     const show = live.active && !ended && prefs.spooky;
     const prompt = live.ending && ready && prefs.spooky;
-    const showSnow = live.snow && prefs.snow;
+    const showSnow = prefs.snow;
 
     return (
         <SpookyThemeContext.Provider value={show}>
