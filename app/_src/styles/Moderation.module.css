@@ -62,9 +62,6 @@
 
 .panel {
     background: var(--glass-1);
-    border: 2px solid var(--glass-border);
-    box-shadow: var(--shadow-elevated);
-    backdrop-filter: blur(10px);
     padding: 1rem;
     display: flex;
     flex-direction: column;

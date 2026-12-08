@@ -1021,13 +1021,22 @@ function NotificationsPanel({ t }) {
                     aria-label={t('moderation.notifications.placeholder')}
                 />
                 <div className={styles.formActions}>
-                    <select className={styles.input} value={type} onChange={(e) => setType(e.target.value)}>
-                        {NOTIFICATION_TYPES.map((value) => (
-                            <option key={value} value={value}>
-                                {t(`moderation.notifications.type.${value}`)}
-                            </option>
-                        ))}
-                    </select>
+                    <div className={styles.rowSelect}>
+                        <Select
+                            instanceId="mod-type"
+                            options={NOTIFICATION_TYPES.map((value) => ({
+                                value,
+                                label: t(`moderation.notifications.type.${value}`),
+                            }))}
+                            value={{ value: type, label: t(`moderation.notifications.type.${type}`) }}
+                            onChange={(opt) => setType(opt ? opt.value : 'info')}
+                            isSearchable={false}
+                            aria-label={t('moderation.notifications.typeLabel')}
+                            menuPosition="absolute"
+                            theme={selectTheme}
+                            styles={selectStyles}
+                        />
+                    </div>
                     <button type="submit" className={styles.button} disabled={busy || !message.trim()}>
                         {t('moderation.notifications.post')}
                     </button>
