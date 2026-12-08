@@ -1093,7 +1093,7 @@
     "moderation.builds.saveName": "Save name",
     "moderation.builds.namePlaceholder": "Build name (moderators can go past the normal limit)",
     "moderation.builds.nameRequired": "Enter a name.",
-    "moderation.data.description": "Refresh the item, skill, class and specialization data from the Monumenta API and archive what changed for the changes pages. The item update also refreshes the class data.",
+    "moderation.data.description": "Refresh the item, skill, class and specialization data from the Monumenta API and archive what changed for the changes pages.",
     "moderation.data.update": "Update items & classes",
     "moderation.data.running": "Update in progress...",
     "moderation.data.idle": "No update has run in this server session.",
