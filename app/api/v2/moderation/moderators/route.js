@@ -28,6 +28,12 @@ export async function GET() {
 export async function POST(request) {
     const { user, error } = await requireModerator();
     if (error) return error;
+    if (!isEnvModerator(String(user.id))) {
+        return NextResponse.json(
+            { error: 'Only server moderators can manage moderators.' },
+            { status: 403 }
+        );
+    }
     const id = await readUserId(request);
     if (!id) return NextResponse.json({ error: 'invalid user id' }, { status: 400 });
     if (!getModerationUser(id)) {
@@ -38,13 +44,19 @@ export async function POST(request) {
 }
 
 export async function DELETE(request) {
-    const { error } = await requireModerator();
+    const { user, error } = await requireModerator();
     if (error) return error;
+    if (!isEnvModerator(String(user.id))) {
+        return NextResponse.json(
+            { error: 'Only server moderators can manage moderators.' },
+            { status: 403 }
+        );
+    }
     const id = await readUserId(request);
     if (!id) return NextResponse.json({ error: 'invalid user id' }, { status: 400 });
     if (isEnvModerator(id)) {
         return NextResponse.json({ error: 'server moderator' }, { status: 400 });
     }
-    removeModerator(id);
+    removeModerator(id, user.id);
     return NextResponse.json({ moderators: listModerators() });
 }
