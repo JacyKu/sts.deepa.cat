@@ -66,7 +66,7 @@ function BoardList({ boards, loadFailed, onSelect }) {
             <h1 className={styles.title}>{t('leaderboards.title')}</h1>
             <p className={styles.muted}>{t('leaderboards.description')}</p>
             <input
-                type="search"
+                type="text"
                 className={`${styles.input} ${styles.boardSearch}`}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
@@ -171,7 +171,7 @@ function BoardDetail({ board, onBack }) {
                 {board.category && <p className={styles.boardMeta}>{board.category}</p>}
                 <form className={styles.searchRow} onSubmit={submitSearch}>
                     <input
-                        type="search"
+                        type="text"
                         className={styles.input}
                         value={playerName}
                         onChange={(event) => setPlayerName(event.target.value)}
