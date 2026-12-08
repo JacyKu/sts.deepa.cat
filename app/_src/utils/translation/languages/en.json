@@ -1042,6 +1042,8 @@
     "footer.terms": "Terms",
     "header.accountMenu": "Account menu",
     "header.anonymizeTooltip": "Hide your username on public builds - you will appear as Anonymous.",
+    "header.apiChanges": "API Δ",
+    "header.classChanges": "Class Δ",
     "header.compare": "Compare",
     "header.polls": "Polls",
     "header.devSiteAfterLink": "instead.",

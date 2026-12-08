@@ -293,11 +293,30 @@ export function HeaderNav() {
 
     const links = [
         { href: base + '/items', translation: 'index.pages.items.title' },
+        {
+            href: base + '/items/changes',
+            label: t('header.apiChanges'),
+            menuLabel: t('items.changes.title'),
+            title: t('items.changes.title'),
+        },
+        {
+            href: base + '/classes/changes',
+            label: t('header.classChanges'),
+            menuLabel: t('classes.changes.title'),
+            title: t('classes.changes.title'),
+        },
         { href: base + '/builder', translation: 'index.pages.builder.title' },
         { href: base + '/database', translation: 'index.pages.database.title' },
         { href: base + '/compare', label: t('header.compare') },
         { href: base + '/polls', label: t('header.polls') },
     ];
+
+    // The longest matching link wins, so a nested page such as /items/changes
+    // highlights its own pill instead of also lighting up Items.
+    const activeHref = links.reduce((best, link) => {
+        if (!sameSection(pathname, link.href)) return best;
+        return !best || link.href.length > best.length ? link.href : best;
+    }, null);
 
     const close = () => setOpen(false);
 
@@ -403,13 +422,14 @@ export function HeaderNav() {
                 )}
                 <nav ref={railRef} className={styles.navScroll} aria-label={t('header.primaryNav')}>
                     {links.map((link) => {
-                        const active = sameSection(pathname, link.href);
+                        const active = link.href === activeHref;
                         return (
                             <Link
                                 key={link.href}
                                 ref={active ? activeRef : undefined}
                                 className={`${styles.navButton} ${active ? styles.navButtonActive : ''}`}
                                 href={link.href}
+                                title={link.title}
                                 aria-current={active ? 'page' : undefined}
                             >
                                 {link.label ? link.label : <TranslatableText identifier={link.translation} />}
@@ -459,7 +479,9 @@ export function HeaderNav() {
                             <div className={`${styles.menuPanel} ${styles.menuOpen}`} style={menuPortal.style}>
                                 {links.map((link) => (
                                     <Link key={link.href} className={styles.navButton} href={link.href} onClick={close}>
-                                        {link.label ? link.label : <TranslatableText identifier={link.translation} />}
+                                        {link.menuLabel || link.label || (
+                                            <TranslatableText identifier={link.translation} />
+                                        )}
                                     </Link>
                                 ))}
                             </div>
