@@ -37,6 +37,8 @@ function SanctionBadge({ sanction, t }) {
 function UsersPanel({ t, moderatorId }) {
     const [query, setQuery] = React.useState('');
     const [users, setUsers] = React.useState(null);
+    const [hasMore, setHasMore] = React.useState(false);
+    const [page, setPage] = React.useState(1);
     const [error, setError] = React.useState(null);
     const [activeId, setActiveId] = React.useState(null);
     const [mode, setMode] = React.useState('ban');
@@ -45,10 +47,18 @@ function UsersPanel({ t, moderatorId }) {
     const [busy, setBusy] = React.useState(false);
 
     const load = React.useCallback(
-        (q) => {
-            fetch(`/api/v2/moderation/users?q=${encodeURIComponent(q)}`)
+        (q, nextPage = 1) => {
+            fetch(`/api/v2/moderation/users?q=${encodeURIComponent(q)}&page=${nextPage}`)
                 .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
-                .then((d) => setUsers(d.users || []))
+                .then((d) => {
+                    const rows = d.users || [];
+                    setUsers(rows);
+                    setHasMore(Boolean(d.hasMore));
+                    setPage(nextPage);
+                    // Deleting the last row on a page can leave it empty; step
+                    // back instead of showing a blank list.
+                    if (rows.length === 0 && nextPage > 1) load(q, nextPage - 1);
+                })
                 .catch(() => setError(t('moderation.error')));
         },
         [t]
@@ -77,7 +87,7 @@ function UsersPanel({ t, moderatorId }) {
             });
             if (!response.ok) throw new Error('HTTP ' + response.status);
             setActiveId(null);
-            load(query);
+            load(query, page);
         } catch (e) {
             setError(t('moderation.error'));
         } finally {
@@ -94,7 +104,7 @@ function UsersPanel({ t, moderatorId }) {
             });
             if (!response.ok) throw new Error('HTTP ' + response.status);
             setActiveId(null);
-            load(query);
+            load(query, page);
         } catch (e) {
             setError(t('moderation.error'));
         } finally {
@@ -247,6 +257,29 @@ function UsersPanel({ t, moderatorId }) {
                     ))}
                 </ul>
             )}
+            {users !== null && users.length > 0 && (
+                <div className={styles.formActions}>
+                    <button
+                        type="button"
+                        className={styles.button}
+                        onClick={() => load(query, page - 1)}
+                        disabled={page <= 1 || busy}
+                    >
+                        {t('common.previous')}
+                    </button>
+                    <span className={styles.rowMeta}>
+                        {t('moderation.pagination.page')} {page}
+                    </span>
+                    <button
+                        type="button"
+                        className={styles.button}
+                        onClick={() => load(query, page + 1)}
+                        disabled={!hasMore || busy}
+                    >
+                        {t('common.next')}
+                    </button>
+                </div>
+            )}
         </>
     );
 }
@@ -261,6 +294,8 @@ function BuildsPanel({ t }) {
     const MOD_NAME_LIMIT = 1000;
     const [query, setQuery] = React.useState('');
     const [builds, setBuilds] = React.useState(null);
+    const [hasMore, setHasMore] = React.useState(false);
+    const [page, setPage] = React.useState(1);
     const [error, setError] = React.useState(null);
     const [busy, setBusy] = React.useState(false);
     const [confirmId, setConfirmId] = React.useState(null);
@@ -268,10 +303,18 @@ function BuildsPanel({ t }) {
     const [nameDraft, setNameDraft] = React.useState('');
 
     const load = React.useCallback(
-        (q) => {
-            fetch(`/api/v2/moderation/builds?q=${encodeURIComponent(q)}`)
+        (q, nextPage = 1) => {
+            fetch(`/api/v2/moderation/builds?q=${encodeURIComponent(q)}&page=${nextPage}`)
                 .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
-                .then((d) => setBuilds(d.builds || []))
+                .then((d) => {
+                    const rows = d.builds || [];
+                    setBuilds(rows);
+                    setHasMore(Boolean(d.hasMore));
+                    setPage(nextPage);
+                    // Deleting the last build on a page can leave it empty; step
+                    // back instead of showing a blank list.
+                    if (rows.length === 0 && nextPage > 1) load(q, nextPage - 1);
+                })
                 .catch(() => setError(t('moderation.error')));
         },
         [t]
@@ -291,7 +334,7 @@ function BuildsPanel({ t }) {
                 body: JSON.stringify({ isPublic: row.is_public !== 1 }),
             });
             if (!response.ok) throw new Error('HTTP ' + response.status);
-            load(query);
+            load(query, page);
         } catch (e) {
             setError(t('moderation.error'));
         } finally {
@@ -308,7 +351,7 @@ function BuildsPanel({ t }) {
             });
             if (!response.ok) throw new Error('HTTP ' + response.status);
             setConfirmId(null);
-            load(query);
+            load(query, page);
         } catch (e) {
             setError(t('moderation.error'));
         } finally {
@@ -345,7 +388,7 @@ function BuildsPanel({ t }) {
             if (!response.ok) throw new Error('HTTP ' + response.status);
             setRenamingId(null);
             setNameDraft('');
-            load(query);
+            load(query, page);
         } catch (e) {
             setError(t('moderation.error'));
         } finally {
@@ -482,6 +525,29 @@ function BuildsPanel({ t }) {
                         </li>
                     ))}
                 </ul>
+            )}
+            {builds !== null && builds.length > 0 && (
+                <div className={styles.formActions}>
+                    <button
+                        type="button"
+                        className={styles.button}
+                        onClick={() => load(query, page - 1)}
+                        disabled={page <= 1 || busy}
+                    >
+                        {t('common.previous')}
+                    </button>
+                    <span className={styles.rowMeta}>
+                        {t('moderation.pagination.page')} {page}
+                    </span>
+                    <button
+                        type="button"
+                        className={styles.button}
+                        onClick={() => load(query, page + 1)}
+                        disabled={!hasMore || busy}
+                    >
+                        {t('common.next')}
+                    </button>
+                </div>
             )}
         </>
     );
