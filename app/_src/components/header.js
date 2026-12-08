@@ -270,7 +270,7 @@ export const FONT_STACKS = {
 const NAV_SCROLL_STEP = 220;
 
 // Marks a link active for its own page and any nested page below it (for
-// example My Builds stays active on /builds/favourites).
+// example Items stays active on /items/changes).
 function sameSection(pathname, href) {
     if (!pathname || !href) return false;
     if (pathname === href) return true;
@@ -297,8 +297,6 @@ export function HeaderNav() {
         { href: base + '/database', translation: 'index.pages.database.title' },
         { href: base + '/compare', label: t('header.compare') },
         { href: base + '/polls', label: t('header.polls') },
-        { href: base + '/builds', translation: 'auth.myBuilds' },
-        { href: base + '/custom-items', translation: 'auth.myItems' },
     ];
 
     const close = () => setOpen(false);
