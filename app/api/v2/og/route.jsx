@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og';
+import { limitRequest } from '../../../../lib/rate-limit';
 import fs from 'fs/promises';
 import path from 'path';
 import { createHash } from 'node:crypto';
@@ -715,6 +716,15 @@ async function setCardResponse(setId, origin) {
 }
 
 export async function GET(request) {
+    const limited = limitRequest({
+        request,
+        bucket: 'og-render',
+        limit: 60,
+        windowMs: 60 * 1000,
+        hint: 'Too many preview images, try again shortly.',
+    });
+    if (limited) return limited;
+
     const { searchParams } = new URL(request.url);
     const build = searchParams.get('build');
     const buildId = searchParams.get('id');
