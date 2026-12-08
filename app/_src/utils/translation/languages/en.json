@@ -1074,7 +1074,7 @@
     "leaderboards.findPlayerPlaceholder": "Player name",
     "leaderboards.search": "Search",
     "leaderboards.searching": "Searching…",
-    "leaderboards.searchHint": "Searches the whole leaderboard; large boards can take a few seconds.",
+    "leaderboards.searchHint": "Searches the whole leaderboard - large boards can take a few seconds.",
     "leaderboards.searchError": "Could not search this leaderboard.",
     "leaderboards.playerNoMatch": "No players match that name (searched {scanned}).",
     "leaderboards.searchedPlayers": "Found {count} matching players (searched {scanned}).",
