@@ -493,11 +493,11 @@ bot stuff:
 
 [] 08-12-2026
 site stuff:
-        - do something with leaderboard api
+        [x] do something with leaderboard api
         - add mini filters for the builder page
-        - add coming soon page for monumenta runestone cards (deck builder)
-        - update navigation to support more pages
-        - add a way in moderation to add/remove users as a mod
+        [x] add coming soon page for monumenta runestone cards (deck builder)
+        [x] update navigation to support more pages
+        [x] add a way in moderation to add/remove users as a mod
 
         [x] remove "Signed in as <user>" from the moderation pages
         [x] update Moderation header to match that of the other main pages
