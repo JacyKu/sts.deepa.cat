@@ -486,6 +486,9 @@ export default function BuildsPage({ classOptions, specMap, itemGroups, skillOpt
             </h1>
             <div className={styles.subNav}>
                 <MyPagesTabs active="builds" className={styles.subNavTabs} />
+                <Link href={`${base}/builds/deleted`} className={styles.subNavBtn}>
+                    <TranslatableText identifier="builds.deletedLink" />
+                </Link>
             </div>
 
             {!authChecked ? (
