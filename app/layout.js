@@ -18,8 +18,8 @@ import { FavouritesEnabledProvider } from './_src/components/items/favouritesEna
 import { ItemFavouritesProvider } from './_src/components/items/itemFavouritesContext';
 import Header, { HeaderNav } from './_src/components/header';
 import Footer from './_src/components/footer';
-import SpookyArt from './_src/components/spookyArt';
 import SpookyCorners from './_src/components/spookyCorners';
+import SpookyFooterArt from './_src/components/spookyFooterArt';
 import SpookyThemeProvider from './_src/components/spookyThemeContext';
 import SnowFall from './_src/components/snowFall';
 import { getSpookyThemeState, isSnowThemeEnabled } from '../lib/sts-builds';
@@ -187,17 +187,7 @@ export default async function StsLayout({ children }) {
                                                                                         <div className="site-main">
                                                                                             {children}
                                                                                         </div>
-                                                                                        {spooky && (
-                                                                                            <div
-                                                                                                className="spooky-footer-art"
-                                                                                                aria-hidden="true"
-                                                                                            >
-                                                                                                <SpookyArt
-                                                                                                    name="spooky_assets_0001"
-                                                                                                    width={128}
-                                                                                                />
-                                                                                            </div>
-                                                                                        )}
+                                                                                        <SpookyFooterArt />
                                                                                         <Footer />
                                                                                     </ItemFavouritesProvider>
                                                                                 </FavouritesEnabledProvider>
