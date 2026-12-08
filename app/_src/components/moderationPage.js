@@ -8,7 +8,7 @@ import { useTranslation } from './useTranslation';
 import { formatDateString } from '../utils/dateFormat';
 import { selectTheme, selectStyles } from './builds/filterRow';
 
-const TABS = ['users', 'builds', 'items', 'classes', 'updates', 'polls', 'notifications', 'theme'];
+const TABS = ['users', 'builds', 'data', 'polls', 'notifications', 'theme'];
 const NOTIFICATION_TYPES = ['info', 'warning', 'error'];
 
 function displayName(row) {
@@ -16,7 +16,7 @@ function displayName(row) {
 }
 
 function SanctionBadge({ sanction, t }) {
-    if (!sanction) return <span className={`${styles.badge} ${styles.badgeOk}`}>{t('moderation.sanction.none')}</span>;
+    if (!sanction) return null;
     const banned = sanction.kind === 'ban';
     const until = sanction.expires_at
         ? formatDateString(sanction.expires_at, { spaceToT: true, includeTime: true })
@@ -488,29 +488,37 @@ function BuildsPanel({ t }) {
 }
 
 // ---------------------------------------------------------------------------
-// Data updates (items, classes)
+// Data updates (items + classes)
 // ---------------------------------------------------------------------------
 
-// Shared panel for the on-demand data refresh runs: the endpoint returns the
-// same status shape (running / ok / output / finishedAt) for items and
-// classes, only the copy differs.
-function UpdatePanel({ t, endpoint, descriptionKey, updateKey }) {
-    const [status, setStatus] = React.useState(null);
+// Merged panel for the on-demand data refresh runs: items and classes are
+// fetched together in one go, so one update starts both. The endpoint returns
+// the same status shape (running / ok / output / finishedAt) for both, only
+// the command differs.
+const DATA_ENDPOINTS = ['/api/v2/moderation/items', '/api/v2/moderation/classes'];
+
+function DataPanel({ t }) {
+    const [statuses, setStatuses] = React.useState(null);
     const [error, setError] = React.useState(null);
     const [busy, setBusy] = React.useState(false);
 
     const load = React.useCallback(() => {
-        fetch(endpoint)
-            .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
-            .then((d) => setStatus(d.status))
+        Promise.all(
+            DATA_ENDPOINTS.map((endpoint) =>
+                fetch(endpoint)
+                    .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
+                    .then((d) => d.status)
+            )
+        )
+            .then(([items, classes]) => setStatuses({ items, classes }))
             .catch(() => setError(t('moderation.error')));
-    }, [t, endpoint]);
+    }, [t]);
 
     React.useEffect(() => {
         load();
     }, [load]);
 
-    const running = Boolean(status?.running);
+    const running = Boolean(statuses && (statuses.items?.running || statuses.classes?.running));
     React.useEffect(() => {
         if (!running) return undefined;
         const timer = setInterval(load, 3000);
@@ -521,10 +529,14 @@ function UpdatePanel({ t, endpoint, descriptionKey, updateKey }) {
         setBusy(true);
         setError(null);
         try {
-            const response = await fetch(endpoint, { method: 'POST' });
-            const data = await response.json().catch(() => null);
-            if (data?.status) setStatus(data.status);
-            else if (!response.ok) throw new Error('HTTP ' + response.status);
+            const results = await Promise.all(
+                DATA_ENDPOINTS.map((endpoint) =>
+                    fetch(endpoint, { method: 'POST' })
+                        .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
+                        .then((d) => d.status)
+                )
+            );
+            setStatuses({ items: results[0], classes: results[1] });
         } catch (e) {
             setError(t('moderation.error'));
         } finally {
@@ -532,165 +544,59 @@ function UpdatePanel({ t, endpoint, descriptionKey, updateKey }) {
         }
     }
 
-    const result =
-        status?.ok === true
-            ? t('moderation.items.result.ok')
-            : status?.ok === false
-              ? t('moderation.items.result.failed')
-              : null;
-    const finishedAt = status?.finishedAt
-        ? formatDateString(status.finishedAt, { includeTime: true, utc: true })
-        : null;
-
-    return (
-        <>
-            <p className={styles.muted}>{t(descriptionKey)}</p>
-            <div className={styles.formActions}>
-                <button type="button" className={styles.button} onClick={update} disabled={busy || running}>
-                    {running || busy ? t('moderation.items.running') : t(updateKey)}
-                </button>
-                {result && (
-                    <span className={`${styles.badge} ${status.ok ? styles.badgeOk : styles.badgeBan}`}>{result}</span>
-                )}
-                {finishedAt && !running && (
-                    <span className={styles.rowMeta}>
-                        {t('moderation.items.finished')} {finishedAt} UTC
-                    </span>
+    function RunBlock({ label, status }) {
+        const result =
+            status?.ok === true
+                ? t('moderation.data.result.ok')
+                : status?.ok === false
+                  ? t('moderation.data.result.failed')
+                  : null;
+        const finishedAt = status?.finishedAt
+            ? formatDateString(status.finishedAt, { includeTime: true, utc: true })
+            : null;
+        return (
+            <div className={styles.field}>
+                <span>{label}</span>
+                <div className={styles.formActions}>
+                    {result && (
+                        <span className={`${styles.badge} ${status.ok ? styles.badgeOk : styles.badgeBan}`}>
+                            {result}
+                        </span>
+                    )}
+                    {finishedAt && !status?.running && (
+                        <span className={styles.rowMeta}>
+                            {t('moderation.data.finished')} {finishedAt} UTC
+                        </span>
+                    )}
+                </div>
+                {status?.running || status?.output?.length ? (
+                    <>
+                        {status.running ? <p className={styles.muted}>{t('moderation.data.running')}</p> : null}
+                        {status.output?.length ? <pre className={styles.output}>{status.output.join('\n')}</pre> : null}
+                    </>
+                ) : (
+                    <p className={styles.muted}>{t('moderation.data.idle')}</p>
                 )}
             </div>
-            {error && <p className={styles.error}>{error}</p>}
-            {status === null ? (
-                <p className={styles.muted}>{t('moderation.loading')}</p>
-            ) : running || status.output?.length ? (
-                <div className={styles.field}>
-                    <span>{running ? t('moderation.items.running') : t('moderation.items.output')}</span>
-                    {status.output?.length ? <pre className={styles.output}>{status.output.join('\n')}</pre> : null}
-                </div>
-            ) : (
-                <p className={styles.muted}>{t('moderation.items.idle')}</p>
-            )}
-        </>
-    );
-}
-
-function ItemsPanel({ t }) {
-    return (
-        <UpdatePanel
-            t={t}
-            endpoint="/api/v2/moderation/items"
-            descriptionKey="moderation.items.description"
-            updateKey="moderation.items.update"
-        />
-    );
-}
-
-function ClassesPanel({ t }) {
-    return (
-        <UpdatePanel
-            t={t}
-            endpoint="/api/v2/moderation/classes"
-            descriptionKey="moderation.classes.description"
-            updateKey="moderation.classes.update"
-        />
-    );
-}
-
-// ---------------------------------------------------------------------------
-// Update dates
-// ---------------------------------------------------------------------------
-
-// Corrects the recorded date of an API update entry. The run's timestamp keys
-// every archived item diff (and any attached name poll) to its update, so the
-// correction rewrites those records with it.
-function UpdateDatesPanel({ t }) {
-    const [runs, setRuns] = React.useState(null);
-    const [drafts, setDrafts] = React.useState({});
-    const [error, setError] = React.useState(null);
-    const [busy, setBusy] = React.useState(false);
-    const [savedAt, setSavedAt] = React.useState(null);
-
-    const load = React.useCallback(() => {
-        fetch('/api/v2/moderation/update-runs')
-            .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
-            .then((d) => {
-                setRuns(d.runs || []);
-                setDrafts({});
-            })
-            .catch(() => setError(t('moderation.error')));
-    }, [t]);
-
-    React.useEffect(() => {
-        load();
-    }, [load]);
-
-    const valueFor = (run) => drafts[run.at] ?? String(run.at).slice(0, 19);
-
-    async function save(run) {
-        const value = valueFor(run);
-        setBusy(true);
-        setError(null);
-        setSavedAt(null);
-        try {
-            const response = await fetch('/api/v2/moderation/update-runs', {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ at: run.at, newAt: `${value}Z` }),
-            });
-            const data = await response.json().catch(() => null);
-            if (!response.ok) throw new Error((data && data.error) || 'HTTP ' + response.status);
-            setSavedAt(data && data.run ? data.run.newAt : null);
-            load();
-        } catch (e) {
-            setError(e.message || t('moderation.error'));
-        } finally {
-            setBusy(false);
-        }
+        );
     }
 
     return (
         <>
-            <p className={styles.muted}>{t('moderation.updates.description')}</p>
+            <p className={styles.muted}>{t('moderation.data.description')}</p>
+            <div className={styles.formActions}>
+                <button type="button" className={styles.button} onClick={update} disabled={busy || running}>
+                    {running || busy ? t('moderation.data.running') : t('moderation.data.update')}
+                </button>
+            </div>
             {error && <p className={styles.error}>{error}</p>}
-            {runs === null ? (
+            {statuses === null ? (
                 <p className={styles.muted}>{t('moderation.loading')}</p>
-            ) : runs.length === 0 ? (
-                <p className={styles.muted}>{t('moderation.updates.none')}</p>
             ) : (
-                <ul className={styles.list}>
-                    {runs.map((run) => (
-                        <li key={run.at} className={styles.row}>
-                            <div className={styles.rowMain}>
-                                <span className={styles.rowTitle}>
-                                    {formatDateString(run.at, { includeTime: true, utc: true })}{' '}
-                                    <span className={styles.rowMeta}>UTC</span>
-                                </span>
-                                <span className={styles.rowMeta}>
-                                    {run.added} {t('items.changes.added')} · {run.changed} {t('items.changes.changed')}{' '}
-                                    · {run.removed} {t('items.changes.removed')}
-                                    {savedAt === run.at ? ` · ${t('moderation.updates.saved')}` : ''}
-                                </span>
-                            </div>
-                            <div className={styles.rowActions}>
-                                <input
-                                    type="datetime-local"
-                                    step="1"
-                                    className={styles.input}
-                                    value={valueFor(run)}
-                                    aria-label={t('moderation.updates.dateLabel')}
-                                    onChange={(e) => setDrafts({ ...drafts, [run.at]: e.target.value })}
-                                />
-                                <button
-                                    type="button"
-                                    className={styles.button}
-                                    disabled={busy || valueFor(run) === String(run.at).slice(0, 19)}
-                                    onClick={() => save(run)}
-                                >
-                                    {t('moderation.updates.save')}
-                                </button>
-                            </div>
-                        </li>
-                    ))}
-                </ul>
+                <>
+                    <RunBlock label={t('moderation.data.itemsLabel')} status={statuses.items} />
+                    <RunBlock label={t('moderation.data.classesLabel')} status={statuses.classes} />
+                </>
             )}
         </>
     );
@@ -1159,9 +1065,7 @@ export default function ModerationPage({ moderatorId }) {
             </nav>
             {tab === 'users' && <UsersPanel t={t} moderatorId={moderatorId} />}
             {tab === 'builds' && <BuildsPanel t={t} />}
-            {tab === 'items' && <ItemsPanel t={t} />}
-            {tab === 'classes' && <ClassesPanel t={t} />}
-            {tab === 'updates' && <UpdateDatesPanel t={t} />}
+            {tab === 'data' && <DataPanel t={t} />}
             {tab === 'polls' && <PollsPanel t={t} />}
             {tab === 'notifications' && <NotificationsPanel t={t} />}
             {tab === 'theme' && <ThemePanel t={t} />}

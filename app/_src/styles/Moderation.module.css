@@ -68,16 +68,17 @@
 .input {
     flex: 1;
     min-width: 0;
-    background: var(--glass-2);
-    border: 1px solid var(--control-border);
+    background: var(--glass-1);
+    border: 2px solid var(--glass-border);
     color: var(--text-1);
     padding: 10px 12px;
     font: inherit;
+    border-radius: 0;
 }
 
 .input:focus {
     outline: none;
-    border-color: var(--accent-line, var(--control-border-focus));
+    border-color: var(--accent-line, var(--control-border-hover));
 }
 
 .textarea {
@@ -131,14 +132,17 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    padding: 0.7rem 0.85rem;
-    background: var(--surface-2);
-    border: 1px solid var(--glass-border);
+    padding: 12px 14px;
+    background: var(--glass-1);
+    border: 2px solid var(--glass-border);
     flex-wrap: wrap;
-    transition: filter 150ms ease;
+    transition:
+        border-color 150ms ease,
+        filter 150ms ease;
 }
 
 .row:hover {
+    border-color: var(--accent-line, var(--control-border-hover));
     filter: brightness(108%);
 }
 
