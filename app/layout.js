@@ -21,7 +21,8 @@ import Footer from './_src/components/footer';
 import SpookyArt from './_src/components/spookyArt';
 import SpookyCorners from './_src/components/spookyCorners';
 import SpookyThemeProvider from './_src/components/spookyThemeContext';
-import { getSpookyThemeState } from '../lib/sts-builds';
+import SnowFall from './_src/components/snowFall';
+import { getSpookyThemeState, isSnowThemeEnabled } from '../lib/sts-builds';
 import NotificationsBar from './_src/components/notificationsBar';
 import DevSiteBanner from './_src/components/devSiteBanner';
 import SanctionBanner from './_src/components/sanctionBanner';
@@ -54,6 +55,9 @@ const LOOK_BOOT_SCRIPT = `
         if (font && ['ubuntu', 'dyslexia', 'minecraft', 'default', 'mono'].indexOf(font) !== -1) {
             root.setAttribute('data-font', font);
         }
+        if (localStorage.getItem('sts.spookyDecorations') === 'false') {
+            root.setAttribute('data-spooky-hidden', '1');
+        }
     } catch (e) {}
 })();
 `;
@@ -63,25 +67,25 @@ export const metadata = {
         default: 'Spare the Sympathy',
         template: '%s - Spare the Sympathy',
     },
+    description: 'Monumenta item lookup, build maker and public build database',
+    // Same env var that pins the Discord OAuth redirect URI: set
+    // STS_PUBLIC_BASE_URL per environment (see .env.example) so absolute
+    // metadata URLs (OG/Twitter cards) point at the right host everywhere.
+    metadataBase: new URL(process.env.STS_PUBLIC_BASE_URL || 'https://sts.deepa.cat'),
+    icons: { icon: '/favicon/favicon.ico' },
+    openGraph: {
+        siteName: 'Spare the Sympathy',
+        type: 'website',
+        title: 'Spare the Sympathy',
         description: 'Monumenta item lookup, build maker and public build database',
-        // Same env var that pins the Discord OAuth redirect URI: set
-        // STS_PUBLIC_BASE_URL per environment (see .env.example) so absolute
-        // metadata URLs (OG/Twitter cards) point at the right host everywhere.
-        metadataBase: new URL(process.env.STS_PUBLIC_BASE_URL || 'https://sts.deepa.cat'),
-        icons: { icon: '/favicon/favicon.ico' },
-        openGraph: {
-            siteName: 'Spare the Sympathy',
-            type: 'website',
-            title: 'Spare the Sympathy',
-            description: 'Monumenta item lookup, build maker and public build database',
-            images: [{ url: '/favicon/favicon.png' }],
-        },
-        twitter: {
-            card: 'summary',
-            title: 'Spare the Sympathy',
-            description: 'Monumenta item lookup, build maker and public build database',
-            images: ['/favicon/favicon.png'],
-        },
+        images: [{ url: '/favicon/favicon.png' }],
+    },
+    twitter: {
+        card: 'summary',
+        title: 'Spare the Sympathy',
+        description: 'Monumenta item lookup, build maker and public build database',
+        images: ['/favicon/favicon.png'],
+    },
 };
 
 export default async function StsLayout({ children }) {
@@ -97,6 +101,7 @@ export default async function StsLayout({ children }) {
     // gone for good.
     const spookyState = getSpookyThemeState();
     const spooky = spookyState.active;
+    const snow = isSnowThemeEnabled();
 
     return (
         <html lang="en" suppressHydrationWarning>
@@ -124,59 +129,73 @@ export default async function StsLayout({ children }) {
                 <link rel="stylesheet" href={base + '/spritesheets/_minecraft.css'} />
                 <link rel="stylesheet" href={base + '/spritesheets/_itemsheet.css'} />
                 <link rel="stylesheet" href={base + '/spritesheets/_charmsheet.css'} />
-                <SpookyThemeProvider enabled={spooky} ending={spookyState.ending} endedAt={spookyState.endedAt}>
+                <SpookyThemeProvider
+                    enabled={spooky}
+                    ending={spookyState.ending}
+                    endedAt={spookyState.endedAt}
+                    snow={snow}
+                >
+                    <SnowFall />
                     <SpookyCorners />
                     <div className="site-content" id="top">
-                    <LowResourceProvider>
-                        <AnimationsProvider>
-                            <LanguageContextProvider>
-                                <HideLoreProvider>
-                                    <HideObtainmentProvider>
-                                        <HideSkinsProvider>
-                                            <LocationIdsProvider>
+                        <LowResourceProvider>
+                            <AnimationsProvider>
+                                <LanguageContextProvider>
+                                    <HideLoreProvider>
+                                        <HideObtainmentProvider>
+                                            <HideSkinsProvider>
+                                                <LocationIdsProvider>
                                                     <CharmTradersProvider>
-                                            <MaxMasterworkProvider>
-                                                <BuildListProvider>
-                                                    <BuildListEnabledProvider>
-                                                        <BuilderLayoutProvider>
-                                                            <CardItemsFirstProvider>
-                                                                <ItemHistoryProvider>
-                                                                <FavouritesEnabledProvider>
-                                                                    <ItemFavouritesProvider>
-                                                                        <SiteNav
-                                                                            center={<HeaderNav />}
-                                                                            brand="Spare the Sympathy"
-                                                                            brandHref="https://sts.deepa.cat"
-                                                                        >
-                                                                            <Header />
-                                                                        </SiteNav>
-                                                                        <NotificationsBar />
-                                                                        <DevSiteBanner />
-                                                                        <SanctionBanner />
-                                                                        <div className="site-main">{children}</div>
-                                                                        {spooky && (
-                                                                            <div className="spooky-footer-art" aria-hidden="true">
-                                                                                <SpookyArt name="spooky_assets_0001" width={128} />
-                                                                            </div>
-                                                                        )}
-                                                                        <Footer />
-                                                                    </ItemFavouritesProvider>
-                                                                </FavouritesEnabledProvider>
-                                                                </ItemHistoryProvider>
-                                                            </CardItemsFirstProvider>
-                                                        </BuilderLayoutProvider>
-                                                    </BuildListEnabledProvider>
-                                                </BuildListProvider>
-                                            </MaxMasterworkProvider>
+                                                        <MaxMasterworkProvider>
+                                                            <BuildListProvider>
+                                                                <BuildListEnabledProvider>
+                                                                    <BuilderLayoutProvider>
+                                                                        <CardItemsFirstProvider>
+                                                                            <ItemHistoryProvider>
+                                                                                <FavouritesEnabledProvider>
+                                                                                    <ItemFavouritesProvider>
+                                                                                        <SiteNav
+                                                                                            center={<HeaderNav />}
+                                                                                            brand="Spare the Sympathy"
+                                                                                            brandHref="https://sts.deepa.cat"
+                                                                                        >
+                                                                                            <Header />
+                                                                                        </SiteNav>
+                                                                                        <NotificationsBar />
+                                                                                        <DevSiteBanner />
+                                                                                        <SanctionBanner />
+                                                                                        <div className="site-main">
+                                                                                            {children}
+                                                                                        </div>
+                                                                                        {spooky && (
+                                                                                            <div
+                                                                                                className="spooky-footer-art"
+                                                                                                aria-hidden="true"
+                                                                                            >
+                                                                                                <SpookyArt
+                                                                                                    name="spooky_assets_0001"
+                                                                                                    width={128}
+                                                                                                />
+                                                                                            </div>
+                                                                                        )}
+                                                                                        <Footer />
+                                                                                    </ItemFavouritesProvider>
+                                                                                </FavouritesEnabledProvider>
+                                                                            </ItemHistoryProvider>
+                                                                        </CardItemsFirstProvider>
+                                                                    </BuilderLayoutProvider>
+                                                                </BuildListEnabledProvider>
+                                                            </BuildListProvider>
+                                                        </MaxMasterworkProvider>
                                                     </CharmTradersProvider>
-                                            </LocationIdsProvider>
-                                        </HideSkinsProvider>
-                                    </HideObtainmentProvider>
-                                </HideLoreProvider>
-                            </LanguageContextProvider>
-                        </AnimationsProvider>
-                    </LowResourceProvider>
-                </div>
+                                                </LocationIdsProvider>
+                                            </HideSkinsProvider>
+                                        </HideObtainmentProvider>
+                                    </HideLoreProvider>
+                                </LanguageContextProvider>
+                            </AnimationsProvider>
+                        </LowResourceProvider>
+                    </div>
                 </SpookyThemeProvider>
             </body>
         </html>

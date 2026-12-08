@@ -1171,6 +1171,7 @@ function NotificationsPanel({ t }) {
 function ThemePanel({ t }) {
     const router = useRouter();
     const [spooky, setSpooky] = React.useState(null);
+    const [snow, setSnow] = React.useState(null);
     const [busy, setBusy] = React.useState(false);
     const [error, setError] = React.useState(null);
 
@@ -1178,25 +1179,30 @@ function ThemePanel({ t }) {
         let cancelled = false;
         fetch('/api/v2/moderation/theme')
             .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
-            .then((d) => !cancelled && setSpooky(Boolean(d.spooky)))
+            .then((d) => {
+                if (cancelled) return;
+                setSpooky(Boolean(d.spooky));
+                setSnow(Boolean(d.snow));
+            })
             .catch(() => !cancelled && setError(t('moderation.theme.loadError')));
         return () => {
             cancelled = true;
         };
     }, [t]);
 
-    async function toggle(enabled) {
+    async function toggle(key, enabled) {
         setBusy(true);
         setError(null);
         try {
             const response = await fetch('/api/v2/moderation/theme', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ spooky: enabled }),
+                body: JSON.stringify({ [key]: enabled }),
             });
             if (!response.ok) throw new Error('HTTP ' + response.status);
             const data = await response.json();
             setSpooky(Boolean(data.spooky));
+            setSnow(Boolean(data.snow));
             router.refresh();
         } catch (e) {
             setError(t('moderation.theme.saveError'));
@@ -1212,10 +1218,20 @@ function ThemePanel({ t }) {
                     type="checkbox"
                     checked={Boolean(spooky)}
                     disabled={busy || spooky === null}
-                    onChange={(e) => toggle(e.target.checked)}
+                    onChange={(e) => toggle('spooky', e.target.checked)}
                     aria-label={t('moderation.theme.enable')}
                 />
                 {t('moderation.theme.enable')}
+            </label>
+            <label className={styles.toggle}>
+                <input
+                    type="checkbox"
+                    checked={Boolean(snow)}
+                    disabled={busy || snow === null}
+                    onChange={(e) => toggle('snow', e.target.checked)}
+                    aria-label={t('moderation.theme.snow')}
+                />
+                {t('moderation.theme.snow')}
             </label>
             {error && <p className={styles.error}>{error}</p>}
         </>

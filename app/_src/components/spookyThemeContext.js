@@ -2,41 +2,66 @@
 
 import React from 'react';
 import SpookyEnding from './spookyEnding';
+import { isSnowEnabledByUser, isSpookyEnabledByUser, subscribeSeasonalPrefs } from '../utils/seasonalPrefs';
 
-// The site-wide Spooky Month switch (moderation -> Theme). The root layout
-// reads it server-side and provides it here; SpookyArt renders nothing when
-// it is off, so every decoration reverts at once. Switching it off starts a
-// one-day farewell: the art stays up, this browser is asked once whether to
-// end it (with the Deltarune explosion), and after the day the server stops
-// rendering both the art and the prompt.
+// The site-wide seasonal switches (moderation -> Theme). The root layout
+// reads them server-side and provides them here; each decoration component
+// renders nothing when its switch is off. Visitors can additionally hide
+// either effect for themselves in Settings -> Seasonal effects.
+//
+// Spooky Month has an extra farewell state: switching the site-wide theme off
+// starts a one-day goodbye during which the art stays up and this browser is
+// asked once whether to end it (with the Deltarune explosion). That prompt
+// belongs to the global theme only - a visitor who turned the decorations off
+// in their own settings never sees it.
 const SpookyThemeContext = React.createContext(true);
+const SnowThemeContext = React.createContext(false);
 const SPOOKY_ENDED_KEY = 'sts.spookyEndedAt';
 
-// How often an open page asks whether the theme changed. Every page already
+// How often an open page asks whether the themes changed. Every page already
 // keeps a notifications SSE connection open, so this stays on the gentle side;
-// it only runs while the decorations are on or the prompt is still waiting.
+// it only runs while a decoration is on or the farewell prompt is still
+// waiting.
 const POLL_MS = 60 * 1000;
 
-export function SpookyThemeProvider({ enabled, ending = false, endedAt = null, children }) {
+export function SpookyThemeProvider({ enabled, ending = false, endedAt = null, snow = false, children }) {
     // Server props on first render, then kept live by the poll below.
     const [live, setLive] = React.useState({
         active: enabled !== false,
         ending: Boolean(ending),
         endedAt: endedAt ? String(endedAt) : null,
+        snow: Boolean(snow),
     });
     // This browser already confirmed the current farewell event.
     const [ended, setEnded] = React.useState(false);
     // The stored flag is only known after hydration; hold the prompt back
     // until then so an already-exploded browser never flashes the modal.
     const [ready, setReady] = React.useState(!ending);
+    // This browser's own preferences (Settings -> Seasonal effects).
+    const [prefs, setPrefs] = React.useState({ spooky: true, snow: true });
 
     React.useEffect(() => {
         setLive({
             active: enabled !== false,
             ending: Boolean(ending),
             endedAt: endedAt ? String(endedAt) : null,
+            snow: Boolean(snow),
         });
-    }, [enabled, ending, endedAt]);
+    }, [enabled, ending, endedAt, snow]);
+
+    // Read the per-browser toggles after hydration and follow changes made in
+    // Settings (same tab) or another tab. The boot script mirrors the Spooky
+    // preference onto <html> so the art is hidden before the first paint.
+    React.useEffect(() => {
+        const read = () => {
+            const next = { spooky: isSpookyEnabledByUser(), snow: isSnowEnabledByUser() };
+            setPrefs(next);
+            if (next.spooky) document.documentElement.removeAttribute('data-spooky-hidden');
+            else document.documentElement.setAttribute('data-spooky-hidden', '1');
+        };
+        read();
+        return subscribeSeasonalPrefs(read);
+    }, []);
 
     // One explosion per farewell event: the confirmed event id is remembered
     // in this browser (and mirrored on <html> so the boot script can hide the
@@ -60,11 +85,11 @@ export function SpookyThemeProvider({ enabled, ending = false, endedAt = null, c
         else document.documentElement.removeAttribute('data-spooky-ended');
     }, [live.ending, live.endedAt]);
 
-    // Notice the switch-off (and the end of the farewell day) without a
-    // reload. Runs while the art is up (or the prompt is waiting), so a tab
-    // that confirmed still notices the theme being turned back on.
+    // Notice the switches (and the end of the farewell day) without a reload.
+    // Runs while either decoration is up (or the prompt is waiting), so a tab
+    // that confirmed still notices a theme being turned back on.
     React.useEffect(() => {
-        if (!live.active && !live.ending) return undefined;
+        if (!live.active && !live.ending && !live.snow) return undefined;
         let cancelled = false;
         const timer = setInterval(async () => {
             if (document.visibilityState === 'hidden') return;
@@ -77,6 +102,7 @@ export function SpookyThemeProvider({ enabled, ending = false, endedAt = null, c
                     active: Boolean(data.active),
                     ending: Boolean(data.ending),
                     endedAt: data.endedAt ? String(data.endedAt) : null,
+                    snow: Boolean(data.snow),
                 });
             } catch (e) {
                 // transient failure; the next tick retries
@@ -86,7 +112,7 @@ export function SpookyThemeProvider({ enabled, ending = false, endedAt = null, c
             cancelled = true;
             clearInterval(timer);
         };
-    }, [live.active, live.ending]);
+    }, [live.active, live.ending, live.snow]);
 
     function confirmEnd() {
         try {
@@ -98,18 +124,26 @@ export function SpookyThemeProvider({ enabled, ending = false, endedAt = null, c
         setEnded(true);
     }
 
-    const show = live.active && !ended;
+    const show = live.active && !ended && prefs.spooky;
+    const prompt = live.ending && ready && prefs.spooky;
+    const showSnow = live.snow && prefs.snow;
 
     return (
         <SpookyThemeContext.Provider value={show}>
-            {children}
-            {live.ending && ready && <SpookyEnding ended={ended} onConfirm={confirmEnd} />}
+            <SnowThemeContext.Provider value={showSnow}>
+                {children}
+                {prompt && <SpookyEnding ended={ended} onConfirm={confirmEnd} />}
+            </SnowThemeContext.Provider>
         </SpookyThemeContext.Provider>
     );
 }
 
 export function useSpookyTheme() {
     return React.useContext(SpookyThemeContext);
+}
+
+export function useSnowTheme() {
+    return React.useContext(SnowThemeContext);
 }
 
 export default SpookyThemeProvider;

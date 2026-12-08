@@ -13,9 +13,9 @@ import {
 // Settings -> Seasonal effects. These toggles only hide the decorations for
 // this browser; the moderation switches still decide whether they are live
 // for the site at all.
-function SeasonalToggle({ labelKey, hintKey, readPref, writePref, className, defaultEnabled = true } = {}) {
+function SeasonalToggle({ labelKey, hintKey, readPref, writePref, className } = {}) {
     const t = useTranslation();
-    const [enabled, setEnabled] = React.useState(defaultEnabled);
+    const [enabled, setEnabled] = React.useState(true);
 
     React.useEffect(() => {
         setEnabled(readPref());
@@ -48,7 +48,6 @@ export function SpookyDecorationsToggle({ className } = {}) {
             hintKey="settings.halloweenHint"
             readPref={isSpookyEnabledByUser}
             writePref={setSpookyEnabledByUser}
-            defaultEnabled={false}
         />
     );
 }

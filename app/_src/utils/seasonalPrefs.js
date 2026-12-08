@@ -1,25 +1,23 @@
 // User-level toggles for the seasonal decorations (Settings -> Seasonal
-// effects). Each effect follows its site-wide switch: changing that switch
-// resets every browser, so a visitor can still turn the effect on or off for
-// themselves whether it is enabled globally or not.
+// effects). They only gate what the site-wide moderation switches allow:
+// turning one off hides the effect in this browser even while it is live
+// globally. Both default to ON, like the other appearance settings.
 const SPOOKY_KEY = 'sts.spookyDecorations';
 const SNOW_KEY = 'sts.snowEffects';
 
 export const SEASONAL_PREF_EVENT = 'sts.seasonalPref';
 
-function readFlag(key, fallback) {
-    if (typeof window === 'undefined') return fallback;
+function readFlag(key) {
+    if (typeof window === 'undefined') return true;
     try {
-        const value = window.localStorage.getItem(key);
-        if (value === null) return fallback;
-        return value === 'true';
+        return window.localStorage.getItem(key) !== 'false';
     } catch (e) {
-        return fallback;
+        return true;
     }
 }
 
-export const isSpookyEnabledByUser = () => readFlag(SPOOKY_KEY, false);
-export const isSnowEnabledByUser = () => readFlag(SNOW_KEY, true);
+export const isSpookyEnabledByUser = () => readFlag(SPOOKY_KEY);
+export const isSnowEnabledByUser = () => readFlag(SNOW_KEY);
 
 function writeFlag(key, enabled, detail) {
     try {
@@ -40,27 +38,6 @@ export function setSpookyEnabledByUser(enabled) {
 
 export function setSnowEnabledByUser(enabled) {
     writeFlag(SNOW_KEY, enabled, { snow: enabled });
-}
-
-// Remembers which site-wide snow value this browser has already applied. The
-// boot script only resets the visitor's choice once per switch change, so a
-// live switch flip has to mark the new value too or a later reload would
-// overwrite the choice the visitor made after it.
-export function markSnowSwitch(globalEnabled) {
-    try {
-        window.localStorage.setItem('sts.snowGlobal', globalEnabled ? '1' : '0');
-    } catch (e) {
-        // storage unavailable
-    }
-}
-
-// Same as markSnowSwitch, for the Halloween theme.
-export function markSpookySwitch(globalEnabled) {
-    try {
-        window.localStorage.setItem('sts.spookyGlobal', globalEnabled ? '1' : '0');
-    } catch (e) {
-        // storage unavailable
-    }
 }
 
 // Notifies the seasonal decoration components when a toggle changes in this
