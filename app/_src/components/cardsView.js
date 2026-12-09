@@ -285,8 +285,8 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
         const y = ((event.clientY - rect.top) / rect.height) * 100;
         event.currentTarget.style.setProperty('--gloss-x', `${x}%`);
         event.currentTarget.style.setProperty('--gloss-y', `${y}%`);
-        event.currentTarget.style.setProperty('--tilt-x', `${(0.5 - y / 100) * 12}deg`);
-        event.currentTarget.style.setProperty('--tilt-y', `${(x / 100 - 0.5) * 12}deg`);
+        event.currentTarget.style.setProperty('--tilt-x', `${(0.5 - y / 100) * 30}deg`);
+        event.currentTarget.style.setProperty('--tilt-y', `${(x / 100 - 0.5) * 30}deg`);
     }
 
     function handlePointerLeave(event) {
@@ -385,6 +385,22 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
                 <div className={styles.cardBack} aria-hidden="true">
                     <span className={styles.cardGloss} />
                 </div>
+                <span
+                    className={`${styles.cardEdge} ${styles.cardEdgeLeft}`}
+                    aria-hidden="true"
+                />
+                <span
+                    className={`${styles.cardEdge} ${styles.cardEdgeRight}`}
+                    aria-hidden="true"
+                />
+                <span
+                    className={`${styles.cardEdge} ${styles.cardEdgeTop}`}
+                    aria-hidden="true"
+                />
+                <span
+                    className={`${styles.cardEdge} ${styles.cardEdgeBottom}`}
+                    aria-hidden="true"
+                />
             </div>
             </div>
         </article>

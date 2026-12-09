@@ -135,6 +135,7 @@
 .card {
     position: relative;
     display: flex;
+    --card-thickness: 16px;
     container-type: inline-size;
     aspect-ratio: 320 / 416;
     perspective: 1100px;
@@ -181,14 +182,14 @@
 }
 
 .cardFront {
-    position: relative;
+    position: absolute;
+    inset: 0;
     display: flex;
-    flex: 1;
     flex-direction: column;
-    width: 100%;
     overflow: hidden;
     background: var(--glass-1);
     backface-visibility: hidden;
+    transform: translateZ(calc(var(--card-thickness) / 2));
     -webkit-backface-visibility: hidden;
 }
 
@@ -204,7 +205,7 @@
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
     image-rendering: pixelated;
-    transform: rotateY(180deg);
+    transform: rotateY(180deg) translateZ(calc(var(--card-thickness) / 2));
     transition: box-shadow 200ms ease;
 }
 
@@ -213,6 +214,57 @@
         0 0 0 1px rgba(255, 255, 255, 0.2),
         0 0 28px rgba(156, 89, 209, 0.5),
         var(--shadow-elevated);
+}
+
+.cardEdge {
+    position: absolute;
+    display: block;
+    background: linear-gradient(
+        90deg,
+        #3a2b1c,
+        #b7a47e 16%,
+        #f0e2c3 50%,
+        #b7a47e 84%,
+        #3a2b1c
+    );
+    backface-visibility: visible;
+    pointer-events: none;
+}
+
+.cardEdgeLeft {
+    top: 0;
+    left: 0;
+    width: var(--card-thickness);
+    height: 100%;
+    transform-origin: left center;
+    transform: translateZ(calc(var(--card-thickness) / 2)) rotateY(-90deg);
+}
+
+.cardEdgeRight {
+    top: 0;
+    right: 0;
+    width: var(--card-thickness);
+    height: 100%;
+    transform-origin: right center;
+    transform: translateZ(calc(var(--card-thickness) / 2)) rotateY(90deg);
+}
+
+.cardEdgeTop {
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: var(--card-thickness);
+    transform-origin: center top;
+    transform: translateZ(calc(var(--card-thickness) / 2)) rotateX(90deg);
+}
+
+.cardEdgeBottom {
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: var(--card-thickness);
+    transform-origin: center bottom;
+    transform: translateZ(calc(var(--card-thickness) / 2)) rotateX(-90deg);
 }
 
 .cardGloss {
