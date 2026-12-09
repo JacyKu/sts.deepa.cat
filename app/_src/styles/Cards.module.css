@@ -98,7 +98,6 @@
 }
 
 .card {
-    --tier-accent: #9aa4b2;
     display: flex;
     flex-direction: column;
     gap: 7px;
@@ -106,7 +105,6 @@
     padding: 13px 14px 12px;
     background: var(--glass-1);
     border: 2px solid var(--glass-border);
-    border-top: 3px solid var(--tier-accent);
     box-shadow: var(--shadow-elevated);
     color: var(--text-1);
     transition:
@@ -117,25 +115,8 @@
 
 .card:hover {
     background: var(--glass-2);
-    border-color: var(--glass-border);
-    border-top-color: var(--tier-accent);
+    border-color: var(--control-border-hover);
     transform: translateY(-2px);
-}
-
-.tierNormal {
-    --tier-accent: #9aa4b2;
-}
-
-.tierElite {
-    --tier-accent: #b07cff;
-}
-
-.tierBoss {
-    --tier-accent: #ff8a6b;
-}
-
-.tierToken {
-    --tier-accent: #6fd6a5;
 }
 
 .cardTop {
@@ -143,19 +124,20 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    min-height: 23px;
 }
 
 .cost {
-    display: inline-flex;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    min-height: 28px;
-    padding: 0 9px;
-    background: color-mix(in srgb, var(--tier-accent) 14%, transparent);
-    border: 1px solid color-mix(in srgb, var(--tier-accent) 45%, transparent);
-    color: var(--tier-accent);
-    font-size: 14px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
+    gap: 1px;
+}
+
+.costIcon {
+    width: 23px;
+    height: 23px;
+    image-rendering: pixelated;
 }
 
 .tier {
@@ -175,7 +157,7 @@
 
 .cardType {
     margin: 0;
-    color: var(--tier-accent);
+    color: var(--text-2);
     font-size: 11px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -192,8 +174,16 @@
     margin: 3px 0 0;
     color: var(--text-2);
     font-size: 13px;
-    line-height: 1.5;
+    line-height: 1.6;
     white-space: pre-line;
+}
+
+.manaIcon {
+    width: 14px;
+    height: 14px;
+    margin: 0 1px;
+    vertical-align: -3px;
+    image-rendering: pixelated;
 }
 
 .stats {

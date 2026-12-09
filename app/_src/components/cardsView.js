@@ -7,6 +7,16 @@ import SelectInput from './items/selectInput';
 
 const TIER_ORDER = ['Normal', 'Elite', 'Boss', 'Token'];
 const TYPE_ORDER = ['Mob', 'Artifact', 'Spell'];
+const COST_IMAGE_BASE = '/runestone-cards/cost';
+
+const MANA = {
+    A: { file: 'air', name: 'Air' },
+    D: { file: 'darkness', name: 'Dark' },
+    E: { file: 'earth', name: 'Earth' },
+    F: { file: 'fire', name: 'Fire' },
+    L: { file: 'light', name: 'Light' },
+    W: { file: 'water', name: 'Water' },
+};
 
 function manaValue(cost) {
     const text = String(cost || '');
@@ -14,24 +24,76 @@ function manaValue(cost) {
     return numbers.reduce((total, value) => total + Number(value || 0), 0) + text.replace(/\d/g, '').length;
 }
 
+function tokenFor(symbol) {
+    if (/\d/.test(symbol)) {
+        return { file: `cost_${symbol}`, label: `${symbol} Nihilo` };
+    }
+    const mana = MANA[symbol];
+    return mana ? { file: mana.file, label: mana.name } : null;
+}
+
+function costTokens(cost) {
+    return [...String(cost || '')].map(tokenFor).filter(Boolean);
+}
+
+function ManaText({ text }) {
+    const parts = String(text || '').split(/(\{[^}]+\})/g);
+    const nodes = [];
+    for (const part of parts) {
+        const match = part.match(/^\{([^}]+)\}$/);
+        const token = match ? tokenFor(match[1]) : null;
+        if (!token) {
+            nodes.push(part);
+            continue;
+        }
+        const last = nodes.length - 1;
+        if (last >= 0 && typeof nodes[last] === 'string') {
+            // Keep the word before a mana symbol on the same line as the
+            // symbol, so a wrapped card never starts a line with a lone icon.
+            nodes[last] = nodes[last].replace(/ $/, '\u00A0');
+        }
+        nodes.push(
+            <img
+                key={nodes.length}
+                className={styles.manaIcon}
+                src={`${COST_IMAGE_BASE}/${token.file}.png`}
+                alt={token.label}
+                title={token.label}
+            />
+        );
+    }
+    return nodes;
+}
+
 function CardTile({ card }) {
     const t = useTranslation();
-    const tierClass = styles[`tier${card.tier}`] || styles.tierNormal;
+    const tokens = costTokens(card.cost);
+    const costLabel = tokens.map((token) => token.label).join(', ');
 
     return (
-        <article className={`${styles.card} ${tierClass}`}>
+        <article className={styles.card}>
             <div className={styles.cardTop}>
-                <span className={styles.cost} aria-label={t('cards.cost')}>
-                    {card.cost || '0'}
+                <span className={styles.cost} role="img" aria-label={costLabel}>
+                    {tokens.map((token, index) => (
+                        <img
+                            key={`${token.file}-${index}`}
+                            className={styles.costIcon}
+                            src={`${COST_IMAGE_BASE}/${token.file}.png`}
+                            alt=""
+                            aria-hidden="true"
+                        />
+                    ))}
                 </span>
                 <span className={styles.tier}>{card.tier}</span>
             </div>
             <h2 className={styles.cardName}>{card.name}</h2>
             <p className={styles.cardType}>{card.tierRaw || `${card.tier} ${card.type}`}</p>
-            {card.species.length ? (
-                <p className={styles.species}>{card.species.join(' · ')}</p>
+            {card.species.length ? <p className={styles.species}>{card.species.join(' · ')}</p> : null}
+            {card.description ? (
+                <p className={styles.cardText}>
+                    <ManaText text={card.description} />
+                </p>
             ) : null}
-            {card.description ? <p className={styles.cardText}>{card.description}</p> : null}
             {card.power !== null || card.health !== null ? (
                 <div className={styles.stats}>
                     {card.power !== null ? (
