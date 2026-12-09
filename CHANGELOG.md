@@ -6,7 +6,7 @@ Please report issues or feature requests on [Github](https://github.com/JacyKu/s
 
 ### Added
 
-- **Leaderboards** - browse boards by category, view ranked scores, and search a player to sort and filter their boards.
+- **Leaderboards** - browse boards by category, view ranked scores, see the total unique player count, and search a player to sort and filter their boards.
 - **Deleted builds** - hidden for 30 days so they can be restored; shared links keep working.
 - **Markdown** - build notes and notifications render Markdown, with a formatting toolbar.
 - **Seasonal effects** - per-browser Halloween and snow toggles, plus a site-wide snow setting.

@@ -1075,6 +1075,7 @@
     "header.leaderboards": "Leaderboards",
     "leaderboards.title": "Leaderboards",
     "leaderboards.description": "View Monumenta leaderboards and search for players.",
+    "leaderboards.uniquePlayers": "{count} unique players across all leaderboards.",
     "leaderboards.boardSearch": "Search leaderboards",
     "leaderboards.boardSearchPlaceholder": "Search leaderboards",
     "leaderboards.noBoards": "No leaderboards found.",
