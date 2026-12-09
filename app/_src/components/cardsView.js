@@ -188,6 +188,12 @@ function CardTile({ card }) {
     const description = card.description || '';
     const nameColor = nameColorFor(card);
     const typeColor = TYPE_COLORS[card.type] || 'inherit';
+    const headerClass =
+        card.tier === 'Elite' && card.type === 'Artifact'
+            ? styles.headerArtifact
+            : card.tier === 'Normal' && card.type === 'Spell'
+              ? styles.headerSpell
+              : '';
     const nameClass =
         card.name.length > 30
             ? styles.cardNameTiny
@@ -198,7 +204,7 @@ function CardTile({ card }) {
                 : '';
 
     return (
-        <article className={styles.card}>
+        <article className={`${styles.card} ${headerClass}`}>
             <header className={styles.cardHeader}>
                 <h2
                     className={`${styles.cardName} ${nameClass}`}
