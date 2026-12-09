@@ -1,7 +1,5 @@
 import CardsView from '../_src/components/cardsView';
-import { fetchRunestoneCards } from '../_src/utils/runestones';
-
-export const dynamic = 'force-dynamic';
+import cardsData from '../_src/data/runestoneCards.json';
 
 export const metadata = {
     title: 'Runestone Cards',
@@ -18,7 +16,6 @@ export const metadata = {
     },
 };
 
-export default async function Cards() {
-    const { cards, error } = await fetchRunestoneCards();
-    return <CardsView cards={cards} error={error} />;
+export default function Cards() {
+    return <CardsView cards={cardsData.cards} />;
 }

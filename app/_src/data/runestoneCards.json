@@ -1,0 +1,3526 @@
+{
+  "cards": [
+    {
+      "id": 1,
+      "name": "Alchemist Adventurer",
+      "description": "Active: Pay cost to create a Potion Artifact token in an empty Back Row slot. • {2}: [Brutal Potion] Active: Sacrifice this and deal 2 Spell Damage to a target Mob. • {W}: [Soothing Potion] Active: Sacrifice this and heal 2 HP from a target Mob.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "2W",
+      "power": 1,
+      "health": 5,
+      "species": [
+        "Human",
+        "Alchemist"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Bandit Overseer",
+      "description": "",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "3",
+      "power": 4,
+      "health": 4,
+      "species": [
+        "Human",
+        "Warrior"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Bloodcult Warlock",
+      "description": "Active: Sacrifice a friendly Mob. This gets +1/+1 and Opposing Mob gets -1/-1.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "1DDD",
+      "power": 2,
+      "health": 6,
+      "species": [
+        "Human",
+        "Warlock"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Bounty Agent",
+      "description": "Aggressive - On Summon: This starts a Quest. On Quest Complete: You gain 2 Life.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "1EE",
+      "power": 4,
+      "health": 3,
+      "species": [
+        "Human"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Burning Zombie",
+      "description": "Fire Immune. On Death: Set Opposing Mob On Fire with Inferno 1.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "F",
+      "power": 1,
+      "health": 1,
+      "species": [
+        "Undead"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "City Watch",
+      "description": "Melee Protection 1. On Summon: Scry 2. On Death: Draw a card.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "1WE",
+      "power": 3,
+      "health": 2,
+      "species": [
+        "Human",
+        "Guard"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Cleric Adventurer",
+      "description": "This deals +2 Combat Damage to Undead, Spirits, and Demons. When this effect activates, this heals 1 HP.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "LL",
+      "power": 2,
+      "health": 3,
+      "species": [
+        "Human",
+        "Cleric"
+      ]
+    },
+    {
+      "id": 8,
+      "name": "Definitely A Pig",
+      "description": "On End Phase: Return a target friendly card to your hand.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "3",
+      "power": 2,
+      "health": 6,
+      "species": [
+        "Pig",
+        "Cow"
+      ]
+    },
+    {
+      "id": 9,
+      "name": "Drowned Creeper",
+      "description": "Fire Immune. Aggressive - On your opponent's End Phase, Sacrifice this. Deal this mob's ATK as Blast Damage to Opposing Mob and adjacent Mobs.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "WW",
+      "power": 3,
+      "health": 2,
+      "species": [
+        "Creeper"
+      ]
+    },
+    {
+      "id": 10,
+      "name": "Dungeon Access Bot",
+      "description": "On Summon: Return a target friendly Mob to your hand.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "2",
+      "power": 3,
+      "health": 3,
+      "species": [
+        "Golem"
+      ]
+    },
+    {
+      "id": 11,
+      "name": "Farr Guard",
+      "description": "Melee Protection 1",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "1E",
+      "power": 2,
+      "health": 3,
+      "species": [
+        "Human",
+        "Guard"
+      ]
+    },
+    {
+      "id": 12,
+      "name": "Farr Ranger",
+      "description": "Anti-Air. When this deals Combat Damage to a Flying Mob, it gets Grounded.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "2A",
+      "power": 2,
+      "health": 4,
+      "species": [
+        "Human",
+        "Scout"
+      ]
+    },
+    {
+      "id": 13,
+      "name": "Field Medic",
+      "description": "Supportive - Active: Target Mob heals 2 HP.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "2L",
+      "power": 2,
+      "health": 4,
+      "species": [
+        "Human",
+        "Cleric"
+      ]
+    },
+    {
+      "id": 14,
+      "name": "Golem Fanatic",
+      "description": "On Summon: You may sacrifice an Artifact and summon a 3/4 Golem in its place.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "1W",
+      "power": 0,
+      "health": 2,
+      "species": [
+        "Human"
+      ]
+    },
+    {
+      "id": 15,
+      "name": "Groaning Zombie",
+      "description": "On Death: You lose 1 Life.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "D",
+      "power": 2,
+      "health": 2,
+      "species": [
+        "Undead"
+      ]
+    },
+    {
+      "id": 16,
+      "name": "Highwatch Guard",
+      "description": "Melee Protection 2",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "2A",
+      "power": 3,
+      "health": 3,
+      "species": [
+        "Human",
+        "Guard"
+      ]
+    },
+    {
+      "id": 17,
+      "name": "Highwatch Rallier",
+      "description": "Aggressive - Active {1}{L}{L}: All other friendly Mobs get +1/+1.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "2LL",
+      "power": 3,
+      "health": 5,
+      "species": [
+        "Human",
+        "Guard"
+      ]
+    },
+    {
+      "id": 18,
+      "name": "Highway Bandit",
+      "description": "",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "1",
+      "power": 1,
+      "health": 2,
+      "species": [
+        "Human",
+        "Rogue"
+      ]
+    },
+    {
+      "id": 19,
+      "name": "Hunting Companion",
+      "description": "Active {1}: Brawl against a target enemy Mob. This can't attack this turn.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "1E",
+      "power": 3,
+      "health": 3,
+      "species": [
+        "Fox",
+        "Scout"
+      ]
+    },
+    {
+      "id": 20,
+      "name": "Jaguar Warrior",
+      "description": "Adrenaline, Melee Protection 2. Aggressive - On your opponent's End Phase: Sacrifice this.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "2E",
+      "power": 4,
+      "health": 2,
+      "species": [
+        "Human",
+        "Tlaxan"
+      ]
+    },
+    {
+      "id": 21,
+      "name": "Lowtide Fisherman",
+      "description": "Active {W}{W}: Create a Fish Scale in an empty Back Row slot. • [Fish Scale] Active: Sacrifice this. Target Mob gets +0/+2.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "WWW",
+      "power": 0,
+      "health": 5,
+      "species": [
+        "Human",
+        "Villager"
+      ]
+    },
+    {
+      "id": 22,
+      "name": "Lowtide Librarian",
+      "description": "Active {2}: Draw a card.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "1L",
+      "power": 1,
+      "health": 4,
+      "species": [
+        "Human"
+      ]
+    },
+    {
+      "id": 23,
+      "name": "Mage Adventurer",
+      "description": "Mage Adventurer deals damage to Mobs in the form of Spell Damage. Whenever you play a Spell, Mage Adventurer gains +1/+0 until end of turn.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "2L",
+      "power": 2,
+      "health": 3,
+      "species": [
+        "Human",
+        "Mage"
+      ]
+    },
+    {
+      "id": 24,
+      "name": "Nyr Farmer",
+      "description": "Hearty 1",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "EE",
+      "power": 1,
+      "health": 4,
+      "species": [
+        "Human"
+      ]
+    },
+    {
+      "id": 25,
+      "name": "Oceangate Guard",
+      "description": "Magic Protection 1",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "W",
+      "power": 1,
+      "health": 2,
+      "species": [
+        "Human",
+        "Guard"
+      ]
+    },
+    {
+      "id": 26,
+      "name": "Pestering Imp",
+      "description": "Active {D}{D}: If Unopposed, move a target enemy Front Row Mob to the slot Opposing this.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "D",
+      "power": 1,
+      "health": 2,
+      "species": [
+        "Spirit"
+      ]
+    },
+    {
+      "id": 27,
+      "name": "Pig",
+      "description": "",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "1",
+      "power": 1,
+      "health": 1,
+      "species": [
+        "Pig"
+      ]
+    },
+    {
+      "id": 28,
+      "name": "Pigculiar Pig",
+      "description": "Active: Discard a card. This returns to your hand on your End Phase.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "2",
+      "power": 3,
+      "health": 1,
+      "species": [
+        "Pig"
+      ]
+    },
+    {
+      "id": 29,
+      "name": "Pigtender",
+      "description": "On Upkeep: Place an Oink Counter on a friendly Pig. Active: Spend 2 Oink Counters from this to draw a card.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "3",
+      "power": 2,
+      "health": 4,
+      "species": [
+        "Pig"
+      ]
+    },
+    {
+      "id": 30,
+      "name": "Poisonous Spider",
+      "description": "Poisonous 1",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "E",
+      "power": 1,
+      "health": 2,
+      "species": [
+        "Spider"
+      ]
+    },
+    {
+      "id": 31,
+      "name": "Quest Guide",
+      "description": "On Quest Complete: Create a Prestige in an empty Back Row slot. • [Prestige] Active: Sacrifice this. Gain (N).",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "2",
+      "power": 1,
+      "health": 2,
+      "species": [
+        "Human",
+        "Scout"
+      ]
+    },
+    {
+      "id": 32,
+      "name": "Retribution Golem",
+      "description": "Defender. On Hurt: This loses Defender.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "2",
+      "power": 4,
+      "health": 4,
+      "species": [
+        "Golem"
+      ]
+    },
+    {
+      "id": 33,
+      "name": "Rogue Adventurer",
+      "description": "This deals double Combat Damage to Elite Mobs.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "2D",
+      "power": 3,
+      "health": 3,
+      "species": [
+        "Human",
+        "Rogue"
+      ]
+    },
+    {
+      "id": 34,
+      "name": "Rusted Gear",
+      "description": "Anti-Air, Quake 2",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "1WW",
+      "power": 3,
+      "health": 4,
+      "species": [
+        "Golem"
+      ]
+    },
+    {
+      "id": 35,
+      "name": "Scout Adventurer",
+      "description": "Anti-Air. On Kill: Draw a card.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "2A",
+      "power": 3,
+      "health": 3,
+      "species": [
+        "Human",
+        "Scout"
+      ]
+    },
+    {
+      "id": 36,
+      "name": "Sierhaven Guide",
+      "description": "Supportive - Active: Scry 1.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "1L",
+      "power": 1,
+      "health": 2,
+      "species": [
+        "Human",
+        "Scout"
+      ]
+    },
+    {
+      "id": 37,
+      "name": "Talented Healer",
+      "description": "On Summon, On Upkeep: You gain 1 Life.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "L",
+      "power": 0,
+      "health": 1,
+      "species": [
+        "Human",
+        "Cleric"
+      ]
+    },
+    {
+      "id": 38,
+      "name": "Training Dummy",
+      "description": "Defender",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "0",
+      "power": 0,
+      "health": 2,
+      "species": [
+        "Golem"
+      ]
+    },
+    {
+      "id": 39,
+      "name": "Warlock Adventurer",
+      "description": "On Mob Attack: Defending Mob gets -1/-0. If it has 0 ATK, destroy it.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "2D",
+      "power": 2,
+      "health": 4,
+      "species": [
+        "Human",
+        "Tlaxan",
+        "Warlock"
+      ]
+    },
+    {
+      "id": 40,
+      "name": "Warrior Adventurer",
+      "description": "Melee Protection 2",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "2F",
+      "power": 4,
+      "health": 3,
+      "species": [
+        "Human",
+        "Warrior"
+      ]
+    },
+    {
+      "id": 41,
+      "name": "Bhairavi's Golems",
+      "description": "Quake 2. If you control no Mobs and your opponent controls 3 or more Mobs, this can be played for free.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "4",
+      "power": 6,
+      "health": 5,
+      "species": [
+        "Golem"
+      ]
+    },
+    {
+      "id": 42,
+      "name": "Captain Murano",
+      "description": "Aggressive - Other friendly Mobs have Melee Protection 2.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "3WE",
+      "power": 5,
+      "health": 3,
+      "species": [
+        "Human",
+        "Warrior"
+      ]
+    },
+    {
+      "id": 43,
+      "name": "Chuck, the Otherworldly Hypnotist",
+      "description": "Active {W}{A}: Friendly Mobs gain Flying this turn.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "1WA",
+      "power": 2,
+      "health": 5,
+      "species": [
+        "Human"
+      ]
+    },
+    {
+      "id": 44,
+      "name": "Commander Haynes",
+      "description": "Anti-Air. Active {A}: Move a target friendly Guard to an empty slot.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "2A",
+      "power": 2,
+      "health": 5,
+      "species": [
+        "Human",
+        "Scout"
+      ]
+    },
+    {
+      "id": 45,
+      "name": "Drunken Scallywag",
+      "description": "On Attack: Flip a coin. If tails, Drunken Scallywag does not attack.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "1W",
+      "power": 3,
+      "health": 6,
+      "species": [
+        "Human",
+        "Pirate"
+      ]
+    },
+    {
+      "id": 46,
+      "name": "Hawkwin, Royal Librarian",
+      "description": "Once per turn, when you play a non-Mob card, Scry 1, and this starts a Quest. On Quest Complete: Draw 1 card.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "3",
+      "power": 3,
+      "health": 4,
+      "species": [
+        "Human"
+      ]
+    },
+    {
+      "id": 47,
+      "name": "Nurse Dierde",
+      "description": "Life Drain 1, Triage 1. On Summon: Target Mob is Negated until Nurse Dierde leaves the field.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "1WL",
+      "power": 1,
+      "health": 6,
+      "species": [
+        "Human",
+        "Cleric"
+      ]
+    },
+    {
+      "id": 48,
+      "name": "Overworld Instance Bot",
+      "description": "Aggressive - On Summon: You may Summon a Normal Mob with 4 or less total mana cost from your hand to this Mob's Back Row slot.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "5",
+      "power": 4,
+      "health": 5,
+      "species": [
+        "Golem"
+      ]
+    },
+    {
+      "id": 49,
+      "name": "Raging Minotaur",
+      "description": "Adrenaline",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "2EE",
+      "power": 5,
+      "health": 3,
+      "species": [
+        "Beast"
+      ]
+    },
+    {
+      "id": 50,
+      "name": "Sat Pajak",
+      "description": "On Summon: Spin the Wheel! (Roll a d6) • 1: Sacrifice Sat Pajak. • 2-3: Gain (N). • 4-5: Draw a card. • 6: Gain 1 mana of any color and draw a card.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "2",
+      "power": 2,
+      "health": 3,
+      "species": [
+        "Human"
+      ]
+    },
+    {
+      "id": 51,
+      "name": "Sir Reginald",
+      "description": "On Quest Complete, once per turn: All other friendly mobs gain +1/+1.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "2EL",
+      "power": 5,
+      "health": 5,
+      "species": [
+        "Human",
+        "Warrior"
+      ]
+    },
+    {
+      "id": 52,
+      "name": "Speedster",
+      "description": "Adrenaline. All friendly Mobs have Adrenaline.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "3AA",
+      "power": 2,
+      "health": 6,
+      "species": [
+        "Human",
+        "Scout"
+      ]
+    },
+    {
+      "id": 53,
+      "name": "The Ascended Archmage",
+      "description": "Fire Immune, Flying. Whenever you cast a Spell, this may deal 1 Spell Damage to any target Mob.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "FFF",
+      "power": 3,
+      "health": 3,
+      "species": [
+        "Spirit",
+        "Mage"
+      ]
+    },
+    {
+      "id": 54,
+      "name": "Firefish",
+      "description": "Active {W}: Sacrifice this. Target friendly Mob gains +1/+1 and Adrenaline.",
+      "type": "Artifact",
+      "tier": "Normal",
+      "tierRaw": "Normal Artifact",
+      "cost": "FW",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 55,
+      "name": "Hallowed Gladius",
+      "description": "Mob in front of this gains Inferno 2. Re-Equip {1}{F}",
+      "type": "Artifact",
+      "tier": "Normal",
+      "tierRaw": "Normal Artifact",
+      "cost": "1FF",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 56,
+      "name": "Jeweled Tiara",
+      "description": "On End Phase: Mob in front of this heals 1 HP. Re-Equip {1}",
+      "type": "Artifact",
+      "tier": "Normal",
+      "tierRaw": "Normal Artifact",
+      "cost": "1",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 57,
+      "name": "Royal Crystal",
+      "description": "On Summon: Mob in front of this starts a Quest. On Quest Complete: Mob in front of this gets +1/+1. Re-Equip {1}",
+      "type": "Artifact",
+      "tier": "Normal",
+      "tierRaw": "Normal Artifact",
+      "cost": "1L",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 58,
+      "name": "Stormborn Runeblade",
+      "description": "Mob in front of this gains +1/+1 and Jump Boost 2. Re-Equip {A}",
+      "type": "Artifact",
+      "tier": "Normal",
+      "tierRaw": "Normal Artifact",
+      "cost": "1AA",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 59,
+      "name": "Tyrolean Boots",
+      "description": "Mob in front of this gains +1/+1 and Adrenaline. Re-Equip {3}",
+      "type": "Artifact",
+      "tier": "Normal",
+      "tierRaw": "Normal Artifact",
+      "cost": "3",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 60,
+      "name": "Adroit Spade",
+      "description": "Mob in front of this gains Knockback. Re-Equip {A}{A}",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "2A",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 61,
+      "name": "Highstorm",
+      "description": "Friendly Back Row Mobs have +2/+0. Active: Sacrifice this. Deal 5 Combat Damage to a target Mob.",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "1AA",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 62,
+      "name": "Loot Chest",
+      "description": "Active {2}: Sacrifice this. Search your deck for any Artifact and add it to your hand. Shuffle your deck.",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "2",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 63,
+      "name": "Mob Spawner",
+      "description": "As an additional cost, Sacrifice a friendly Normal Mob. Active {1}: Summon a Token copy of the Sacrificed Mob with Adrenaline and Doom in an empty Front Row slot.",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "4",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 64,
+      "name": "Morphic Shield",
+      "description": "Mob in front of this gains +1/+1 and Magic Protection 2. Re-Equip {1}",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "DD",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 65,
+      "name": "Onyx Crown",
+      "description": "On Summon: Possess target enemy Normal Mob and Soul Link with it. It gains Summoning Sickness.",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "2ED",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 66,
+      "name": "Steelsiege",
+      "description": "Mob in front of this gains +2/+0 and Anti-Air. Re-Equip {1}{A}",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "1AA",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 67,
+      "name": "Valgus' Skull",
+      "description": "Active {D}: Target enemy Mob gets -1/-1.",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "1DD",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 68,
+      "name": "Nihilo Runecircle",
+      "description": "On Upkeep: Gain (N).",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "2",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 69,
+      "name": "Eagle Eye",
+      "description": "All enemy Mobs gain Eagle Eye.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "A",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 70,
+      "name": "Advancing Shadows",
+      "description": "Move target friendly Back Row Mob to an empty Front Row slot. It gets +2/+0 this turn.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "1D",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 71,
+      "name": "Arcane Strike",
+      "description": "Target friendly Mob gets +1/+1. It gains Arcane Strike for 1 turn.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "W",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 72,
+      "name": "Arrow Rain",
+      "description": "Deal 1 Spell Damage to all enemy Mobs. Deals an additional +1 Spell Damage to Flying Mobs, and they become Grounded.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "1E",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 73,
+      "name": "Sanctified Armor",
+      "description": "All friendly Mobs gain Sanctified until the end of your next turn.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "1WW",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 74,
+      "name": "Choleric Flames",
+      "description": "Set all enemy Mobs On Fire with Inferno 2.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "FFDD",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 75,
+      "name": "Cleansing Rain",
+      "description": "Remove Poison, On Fire, Frozen, Blighted, Dreaming, and negative Stat Modifier debuffs from all friendly Mobs. All friendly Mobs gain Magic Protection 1.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "2L",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 76,
+      "name": "Counter Strike",
+      "description": "All friendly Mobs gain Thorns 1.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "1E",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 77,
+      "name": "Defensive Line",
+      "description": "All friendly Mobs gain 1 Absorption until the end of your next turn. Knockback a target Front Row Mob.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "2E",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 78,
+      "name": "Elemental Arrows",
+      "description": "Target friendly Back Row Mob gains Elemental Arrows.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "1FW",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 79,
+      "name": "Fiery Elemental Arrows",
+      "description": "Target Mob is set On Fire with Inferno 1.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "F",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 80,
+      "name": "Greed",
+      "description": "Draw two cards.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "4",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 81,
+      "name": "Hand of Light",
+      "description": "All friendly Mobs heal 3 HP.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "LL",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 82,
+      "name": "Heavenly Boon",
+      "description": "The next time a friendly Mob gains +X/+X this turn, grant it to all friendly Mobs instead.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "2L",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 83,
+      "name": "Icy Elemental Arrows",
+      "description": "Target enemy Mob is Frozen for 2 turns.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "1W",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 84,
+      "name": "Illuminate",
+      "description": "Friendly Mobs in this lane gain +1/+1 and Adrenaline. Enemy Mobs in this lane take 2 Spell Damage.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "FL",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 85,
+      "name": "Iron Tincture",
+      "description": "Target Mob gains 6 Absorption.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "LLL",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 86,
+      "name": "Jar of Clucks",
+      "description": "Target Mob gains Clucking.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "1A",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 87,
+      "name": "Mage's Legacy",
+      "description": "Spell Damage and Fire Damage you deal this turn is doubled.",
+      "type": "Spell",
+      "tier": "Elite",
+      "tierRaw": "Elite Spell",
+      "cost": "FF",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 88,
+      "name": "Magma Shield",
+      "description": "Target friendly Mob gains Inferno 1. Its Opposing Mob and adjacent Mobs are set On Fire with the target Mob's Inferno.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "FFF",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 89,
+      "name": "Mana Lance",
+      "description": "Deal 1 Spell Damage to a target Mob. On Kill: Return Mana Lance to your hand.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "L",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 90,
+      "name": "Meltdown",
+      "description": "Destroy target Artifact. You lose Life equal to its total mana cost.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "1F",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 91,
+      "name": "Smokescreen",
+      "description": "Target Mob gets -2/-0.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "ED",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 92,
+      "name": "Teleport",
+      "description": "Return a target friendly card to your hand. Kicker {W}{W}: Return Teleport to your hand.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "W",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 93,
+      "name": "Thunder Step",
+      "description": "Move a target friendly Mob to a new slot. Trigger its On Summon effects. It gains Adrenaline.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "1LL",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 94,
+      "name": "Twisted Curse",
+      "description": "Destroy target Mob. You lose Life equal to its total mana cost.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "1DD",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 95,
+      "name": "Unstable Amalgam",
+      "description": "Deal 3 Spell Damage to a target Mob and inflict it with Poison 2.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "2E",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 96,
+      "name": "Volley",
+      "description": "Target a friendly Mob. This Mob attacks all enemy Back Row Mobs.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "1AA",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 97,
+      "name": "Windblast",
+      "description": "Destroy target Artifact.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "1A",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 98,
+      "name": "Bhairavi, the Cursebreaker",
+      "description": "While Bhairavi is in play, friendly Humans are Stat Decrease Immune. When a friendly Human receives a Stat Modifier bonus to ATK or HP, it gains an additional +1 Bonus in that stat.",
+      "type": "Mob",
+      "tier": "Boss",
+      "tierRaw": "Boss Mob",
+      "cost": "1AALL",
+      "power": 4,
+      "health": 6,
+      "species": [
+        "Human",
+        "Mage"
+      ]
+    },
+    {
+      "id": 99,
+      "name": "Cazol, the Masked Man",
+      "description": "Cazol deals damage to Mobs in the form of Blast Damage. On Death: All enemy Mobs start Dreaming until your opponent's next End Phase.",
+      "type": "Mob",
+      "tier": "Boss",
+      "tierRaw": "Boss Mob",
+      "cost": "1LLDD",
+      "power": 5,
+      "health": 6,
+      "species": [
+        "Human"
+      ]
+    },
+    {
+      "id": 100,
+      "name": "Ekah, the Mountain's Rage",
+      "description": "Ekah gains ATK equal to its missing HP. Aggressive - On your opponent's End Phase: Deal this mob's ATK / 2 damage to your opponent, rounded up.",
+      "type": "Mob",
+      "tier": "Boss",
+      "tierRaw": "Boss Mob",
+      "cost": "FFEE",
+      "power": 1,
+      "health": 8,
+      "species": [
+        "Spirit"
+      ]
+    },
+    {
+      "id": 101,
+      "name": "Ixume the Huntress",
+      "description": "Flying. Active {A}: Target friendly Back Row Mob gains Ixume's Call for this turn.",
+      "type": "Mob",
+      "tier": "Boss",
+      "tierRaw": "Boss Mob",
+      "cost": "1AA",
+      "power": 3,
+      "health": 3,
+      "species": [
+        "Spirit"
+      ]
+    },
+    {
+      "id": 102,
+      "name": "King Petrus II",
+      "description": "On End Phase: Target friendly Mob starts a Quest. On Quest Complete: King Petrus II gains a Bounty Counter. Active: Spend King Petrus II's Bounty Counters. • 1 Bounty: Target other friendly Mob gains +1/+1. • 2 Bounty: Gain 1 mana of any color and draw a card. • 3 Bounty: All other friendly Mobs gain Melee Protection 1.",
+      "type": "Mob",
+      "tier": "Boss",
+      "tierRaw": "Boss Mob",
+      "cost": "1EL",
+      "power": 1,
+      "health": 7,
+      "species": [
+        "Human",
+        "Royal"
+      ]
+    },
+    {
+      "id": 103,
+      "name": "Minerva, Memory of Fire",
+      "description": "Inferno 2. When a mob dies while On Fire, Minerva gets +1/+0.",
+      "type": "Mob",
+      "tier": "Boss",
+      "tierRaw": "Boss Mob",
+      "cost": "1FL",
+      "power": 2,
+      "health": 4,
+      "species": [
+        "Human",
+        "Mage"
+      ]
+    },
+    {
+      "id": 104,
+      "name": "Octavius, Traitorous Noble",
+      "description": "Negate Immune. Enemy cards in the same lane as this are Negated.",
+      "type": "Mob",
+      "tier": "Boss",
+      "tierRaw": "Boss Mob",
+      "cost": "2E",
+      "power": 2,
+      "health": 5,
+      "species": [
+        "Human"
+      ]
+    },
+    {
+      "id": 105,
+      "name": "Quetzacoatl, Great Hunger",
+      "description": "Fire Immune. Active: Sacrifice another friendly Mob. On your opponent's next Upkeep, they Sacrifice one of their Mobs. On Kill, during your turn: Summon a Normal Spirit from your Discard Pile to an empty slot.",
+      "type": "Mob",
+      "tier": "Boss",
+      "tierRaw": "Boss Mob",
+      "cost": "2FFDD",
+      "power": 7,
+      "health": 6,
+      "species": [
+        "Spirit"
+      ]
+    },
+    {
+      "id": 106,
+      "name": "Vargos, the Cerulean Blademind",
+      "description": "Inferno 1. When an enemy Mob takes Fire Damage, increase the damage taken by +1.",
+      "type": "Mob",
+      "tier": "Boss",
+      "tierRaw": "Boss Mob",
+      "cost": "1FFW",
+      "power": 2,
+      "health": 5,
+      "species": [
+        "Human",
+        "Mage"
+      ]
+    },
+    {
+      "id": 107,
+      "name": "Pig God",
+      "description": "Evolve: Any Pig. On Summon: Pig God gains Oink Counters equal to the number of Pigs you have. When you summon a Pig, Pig God gains an Oink Counter. While Pig God is alive, friendly Pigs have +1/+1 for each Oink Counter they have. Active: Spend Pig God's Oink Counters. - 2 Oinks: Summon a 1/1 Pig in an empty slot. - 5 Oinks: Destroy target Mob. - 10 Oinks: Win the game.",
+      "type": "Mob",
+      "tier": "Boss",
+      "tierRaw": "Boss Mob",
+      "cost": "4",
+      "power": 1,
+      "health": 1,
+      "species": [
+        "Pig",
+        "Divine"
+      ]
+    },
+    {
+      "id": 108,
+      "name": "Air Shrine Keeper",
+      "description": "Flying, Adrenaline",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "2AA",
+      "power": 4,
+      "health": 3,
+      "species": [
+        "Spirit"
+      ]
+    },
+    {
+      "id": 109,
+      "name": "Axtan Monk",
+      "description": "Defender. When you summon another Mob, give it +1/+1 and this heals 1 HP.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "1LL",
+      "power": 0,
+      "health": 4,
+      "species": [
+        "Human",
+        "Monk"
+      ]
+    },
+    {
+      "id": 110,
+      "name": "Cleansing Totem",
+      "description": "Thorns 1. On End Phase: Heal 1 HP from the damaged friendly mob with the lowest HP.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "1L",
+      "power": 0,
+      "health": 3,
+      "species": [
+        "Totem"
+      ]
+    },
+    {
+      "id": 111,
+      "name": "Earthquake Totem",
+      "description": "On End Phase: Add Quake 1 to the friendly Mob with the lowest Quake Level, prioritizing higher ATK mobs.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "1E",
+      "power": 0,
+      "health": 3,
+      "species": [
+        "Totem"
+      ]
+    },
+    {
+      "id": 112,
+      "name": "Everwatching Guardian",
+      "description": "Thorns 1. When this deals Combat Damage to a Mob, inflict Marked. If it was already Marked, destroy it.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "2W",
+      "power": 1,
+      "health": 4,
+      "species": [
+        "Guardian"
+      ]
+    },
+    {
+      "id": 113,
+      "name": "Flame Totem",
+      "description": "On End Phase: Deal 1 Fire Damage to all other Mobs in this lane.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "1F",
+      "power": 0,
+      "health": 3,
+      "species": [
+        "Totem"
+      ]
+    },
+    {
+      "id": 114,
+      "name": "Focus Totem",
+      "description": "On either End Phase: The current player discards the top card of their deck. Active {3}: Sacrifice this. Put a target card from your discard pile on top of your deck.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "1",
+      "power": 0,
+      "health": 2,
+      "species": [
+        "Totem"
+      ]
+    },
+    {
+      "id": 115,
+      "name": "Glowstone Recluse",
+      "description": "Life Drain 1, Poisonous 2.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "FL",
+      "power": 1,
+      "health": 2,
+      "species": [
+        "Beast"
+      ]
+    },
+    {
+      "id": 116,
+      "name": "Graveyard Zombie",
+      "description": "Melee Protection 1",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "ED",
+      "power": 2,
+      "health": 4,
+      "species": [
+        "Undead"
+      ]
+    },
+    {
+      "id": 117,
+      "name": "Hawk Aggressor",
+      "description": "Aggressive - On Direct Attack: Draw a card.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "1AAA",
+      "power": 4,
+      "health": 3,
+      "species": [
+        "Tlaxan",
+        "Beast"
+      ]
+    },
+    {
+      "id": 118,
+      "name": "Hawk Warrior",
+      "description": "Jump Boost 2",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "1AA",
+      "power": 4,
+      "health": 2,
+      "species": [
+        "Tlaxan",
+        "Beast"
+      ]
+    },
+    {
+      "id": 119,
+      "name": "Hot Spring Keeper",
+      "description": "Active: Combat Damage dealt to friendly Tlaxans is dealt as Spell Damage instead until your next Upkeep. Supportive - On End Phase: All friendly Tlaxans heal 1 HP.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "3W",
+      "power": 2,
+      "health": 6,
+      "species": [
+        "Human",
+        "Tlaxan"
+      ]
+    },
+    {
+      "id": 120,
+      "name": "Infernal Blaze",
+      "description": "Fire Immune. Flying, Inferno 1",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "2FF",
+      "power": 3,
+      "health": 5,
+      "species": [
+        "Spirit"
+      ]
+    },
+    {
+      "id": 121,
+      "name": "Infernal Spider",
+      "description": "Fire Immune. Inferno 1",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "1F",
+      "power": 1,
+      "health": 2,
+      "species": [
+        "Beast"
+      ]
+    },
+    {
+      "id": 122,
+      "name": "Lightbeam Leaper",
+      "description": "Adrenaline",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "1FL",
+      "power": 3,
+      "health": 1,
+      "species": [
+        "Spirit"
+      ]
+    },
+    {
+      "id": 123,
+      "name": "Lightning Totem",
+      "description": "On End Phase: Deal 1 Spell Damage to the highest HP enemy Mob.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "1A",
+      "power": 0,
+      "health": 3,
+      "species": [
+        "Totem"
+      ]
+    },
+    {
+      "id": 124,
+      "name": "Searing Firestorm",
+      "description": "Flying. On Attack: Deal 1 True Damage to your opponent.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "FA",
+      "power": 2,
+      "health": 2,
+      "species": [
+        "Spirit"
+      ]
+    },
+    {
+      "id": 125,
+      "name": "Shaman Adventurer",
+      "description": "Active: Choose an effect. {0}: Summon a Totem from your hand. {1}{E}: Search for a Totem in your deck and add it to your hand.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "2EE",
+      "power": 3,
+      "health": 5,
+      "species": [
+        "Human",
+        "Tlaxan",
+        "Shaman"
+      ]
+    },
+    {
+      "id": 126,
+      "name": "Shambling Creeper",
+      "description": "Melee Protection 1. Aggressive - On your opponent's End Phase, Sacrifice this. Deal 5 Blast Damage to Opposing Mob and adjacent Mobs.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "EE",
+      "power": 0,
+      "health": 3,
+      "species": [
+        "Creeper"
+      ]
+    },
+    {
+      "id": 127,
+      "name": "Son of the Forest",
+      "description": "On Death: Opposing Mob gets -2/-1.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "1ED",
+      "power": 4,
+      "health": 3,
+      "species": [
+        "Human",
+        "Tlaxan"
+      ]
+    },
+    {
+      "id": 128,
+      "name": "Steaming Sorceress",
+      "description": "On Summon: Target Mob gets -1/-0.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "1FW",
+      "power": 3,
+      "health": 4,
+      "species": [
+        "Human",
+        "Tlaxan"
+      ]
+    },
+    {
+      "id": 129,
+      "name": "Swooping Hawk",
+      "description": "Flying",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "A",
+      "power": 1,
+      "health": 1,
+      "species": [
+        "Beast"
+      ]
+    },
+    {
+      "id": 130,
+      "name": "Ta'Eldim Guard",
+      "description": "Aggressive - Magic Protection 3, Melee Protection 1.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "1WE",
+      "power": 3,
+      "health": 2,
+      "species": [
+        "Human",
+        "Tlaxan",
+        "Guard"
+      ]
+    },
+    {
+      "id": 131,
+      "name": "Tlaxan Moneychanger",
+      "description": "Active {1}: Add one mana of any color.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "1E",
+      "power": 2,
+      "health": 4,
+      "species": [
+        "Human",
+        "Tlaxan"
+      ]
+    },
+    {
+      "id": 132,
+      "name": "Air Wraith",
+      "description": "Flying, Invisible",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "1AA",
+      "power": 3,
+      "health": 4,
+      "species": [
+        "Spirit"
+      ]
+    },
+    {
+      "id": 133,
+      "name": "Assassins of the Four Winds",
+      "description": "Active {A}: Swap the positions of two enemy Mobs.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "2AD",
+      "power": 4,
+      "health": 4,
+      "species": [
+        "Human",
+        "Tlaxan",
+        "Rogue"
+      ]
+    },
+    {
+      "id": 134,
+      "name": "Barras, Shrinetender",
+      "description": "On Summon: Remove one of your Runestones. Search your deck for an Artifact and summon it onto an empty Back Row slot.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "1LD",
+      "power": 2,
+      "health": 5,
+      "species": [
+        "Human",
+        "Tlaxan",
+        "Cleric"
+      ]
+    },
+    {
+      "id": 135,
+      "name": "C'Midrey, Shaman in Training",
+      "description": "When this takes damage, deal Spell Damage equal to the damage taken to Opposing Mob, or directly to your opponent if Unopposed.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "FL",
+      "power": 2,
+      "health": 3,
+      "species": [
+        "Human",
+        "Tlaxan",
+        "Shaman"
+      ]
+    },
+    {
+      "id": 136,
+      "name": "C'Zanil, Sadistic Shaman",
+      "description": "On Death: Destroy all cards in your opponent's Back Row.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "1EA",
+      "power": 2,
+      "health": 4,
+      "species": [
+        "Human",
+        "Tlaxan",
+        "Shaman"
+      ]
+    },
+    {
+      "id": 137,
+      "name": "Earthen Wraith",
+      "description": "Invisible, Melee Protection 1",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "1EE",
+      "power": 4,
+      "health": 4,
+      "species": [
+        "Spirit"
+      ]
+    },
+    {
+      "id": 138,
+      "name": "Hawk Bowlord",
+      "description": "Ranged. Supportive - Active: Hawk Bowlord deals its Combat Damage to a target enemy Back Row Mob. Hawk Bowlord does not attack this turn.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "1AAA",
+      "power": 4,
+      "health": 4,
+      "species": [
+        "Tlaxan",
+        "Beast",
+        "Scout"
+      ]
+    },
+    {
+      "id": 139,
+      "name": "Magmatic Watcher",
+      "description": "Fire Immune. Inferno 1, Ranged",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "1FF",
+      "power": 2,
+      "health": 4,
+      "species": [
+        "Spirit"
+      ]
+    },
+    {
+      "id": 140,
+      "name": "Mr. Snuggles",
+      "description": "Aggressive - On your opponent's End Phase, Sacrifice this. Deal 3 Blast Damage to Opposing Mob and adjacent Mobs, and friendly Mobs adjacent to this gain Melee Protection 1.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "EE",
+      "power": 0,
+      "health": 3,
+      "species": [
+        "Creeper"
+      ]
+    },
+    {
+      "id": 141,
+      "name": "Poultrygeist",
+      "description": "Flying, Invisible",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "A",
+      "power": 1,
+      "health": 1,
+      "species": [
+        "Beast",
+        "Spirit"
+      ]
+    },
+    {
+      "id": 142,
+      "name": "Pten, Head Archaeologist",
+      "description": "On Summon: Summon a target Artifact from your Discard Pile to an empty Back Row slot.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "1FE",
+      "power": 1,
+      "health": 4,
+      "species": [
+        "Human",
+        "Rogue"
+      ]
+    },
+    {
+      "id": 143,
+      "name": "R'Tsiv",
+      "description": "Aggressive - Active {L}: Negate and then summon a Mob with 4 or less total mana cost from your Discard Pile to an empty Back Row slot.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "LLLL",
+      "power": 1,
+      "health": 7,
+      "species": [
+        "Human",
+        "Tlaxan"
+      ]
+    },
+    {
+      "id": 144,
+      "name": "Shurima, Mother of a Shaman",
+      "description": "When Shurima would be attacked via combat, nullify the attack.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "2AL",
+      "power": 3,
+      "health": 1,
+      "species": [
+        "Human",
+        "Tlaxan"
+      ]
+    },
+    {
+      "id": 145,
+      "name": "Tlaxan Soulcaster",
+      "description": "Active: Sacrifice another friendly Mob. All friendly Tlaxans get +1/+1.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "2F",
+      "power": 4,
+      "health": 4,
+      "species": [
+        "Human",
+        "Tlaxan"
+      ]
+    },
+    {
+      "id": 146,
+      "name": "Torrential Spearer",
+      "description": "Anti-Air, Invisible, Ranged",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "2WW",
+      "power": 2,
+      "health": 5,
+      "species": [
+        "Undead"
+      ]
+    },
+    {
+      "id": 147,
+      "name": "Warden of the Forest",
+      "description": "Aggressive - When a friendly Mob dies, Warden of the Forest gets +1/+0.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "3EE",
+      "power": 7,
+      "health": 5,
+      "species": [
+        "Human",
+        "Tlaxan"
+      ]
+    },
+    {
+      "id": 148,
+      "name": "Stoneborn Immortal",
+      "description": "Defender, Invulnerable. Active {E}{E}: Move this to an empty Front Row slot.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "3EE",
+      "power": 0,
+      "health": 1,
+      "species": [
+        "Golem"
+      ]
+    },
+    {
+      "id": 149,
+      "name": "Boots of Vitality",
+      "description": "Mob in front of this gains +0/+4. Re-Equip {W}",
+      "type": "Artifact",
+      "tier": "Normal",
+      "tierRaw": "Normal Artifact",
+      "cost": "WW",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 150,
+      "name": "Ironscale Leggings",
+      "description": "Mob in front of this gains Thorns 3. Re-Equip {2}",
+      "type": "Artifact",
+      "tier": "Normal",
+      "tierRaw": "Normal Artifact",
+      "cost": "3",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 151,
+      "name": "Air Runecircle",
+      "description": "On Upkeep: Gain {A}.",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "AA",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 152,
+      "name": "C'Zanil's Charm",
+      "description": "Mob in front of this gains +0/+2 and Hearty 1. Re-Equip {W}",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "W",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 153,
+      "name": "Corrupted Watcher's Sword",
+      "description": "Corrupted. Mob in front of this gains +1/+1 and Sweeping Edge 2. Re-Equip {1}{E}",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "1EE",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 154,
+      "name": "Dark Flower",
+      "description": "Corrupted. Active: If 3 or more cards are in your Discard Pile, Sacrifice this. Gain 3 mana of any color. Your Runestones don't replenish your mana next turn.",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "0",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 155,
+      "name": "Earth Runecircle",
+      "description": "On Upkeep: Gain {E}.",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "EE",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 156,
+      "name": "Edge of Death",
+      "description": "When the Mob in front of this would be destroyed, return it and Edge of Death to your hand instead. Re-Equip {3}",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "4",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 157,
+      "name": "Elemental Staff",
+      "description": "Active: Add 1 mana of any color.",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "3",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 158,
+      "name": "Fire Runecircle",
+      "description": "On Upkeep: Gain {F}.",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "FF",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 159,
+      "name": "Heart of the Jungle",
+      "description": "Active {1}: Choose an effect. • Target Mob heals 4 HP. • You gain 4 Life.",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "EELL",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 160,
+      "name": "Idol of Immortality",
+      "description": "When the Mob in front of this would be destroyed, Sacrifice this instead and set the Mob's remaining HP to 1. Re-Equip {W}",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "WD",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 161,
+      "name": "Jewel of the Blackroot",
+      "description": "Active: Sacrifice this. Summon Kaul, Soul of the Jungle from your Boss Zone in front of this and give it Adrenaline.",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "FWEA",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 162,
+      "name": "Plaguebringer",
+      "description": "Mob in front of this gains Thorns 1 and Poisonous 2. Re-Equip {1}{E}",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "1EE",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 163,
+      "name": "Prismatic Blade",
+      "description": "Active {F}{F}{W}{W}{E}{E}{A}{A}{L}{L}{D}{D}: Sacrifice this. Win the game.",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "FWEALD",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 164,
+      "name": "Shaman's Broken Crusher",
+      "description": "Mob in front of this gains -2/-2. When that mob kills another Mob, Sacrifice this and summon C'Axtal's Crusher in its place. Re-Equip {2} • [C'Axtal's Crusher] Mob in front of this gains +2/+2 and Ignore Protection.",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "2EE",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 165,
+      "name": "Siershen's Caster",
+      "description": "Enemy mobs in this lane have -2/-0. Re-Equip {W}{W}",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "WWW",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 166,
+      "name": "Soulvenom Dagger",
+      "description": "Mob in front of this gains +1/+0 and Poisonous 1. Re-Equip {E}",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "1E",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 167,
+      "name": "Stalwart Idol",
+      "description": "When the Mob in front of this would be destroyed, Sacrifice this instead and set the Mob's remaining HP to 1. Re-Equip {E}",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "EEE",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 168,
+      "name": "Telum Immoriel",
+      "description": "Mob in front of this has double its base ATK. Re-Equip {4}",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "1EEE",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 169,
+      "name": "Water Robe",
+      "description": "Mob in front of this gains +1/+2 and Life Drain 1. Re-Equip {W}{W}",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "2W",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 170,
+      "name": "Water Runecircle",
+      "description": "On Upkeep: Gain {W}.",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "WW",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 171,
+      "name": "Chain Lightning",
+      "description": "Target friendly Mob gains +1/+1. It gains Chain Lightning for 1 turn.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "2AL",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 172,
+      "name": "Crystalline Combos",
+      "description": "Deal 2 Spell Damage to a target Mob. On Kill: You gain 1 Life. Deal 2 Spell Damage to a target Mob.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "LLL",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 173,
+      "name": "Prismatic Shield",
+      "description": "Target friendly Mob gains Invisible and 2 Absorption.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "WLL",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 174,
+      "name": "Wind Bomb",
+      "description": "Deal 1 Spell Damage to all enemy Mobs. Knockback all friendly and enemy Front Row Mobs.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "1AAA",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 175,
+      "name": "Frost Nova",
+      "description": "Corrupted. Deal 1 Spell Damage to all enemy Front Row Mobs and Freeze them for 2 turns.",
+      "type": "Spell",
+      "tier": "Elite",
+      "tierRaw": "Elite Spell",
+      "cost": "2WWW",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 176,
+      "name": "Frenzy",
+      "description": "Corrupted. You get two Combat Phases this turn.",
+      "type": "Spell",
+      "tier": "Elite",
+      "tierRaw": "Elite Spell",
+      "cost": "4A",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 177,
+      "name": "C'Axtal, Fury of the Loci",
+      "description": "Fire Immune, Inferno 2. On Hurt: Summon a 1/1 Spirit to a random empty Front Row slot. Active: Sacrifice a friendly Spirit. All other Mobs are set On Fire with Inferno 1.",
+      "type": "Mob",
+      "tier": "Boss",
+      "tierRaw": "Boss Mob",
+      "cost": "1FFF",
+      "power": 4,
+      "health": 6,
+      "species": [
+        "Human",
+        "Tlaxan"
+      ]
+    },
+    {
+      "id": 178,
+      "name": "C'Shura, Ixume's Fury",
+      "description": "Your On Attack and On Kill effects trigger an additional time. On Mob Attack: Defending mob gets -1/-1.",
+      "type": "Mob",
+      "tier": "Boss",
+      "tierRaw": "Boss Mob",
+      "cost": "2FFA",
+      "power": 6,
+      "health": 6,
+      "species": [
+        "Human",
+        "Tlaxan",
+        "Rogue",
+        "Shaman"
+      ]
+    },
+    {
+      "id": 179,
+      "name": "C'Taz, Totemic Shaman",
+      "description": "Passive abilities of friendly Totems trigger an additional time and they have +2/+1. Active {1}: Summon a Totem from your hand.",
+      "type": "Mob",
+      "tier": "Boss",
+      "tierRaw": "Boss Mob",
+      "cost": "1EA",
+      "power": 2,
+      "health": 4,
+      "species": [
+        "Human",
+        "Tlaxan",
+        "Shaman"
+      ]
+    },
+    {
+      "id": 180,
+      "name": "Myrahg, the Pestilent",
+      "description": "On Upkeep: All other Mobs get -1/-1. On Kill: All other friendly Mobs get +1/+1.",
+      "type": "Mob",
+      "tier": "Boss",
+      "tierRaw": "Boss Mob",
+      "cost": "1WDD",
+      "power": 2,
+      "health": 5,
+      "species": [
+        "Spirit"
+      ]
+    },
+    {
+      "id": 181,
+      "name": "R'Kitxet, He Who Was Taken",
+      "description": "On Attack: If the enemy Back Row slot in this lane has a Mob, deal 2 Spell Damage to it. If it has an Artifact, destroy it. If it has nothing, deal 2 True Damage to your opponent.",
+      "type": "Mob",
+      "tier": "Boss",
+      "tierRaw": "Boss Mob",
+      "cost": "1EDD",
+      "power": 3,
+      "health": 6,
+      "species": [
+        "Human",
+        "Tlaxan",
+        "Shaman"
+      ]
+    },
+    {
+      "id": 182,
+      "name": "T'Xoc, Ta'Eldim's Leader",
+      "description": "When you summon another Tlaxan using mana, gain (N). Friendly Tlaxans have Magic Protection 1. Active (N): Another target friendly Tlaxan gets +1/+1.",
+      "type": "Mob",
+      "tier": "Boss",
+      "tierRaw": "Boss Mob",
+      "cost": "1WE",
+      "power": 3,
+      "health": 5,
+      "species": [
+        "Human",
+        "Tlaxan",
+        "Cleric"
+      ]
+    },
+    {
+      "id": 183,
+      "name": "Kaul, Soul of the Jungle",
+      "description": "Friendly {F} Mobs gain Inferno 1. Friendly {W} Mobs gain Hearty 1. Friendly {E} Mobs gain Thorns 1. Friendly {A} Mobs gain Knockback.",
+      "type": "Mob",
+      "tier": "Boss",
+      "tierRaw": "Boss Mob",
+      "cost": "FWEA",
+      "power": 5,
+      "health": 5,
+      "species": [
+        "Spirit"
+      ]
+    },
+    {
+      "id": 184,
+      "name": "Blighted Squid",
+      "description": "On Death: Opposing Mob gains Blighted 4.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "WW",
+      "power": 1,
+      "health": 1,
+      "species": [
+        "Squid"
+      ]
+    },
+    {
+      "id": 185,
+      "name": "Cascade Scourge",
+      "description": "Aggressive - On your opponent's End Phase, Sacrifice this. Opposing Mob and its adjacent Mobs gain Blighted 5.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "WW",
+      "power": 0,
+      "health": 4,
+      "species": [
+        "Creeper",
+        "Outsider"
+      ]
+    },
+    {
+      "id": 186,
+      "name": "Demon of Dark Schemes",
+      "description": "Flying. When you Sacrifice a Mob, Scry 1.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "2D",
+      "power": 3,
+      "health": 3,
+      "species": [
+        "Demon"
+      ]
+    },
+    {
+      "id": 187,
+      "name": "Demon Stinger",
+      "description": "Ranged",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "1D",
+      "power": 1,
+      "health": 5,
+      "species": [
+        "Demon"
+      ]
+    },
+    {
+      "id": 188,
+      "name": "Magma Swarm",
+      "description": "On Death: If an enemy Mob is On Fire, summon a Negated Magma Swarm here.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "FF",
+      "power": 2,
+      "health": 2,
+      "species": [
+        "Demon"
+      ]
+    },
+    {
+      "id": 189,
+      "name": "Screaming Sacrifice",
+      "description": "When this is Sacrificed, return it to your hand on the End Phase.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "1DD",
+      "power": 1,
+      "health": 1,
+      "species": [
+        "Human"
+      ]
+    },
+    {
+      "id": 190,
+      "name": "Shieldbreaker Sprite",
+      "description": "Ignore Protection",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "2D",
+      "power": 2,
+      "health": 5,
+      "species": [
+        "Spirit"
+      ]
+    },
+    {
+      "id": 191,
+      "name": "Skeletal Archer",
+      "description": "Anti-Air, Ranged",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "AD",
+      "power": 1,
+      "health": 3,
+      "species": [
+        "Undead",
+        "Scout"
+      ]
+    },
+    {
+      "id": 192,
+      "name": "Splashing Nereid",
+      "description": "Adrenaline. Splashing Nereid costs {W} less if you control a {W} Mob, and {L} less if you control a {L} Mob.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "WWLL",
+      "power": 3,
+      "health": 3,
+      "species": [
+        "Nereid"
+      ]
+    },
+    {
+      "id": 193,
+      "name": "Undead Assassin",
+      "description": "Bypass",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "1AD",
+      "power": 2,
+      "health": 6,
+      "species": [
+        "Undead",
+        "Rogue"
+      ]
+    },
+    {
+      "id": 194,
+      "name": "Volcanic Imp",
+      "description": "Fire Immune. Flying, Inferno 1",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "1FF",
+      "power": 3,
+      "health": 2,
+      "species": [
+        "Spirit"
+      ]
+    },
+    {
+      "id": 195,
+      "name": "Adrift Harbinger",
+      "description": "Flying. Active {W}: Target Mob gains Blighted 2.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "2WW",
+      "power": 3,
+      "health": 3,
+      "species": [
+        "Outsider"
+      ]
+    },
+    {
+      "id": 196,
+      "name": "Aesir",
+      "description": "On Death: Summon Aesir's Spirit in Aesir's place. You gain 2 Life. • [Aesir's Spirit] 4/2 Spirit, Cleric",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "1LL",
+      "power": 4,
+      "health": 2,
+      "species": [
+        "Human",
+        "Cleric"
+      ]
+    },
+    {
+      "id": 197,
+      "name": "Bloodraven",
+      "description": "Flying. Active: You lose 2 Life. Bloodraven gets +0/+1 and deals 2 Spell Damage to a target Mob.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "2D",
+      "power": 2,
+      "health": 3,
+      "species": [
+        "Demon"
+      ]
+    },
+    {
+      "id": 198,
+      "name": "Ghost Whisperer",
+      "description": "Aggressive - Active {D}{D}: Return a target Mob from your Discard Pile to your Hand.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "2DD",
+      "power": 2,
+      "health": 4,
+      "species": [
+        "Human"
+      ]
+    },
+    {
+      "id": 199,
+      "name": "Helring",
+      "description": "Anti-Air, Life Drain 1. If Helring would deal Combat Damage to a Demon, destroy it instead.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "1LL",
+      "power": 3,
+      "health": 5,
+      "species": [
+        "Human",
+        "Cleric"
+      ]
+    },
+    {
+      "id": 200,
+      "name": "Jeremiah, Charm Trader",
+      "description": "On Upkeep: Scry 2.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "FW",
+      "power": 2,
+      "health": 3,
+      "species": [
+        "Human"
+      ]
+    },
+    {
+      "id": 201,
+      "name": "Kazar'Thun the Mighty",
+      "description": "Inferno 1. Aggressive - Active: Sacrifice a friendly Mob. Kazar'Thun gets +1/+0.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "3DDD",
+      "power": 8,
+      "health": 7,
+      "species": [
+        "Demon"
+      ]
+    },
+    {
+      "id": 202,
+      "name": "Michtlan",
+      "description": "On Summon: This starts Dreaming.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "L",
+      "power": 5,
+      "health": 5,
+      "species": [
+        "Spirit"
+      ]
+    },
+    {
+      "id": 203,
+      "name": "Sarin'Thul the Unseen",
+      "description": "Invisible. Aggressive - On your opponent's End Phase: Sarin'Thul attacks in its lane.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "DDD",
+      "power": 2,
+      "health": 3,
+      "species": [
+        "Demon"
+      ]
+    },
+    {
+      "id": 204,
+      "name": "The Motherclucker",
+      "description": "Flying, Invisible",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "AD",
+      "power": 2,
+      "health": 2,
+      "species": [
+        "Beast",
+        "Spirit"
+      ]
+    },
+    {
+      "id": 205,
+      "name": "Trickster Spirit",
+      "description": "On Summon: Summon a Helmet of Wrath to an empty Back Row slot. • [Helmet of Wrath]: All friendly Mobs that share a Species with the Mob in front of this have +3/-1.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "2FL",
+      "power": 3,
+      "health": 3,
+      "species": [
+        "Spirit"
+      ]
+    },
+    {
+      "id": 206,
+      "name": "Veil-Ripper Demon",
+      "description": "On Death: Sacrifice the lowest HP non-Demon you control. If you do, Veil-Ripper Demon cleanses its debuffs and regenerates to full HP. Doesn't trigger if this was Sacrificed.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "FDD",
+      "power": 4,
+      "health": 3,
+      "species": [
+        "Demon"
+      ]
+    },
+    {
+      "id": 207,
+      "name": "Verkan'tal the Cunning",
+      "description": "On Attack: Deal 2 Spell Damage to mobs adjacent to the Opposing slot.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "3D",
+      "power": 5,
+      "health": 3,
+      "species": [
+        "Demon"
+      ]
+    },
+    {
+      "id": 208,
+      "name": "Virius, Insidious Scientist",
+      "description": "Active {D}: Discard a card. Target Mob starts Dreaming for 2 turns.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "3WD",
+      "power": 4,
+      "health": 8,
+      "species": [
+        "Spirit"
+      ]
+    },
+    {
+      "id": 209,
+      "name": "Zirin'Kel the Precise",
+      "description": "Anti-Air. Combat Damage taken from Flying Mobs is nullified against Zirin'Kel. Active: Opposing Mob gains Flying.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "2D",
+      "power": 2,
+      "health": 4,
+      "species": [
+        "Demon"
+      ]
+    },
+    {
+      "id": 210,
+      "name": "Black Thread",
+      "description": "On Summon: Destroy a target Mob with 5 HP or less.",
+      "type": "Artifact",
+      "tier": "Normal",
+      "tierRaw": "Normal Artifact",
+      "cost": "DD",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 211,
+      "name": "Bone Shard",
+      "description": "On Summon: Target Mob gains 4 Absorption.",
+      "type": "Artifact",
+      "tier": "Normal",
+      "tierRaw": "Normal Artifact",
+      "cost": "EE",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 212,
+      "name": "Essence of Arachnid",
+      "description": "Active: Sacrifice this. Target Mob gains Jump Boost 3 and Adrenaline.",
+      "type": "Artifact",
+      "tier": "Normal",
+      "tierRaw": "Normal Artifact",
+      "cost": "1A",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 213,
+      "name": "Essence of Sand",
+      "description": "Active: Sacrifice this. Target Mob gains +0/+4 and Melee Protection 1.",
+      "type": "Artifact",
+      "tier": "Normal",
+      "tierRaw": "Normal Artifact",
+      "cost": "1LL",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 214,
+      "name": "Fireblossom",
+      "description": "On Summon: Deal 4 Fire Damage to target Mob.",
+      "type": "Artifact",
+      "tier": "Normal",
+      "tierRaw": "Normal Artifact",
+      "cost": "FF",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 215,
+      "name": "Golden Thread",
+      "description": "On Summon: Return target Mob from your Discard Pile to your hand.",
+      "type": "Artifact",
+      "tier": "Normal",
+      "tierRaw": "Normal Artifact",
+      "cost": "LL",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 216,
+      "name": "Jar of Souls",
+      "description": "On Summon: Return target Mob to its owner's hand.",
+      "type": "Artifact",
+      "tier": "Normal",
+      "tierRaw": "Normal Artifact",
+      "cost": "AA",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 217,
+      "name": "Water Gem",
+      "description": "On Summon: Target Mob heals 3 HP. You gain 3 Life.",
+      "type": "Artifact",
+      "tier": "Normal",
+      "tierRaw": "Normal Artifact",
+      "cost": "WW",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 218,
+      "name": "Aphelion's Gift",
+      "description": "When a Blighted Mob dies, this gains 1 Gift Counter. Active: Spend 2 Gift Counters to return a target card to its owner's hand and draw a card.",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "1WW",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 219,
+      "name": "Dark Runecircle",
+      "description": "On Upkeep: Gain {D}.",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "DD",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 220,
+      "name": "Hellborn Crown",
+      "description": "Mob in front of this deals double Combat Damage. Re-Equip {2}{F}",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "2FF",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 221,
+      "name": "Hellpact Gaze",
+      "description": "Active: Sacrifice itself and the friendly non-Demon in front of this. Summon a 4/4 Demon at its location. Re-Equip {D}{D}",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "DD",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 222,
+      "name": "Light of Salvation",
+      "description": "On Summon: Mob in front of this starts a Quest. On Quest Complete: Sacrifice this. All friendly Mobs gain +0/+2 and heal for its Max HP.",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "2LLL",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 223,
+      "name": "Light Runecircle",
+      "description": "On Upkeep: Add {L}.",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "LL",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 224,
+      "name": "Primordial Flames",
+      "description": "Active {1}{F}: Set target Mob On Fire with Inferno 2. If it was already On Fire, increase its Inferno by 2.",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "1FF",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 225,
+      "name": "Sanguine Greaves",
+      "description": "Mob in front of this gains -1/+0. When it attacks, it heals HP equal to the Combat Damage dealt. Re-Equip {D}{D}",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "DDD",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 226,
+      "name": "Blight Bile",
+      "description": "Target mob gains Blighted 4.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "WW",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 227,
+      "name": "Grasping Claws",
+      "description": "Target a friendly Mob and an enemy Mob. Soul Link them.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "DD",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 228,
+      "name": "Melancholic Lament",
+      "description": "Move a target enemy Mob to the Opposing Front Row slot in the lane this was played. Opposing Mob gets -2/-0.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "1EE",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 229,
+      "name": "Rust and Ruin",
+      "description": "Destroy target Artifact.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "3",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 230,
+      "name": "Soul Rend",
+      "description": "Set target Mob's remaining HP to 1. It gains +X/+0, where X is the amount of HP lost from this.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "DDD",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 231,
+      "name": "Touch of the Void",
+      "description": "Destroy target Mob.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "4",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 232,
+      "name": "Visit the Veil",
+      "description": "Return a target card from your Discard Pile to your hand.",
+      "type": "Spell",
+      "tier": "Normal",
+      "tierRaw": "Normal Spell",
+      "cost": "4",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 233,
+      "name": "Andromeda, The Sunken Herald",
+      "description": "On Hurt: This gains a Blight Counter. When a Blighted mob dies, Andromeda gets +1/+0. Repeatable Active: Spend 1 Blight Counter. Target mob gains Blighted 4.",
+      "type": "Mob",
+      "tier": "Boss",
+      "tierRaw": "Boss Mob",
+      "cost": "2WW",
+      "power": 1,
+      "health": 10,
+      "species": [
+        "Outsider"
+      ]
+    },
+    {
+      "id": 234,
+      "name": "Aphelios, Drowned Dissenter",
+      "description": "Ignore Protection. Aggressive - On Attack: Inflict the target with Blighted equal to the damage dealt. This can Blight your opponent.",
+      "type": "Mob",
+      "tier": "Boss",
+      "tierRaw": "Boss Mob",
+      "cost": "1WWA",
+      "power": 3,
+      "health": 5,
+      "species": [
+        "Human",
+        "Outsider"
+      ]
+    },
+    {
+      "id": 235,
+      "name": "Azacor, the Dark Summoner",
+      "description": "Friendly Demons have Melee Protection 1. Aggressive - On Hurt: Move Azacor to the Back Row slot behind him. If you do, summon a 4/4 Demon in his place. Supportive - Active {D}{D}: Move Azacor to an empty Back Row slot.",
+      "type": "Mob",
+      "tier": "Boss",
+      "tierRaw": "Boss Mob",
+      "cost": "DDD",
+      "power": 3,
+      "health": 6,
+      "species": [
+        "Human",
+        "Warlock"
+      ]
+    },
+    {
+      "id": 236,
+      "name": "Silver Knight Daarken",
+      "description": "On End Phase: If a friendly Mob killed an enemy Mob this turn, other friendly mobs gain +1/+1 and heal 2 HP.",
+      "type": "Mob",
+      "tier": "Boss",
+      "tierRaw": "Boss Mob",
+      "cost": "2LL",
+      "power": 4,
+      "health": 6,
+      "species": [
+        "Silver Knight"
+      ]
+    },
+    {
+      "id": 237,
+      "name": "The Many Who Dream",
+      "description": "On Summon: This starts Dreaming. While Dreaming, when another Mob is summoned, The Many Who Dream gets +1/+1. When The Many Who Dream has 7 ATK or more, lose Dreaming.",
+      "type": "Mob",
+      "tier": "Boss",
+      "tierRaw": "Boss Mob",
+      "cost": "WL",
+      "power": 0,
+      "health": 3,
+      "species": [
+        "Spirit"
+      ]
+    },
+    {
+      "id": 238,
+      "name": "The Crimson King",
+      "description": "Active: Select any number of cards from your hand. Shuffle them into your deck and draw that many cards. On your opponent's Upkeep: Your opponent shuffles their hand into their deck and draws that many cards.",
+      "type": "Mob",
+      "tier": "Boss",
+      "tierRaw": "Boss Mob",
+      "cost": "1AD",
+      "power": 3,
+      "health": 6,
+      "species": [
+        "Spirit"
+      ]
+    },
+    {
+      "id": 239,
+      "name": "Prestige",
+      "description": "Active: Sacrifice this. Gain (N).",
+      "type": "Artifact",
+      "tier": "Token",
+      "tierRaw": "Token Artifact",
+      "cost": "0",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 240,
+      "name": "C'Axtal's Crusher",
+      "description": "Mob in front of this gains +2/+2 and Ignore Protection. Re-Equip {2}",
+      "type": "Artifact",
+      "tier": "Token",
+      "tierRaw": "Token Artifact",
+      "cost": "2EE",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 241,
+      "name": "Brutal Potion",
+      "description": "Active: Sacrifice this potion, deal 2 Spell Damage to Target Mob.",
+      "type": "Artifact",
+      "tier": "Token",
+      "tierRaw": "Token Artifact",
+      "cost": "0",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 242,
+      "name": "Helmet of Wrath",
+      "description": "All friendly Mobs that share a Species with the Mob in front of this have +3/-1.",
+      "type": "Artifact",
+      "tier": "Token",
+      "tierRaw": "Token Artifact",
+      "cost": "3",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 243,
+      "name": "Soothing Potion",
+      "description": "Active: Sacrifice this potion, heal 2 HP to Target Mob.",
+      "type": "Artifact",
+      "tier": "Token",
+      "tierRaw": "Token Artifact",
+      "cost": "0",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 244,
+      "name": "Aesir's Spirit",
+      "description": "",
+      "type": "Mob",
+      "tier": "Token",
+      "tierRaw": "Token Mob",
+      "cost": "1LL",
+      "power": 4,
+      "health": 2,
+      "species": [
+        "Spirit",
+        "Cleric"
+      ]
+    },
+    {
+      "id": 245,
+      "name": "Demon",
+      "description": "",
+      "type": "Mob",
+      "tier": "Token",
+      "tierRaw": "Token Mob",
+      "cost": "2DDD",
+      "power": 4,
+      "health": 4,
+      "species": [
+        "Demon"
+      ]
+    },
+    {
+      "id": 246,
+      "name": "Golem",
+      "description": "",
+      "type": "Mob",
+      "tier": "Token",
+      "tierRaw": "Token Mob",
+      "cost": "0",
+      "power": 3,
+      "health": 4,
+      "species": [
+        "Golem"
+      ]
+    },
+    {
+      "id": 247,
+      "name": "Fish Scale",
+      "description": "Active: Sacrifice this. Target Mob gets +0/+2.",
+      "type": "Artifact",
+      "tier": "Token",
+      "tierRaw": "Token Artifact",
+      "cost": "0",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 248,
+      "name": "Spirit",
+      "description": "",
+      "type": "Mob",
+      "tier": "Token",
+      "tierRaw": "Token Mob",
+      "cost": "0",
+      "power": 1,
+      "health": 1,
+      "species": [
+        "Spirit"
+      ]
+    },
+    {
+      "id": 249,
+      "name": "Son of the Flames",
+      "description": "On Attack: Deal 1 Fire Damage to Opposing Mob, or your opponent if attacking directly.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "FF",
+      "power": 1,
+      "health": 2,
+      "species": [
+        "Human",
+        "Tlaxan"
+      ]
+    },
+    {
+      "id": 250,
+      "name": "Infernal Berserker",
+      "description": "Fire Immune. On Kill: Infernal Berserker gets +1/+0.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "1FF",
+      "power": 4,
+      "health": 2,
+      "species": [
+        "Demon",
+        "Warrior"
+      ]
+    },
+    {
+      "id": 251,
+      "name": "Enflamed Quetzal Priest",
+      "description": "On Kill: All friendly Mobs get +1/+0.",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "2FF",
+      "power": 5,
+      "health": 4,
+      "species": [
+        "Human",
+        "Tlaxan",
+        "Cleric"
+      ]
+    },
+    {
+      "id": 252,
+      "name": "Crispy Creeper",
+      "description": "Fire Immune, Inferno 3. Aggressive - On your opponent's End Phase, Sacrifice this. Opposing Mob and adjacent Mobs are set On Fire with Crispy Creeper's Inferno.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "FF",
+      "power": 0,
+      "health": 3,
+      "species": [
+        "Creeper"
+      ]
+    },
+    {
+      "id": 253,
+      "name": "Crimson Contract",
+      "description": "Active: Choose an effect if you have at least X cards in your hand. • 3 Cards: Target Mob gets -1/-1. • 5 Cards: Gain {A}{D}. • 7 Cards: Summon a 4/4 Demon in an empty slot.",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "2AD",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 254,
+      "name": "Grove Shade",
+      "description": "On Death: Draw a card.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "DD",
+      "power": 2,
+      "health": 2,
+      "species": [
+        "Spirit"
+      ]
+    },
+    {
+      "id": 255,
+      "name": "Hawk Spirit",
+      "description": "Anti-Air. Supportive - On End Phase: If you have drawn 2 or more cards this turn, Hawk Spirit gains +1/+0 and Ranged.",
+      "type": "Mob",
+      "tier": "Normal",
+      "tierRaw": "Normal Mob",
+      "cost": "AA",
+      "power": 1,
+      "health": 2,
+      "species": [
+        "Beast",
+        "Spirit"
+      ]
+    },
+    {
+      "id": 256,
+      "name": "Corrupted Tyrolean Boots",
+      "description": "Corrupted. Mob in front of this has Adrenaline. Active {3}: Move this and the Mob in front to an empty lane. Re-Equip {3}",
+      "type": "Artifact",
+      "tier": "Elite",
+      "tierRaw": "Elite Artifact",
+      "cost": "3",
+      "power": null,
+      "health": null,
+      "species": []
+    },
+    {
+      "id": 257,
+      "name": "Charging Goat",
+      "description": "Adrenaline, Knockback",
+      "type": "Mob",
+      "tier": "Elite",
+      "tierRaw": "Elite Mob",
+      "cost": "2A",
+      "power": 3,
+      "health": 4,
+      "species": [
+        "Goat"
+      ]
+    },
+    {
+      "id": 258,
+      "name": "Duchess Emmeline",
+      "description": "When you gain Life, convert the Life gained into True Damage to your opponent. When your Front Row Mobs heal HP, convert healed HP into Spell Damage (capped at your mob's max HP) to its Opposing Mob instead.",
+      "type": "Mob",
+      "tier": "Boss",
+      "tierRaw": "Boss Mob",
+      "cost": "1WLL",
+      "power": 2,
+      "health": 5,
+      "species": [
+        "Human",
+        "Royal"
+      ]
+    },
+    {
+      "id": 259,
+      "name": "Yeigar, Empire's Memory",
+      "description": "Melee Protection 1. All friendly and enemy Mobs have Brawler.",
+      "type": "Mob",
+      "tier": "Boss",
+      "tierRaw": "Boss Mob",
+      "cost": "2EL",
+      "power": 4,
+      "health": 6,
+      "species": [
+        "Human",
+        "Warrior"
+      ]
+    },
+    {
+      "id": 260,
+      "name": "Volcanic Demise",
+      "description": "Corrupted. Deal 3 Spell Damage and 3 Fire Damage to all friendly and enemy Mobs.",
+      "type": "Spell",
+      "tier": "Elite",
+      "tierRaw": "Elite Spell",
+      "cost": "3FF",
+      "power": null,
+      "health": null,
+      "species": []
+    }
+  ]
+}

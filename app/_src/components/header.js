@@ -543,12 +543,9 @@ export function HeaderNav() {
         {
             key: 'runestones',
             label: t('header.navRunestones'),
+            href: base + '/cards',
             links: [
-                {
-                    label: t('header.cards'),
-                    comingSoon: true,
-                    comingSoonLabel: t('header.comingSoon'),
-                },
+                { href: base + '/cards', label: t('header.cards') },
                 {
                     label: t('header.deckBuilder'),
                     comingSoon: true,

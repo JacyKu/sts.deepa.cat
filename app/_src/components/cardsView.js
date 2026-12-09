@@ -7,179 +7,6 @@ import SelectInput from './items/selectInput';
 
 const TIER_ORDER = ['Normal', 'Elite', 'Boss', 'Token'];
 const TYPE_ORDER = ['Mob', 'Artifact', 'Spell'];
-const COST_IMAGE_BASE = '/runestone-cards/cost';
-const ART_IMAGE_BASE = '/runestone-cards/art';
-const BACK_IMAGE = '/runestone-cards/back/card-back.png';
-const UNSPOILER_STORAGE_KEY = 'sts-cards-unspoiler';
-const INITIAL_CARD_COUNT = 48;
-const CARD_LOAD_STEP = 36;
-
-const MANA = {
-    A: { file: 'air', name: 'Air' },
-    D: { file: 'darkness', name: 'Dark' },
-    E: { file: 'earth', name: 'Earth' },
-    F: { file: 'fire', name: 'Fire' },
-    L: { file: 'light', name: 'Light' },
-    W: { file: 'water', name: 'Water' },
-};
-
-const TIER_HELP = {
-    Normal: 'Typical cards. Max 3 copies per deck.',
-    Elite: 'Stronger cards. Max 1 copy per deck.',
-    Boss: "Your deck's leader. Starts in the Boss Zone; when it dies it returns with an additional +1 mana cost.",
-    Token: 'Made by other cards. When these cards leave the field, they disappear.',
-};
-
-const TYPE_HELP = {
-    Mob: 'Played in the Front or Back Row. Attacks in front of it and blocks while in front.',
-    Artifact: 'Played in the Back Row. Remains on the board and provides supportive effects.',
-    Spell: 'Played in the Back Row. One-time effect, then sent to the discard pile.',
-};
-
-// Colours from the Runestone Codex / handbook dumps. Normal cards use their
-// type colour; Elite, Boss and Token cards override it.
-const TYPE_COLORS = {
-    Mob: '#e6dcc3',
-    Artifact: '#8cc2b4',
-    Spell: '#d09edb',
-};
-
-const TIER_COLORS = {
-    Elite: '#b88e4f',
-    Boss: '#bd1c1c',
-    Token: '#a6a6a6',
-};
-
-const NAME_COLOR_OVERRIDES = {
-    222: '#318c66', // Light of Salvation
-};
-
-const KEYWORD_COLORS = {
-    Absorption: '#f0b326',
-    Active: '#bfa2de',
-    Adrenaline: '#ffde3b',
-    Aggressive: '#bf3326',
-    'Anti-Air': '#e3992b',
-    Brawl: '#b35000',
-    Bypass: '#484bd6',
-    'Chain Lightning': '#ffeeba',
-    Clucking: '#f2c14e',
-    Corrupted: '#6b2d5c',
-    Defender: '#4771a8',
-    Dreaming: '#b48cff',
-    'Eagle Eye': '#c9a15b',
-    'Fire Immune': '#ffcfc7',
-    Flying: '#919191',
-    Grounded: '#268035',
-    Inferno: '#cf4c00',
-    Invulnerable: '#d9c27a',
-    "Ixume's Call": '#c8e07a',
-    'Jump Boost': '#e9f799',
-    Knockback: '#8fb8de',
-    Life: '#a6ff80',
-    'Magic Protection': '#b07acc',
-    'Melee Protection': '#006329',
-    Negated: '#6c6c7a',
-    'On Attack': '#ffb04a',
-    'On End Phase': '#a12282',
-    'On Fire': '#cf4c00',
-    'On Hurt': '#4964de',
-    'On Kill': '#ff7a7a',
-    'On Quest Complete': '#fa9214',
-    'On Summon': '#78b080',
-    'On Upkeep': '#22a15b',
-    Poison: '#80a629',
-    Quake: '#57350d',
-    Quest: '#fa9214',
-    Ranged: '#9c7bd6',
-    'Re-Equip': '#af80ff',
-    Sanctified: '#fff2a8',
-    'Stat Decrease Immune': '#ffcfc7',
-    'Stat Modifier': '#858585',
-    'Summoning Sickness': '#a17100',
-    Supportive: '#61bd2f',
-};
-
-const KEYWORD_LOOKUP = new Map(
-    Object.entries(KEYWORD_COLORS).map(([keyword, color]) => [keyword.toLowerCase(), color])
-);
-
-function escapeRegExp(value) {
-    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-const KEYWORD_NAMES = [
-    ...new Set([
-        ...Object.keys(KEYWORD_COLORS),
-        'Arcane Strike',
-        'Blighted',
-        'Brawler',
-        "Can't Attack",
-        "Can't Move",
-        'Counter',
-        'Disarm',
-        'Doom',
-        'Elemental Arrows',
-        'Evolve',
-        'Frozen',
-        'Hearty',
-        'Hellborn',
-        'Ignore Protection',
-        'Invisible',
-        'Kicker',
-        'Life Drain',
-        'Marked',
-        'Negate Immune',
-        'On Death',
-        'On Draw',
-        'On Sacrifice',
-        'Poisonous',
-        'Possess',
-        'Retreating',
-        'Scry',
-        'Soul Link',
-        'Sweeping Edge',
-        'Thorns',
-        'Triage',
-        'Winded',
-    ]),
-];
-
-const KEYWORD_REGEX = new RegExp(
-    `\\b(${KEYWORD_NAMES.sort((a, b) => b.length - a.length)
-        .map(escapeRegExp)
-        .join('|')})\\b`,
-    'gi'
-);
-
-function formatDescription(description) {
-    return String(description || '')
-        .replace(/\r\n/g, '\n')
-        .replace(/\n{2,}/g, '\n')
-        .trim();
-}
-
-function nameColorFor(card) {
-    if (NAME_COLOR_OVERRIDES[card.id]) return NAME_COLOR_OVERRIDES[card.id];
-    return TIER_COLORS[card.tier] || TYPE_COLORS[card.type] || 'inherit';
-}
-
-function pushKeywordText(nodes, text) {
-    if (!text) return;
-    for (const piece of text.split(KEYWORD_REGEX)) {
-        if (!piece) continue;
-        const color = KEYWORD_LOOKUP.get(piece.toLowerCase());
-        if (!color) {
-            nodes.push(piece);
-            continue;
-        }
-        nodes.push(
-            <span key={nodes.length} className={styles.keyword} style={{ color }}>
-                {piece}
-            </span>
-        );
-    }
-}
 
 function manaValue(cost) {
     const text = String(cost || '');
@@ -187,311 +14,50 @@ function manaValue(cost) {
     return numbers.reduce((total, value) => total + Number(value || 0), 0) + text.replace(/\d/g, '').length;
 }
 
-function tokenFor(symbol) {
-    if (/\d/.test(symbol)) {
-        return { file: `cost_${symbol}`, label: `${symbol} Nihilo` };
-    }
-    const mana = MANA[symbol];
-    return mana ? { file: mana.file, label: mana.name } : null;
-}
-
-function costTokens(cost) {
-    return [...String(cost || '')].map(tokenFor).filter(Boolean);
-}
-
-function ManaText({ text }) {
-    const parts = String(text || '').split(/(\{[^}]+\})/g);
-    const nodes = [];
-    for (const part of parts) {
-        const match = part.match(/^\{([^}]+)\}$/);
-        const token = match ? tokenFor(match[1]) : null;
-        if (!token) {
-            pushKeywordText(nodes, part);
-            continue;
-        }
-        const last = nodes.length - 1;
-        if (last >= 0 && typeof nodes[last] === 'string') {
-            // Keep the word before a mana symbol on the same line as the
-            // symbol, so a wrapped card never starts a line with a lone icon.
-            nodes[last] = nodes[last].replace(/ $/, '\u00A0');
-        }
-        nodes.push(
-            <img
-                key={nodes.length}
-                className={styles.manaIcon}
-                src={`${COST_IMAGE_BASE}/${token.file}.png`}
-                alt={token.label}
-                title={token.label}
-            />
-        );
-    }
-    return nodes;
-}
-
-// Offscreen cards keep their grid-sized article shell but unmount the image,
-// text and 3D layers, which keeps long card lists cheap to scroll.
-function useCardInView() {
-    const ref = React.useRef(null);
-    const [inView, setInView] = React.useState(true);
-
-    React.useEffect(() => {
-        const node = ref.current;
-        if (!node || typeof IntersectionObserver === 'undefined') return undefined;
-
-        const observer = new IntersectionObserver(
-            ([entry]) => setInView(entry.isIntersecting),
-            { rootMargin: '600px 0px', threshold: 0 }
-        );
-        observer.observe(node);
-        return () => observer.disconnect();
-    }, []);
-
-    return [ref, inView];
-}
-
-const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
+function CardTile({ card }) {
     const t = useTranslation();
-    const [cardRef, inView] = useCardInView();
-    const tokens = costTokens(card.cost);
-    const costLabel = tokens.map((token) => token.label).join(', ');
-    const description = formatDescription(card.description || '');
-    const textSizeClass =
-        description.length > 300
-            ? styles.cardTextVeryLong
-            : description.length > 200
-              ? styles.cardTextLong
-              : '';
-    const nameColor = nameColorFor(card);
-    const typeColor = TYPE_COLORS[card.type] || 'inherit';
-    const headerClass =
-        card.tier === 'Elite' && card.type === 'Artifact'
-            ? styles.headerArtifact
-            : card.tier === 'Normal' && card.type === 'Spell'
-              ? styles.headerSpell
-              : '';
-    const nameClass =
-        card.name.length > 30
-            ? styles.cardNameTiny
-            : card.name.length > 24
-              ? styles.cardNameSmall
-              : card.name.length > 18
-                ? styles.cardNameCompact
-                : '';
+    const tierClass = styles[`tier${card.tier}`] || styles.tierNormal;
 
-    function handlePointerMove(event) {
-        const rect = event.currentTarget.getBoundingClientRect();
-        const x = ((event.clientX - rect.left) / rect.width) * 100;
-        const y = ((event.clientY - rect.top) / rect.height) * 100;
-        event.currentTarget.style.setProperty('--gloss-x', `${x}%`);
-        event.currentTarget.style.setProperty('--gloss-y', `${y}%`);
-        event.currentTarget.style.setProperty('--tilt-x', `${(0.5 - y / 100) * 24}deg`);
-        event.currentTarget.style.setProperty('--tilt-y', `${(x / 100 - 0.5) * 24}deg`);
-        event.currentTarget.style.setProperty(
-            '--edge-angle',
-            `${90 + (x - 50) * 0.3 - (y - 50) * 0.25}deg`
-        );
-        event.currentTarget.style.setProperty('--edge-shift', `${x}% ${y}%`);
-        event.currentTarget.dataset.tilted =
-            Math.abs(x - 50) + Math.abs(y - 50) > 10 ? 'true' : 'false';
-    }
-
-    function handlePointerLeave(event) {
-        event.currentTarget.style.setProperty('--tilt-x', '0deg');
-        event.currentTarget.style.setProperty('--tilt-y', '0deg');
-        event.currentTarget.style.setProperty('--edge-angle', '90deg');
-        event.currentTarget.style.setProperty('--edge-shift', '50% 50%');
-        delete event.currentTarget.dataset.tilted;
-    }
-
-    // The accent is sampled from the card's atlas border so the 3D edge
-    // matches the in-game frame colour instead of using one fixed gold.
     return (
-        <article
-            ref={cardRef}
-            className={`${styles.card} ${headerClass} ${
-                flipped ? styles.cardFlipped : ''
-            } ${card.rainbow ? styles.cardRainbow : ''}`}
-            style={{ '--card-accent': card.accent || '#b7a47e' }}
-            role="button"
-            tabIndex={0}
-            aria-pressed={flipped}
-            aria-label={flipped ? `Hide ${card.name}` : `Reveal ${card.name}`}
-            onClick={() => onToggle(card.id)}
-            onPointerMove={handlePointerMove}
-            onPointerLeave={handlePointerLeave}
-            onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    onToggle(card.id);
-                }
-            }}
-        >
-            {inView ? (
-                <>
-                    <div className={styles.cardStaticEdgesA} aria-hidden="true">
-                <span className={`${styles.cardEdge} ${styles.cardEdgeTop}`} />
-                <span className={`${styles.cardEdge} ${styles.cardEdgeRight}`} />
-            </div>
-            <div className={styles.cardStaticEdgesB} aria-hidden="true">
-                <span className={`${styles.cardEdge} ${styles.cardEdgeBottom}`} />
-                <span className={`${styles.cardEdge} ${styles.cardEdgeLeft}`} />
-            </div>
-            <div className={styles.cardStaticEdgesC} aria-hidden="true">
-                <span className={`${styles.cardEdge} ${styles.cardEdgeTop}`} />
-                <span className={`${styles.cardEdge} ${styles.cardEdgeLeft}`} />
-            </div>
-            <div className={styles.cardStaticEdgesD} aria-hidden="true">
-                <span className={`${styles.cardEdge} ${styles.cardEdgeBottom}`} />
-                <span className={`${styles.cardEdge} ${styles.cardEdgeRight}`} />
-            </div>
-            <div className={styles.cardTilt}>
-            <div className={styles.cardInner}>
-                <div className={styles.cardFront}>
-            <header className={styles.cardHeader}>
-                <h2
-                    className={`${styles.cardName} ${nameClass}`}
-                    style={{ color: nameColor }}
-                    title={card.name}
-                >
-                    {card.name}
-                </h2>
-                <span className={styles.cardCost} role="img" aria-label={costLabel}>
-                    {tokens.map((token, index) => (
-                        <img
-                            key={`${token.file}-${index}`}
-                            className={styles.costIcon}
-                            src={`${COST_IMAGE_BASE}/${token.file}.png`}
-                            alt=""
-                            aria-hidden="true"
-                        />
-                    ))}
+        <article className={`${styles.card} ${tierClass}`}>
+            <div className={styles.cardTop}>
+                <span className={styles.cost} aria-label={t('cards.cost')}>
+                    {card.cost || '0'}
                 </span>
-            </header>
-            <img
-                className={styles.cardArt}
-                src={`${ART_IMAGE_BASE}/${card.id}.webp`}
-                alt=""
-                width={268}
-                height={208}
-                loading="lazy"
-                decoding="async"
-            />
-            <div className={styles.cardBody}>
-                {description ? (
-                    <p className={`${styles.cardText} ${textSizeClass}`}>
-                        <ManaText text={description} />
-                    </p>
-                ) : null}
-                <footer className={styles.cardFooter}>
-                    <span className={`${styles.footerStat} ${styles.footerPower}`}>
-                        {card.power !== null ? (
-                            <>
-                                <span className={styles.statLabel}>{t('cards.power')}</span>
-                                <span className={styles.statValue}>{card.power}</span>
-                            </>
-                        ) : null}
-                    </span>
-                    <div className={styles.cardMeta}>
-                        <span
-                            className={styles.cardType}
-                            style={{ color: typeColor }}
-                            title={`${TYPE_HELP[card.type] || ''} ${TIER_HELP[card.tier] || ''}`.trim()}
-                        >
-                            {card.tierRaw || `${card.tier} ${card.type}`}
+                <span className={styles.tier}>{card.tier}</span>
+            </div>
+            <h2 className={styles.cardName}>{card.name}</h2>
+            <p className={styles.cardType}>{card.tierRaw || `${card.tier} ${card.type}`}</p>
+            {card.species.length ? (
+                <p className={styles.species}>{card.species.join(' · ')}</p>
+            ) : null}
+            {card.description ? <p className={styles.cardText}>{card.description}</p> : null}
+            {card.power !== null || card.health !== null ? (
+                <div className={styles.stats}>
+                    {card.power !== null ? (
+                        <span className={styles.stat}>
+                            <span className={styles.statLabel}>{t('cards.power')}</span>
+                            {card.power}
                         </span>
-                        {card.species.length ? (
-                            <span className={styles.species}>{card.species.join(' · ')}</span>
-                        ) : null}
-                    </div>
-                    <span className={`${styles.footerStat} ${styles.footerHealth}`}>
-                        {card.health !== null ? (
-                            <>
-                                <span className={styles.statLabel}>{t('cards.health')}</span>
-                                <span className={styles.statValue}>{card.health}</span>
-                            </>
-                        ) : null}
-                    </span>
-                </footer>
-            </div>
-                    <span className={styles.cardGloss} aria-hidden="true" />
+                    ) : null}
+                    {card.health !== null ? (
+                        <span className={styles.stat}>
+                            <span className={styles.statLabel}>{t('cards.health')}</span>
+                            {card.health}
+                        </span>
+                    ) : null}
                 </div>
-                <div className={styles.cardBack} aria-hidden="true">
-                    <img
-                        className={styles.cardBackImage}
-                        src={BACK_IMAGE}
-                        alt=""
-                        width={320}
-                        height={480}
-                        draggable={false}
-                    />
-                    <span className={styles.cardGloss} />
-                </div>
-                <span
-                    className={`${styles.cardEdge} ${styles.cardEdgeLeft}`}
-                    aria-hidden="true"
-                />
-                <span
-                    className={`${styles.cardEdge} ${styles.cardEdgeRight}`}
-                    aria-hidden="true"
-                />
-                <span
-                    className={`${styles.cardEdge} ${styles.cardEdgeTop}`}
-                    aria-hidden="true"
-                />
-                <span
-                    className={`${styles.cardEdge} ${styles.cardEdgeBottom}`}
-                    aria-hidden="true"
-                />
-            </div>
-            </div>
-                </>
-            ) : (
-                <span className={styles.cardPlaceholder} aria-hidden="true" />
-            )}
+            ) : null}
         </article>
     );
-});
+}
 
-export default function CardsView({ cards, error = false }) {
+export default function CardsView({ cards }) {
     const t = useTranslation();
     const [query, setQuery] = React.useState('');
     const [type, setType] = React.useState('all');
     const [tier, setTier] = React.useState('all');
     const [sort, setSort] = React.useState('name');
-    const [unspoiler, setUnspoiler] = React.useState(false);
-    const [revealedCards, setRevealedCards] = React.useState(() => new Set());
-    const [visibleCount, setVisibleCount] = React.useState(INITIAL_CARD_COUNT);
-    const loadMoreRef = React.useRef(null);
-
-    React.useEffect(() => {
-        try {
-            setUnspoiler(window.localStorage.getItem(UNSPOILER_STORAGE_KEY) === '1');
-        } catch {
-            // Storage can be unavailable in private browsing; keep the default.
-        }
-    }, []);
-
-    function toggleUnspoiler() {
-        setUnspoiler((current) => {
-            const next = !current;
-            try {
-                window.localStorage.setItem(UNSPOILER_STORAGE_KEY, next ? '1' : '0');
-            } catch {
-                // Ignore storage failures.
-            }
-            setRevealedCards(new Set());
-            return next;
-        });
-    }
-
-    const toggleCard = React.useCallback((cardId) => {
-        setRevealedCards((current) => {
-            const next = new Set(current);
-            if (next.has(cardId)) next.delete(cardId);
-            else next.add(cardId);
-            return next;
-        });
-    }, []);
 
     const typeOptions = React.useMemo(() => {
         const counts = new Map();
@@ -542,29 +108,6 @@ export default function CardsView({ cards, error = false }) {
         });
     }, [cards, query, type, tier, sort]);
 
-    React.useEffect(() => {
-        setVisibleCount(INITIAL_CARD_COUNT);
-    }, [query, type, tier, sort]);
-
-    React.useEffect(() => {
-        const node = loadMoreRef.current;
-        if (!node || visibleCount >= visible.length) return undefined;
-        const observer = new IntersectionObserver(
-            (entries) => {
-                if (entries.some((entry) => entry.isIntersecting)) {
-                    setVisibleCount((current) =>
-                        Math.min(current + CARD_LOAD_STEP, visible.length)
-                    );
-                }
-            },
-            { rootMargin: '600px 0px' }
-        );
-        observer.observe(node);
-        return () => observer.disconnect();
-    }, [visibleCount, visible.length]);
-
-    const displayed = visible.slice(0, visibleCount);
-    const hasMore = visibleCount < visible.length;
     const filtersActive = query.trim() !== '' || type !== 'all' || tier !== 'all';
 
     return (
@@ -636,46 +179,14 @@ export default function CardsView({ cards, error = false }) {
                 </button>
             ) : null}
 
-            <div className={styles.viewRow}>
-                {!unspoiler ? (
-                    <span className={styles.spoilerHint}>{t('cards.spoilerHint')}</span>
-                ) : null}
-                <button
-                    type="button"
-                    className={`${styles.unspoiler} ${unspoiler ? styles.unspoilerOn : ''}`}
-                    aria-pressed={unspoiler}
-                    onClick={toggleUnspoiler}
-                >
-                    {unspoiler ? t('cards.spoiler') : t('cards.unspoiler')}
-                </button>
-            </div>
-
             {visible.length ? (
-                <>
-                    <div className={styles.grid}>
-                        {displayed.map((card) => (
-                            <CardTile
-                                key={card.id}
-                                card={card}
-                                flipped={
-                                    unspoiler
-                                        ? !revealedCards.has(card.id)
-                                        : revealedCards.has(card.id)
-                                }
-                                onToggle={toggleCard}
-                            />
-                        ))}
-                    </div>
-                    {hasMore ? (
-                        <div ref={loadMoreRef} className={styles.loadMore}>
-                            {t('cards.loadingMore')}
-                        </div>
-                    ) : null}
-                </>
+                <div className={styles.grid}>
+                    {visible.map((card) => (
+                        <CardTile key={card.id} card={card} />
+                    ))}
+                </div>
             ) : (
-                <p className={styles.empty}>
-                    {error ? t('cards.apiError') : t('cards.noResults')}
-                </p>
+                <p className={styles.empty}>{t('cards.noResults')}</p>
             )}
         </main>
     );
