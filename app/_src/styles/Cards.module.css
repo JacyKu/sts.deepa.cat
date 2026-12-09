@@ -222,28 +222,31 @@
     pointer-events: none;
     opacity: 0;
     background:
-        radial-gradient(
-            circle at var(--gloss-x, 50%) var(--gloss-y, 50%),
-            rgba(255, 255, 255, 0.85) 0%,
-            rgba(255, 255, 255, 0.2) 10%,
-            transparent 32%
+        linear-gradient(
+            115deg,
+            transparent 34%,
+            rgba(255, 255, 255, 0.08) 43%,
+            rgba(255, 255, 255, 0.38) 49%,
+            rgba(255, 255, 255, 0.7) 51%,
+            rgba(255, 255, 255, 0.22) 55%,
+            transparent 66%
         ),
         linear-gradient(
             115deg,
-            transparent 27%,
-            rgba(255, 0, 120, 0.3) 38%,
-            rgba(255, 180, 0, 0.26) 45%,
-            rgba(255, 255, 0, 0.2) 50%,
-            rgba(0, 255, 160, 0.24) 55%,
-            rgba(0, 160, 255, 0.3) 62%,
-            rgba(120, 0, 255, 0.3) 70%,
-            transparent 82%
+            transparent 24%,
+            rgba(255, 0, 120, 0.18) 36%,
+            rgba(255, 180, 0, 0.16) 43%,
+            rgba(255, 255, 0, 0.12) 48%,
+            rgba(0, 255, 160, 0.16) 54%,
+            rgba(0, 160, 255, 0.18) 60%,
+            rgba(120, 0, 255, 0.18) 68%,
+            transparent 80%
         );
     background-position:
-        center,
+        var(--gloss-x, 50%) var(--gloss-y, 50%),
         var(--gloss-x, 50%) var(--gloss-y, 50%);
     background-size:
-        100% 100%,
+        220% 220%,
         220% 220%;
     filter: saturate(1.35);
     mix-blend-mode: screen;
