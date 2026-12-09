@@ -158,7 +158,7 @@
     left: 50%;
     z-index: 2;
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     justify-content: center;
     gap: 1px;
@@ -171,9 +171,9 @@
 }
 
 .costIcon {
-    width: 27px;
-    height: 27px;
-    image-rendering: pixelated;
+    width: 30px;
+    height: 30px;
+    image-rendering: auto;
 }
 
 .cardArt {
@@ -269,11 +269,12 @@
 }
 
 .manaIcon {
-    width: 17px;
-    height: 17px;
+    display: inline-block;
+    width: 18px;
+    height: 18px;
     margin: 0 1px;
     vertical-align: -3px;
-    image-rendering: pixelated;
+    image-rendering: auto;
 }
 
 .empty {
