@@ -279,6 +279,19 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
                 ? styles.cardNameCompact
                 : '';
 
+    function handlePointerMove(event) {
+        const rect = event.currentTarget.getBoundingClientRect();
+        const x = ((event.clientX - rect.left) / rect.width) * 100;
+        const y = ((event.clientY - rect.top) / rect.height) * 100;
+        event.currentTarget.style.setProperty('--gloss-x', `${x}%`);
+        event.currentTarget.style.setProperty('--gloss-y', `${y}%`);
+    }
+
+    function handlePointerLeave(event) {
+        event.currentTarget.style.setProperty('--gloss-x', '50%');
+        event.currentTarget.style.setProperty('--gloss-y', '50%');
+    }
+
     return (
         <article
             className={`${styles.card} ${headerClass} ${flipped ? styles.cardFlipped : ''}`}
@@ -287,6 +300,8 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
             aria-pressed={flipped}
             aria-label={flipped ? `Hide ${card.name}` : `Reveal ${card.name}`}
             onClick={() => onToggle(card.id)}
+            onPointerMove={handlePointerMove}
+            onPointerLeave={handlePointerLeave}
             onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault();
@@ -362,8 +377,11 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
                     </span>
                 </footer>
             </div>
+                    <span className={styles.cardGloss} aria-hidden="true" />
                 </div>
-                <div className={styles.cardBack} aria-hidden="true" />
+                <div className={styles.cardBack} aria-hidden="true">
+                    <span className={styles.cardGloss} />
+                </div>
             </div>
         </article>
     );
