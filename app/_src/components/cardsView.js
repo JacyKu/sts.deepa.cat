@@ -10,6 +10,8 @@ const TYPE_ORDER = ['Mob', 'Artifact', 'Spell'];
 const COST_IMAGE_BASE = '/runestone-cards/cost';
 const ART_IMAGE_BASE = '/runestone-cards/art';
 const UNSPOILER_STORAGE_KEY = 'sts-cards-unspoiler';
+const INITIAL_CARD_COUNT = 48;
+const CARD_LOAD_STEP = 36;
 
 const MANA = {
     A: { file: 'air', name: 'Air' },
@@ -249,7 +251,7 @@ function ManaText({ text }) {
     return nodes;
 }
 
-function CardTile({ card, flipped, onToggle }) {
+const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
     const t = useTranslation();
     const tokens = costTokens(card.cost);
     const costLabel = tokens.map((token) => token.label).join(', ');
@@ -284,11 +286,11 @@ function CardTile({ card, flipped, onToggle }) {
             tabIndex={0}
             aria-pressed={flipped}
             aria-label={flipped ? `Hide ${card.name}` : `Reveal ${card.name}`}
-            onClick={onToggle}
+            onClick={() => onToggle(card.id)}
             onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault();
-                    onToggle();
+                    onToggle(card.id);
                 }
             }}
         >
@@ -365,7 +367,7 @@ function CardTile({ card, flipped, onToggle }) {
             </div>
         </article>
     );
-}
+});
 
 export default function CardsView({ cards }) {
     const t = useTranslation();
@@ -375,6 +377,8 @@ export default function CardsView({ cards }) {
     const [sort, setSort] = React.useState('name');
     const [unspoiler, setUnspoiler] = React.useState(false);
     const [revealedCards, setRevealedCards] = React.useState(() => new Set());
+    const [visibleCount, setVisibleCount] = React.useState(INITIAL_CARD_COUNT);
+    const loadMoreRef = React.useRef(null);
 
     React.useEffect(() => {
         try {
@@ -397,14 +401,14 @@ export default function CardsView({ cards }) {
         });
     }
 
-    function toggleCard(cardId) {
+    const toggleCard = React.useCallback((cardId) => {
         setRevealedCards((current) => {
             const next = new Set(current);
             if (next.has(cardId)) next.delete(cardId);
             else next.add(cardId);
             return next;
         });
-    }
+    }, []);
 
     const typeOptions = React.useMemo(() => {
         const counts = new Map();
@@ -455,6 +459,29 @@ export default function CardsView({ cards }) {
         });
     }, [cards, query, type, tier, sort]);
 
+    React.useEffect(() => {
+        setVisibleCount(INITIAL_CARD_COUNT);
+    }, [query, type, tier, sort]);
+
+    React.useEffect(() => {
+        const node = loadMoreRef.current;
+        if (!node || visibleCount >= visible.length) return undefined;
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries.some((entry) => entry.isIntersecting)) {
+                    setVisibleCount((current) =>
+                        Math.min(current + CARD_LOAD_STEP, visible.length)
+                    );
+                }
+            },
+            { rootMargin: '600px 0px' }
+        );
+        observer.observe(node);
+        return () => observer.disconnect();
+    }, [visibleCount, visible.length]);
+
+    const displayed = visible.slice(0, visibleCount);
+    const hasMore = visibleCount < visible.length;
     const filtersActive = query.trim() !== '' || type !== 'all' || tier !== 'all';
 
     return (
@@ -541,20 +568,27 @@ export default function CardsView({ cards }) {
             </div>
 
             {visible.length ? (
-                <div className={styles.grid}>
-                    {visible.map((card) => (
-                        <CardTile
-                            key={card.id}
-                            card={card}
-                            flipped={
-                                unspoiler
-                                    ? !revealedCards.has(card.id)
-                                    : revealedCards.has(card.id)
-                            }
-                            onToggle={() => toggleCard(card.id)}
-                        />
-                    ))}
-                </div>
+                <>
+                    <div className={styles.grid}>
+                        {displayed.map((card) => (
+                            <CardTile
+                                key={card.id}
+                                card={card}
+                                flipped={
+                                    unspoiler
+                                        ? !revealedCards.has(card.id)
+                                        : revealedCards.has(card.id)
+                                }
+                                onToggle={toggleCard}
+                            />
+                        ))}
+                    </div>
+                    {hasMore ? (
+                        <div ref={loadMoreRef} className={styles.loadMore}>
+                            {t('cards.loadingMore')}
+                        </div>
+                    ) : null}
+                </>
             ) : (
                 <p className={styles.empty}>{t('cards.noResults')}</p>
             )}
