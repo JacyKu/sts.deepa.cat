@@ -287,11 +287,14 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
         event.currentTarget.style.setProperty('--gloss-y', `${y}%`);
         event.currentTarget.style.setProperty('--tilt-x', `${(0.5 - y / 100) * 24}deg`);
         event.currentTarget.style.setProperty('--tilt-y', `${(x / 100 - 0.5) * 24}deg`);
+        event.currentTarget.dataset.tilted =
+            Math.abs(x - 50) + Math.abs(y - 50) > 12 ? 'true' : 'false';
     }
 
     function handlePointerLeave(event) {
         event.currentTarget.style.setProperty('--tilt-x', '0deg');
         event.currentTarget.style.setProperty('--tilt-y', '0deg');
+        delete event.currentTarget.dataset.tilted;
     }
 
     return (
@@ -311,6 +314,12 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
                 }
             }}
         >
+            <div className={styles.cardStaticDepth} aria-hidden="true">
+                <span className={`${styles.cardEdge} ${styles.cardEdgeLeft}`} />
+                <span className={`${styles.cardEdge} ${styles.cardEdgeRight}`} />
+                <span className={`${styles.cardEdge} ${styles.cardEdgeTop}`} />
+                <span className={`${styles.cardEdge} ${styles.cardEdgeBottom}`} />
+            </div>
             <div className={styles.cardTilt}>
             <div className={styles.cardInner}>
                 <div className={styles.cardFront}>
