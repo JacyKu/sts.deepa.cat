@@ -164,11 +164,6 @@
     align-items: center;
     justify-content: center;
     gap: 1px;
-    padding: 3px 8px;
-    background: var(--glass-menu);
-    border: 2px solid var(--glass-border);
-    border-radius: 999px;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
     transform: translate(-50%, 50%);
 }
 
