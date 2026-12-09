@@ -138,6 +138,7 @@
     text-align: center;
     text-overflow: ellipsis;
     white-space: nowrap;
+    padding-bottom: 8px;
     filter: var(--game-text-filter);
 }
 
