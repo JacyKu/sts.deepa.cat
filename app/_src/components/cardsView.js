@@ -84,11 +84,21 @@ function CardTile({ card }) {
     const tokens = costTokens(card.cost);
     const costLabel = tokens.map((token) => token.label).join(', ');
     const description = card.description || '';
+    const nameClass =
+        card.name.length > 30
+            ? styles.cardNameTiny
+            : card.name.length > 24
+              ? styles.cardNameSmall
+              : card.name.length > 18
+                ? styles.cardNameCompact
+                : '';
 
     return (
         <article className={styles.card}>
             <header className={styles.cardHeader}>
-                <h2 className={styles.cardName}>{card.name}</h2>
+                <h2 className={`${styles.cardName} ${nameClass}`} title={card.name}>
+                    {card.name}
+                </h2>
                 <span className={styles.cardCost} role="img" aria-label={costLabel}>
                     {tokens.map((token, index) => (
                         <img
@@ -117,6 +127,14 @@ function CardTile({ card }) {
                     </p>
                 ) : null}
                 <footer className={styles.cardFooter}>
+                    <span className={`${styles.footerStat} ${styles.footerPower}`}>
+                        {card.power !== null ? (
+                            <>
+                                <span className={styles.statLabel}>{t('cards.power')}</span>
+                                <span className={styles.statValue}>{card.power}</span>
+                            </>
+                        ) : null}
+                    </span>
                     <div className={styles.cardMeta}>
                         <span
                             className={styles.cardType}
@@ -128,22 +146,14 @@ function CardTile({ card }) {
                             <span className={styles.species}>{card.species.join(' · ')}</span>
                         ) : null}
                     </div>
-                    {card.power !== null || card.health !== null ? (
-                        <div className={styles.stats}>
-                            {card.power !== null ? (
-                                <span className={styles.stat}>
-                                    <span className={styles.statLabel}>{t('cards.power')}</span>
-                                    {card.power}
-                                </span>
-                            ) : null}
-                            {card.health !== null ? (
-                                <span className={styles.stat}>
-                                    <span className={styles.statLabel}>{t('cards.health')}</span>
-                                    {card.health}
-                                </span>
-                            ) : null}
-                        </div>
-                    ) : null}
+                    <span className={`${styles.footerStat} ${styles.footerHealth}`}>
+                        {card.health !== null ? (
+                            <>
+                                <span className={styles.statLabel}>{t('cards.health')}</span>
+                                <span className={styles.statValue}>{card.health}</span>
+                            </>
+                        ) : null}
+                    </span>
                 </footer>
             </div>
         </article>
