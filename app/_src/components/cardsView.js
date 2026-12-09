@@ -87,6 +87,20 @@ function CardTile({ card }) {
 
     return (
         <article className={styles.card}>
+            <header className={styles.cardHeader}>
+                <h2 className={styles.cardName}>{card.name}</h2>
+                <span className={styles.cardCost} role="img" aria-label={costLabel}>
+                    {tokens.map((token, index) => (
+                        <img
+                            key={`${token.file}-${index}`}
+                            className={styles.costIcon}
+                            src={`${COST_IMAGE_BASE}/${token.file}.png`}
+                            alt=""
+                            aria-hidden="true"
+                        />
+                    ))}
+                </span>
+            </header>
             <img
                 className={styles.cardArt}
                 src={`${ART_IMAGE_BASE}/${card.id}.webp`}
@@ -97,53 +111,40 @@ function CardTile({ card }) {
                 decoding="async"
             />
             <div className={styles.cardBody}>
-                <div className={styles.cardTop}>
-                    <span className={styles.cost} role="img" aria-label={costLabel}>
-                        {tokens.map((token, index) => (
-                            <img
-                                key={`${token.file}-${index}`}
-                                className={styles.costIcon}
-                                src={`${COST_IMAGE_BASE}/${token.file}.png`}
-                                alt=""
-                                aria-hidden="true"
-                            />
-                        ))}
-                    </span>
-                    <span className={styles.tier} title={TIER_HELP[card.tier]}>
-                        {card.tier}
-                    </span>
-                </div>
-                <h2 className={styles.cardName}>{card.name}</h2>
-                <p
-                    className={styles.cardType}
-                    title={`${TYPE_HELP[card.type] || ''} ${TIER_HELP[card.tier] || ''}`.trim()}
-                >
-                    {card.tierRaw || `${card.tier} ${card.type}`}
-                </p>
-                {card.species.length ? (
-                    <p className={styles.species}>{card.species.join(' · ')}</p>
-                ) : null}
                 {description ? (
                     <p className={styles.cardText}>
                         <ManaText text={description} />
                     </p>
                 ) : null}
-                {card.power !== null || card.health !== null ? (
-                    <div className={styles.stats}>
-                        {card.power !== null ? (
-                            <span className={styles.stat}>
-                                <span className={styles.statLabel}>{t('cards.power')}</span>
-                                {card.power}
-                            </span>
-                        ) : null}
-                        {card.health !== null ? (
-                            <span className={styles.stat}>
-                                <span className={styles.statLabel}>{t('cards.health')}</span>
-                                {card.health}
-                            </span>
+                <footer className={styles.cardFooter}>
+                    <div className={styles.cardMeta}>
+                        <span
+                            className={styles.cardType}
+                            title={`${TYPE_HELP[card.type] || ''} ${TIER_HELP[card.tier] || ''}`.trim()}
+                        >
+                            {card.tierRaw || `${card.tier} ${card.type}`}
+                        </span>
+                        {card.species.length ? (
+                            <span className={styles.species}>{card.species.join(' · ')}</span>
                         ) : null}
                     </div>
-                ) : null}
+                    {card.power !== null || card.health !== null ? (
+                        <div className={styles.stats}>
+                            {card.power !== null ? (
+                                <span className={styles.stat}>
+                                    <span className={styles.statLabel}>{t('cards.power')}</span>
+                                    {card.power}
+                                </span>
+                            ) : null}
+                            {card.health !== null ? (
+                                <span className={styles.stat}>
+                                    <span className={styles.statLabel}>{t('cards.health')}</span>
+                                    {card.health}
+                                </span>
+                            ) : null}
+                        </div>
+                    ) : null}
+                </footer>
             </div>
         </article>
     );
