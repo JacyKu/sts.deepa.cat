@@ -1,0 +1,748 @@
+.page {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    padding: 0 12px 48px;
+    color: var(--text-1);
+}
+
+.title {
+    margin: 20px 0 8px;
+    font-size: 40px;
+    font-weight: 500;
+    line-height: 48px;
+    text-align: center;
+}
+
+.description {
+    max-width: 720px;
+    margin: 0 0 4px;
+    color: var(--text-2);
+    text-align: center;
+}
+
+.count {
+    margin: 0 0 20px;
+    color: var(--text-2);
+    font-size: 13px;
+    text-align: center;
+}
+
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+    width: 100%;
+    max-width: 1100px;
+}
+
+.searchField {
+    display: flex;
+    flex: 2 1 260px;
+    flex-direction: column;
+}
+
+.filterField {
+    flex: 1 1 180px;
+}
+
+.filterField > div {
+    width: 100%;
+}
+
+.input {
+    width: 100%;
+    height: 42px;
+    padding: 0 12px;
+    background: var(--glass-1);
+    border: 2px solid var(--glass-border);
+    color: var(--text-1);
+    font-size: 14px;
+}
+
+.input::placeholder {
+    color: var(--text-2);
+}
+
+.input:focus {
+    border-color: var(--accent-line, var(--control-border-focus));
+    outline: none;
+}
+
+.clear {
+    align-self: center;
+    margin: 10px 0 0;
+    padding: 6px 10px;
+    background: transparent;
+    border: 1px solid var(--glass-border);
+    color: var(--text-2);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.clear:hover {
+    border-color: var(--accent-line, var(--control-border-hover));
+    color: var(--text-1);
+}
+
+.viewRow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 1100px;
+    margin-top: 12px;
+}
+
+.spoilerHint {
+    color: var(--text-2);
+    font-size: 12px;
+}
+
+.unspoiler {
+    margin-left: auto;
+    padding: 7px 12px;
+    background: var(--glass-1);
+    border: 2px solid var(--glass-border);
+    color: var(--text-1);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.unspoiler:hover {
+    background: var(--glass-2);
+    border-color: var(--control-border-hover);
+}
+
+.unspoilerOn {
+    background: var(--accent-soft);
+    border-color: var(--accent-line);
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    align-items: start;
+    gap: 28px;
+    width: 100%;
+    max-width: 1100px;
+    margin-top: 18px;
+}
+
+.card {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    --card-thickness: 24px;
+    container-type: inline-size;
+    aspect-ratio: 320 / 480;
+    perspective: 1100px;
+    color: var(--text-1);
+    cursor: pointer;
+}
+
+.cardPlaceholder {
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--card-accent, var(--glass-border));
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 40%),
+        var(--surface-2);
+    box-shadow: var(--shadow-elevated);
+    opacity: 0.55;
+    pointer-events: none;
+}
+
+.cardStaticEdgesA,
+.cardStaticEdgesB,
+.cardStaticEdgesC,
+.cardStaticEdgesD {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    perspective: 1100px;
+    pointer-events: none;
+    transition: opacity 120ms ease;
+}
+
+.cardStaticEdgesA {
+    perspective-origin: 38% 62%;
+}
+
+.cardStaticEdgesB {
+    perspective-origin: 62% 38%;
+}
+
+.cardStaticEdgesC {
+    perspective-origin: 62% 62%;
+    clip-path: inset(-24px calc(100% - 24px) calc(100% - 24px) -24px);
+}
+
+.cardStaticEdgesD {
+    perspective-origin: 38% 38%;
+    clip-path: inset(calc(100% - 24px) -24px -24px calc(100% - 24px));
+}
+
+.card:not(.cardFlipped) .cardStaticEdgesA,
+.card:not(.cardFlipped) .cardStaticEdgesB,
+.card:not(.cardFlipped) .cardStaticEdgesC,
+.card:not(.cardFlipped) .cardStaticEdgesD,
+.card[data-tilted='true'] .cardStaticEdgesA,
+.card[data-tilted='true'] .cardStaticEdgesB,
+.card[data-tilted='true'] .cardStaticEdgesC,
+.card[data-tilted='true'] .cardStaticEdgesD {
+    opacity: 0;
+}
+
+.cardTilt {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex: 1;
+    width: 100%;
+    transform-style: flat;
+    transition: transform 120ms ease-out;
+}
+
+.card:hover .cardTilt,
+.card:focus-within .cardTilt {
+    transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    transform-style: preserve-3d;
+}
+
+.cardInner {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    width: 100%;
+    transform: rotateY(180deg);
+    transform-origin: center center;
+    transform-style: preserve-3d;
+    transition: transform 360ms cubic-bezier(0.22, 1.12, 0.36, 1);
+}
+
+.cardFlipped .cardInner {
+    transform: none;
+}
+
+.cardFront,
+.cardBack {
+    border: 2px solid var(--glass-border);
+    box-shadow: var(--shadow-elevated);
+}
+
+.cardFront {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-color: var(--card-accent, var(--glass-border));
+    background: var(--glass-1);
+    backface-visibility: visible;
+    -webkit-backface-visibility: visible;
+}
+
+/* Firefox paints the 3D edge quads behind the front face. Nudging the face
+   back restores the paint order without changing the layout or Chrome.
+   Isolating the flip container also stops Firefox from dropping the painted
+   card contents when another card is flipped. */
+@supports (-moz-appearance: none) {
+    .cardTilt {
+        contain: paint;
+    }
+
+    .card:hover .cardTilt,
+    .card:focus-within .cardTilt {
+        contain: none;
+    }
+
+    .cardFront {
+        transform: translateZ(-2px);
+    }
+}
+
+.cardBack {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border: 0;
+    background-color: #e0d3b8;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    transform: rotateY(180deg) translateZ(var(--card-thickness));
+    transition: box-shadow 200ms ease;
+}
+
+.cardBackImage {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    image-rendering: pixelated;
+    pointer-events: none;
+}
+
+/* The 3D edge quads sit behind the card back, so Secret Rares also get a
+   rainbow border on the back. This stays attached while the card is tilted. */
+.cardRainbow .cardBack::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border: 4px solid #c084fc;
+    border-image: linear-gradient(
+            var(--edge-angle, 90deg),
+            #ff3b3b,
+            #ff9f1c,
+            #ffe66d,
+            #4ade80,
+            #38bdf8,
+            #8b5cf6,
+            #ff4ecd
+        )
+        1;
+    pointer-events: none;
+}
+
+.card:not(.cardFlipped):hover .cardBack {
+    box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.2),
+        0 0 28px rgba(156, 89, 209, 0.5),
+        var(--shadow-elevated);
+}
+
+.cardEdge {
+    position: absolute;
+    display: block;
+    background: var(--card-accent, #b7a47e);
+    background: linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--card-accent, #b7a47e) 20%, #0b0906),
+        color-mix(in srgb, var(--card-accent, #b7a47e) 75%, #2b2114) 16%,
+        color-mix(in srgb, var(--card-accent, #b7a47e) 58%, #fff6df) 50%,
+        color-mix(in srgb, var(--card-accent, #b7a47e) 75%, #2b2114) 84%,
+        color-mix(in srgb, var(--card-accent, #b7a47e) 20%, #0b0906)
+    );
+    backface-visibility: visible;
+    pointer-events: none;
+}
+
+/* Secret Rares keep a rainbow edge at rest. The gradient angle follows the
+   pointer while the card is tilted, so the colours shift with the view. */
+.cardRainbow .cardEdge {
+    background:
+        linear-gradient(
+            var(--edge-sheen-angle, 90deg),
+            rgba(0, 0, 0, 0.55),
+            transparent 18%,
+            rgba(255, 255, 255, 0.45) 50%,
+            transparent 82%,
+            rgba(0, 0, 0, 0.55)
+        ),
+        linear-gradient(
+            var(--edge-angle, 90deg),
+            #ff3b3b,
+            #ff9f1c,
+            #ffe66d,
+            #4ade80,
+            #38bdf8,
+            #8b5cf6,
+            #ff4ecd,
+            #ff3b3b
+        );
+    background-size: 100% 100%, 200% 200%;
+    background-position: 0 0, var(--edge-shift, 50% 50%);
+}
+
+.cardRainbow .cardEdgeTop,
+.cardRainbow .cardEdgeBottom {
+    --edge-sheen-angle: 180deg;
+}
+
+.cardRainbow .cardFront {
+    border-color: #c084fc;
+    border-image: linear-gradient(
+            var(--edge-angle, 90deg),
+            #ff3b3b,
+            #ff9f1c,
+            #ffe66d,
+            #4ade80,
+            #38bdf8,
+            #8b5cf6,
+            #ff4ecd
+        )
+        1;
+}
+
+/* The card back is the default view, so Secret Rares also keep their edge
+   while the back is showing. It still hides once the card actually tilts. */
+.card.cardRainbow:not(.cardFlipped):not([data-tilted='true'])
+    .cardStaticEdgesA,
+.card.cardRainbow:not(.cardFlipped):not([data-tilted='true'])
+    .cardStaticEdgesB,
+.card.cardRainbow:not(.cardFlipped):not([data-tilted='true'])
+    .cardStaticEdgesC,
+.card.cardRainbow:not(.cardFlipped):not([data-tilted='true'])
+    .cardStaticEdgesD {
+    opacity: 1;
+}
+
+.cardEdgeLeft {
+    top: 0;
+    left: 0;
+    width: var(--card-thickness);
+    height: 100%;
+    transform-origin: left center;
+    transform: rotateY(-90deg);
+}
+
+.cardEdgeRight {
+    top: 0;
+    right: 0;
+    width: var(--card-thickness);
+    height: 100%;
+    transform-origin: right center;
+    transform: rotateY(90deg);
+}
+
+.cardEdgeTop {
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: var(--card-thickness);
+    transform-origin: center top;
+    transform: rotateX(90deg);
+}
+
+.cardEdgeBottom {
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: var(--card-thickness);
+    transform-origin: center bottom;
+    transform: rotateX(-90deg);
+}
+
+.cardGloss {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    pointer-events: none;
+    opacity: 0;
+    background:
+        linear-gradient(
+            115deg,
+            transparent 34%,
+            rgba(255, 255, 255, 0.08) 43%,
+            rgba(255, 255, 255, 0.38) 49%,
+            rgba(255, 255, 255, 0.7) 51%,
+            rgba(255, 255, 255, 0.22) 55%,
+            transparent 66%
+        ),
+        linear-gradient(
+            115deg,
+            transparent 24%,
+            rgba(255, 0, 120, 0.18) 36%,
+            rgba(255, 180, 0, 0.16) 43%,
+            rgba(255, 255, 0, 0.12) 48%,
+            rgba(0, 255, 160, 0.16) 54%,
+            rgba(0, 160, 255, 0.18) 60%,
+            rgba(120, 0, 255, 0.18) 68%,
+            transparent 80%
+        );
+    background-position:
+        var(--gloss-x, 50%) var(--gloss-y, 50%),
+        var(--gloss-x, 50%) var(--gloss-y, 50%);
+    background-size:
+        220% 220%,
+        220% 220%;
+    filter: saturate(1.35);
+    mix-blend-mode: screen;
+    transition: opacity 180ms ease;
+}
+
+.card:hover .cardBack .cardGloss {
+    opacity: 0.95;
+}
+
+.cardFront .cardGloss {
+    background: linear-gradient(
+        115deg,
+        transparent 34%,
+        rgba(255, 255, 255, 0.08) 43%,
+        rgba(255, 255, 255, 0.38) 49%,
+        rgba(255, 255, 255, 0.7) 51%,
+        rgba(255, 255, 255, 0.22) 55%,
+        transparent 66%
+    );
+    background-position: var(--gloss-x, 50%) var(--gloss-y, 50%);
+    background-size: 220% 220%;
+    filter: none;
+    mix-blend-mode: soft-light;
+}
+
+.cardFlipped:hover .cardFront .cardGloss {
+    opacity: 0.22;
+}
+
+.cardHeader {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 54px;
+    padding: 0 12px;
+    background: var(--glass-2);
+    border-bottom: 1px solid var(--glass-border);
+}
+
+.headerArtifact .cardHeader {
+    background: #ae4c3e;
+    border-bottom-color: rgba(0, 0, 0, 0.25);
+}
+
+.headerSpell .cardHeader {
+    background: #508ca8;
+    border-bottom-color: rgba(0, 0, 0, 0.25);
+}
+
+.headerArtifact .cardName,
+.headerSpell .cardName {
+    filter: none;
+    text-shadow:
+        0 1px 2px rgba(0, 0, 0, 0.8),
+        0 0 4px rgba(0, 0, 0, 0.45);
+}
+
+.cardName {
+    width: 100%;
+    margin: 0;
+    overflow: hidden;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding-bottom: 8px;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+    filter: var(--game-text-filter);
+}
+
+.cardNameCompact {
+    font-size: 18px;
+}
+
+.cardNameSmall {
+    font-size: 16px;
+}
+
+.cardNameTiny {
+    font-size: 14px;
+}
+
+.cardCost {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    z-index: 2;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    transform: translate(-50%, 50%);
+}
+
+.costIcon {
+    width: 30px;
+    height: 30px;
+    image-rendering: auto;
+}
+
+.cardArt {
+    display: block;
+    flex: 0 0 50%;
+    width: 100%;
+    height: 50%;
+    object-fit: cover;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--glass-border);
+    image-rendering: pixelated;
+}
+
+.cardBody {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    padding: 8px 14px 10px;
+}
+
+.cardText {
+    flex: 1;
+    margin: 0 0 8px;
+    color: var(--text-2);
+    font-size: 14px;
+    line-height: 1.35;
+    white-space: pre-line;
+    overflow: hidden;
+}
+
+.cardTextLong {
+    font-size: 12px;
+    line-height: 1.3;
+}
+
+.cardTextVeryLong {
+    font-size: 11px;
+    line-height: 1.25;
+}
+
+@container (max-width: 340px) {
+    .cardText {
+        font-size: 13px;
+    }
+
+    .cardTextVeryLong {
+        font-size: 10px;
+    }
+}
+
+.cardFooter {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: end;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 11px;
+    border-top: 1px solid var(--glass-border);
+}
+
+.cardMeta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    text-align: center;
+}
+
+.cardType {
+    color: var(--text-2);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    filter: var(--game-text-filter);
+}
+
+.species {
+    overflow: hidden;
+    color: var(--text-2);
+    font-size: 13px;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.footerStat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.footerPower {
+    align-items: flex-start;
+    text-align: left;
+}
+
+.footerHealth {
+    align-items: flex-end;
+    text-align: right;
+}
+
+.statValue {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.statLabel {
+    color: var(--text-2);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.footerPower .statValue {
+    color: #f7cc3d;
+    filter: var(--game-text-filter);
+}
+
+.footerHealth .statValue {
+    color: #e22727;
+    filter: var(--game-text-filter);
+}
+
+.keyword {
+    filter: var(--game-text-filter);
+}
+
+.manaIcon {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    margin: 0 1px;
+    vertical-align: -3px;
+    image-rendering: auto;
+}
+
+.loadMore {
+    width: 100%;
+    max-width: 1100px;
+    padding: 24px 0;
+    color: var(--text-2);
+    font-size: 13px;
+    text-align: center;
+}
+
+.empty {
+    margin: 40px 0;
+    color: var(--text-2);
+    text-align: center;
+}
+
+@media (max-width: 700px) {
+    .title {
+        font-size: 1.7rem;
+        line-height: 1.2;
+    }
+
+    .filters {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .searchField,
+    .filterField {
+        flex: 1 1 auto;
+    }
+
+    .grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .card {
+        transition: none;
+    }
+}

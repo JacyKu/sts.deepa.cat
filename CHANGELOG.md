@@ -17,7 +17,7 @@ Please report issues or feature requests on [Github](https://github.com/JacyKu/s
 
 - **Top navigation** - grouped into Items, Builds, Community, and Runestones dropdowns; Runestones is marked coming soon.
 - **Changes pages** - API and class changes share a tab switcher.
-- **Moderation** - add or remove moderators, paginated user and build lists, a configurable update schedule, and a combined data tab.
+- **Moderation** - add or remove moderators, paginated user and build lists, a configurable update schedule, a combined data tab, and a leaderboard cache refresh.
 
 ### Fixed
 

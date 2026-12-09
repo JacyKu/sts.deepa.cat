@@ -9,7 +9,7 @@ import MarkdownToolbar from './markdownToolbar';
 import { formatDateString } from '../utils/dateFormat';
 import { selectTheme, selectStyles } from './builds/filterRow';
 
-const TABS = ['users', 'builds', 'data', 'polls', 'notifications', 'theme'];
+const TABS = ['users', 'builds', 'data', 'leaderboards', 'polls', 'notifications', 'theme'];
 const NOTIFICATION_TYPES = ['info', 'warning', 'error'];
 
 function displayName(row) {
@@ -847,6 +847,109 @@ function DataPanel({ t }) {
 }
 
 // ---------------------------------------------------------------------------
+// Leaderboard cache
+// ---------------------------------------------------------------------------
+
+const LEADERBOARD_CACHE_ENDPOINT = '/api/v2/leaderboards/cache';
+
+// The cache refresh runs in the background on the server, so the panel polls
+// the public status endpoint until the snapshot reports it is done.
+function LeaderboardsPanel({ t }) {
+    const [status, setStatus] = React.useState(null);
+    const [error, setError] = React.useState(null);
+    const [busy, setBusy] = React.useState(false);
+
+    const load = React.useCallback(() => {
+        fetch(LEADERBOARD_CACHE_ENDPOINT, { cache: 'no-store' })
+            .then((response) => (response.ok ? response.json() : Promise.reject(new Error('HTTP ' + response.status))))
+            .then((data) => {
+                setStatus(data);
+                setError(null);
+            })
+            .catch(() => setError(t('moderation.leaderboards.error')));
+    }, [t]);
+
+    React.useEffect(() => {
+        load();
+    }, [load]);
+
+    const refreshing = Boolean(status?.refreshing);
+    React.useEffect(() => {
+        if (!refreshing) return undefined;
+        const timer = setInterval(load, 3000);
+        return () => clearInterval(timer);
+    }, [refreshing, load]);
+
+    async function refresh() {
+        setBusy(true);
+        setError(null);
+        try {
+            const response = await fetch(LEADERBOARD_CACHE_ENDPOINT, { method: 'POST' });
+            const data = await response.json().catch(() => null);
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            if (data) setStatus(data);
+        } catch (e) {
+            setError(t('moderation.leaderboards.error'));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    const lastCompleted = status?.lastCompletedAt
+        ? formatDateString(status.lastCompletedAt, { includeTime: true, utc: true })
+        : null;
+    const counts = status
+        ? t('moderation.leaderboards.counts')
+              .replace('{boards}', Number(status.boards || 0).toLocaleString())
+              .replace('{scores}', Number(status.scores || 0).toLocaleString())
+        : null;
+    const badgeClass = refreshing ? styles.badgeSuspend : status?.ready ? styles.badgeOk : styles.badge;
+
+    return (
+        <>
+            <p className={styles.muted}>{t('moderation.leaderboards.description')}</p>
+            <div className={styles.formActions}>
+                <button type="button" className={styles.button} onClick={refresh} disabled={busy || refreshing}>
+                    {busy || refreshing
+                        ? t('moderation.leaderboards.refreshing')
+                        : t('moderation.leaderboards.refresh')}
+                </button>
+                {status ? (
+                    <span className={`${styles.badge} ${badgeClass}`}>
+                        {refreshing
+                            ? t('moderation.leaderboards.status.refreshing')
+                            : status.ready
+                              ? t('moderation.leaderboards.status.ready')
+                              : t('moderation.leaderboards.status.notReady')}
+                    </span>
+                ) : null}
+            </div>
+            {error && <p className={styles.error}>{error}</p>}
+            <div className={styles.field}>
+                <span>{t('moderation.leaderboards.statusLabel')}</span>
+                {status ? (
+                    <>
+                        {lastCompleted && (
+                            <p className={styles.rowMeta}>
+                                {t('moderation.leaderboards.lastCompleted')}: {lastCompleted} UTC
+                            </p>
+                        )}
+                        {counts && <p className={styles.rowMeta}>{counts}</p>}
+                        {status.error && (
+                            <p className={styles.error}>
+                                {t('moderation.leaderboards.lastError')}: {status.error}
+                            </p>
+                        )}
+                    </>
+                ) : (
+                    <p className={styles.muted}>{t('moderation.loading')}</p>
+                )}
+            </div>
+        </>
+    );
+}
+
+// ---------------------------------------------------------------------------
 // Update name polls
 // ---------------------------------------------------------------------------
 
@@ -1329,6 +1432,7 @@ export default function ModerationPage({ moderatorId }) {
             {tab === 'users' && <UsersPanel t={t} moderatorId={moderatorId} />}
             {tab === 'builds' && <BuildsPanel t={t} />}
             {tab === 'data' && <DataPanel t={t} />}
+            {tab === 'leaderboards' && <LeaderboardsPanel t={t} />}
             {tab === 'polls' && <PollsPanel t={t} />}
             {tab === 'notifications' && <NotificationsPanel t={t} />}
             {tab === 'theme' && <ThemePanel t={t} />}
