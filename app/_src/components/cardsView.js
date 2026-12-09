@@ -285,8 +285,8 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
         const y = ((event.clientY - rect.top) / rect.height) * 100;
         event.currentTarget.style.setProperty('--gloss-x', `${x}%`);
         event.currentTarget.style.setProperty('--gloss-y', `${y}%`);
-        event.currentTarget.style.setProperty('--tilt-x', `${(0.5 - y / 100) * 30}deg`);
-        event.currentTarget.style.setProperty('--tilt-y', `${(x / 100 - 0.5) * 30}deg`);
+        event.currentTarget.style.setProperty('--tilt-x', `${(0.5 - y / 100) * 24}deg`);
+        event.currentTarget.style.setProperty('--tilt-y', `${(x / 100 - 0.5) * 24}deg`);
     }
 
     function handlePointerLeave(event) {
