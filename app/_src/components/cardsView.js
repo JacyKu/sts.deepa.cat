@@ -104,13 +104,80 @@ function escapeRegExp(value) {
     return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+const KEYWORD_NAMES = [
+    ...new Set([
+        ...Object.keys(KEYWORD_COLORS),
+        'Arcane Strike',
+        'Blighted',
+        'Brawler',
+        "Can't Attack",
+        "Can't Move",
+        'Counter',
+        'Disarm',
+        'Doom',
+        'Elemental Arrows',
+        'Evolve',
+        'Frozen',
+        'Hearty',
+        'Hellborn',
+        'Ignore Protection',
+        'Invisible',
+        'Kicker',
+        'Life Drain',
+        'Marked',
+        'Negate Immune',
+        'On Death',
+        'On Draw',
+        'On Sacrifice',
+        'Poisonous',
+        'Possess',
+        'Retreating',
+        'Scry',
+        'Soul Link',
+        'Sweeping Edge',
+        'Thorns',
+        'Triage',
+        'Winded',
+    ]),
+];
+
 const KEYWORD_REGEX = new RegExp(
-    `\\b(${Object.keys(KEYWORD_COLORS)
-        .sort((a, b) => b.length - a.length)
+    `\\b(${KEYWORD_NAMES.sort((a, b) => b.length - a.length)
         .map(escapeRegExp)
         .join('|')})\\b`,
     'gi'
 );
+
+const KEYWORD_ONLY_REGEX = new RegExp(
+    `^(?:${KEYWORD_NAMES.sort((a, b) => b.length - a.length)
+        .map(escapeRegExp)
+        .join('|')})(?:\\s+\\d+)?$`,
+    'i'
+);
+
+function isKeywordOnly(sentence) {
+    const text = String(sentence || '')
+        .trim()
+        .replace(/[.!?]+$/, '');
+    if (!text) return false;
+    return text.split(/,\s*/).every((part) => KEYWORD_ONLY_REGEX.test(part.trim()));
+}
+
+function formatDescription(description) {
+    const text = String(description || '').trim();
+    if (!text) return text;
+
+    const sentences = text.split(/(?<=\.)\s+/);
+    const keywords = [];
+    let index = 0;
+    while (index < sentences.length && isKeywordOnly(sentences[index])) {
+        keywords.push(sentences[index].trim());
+        index += 1;
+    }
+
+    if (!keywords.length || index >= sentences.length) return text;
+    return `${keywords.join('\n')}\n\n${sentences.slice(index).join(' ')}`;
+}
 
 function nameColorFor(card) {
     if (NAME_COLOR_OVERRIDES[card.id]) return NAME_COLOR_OVERRIDES[card.id];
@@ -185,7 +252,7 @@ function CardTile({ card }) {
     const t = useTranslation();
     const tokens = costTokens(card.cost);
     const costLabel = tokens.map((token) => token.label).join(', ');
-    const description = card.description || '';
+    const description = formatDescription(card.description || '');
     const nameColor = nameColorFor(card);
     const typeColor = TYPE_COLORS[card.type] || 'inherit';
     const headerClass =
