@@ -290,8 +290,6 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
     }
 
     function handlePointerLeave(event) {
-        event.currentTarget.style.setProperty('--gloss-x', '50%');
-        event.currentTarget.style.setProperty('--gloss-y', '50%');
         event.currentTarget.style.setProperty('--tilt-x', '0deg');
         event.currentTarget.style.setProperty('--tilt-y', '0deg');
     }
