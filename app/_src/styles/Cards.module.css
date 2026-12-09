@@ -100,9 +100,7 @@
 .card {
     display: flex;
     flex-direction: column;
-    gap: 7px;
-    min-height: 220px;
-    padding: 13px 14px 12px;
+    overflow: hidden;
     background: var(--glass-1);
     border: 2px solid var(--glass-border);
     box-shadow: var(--shadow-elevated);
@@ -117,6 +115,23 @@
     background: var(--glass-2);
     border-color: var(--control-border-hover);
     transform: translateY(-2px);
+}
+
+.cardArt {
+    display: block;
+    width: 100%;
+    aspect-ratio: 268 / 208;
+    object-fit: cover;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--glass-border);
+}
+
+.cardBody {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 7px;
+    padding: 13px 14px 12px;
 }
 
 .cardTop {
@@ -135,8 +150,8 @@
 }
 
 .costIcon {
-    width: 23px;
-    height: 23px;
+    width: 26px;
+    height: 26px;
     image-rendering: pixelated;
 }
 
@@ -179,8 +194,8 @@
 }
 
 .manaIcon {
-    width: 14px;
-    height: 14px;
+    width: 17px;
+    height: 17px;
     margin: 0 1px;
     vertical-align: -3px;
     image-rendering: pixelated;

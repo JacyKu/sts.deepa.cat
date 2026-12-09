@@ -8,6 +8,7 @@ import SelectInput from './items/selectInput';
 const TIER_ORDER = ['Normal', 'Elite', 'Boss', 'Token'];
 const TYPE_ORDER = ['Mob', 'Artifact', 'Spell'];
 const COST_IMAGE_BASE = '/runestone-cards/cost';
+const ART_IMAGE_BASE = '/runestone-cards/art';
 
 const MANA = {
     A: { file: 'air', name: 'Air' },
@@ -16,6 +17,19 @@ const MANA = {
     F: { file: 'fire', name: 'Fire' },
     L: { file: 'light', name: 'Light' },
     W: { file: 'water', name: 'Water' },
+};
+
+const TIER_HELP = {
+    Normal: 'Typical cards. Max 3 copies per deck.',
+    Elite: 'Stronger cards. Max 1 copy per deck.',
+    Boss: "Your deck's leader. Starts in the Boss Zone; when it dies it returns with an additional +1 mana cost.",
+    Token: 'Made by other cards. When these cards leave the field, they disappear.',
+};
+
+const TYPE_HELP = {
+    Mob: 'Played in the Front or Back Row. Attacks in front of it and blocks while in front.',
+    Artifact: 'Played in the Back Row. Remains on the board and provides supportive effects.',
+    Spell: 'Played in the Back Row. One-time effect, then sent to the discard pile.',
 };
 
 function manaValue(cost) {
@@ -72,44 +86,61 @@ function CardTile({ card }) {
 
     return (
         <article className={styles.card}>
-            <div className={styles.cardTop}>
-                <span className={styles.cost} role="img" aria-label={costLabel}>
-                    {tokens.map((token, index) => (
-                        <img
-                            key={`${token.file}-${index}`}
-                            className={styles.costIcon}
-                            src={`${COST_IMAGE_BASE}/${token.file}.png`}
-                            alt=""
-                            aria-hidden="true"
-                        />
-                    ))}
-                </span>
-                <span className={styles.tier}>{card.tier}</span>
-            </div>
-            <h2 className={styles.cardName}>{card.name}</h2>
-            <p className={styles.cardType}>{card.tierRaw || `${card.tier} ${card.type}`}</p>
-            {card.species.length ? <p className={styles.species}>{card.species.join(' · ')}</p> : null}
-            {card.description ? (
-                <p className={styles.cardText}>
-                    <ManaText text={card.description} />
-                </p>
-            ) : null}
-            {card.power !== null || card.health !== null ? (
-                <div className={styles.stats}>
-                    {card.power !== null ? (
-                        <span className={styles.stat}>
-                            <span className={styles.statLabel}>{t('cards.power')}</span>
-                            {card.power}
-                        </span>
-                    ) : null}
-                    {card.health !== null ? (
-                        <span className={styles.stat}>
-                            <span className={styles.statLabel}>{t('cards.health')}</span>
-                            {card.health}
-                        </span>
-                    ) : null}
+            <img
+                className={styles.cardArt}
+                src={`${ART_IMAGE_BASE}/${card.id}.webp`}
+                alt=""
+                width={268}
+                height={208}
+                loading="lazy"
+                decoding="async"
+            />
+            <div className={styles.cardBody}>
+                <div className={styles.cardTop}>
+                    <span className={styles.cost} role="img" aria-label={costLabel}>
+                        {tokens.map((token, index) => (
+                            <img
+                                key={`${token.file}-${index}`}
+                                className={styles.costIcon}
+                                src={`${COST_IMAGE_BASE}/${token.file}.png`}
+                                alt=""
+                                aria-hidden="true"
+                            />
+                        ))}
+                    </span>
+                    <span className={styles.tier} title={TIER_HELP[card.tier]}>
+                        {card.tier}
+                    </span>
                 </div>
-            ) : null}
+                <h2 className={styles.cardName}>{card.name}</h2>
+                <p className={styles.cardType} title={TYPE_HELP[card.type]}>
+                    {card.tierRaw || `${card.tier} ${card.type}`}
+                </p>
+                {card.species.length ? (
+                    <p className={styles.species}>{card.species.join(' · ')}</p>
+                ) : null}
+                {card.description ? (
+                    <p className={styles.cardText}>
+                        <ManaText text={card.description} />
+                    </p>
+                ) : null}
+                {card.power !== null || card.health !== null ? (
+                    <div className={styles.stats}>
+                        {card.power !== null ? (
+                            <span className={styles.stat}>
+                                <span className={styles.statLabel}>{t('cards.power')}</span>
+                                {card.power}
+                            </span>
+                        ) : null}
+                        {card.health !== null ? (
+                            <span className={styles.stat}>
+                                <span className={styles.statLabel}>{t('cards.health')}</span>
+                                {card.health}
+                            </span>
+                        ) : null}
+                    </div>
+                ) : null}
+            </div>
         </article>
     );
 }
