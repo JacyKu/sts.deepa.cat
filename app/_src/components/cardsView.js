@@ -254,6 +254,12 @@ function CardTile({ card, flipped, onToggle }) {
     const tokens = costTokens(card.cost);
     const costLabel = tokens.map((token) => token.label).join(', ');
     const description = formatDescription(card.description || '');
+    const textSizeClass =
+        description.length > 300
+            ? styles.cardTextVeryLong
+            : description.length > 200
+              ? styles.cardTextLong
+              : '';
     const nameColor = nameColorFor(card);
     const typeColor = TYPE_COLORS[card.type] || 'inherit';
     const headerClass =
@@ -319,7 +325,7 @@ function CardTile({ card, flipped, onToggle }) {
             />
             <div className={styles.cardBody}>
                 {description ? (
-                    <p className={styles.cardText}>
+                    <p className={`${styles.cardText} ${textSizeClass}`}>
                         <ManaText text={description} />
                     </p>
                 ) : null}
