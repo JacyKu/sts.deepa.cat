@@ -145,29 +145,6 @@
     transition: transform 150ms ease;
 }
 
-.card::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    background: linear-gradient(
-        135deg,
-        #3a2b1c,
-        #b7a47e 16%,
-        #f0e2c3 50%,
-        #b7a47e 84%,
-        #3a2b1c
-    );
-    border: 1px solid #3a2b1c;
-    transform: translate(5px, 5px);
-    pointer-events: none;
-    transition: opacity 150ms ease;
-}
-
-.card:hover::before {
-    opacity: 0;
-}
-
 .card:hover {
     transform: translateY(-2px);
 }
