@@ -206,12 +206,13 @@
     display: flex;
     flex: 1;
     flex-direction: column;
+    min-height: 150px;
     padding: 12px 16px 14px;
 }
 
 .cardText {
     flex: 1;
-    margin: 0;
+    margin: 0 0 14px;
     color: var(--text-2);
     font-size: 14px;
     line-height: 1.55;
@@ -223,7 +224,7 @@
     grid-template-columns: 1fr auto 1fr;
     align-items: end;
     gap: 8px;
-    margin-top: 14px;
+    margin-top: auto;
     padding-top: 11px;
     border-top: 1px solid var(--glass-border);
 }
