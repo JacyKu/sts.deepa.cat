@@ -88,6 +88,40 @@
     color: var(--text-1);
 }
 
+.viewRow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 1200px;
+    margin-top: 12px;
+}
+
+.spoilerHint {
+    color: var(--text-2);
+    font-size: 12px;
+}
+
+.unspoiler {
+    margin-left: auto;
+    padding: 7px 12px;
+    background: var(--glass-1);
+    border: 2px solid var(--glass-border);
+    color: var(--text-1);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.unspoiler:hover {
+    background: var(--glass-2);
+    border-color: var(--control-border-hover);
+}
+
+.unspoilerOn {
+    background: var(--accent-soft);
+    border-color: var(--accent-line);
+}
+
 .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -98,23 +132,62 @@
 }
 
 .card {
+    position: relative;
     display: flex;
-    flex-direction: column;
+    perspective: 1200px;
     overflow: hidden;
-    background: var(--glass-1);
     border: 2px solid var(--glass-border);
     box-shadow: var(--shadow-elevated);
     color: var(--text-1);
+    cursor: pointer;
     transition:
         border-color 150ms ease,
-        transform 150ms ease,
-        background-color 150ms ease;
+        transform 150ms ease;
 }
 
 .card:hover {
-    background: var(--glass-2);
     border-color: var(--control-border-hover);
     transform: translateY(-2px);
+}
+
+.cardInner {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    width: 100%;
+    transform: rotateY(180deg);
+    transform-style: preserve-3d;
+    transition: transform 520ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.cardFlipped .cardInner {
+    transform: rotateY(0deg);
+}
+
+.cardFront {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    width: 100%;
+    overflow: hidden;
+    background: var(--glass-1);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+.cardBack {
+    position: absolute;
+    inset: 0;
+    background-color: #e0d3b8;
+    background-image: url('/runestone-cards/back/card-back.png');
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    image-rendering: pixelated;
+    transform: rotateY(180deg);
 }
 
 .cardHeader {

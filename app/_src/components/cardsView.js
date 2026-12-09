@@ -9,6 +9,7 @@ const TIER_ORDER = ['Normal', 'Elite', 'Boss', 'Token'];
 const TYPE_ORDER = ['Mob', 'Artifact', 'Spell'];
 const COST_IMAGE_BASE = '/runestone-cards/cost';
 const ART_IMAGE_BASE = '/runestone-cards/art';
+const UNSPOILER_STORAGE_KEY = 'sts-cards-unspoiler';
 
 const MANA = {
     A: { file: 'air', name: 'Air' },
@@ -248,7 +249,7 @@ function ManaText({ text }) {
     return nodes;
 }
 
-function CardTile({ card }) {
+function CardTile({ card, flipped, onToggle }) {
     const t = useTranslation();
     const tokens = costTokens(card.cost);
     const costLabel = tokens.map((token) => token.label).join(', ');
@@ -271,7 +272,22 @@ function CardTile({ card }) {
                 : '';
 
     return (
-        <article className={`${styles.card} ${headerClass}`}>
+        <article
+            className={`${styles.card} ${headerClass} ${flipped ? styles.cardFlipped : ''}`}
+            role="button"
+            tabIndex={0}
+            aria-pressed={flipped}
+            aria-label={flipped ? `Hide ${card.name}` : `Reveal ${card.name}`}
+            onClick={onToggle}
+            onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    onToggle();
+                }
+            }}
+        >
+            <div className={styles.cardInner}>
+                <div className={styles.cardFront}>
             <header className={styles.cardHeader}>
                 <h2
                     className={`${styles.cardName} ${nameClass}`}
@@ -338,6 +354,9 @@ function CardTile({ card }) {
                     </span>
                 </footer>
             </div>
+                </div>
+                <div className={styles.cardBack} aria-hidden="true" />
+            </div>
         </article>
     );
 }
@@ -348,6 +367,38 @@ export default function CardsView({ cards }) {
     const [type, setType] = React.useState('all');
     const [tier, setTier] = React.useState('all');
     const [sort, setSort] = React.useState('name');
+    const [unspoiler, setUnspoiler] = React.useState(false);
+    const [revealedCards, setRevealedCards] = React.useState(() => new Set());
+
+    React.useEffect(() => {
+        try {
+            setUnspoiler(window.localStorage.getItem(UNSPOILER_STORAGE_KEY) === '1');
+        } catch {
+            // Storage can be unavailable in private browsing; keep the default.
+        }
+    }, []);
+
+    function toggleUnspoiler() {
+        setUnspoiler((current) => {
+            const next = !current;
+            try {
+                window.localStorage.setItem(UNSPOILER_STORAGE_KEY, next ? '1' : '0');
+            } catch {
+                // Ignore storage failures.
+            }
+            setRevealedCards(new Set());
+            return next;
+        });
+    }
+
+    function toggleCard(cardId) {
+        setRevealedCards((current) => {
+            const next = new Set(current);
+            if (next.has(cardId)) next.delete(cardId);
+            else next.add(cardId);
+            return next;
+        });
+    }
 
     const typeOptions = React.useMemo(() => {
         const counts = new Map();
@@ -469,10 +520,33 @@ export default function CardsView({ cards }) {
                 </button>
             ) : null}
 
+            <div className={styles.viewRow}>
+                {!unspoiler ? (
+                    <span className={styles.spoilerHint}>{t('cards.spoilerHint')}</span>
+                ) : null}
+                <button
+                    type="button"
+                    className={`${styles.unspoiler} ${unspoiler ? styles.unspoilerOn : ''}`}
+                    aria-pressed={unspoiler}
+                    onClick={toggleUnspoiler}
+                >
+                    {unspoiler ? t('cards.spoiler') : t('cards.unspoiler')}
+                </button>
+            </div>
+
             {visible.length ? (
                 <div className={styles.grid}>
                     {visible.map((card) => (
-                        <CardTile key={card.id} card={card} />
+                        <CardTile
+                            key={card.id}
+                            card={card}
+                            flipped={
+                                unspoiler
+                                    ? !revealedCards.has(card.id)
+                                    : revealedCards.has(card.id)
+                            }
+                            onToggle={() => toggleCard(card.id)}
+                        />
                     ))}
                 </div>
             ) : (
