@@ -32,6 +32,108 @@ const TYPE_HELP = {
     Spell: 'Played in the Back Row. One-time effect, then sent to the discard pile.',
 };
 
+// Colours from the Runestone Codex / handbook dumps. Normal cards use their
+// type colour; Elite, Boss and Token cards override it.
+const TYPE_COLORS = {
+    Mob: '#e6dcc3',
+    Artifact: '#8cc2b4',
+    Spell: '#d09edb',
+};
+
+const TIER_COLORS = {
+    Elite: '#b88e4f',
+    Boss: '#bd1c1c',
+    Token: '#a6a6a6',
+};
+
+const NAME_COLOR_OVERRIDES = {
+    222: '#318c66', // Light of Salvation
+};
+
+const KEYWORD_COLORS = {
+    Absorption: '#f0b326',
+    Active: '#bfa2de',
+    Adrenaline: '#ffde3b',
+    Aggressive: '#bf3326',
+    'Anti-Air': '#e3992b',
+    Brawl: '#b35000',
+    Bypass: '#484bd6',
+    'Chain Lightning': '#ffeeba',
+    Clucking: '#f2c14e',
+    Corrupted: '#6b2d5c',
+    Defender: '#4771a8',
+    Dreaming: '#b48cff',
+    'Eagle Eye': '#c9a15b',
+    'Fire Immune': '#ffcfc7',
+    Flying: '#919191',
+    Grounded: '#268035',
+    Inferno: '#cf4c00',
+    Invulnerable: '#d9c27a',
+    "Ixume's Call": '#c8e07a',
+    'Jump Boost': '#e9f799',
+    Knockback: '#8fb8de',
+    Life: '#a6ff80',
+    'Magic Protection': '#b07acc',
+    'Melee Protection': '#006329',
+    Negated: '#6c6c7a',
+    'On Attack': '#ffb04a',
+    'On End Phase': '#a12282',
+    'On Fire': '#cf4c00',
+    'On Hurt': '#4964de',
+    'On Kill': '#ff7a7a',
+    'On Quest Complete': '#fa9214',
+    'On Summon': '#78b080',
+    'On Upkeep': '#22a15b',
+    Poison: '#80a629',
+    Quake: '#57350d',
+    Quest: '#fa9214',
+    Ranged: '#9c7bd6',
+    'Re-Equip': '#af80ff',
+    Sanctified: '#fff2a8',
+    'Stat Decrease Immune': '#ffcfc7',
+    'Stat Modifier': '#858585',
+    'Summoning Sickness': '#a17100',
+    Supportive: '#61bd2f',
+};
+
+const KEYWORD_LOOKUP = new Map(
+    Object.entries(KEYWORD_COLORS).map(([keyword, color]) => [keyword.toLowerCase(), color])
+);
+
+function escapeRegExp(value) {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+const KEYWORD_REGEX = new RegExp(
+    `\\b(${Object.keys(KEYWORD_COLORS)
+        .sort((a, b) => b.length - a.length)
+        .map(escapeRegExp)
+        .join('|')})\\b`,
+    'gi'
+);
+
+function nameColorFor(card) {
+    if (NAME_COLOR_OVERRIDES[card.id]) return NAME_COLOR_OVERRIDES[card.id];
+    return TIER_COLORS[card.tier] || TYPE_COLORS[card.type] || 'inherit';
+}
+
+function pushKeywordText(nodes, text) {
+    if (!text) return;
+    for (const piece of text.split(KEYWORD_REGEX)) {
+        if (!piece) continue;
+        const color = KEYWORD_LOOKUP.get(piece.toLowerCase());
+        if (!color) {
+            nodes.push(piece);
+            continue;
+        }
+        nodes.push(
+            <span key={nodes.length} className={styles.keyword} style={{ color }}>
+                {piece}
+            </span>
+        );
+    }
+}
+
 function manaValue(cost) {
     const text = String(cost || '');
     const numbers = text.match(/\d+/g) || [];
@@ -57,7 +159,7 @@ function ManaText({ text }) {
         const match = part.match(/^\{([^}]+)\}$/);
         const token = match ? tokenFor(match[1]) : null;
         if (!token) {
-            nodes.push(part);
+            pushKeywordText(nodes, part);
             continue;
         }
         const last = nodes.length - 1;
@@ -84,6 +186,8 @@ function CardTile({ card }) {
     const tokens = costTokens(card.cost);
     const costLabel = tokens.map((token) => token.label).join(', ');
     const description = card.description || '';
+    const nameColor = nameColorFor(card);
+    const typeColor = TYPE_COLORS[card.type] || 'inherit';
     const nameClass =
         card.name.length > 30
             ? styles.cardNameTiny
@@ -96,7 +200,11 @@ function CardTile({ card }) {
     return (
         <article className={styles.card}>
             <header className={styles.cardHeader}>
-                <h2 className={`${styles.cardName} ${nameClass}`} title={card.name}>
+                <h2
+                    className={`${styles.cardName} ${nameClass}`}
+                    style={{ color: nameColor }}
+                    title={card.name}
+                >
                     {card.name}
                 </h2>
                 <span className={styles.cardCost} role="img" aria-label={costLabel}>
@@ -138,6 +246,7 @@ function CardTile({ card }) {
                     <div className={styles.cardMeta}>
                         <span
                             className={styles.cardType}
+                            style={{ color: typeColor }}
                             title={`${TYPE_HELP[card.type] || ''} ${TIER_HELP[card.tier] || ''}`.trim()}
                         >
                             {card.tierRaw || `${card.tier} ${card.type}`}

@@ -138,6 +138,7 @@
     text-align: center;
     text-overflow: ellipsis;
     white-space: nowrap;
+    filter: var(--game-text-filter);
 }
 
 .cardNameCompact {
@@ -226,6 +227,7 @@
     font-size: 11px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
+    filter: var(--game-text-filter);
 }
 
 .species {
@@ -266,6 +268,20 @@
     font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;
+}
+
+.footerPower .statValue {
+    color: #f7cc3d;
+    filter: var(--game-text-filter);
+}
+
+.footerHealth .statValue {
+    color: #e22727;
+    filter: var(--game-text-filter);
+}
+
+.keyword {
+    filter: var(--game-text-filter);
 }
 
 .manaIcon {
