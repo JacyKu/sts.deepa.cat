@@ -40,7 +40,7 @@ function ScoresTable({ scores, t }) {
     );
 }
 
-function BoardList({ boards, loadFailed, onSelect }) {
+function BoardList({ boards, loadFailed, onSelect, uniquePlayers }) {
     const t = useTranslation();
     const [query, setQuery] = React.useState('');
 
@@ -68,6 +68,14 @@ function BoardList({ boards, loadFailed, onSelect }) {
             <h1 className={styles.title}>{t('leaderboards.title')}</h1>
             <LeaderboardTabs active="boards" />
             <p className={styles.muted}>{t('leaderboards.description')}</p>
+            {uniquePlayers ? (
+                <p className={styles.playerCount}>
+                    {t('leaderboards.uniquePlayers').replace(
+                        '{count}',
+                        Number(uniquePlayers).toLocaleString()
+                    )}
+                </p>
+            ) : null}
             <input
                 type="text"
                 className={`${styles.input} ${styles.boardSearch}`}
@@ -256,12 +264,19 @@ function BoardDetail({ board, onBack }) {
     );
 }
 
-export default function LeaderboardsView({ boards, loadFailed, initialBoard }) {
+export default function LeaderboardsView({ boards, loadFailed, initialBoard, uniquePlayers }) {
     const [selected, setSelected] = React.useState(() =>
         Array.isArray(boards) ? boards.find((board) => board.objective === initialBoard) || null : null
     );
     if (selected) {
         return <BoardDetail board={selected} onBack={() => setSelected(null)} />;
     }
-    return <BoardList boards={boards} loadFailed={loadFailed} onSelect={(board) => setSelected(board)} />;
+    return (
+        <BoardList
+            boards={boards}
+            loadFailed={loadFailed}
+            onSelect={(board) => setSelected(board)}
+            uniquePlayers={uniquePlayers}
+        />
+    );
 }

@@ -22,6 +22,13 @@
     margin: 0 0 12px;
 }
 
+.playerCount {
+    color: var(--text-2);
+    text-align: center;
+    font-size: 14px;
+    margin: -4px 0 12px;
+}
+
 .error {
     color: #ff6b6b;
     text-align: center;

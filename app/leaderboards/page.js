@@ -1,4 +1,5 @@
 import LeaderboardsView from '../_src/components/leaderboardsView';
+import { getLeaderboardCacheStatus } from '../../lib/leaderboard-cache';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,5 +40,23 @@ export default async function Leaderboards({ searchParams }) {
     // Deep links from the player search open a board directly.
     const params = await searchParams;
     const initialBoard = typeof params?.board === 'string' ? params.board : null;
-    return <LeaderboardsView boards={boards} loadFailed={failed} initialBoard={initialBoard} />;
+
+    // The cache status is cheap to read and tells us how many distinct player
+    // names the last completed scan found across every board.
+    let uniquePlayers = null;
+    try {
+        const cache = getLeaderboardCacheStatus();
+        if (cache.ready && cache.players > 0) uniquePlayers = cache.players;
+    } catch {
+        // A missing or unreadable cache should not take the page down.
+    }
+
+    return (
+        <LeaderboardsView
+            boards={boards}
+            loadFailed={failed}
+            initialBoard={initialBoard}
+            uniquePlayers={uniquePlayers}
+        />
+    );
 }
