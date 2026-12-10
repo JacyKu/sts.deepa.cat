@@ -9,6 +9,7 @@ const TIER_ORDER = ['Normal', 'Elite', 'Boss', 'Token'];
 const TYPE_ORDER = ['Mob', 'Artifact', 'Spell'];
 const COST_IMAGE_BASE = '/runestone-cards/cost';
 const ART_IMAGE_BASE = '/runestone-cards/art';
+const BACK_IMAGE = '/runestone-cards/back/card-back.png';
 const UNSPOILER_STORAGE_KEY = 'sts-cards-unspoiler';
 const INITIAL_CARD_COUNT = 48;
 const CARD_LOAD_STEP = 36;
@@ -151,35 +152,11 @@ const KEYWORD_REGEX = new RegExp(
     'gi'
 );
 
-const KEYWORD_ONLY_REGEX = new RegExp(
-    `^(?:${KEYWORD_NAMES.sort((a, b) => b.length - a.length)
-        .map(escapeRegExp)
-        .join('|')})(?:\\s+\\d+)?$`,
-    'i'
-);
-
-function isKeywordOnly(sentence) {
-    const text = String(sentence || '')
-        .trim()
-        .replace(/[.!?]+$/, '');
-    if (!text) return false;
-    return text.split(/,\s*/).every((part) => KEYWORD_ONLY_REGEX.test(part.trim()));
-}
-
 function formatDescription(description) {
-    const text = String(description || '').trim();
-    if (!text) return text;
-
-    const sentences = text.split(/(?<=\.)\s+/);
-    const keywords = [];
-    let index = 0;
-    while (index < sentences.length && isKeywordOnly(sentences[index])) {
-        keywords.push(sentences[index].trim());
-        index += 1;
-    }
-
-    if (!keywords.length || index >= sentences.length) return text;
-    return `${keywords.join('\n')}\n\n${sentences.slice(index).join(' ')}`;
+    return String(description || '')
+        .replace(/\r\n/g, '\n')
+        .replace(/\n{2,}/g, '\n')
+        .trim();
 }
 
 function nameColorFor(card) {
@@ -251,8 +228,30 @@ function ManaText({ text }) {
     return nodes;
 }
 
+// Offscreen cards keep their grid-sized article shell but unmount the image,
+// text and 3D layers, which keeps long card lists cheap to scroll.
+function useCardInView() {
+    const ref = React.useRef(null);
+    const [inView, setInView] = React.useState(true);
+
+    React.useEffect(() => {
+        const node = ref.current;
+        if (!node || typeof IntersectionObserver === 'undefined') return undefined;
+
+        const observer = new IntersectionObserver(
+            ([entry]) => setInView(entry.isIntersecting),
+            { rootMargin: '600px 0px', threshold: 0 }
+        );
+        observer.observe(node);
+        return () => observer.disconnect();
+    }, []);
+
+    return [ref, inView];
+}
+
 const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
     const t = useTranslation();
+    const [cardRef, inView] = useCardInView();
     const tokens = costTokens(card.cost);
     const costLabel = tokens.map((token) => token.label).join(', ');
     const description = formatDescription(card.description || '');
@@ -287,19 +286,32 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
         event.currentTarget.style.setProperty('--gloss-y', `${y}%`);
         event.currentTarget.style.setProperty('--tilt-x', `${(0.5 - y / 100) * 24}deg`);
         event.currentTarget.style.setProperty('--tilt-y', `${(x / 100 - 0.5) * 24}deg`);
+        event.currentTarget.style.setProperty(
+            '--edge-angle',
+            `${90 + (x - 50) * 0.3 - (y - 50) * 0.25}deg`
+        );
+        event.currentTarget.style.setProperty('--edge-shift', `${x}% ${y}%`);
         event.currentTarget.dataset.tilted =
-            Math.abs(x - 50) + Math.abs(y - 50) > 12 ? 'true' : 'false';
+            Math.abs(x - 50) + Math.abs(y - 50) > 10 ? 'true' : 'false';
     }
 
     function handlePointerLeave(event) {
         event.currentTarget.style.setProperty('--tilt-x', '0deg');
         event.currentTarget.style.setProperty('--tilt-y', '0deg');
+        event.currentTarget.style.setProperty('--edge-angle', '90deg');
+        event.currentTarget.style.setProperty('--edge-shift', '50% 50%');
         delete event.currentTarget.dataset.tilted;
     }
 
+    // The accent is sampled from the card's atlas border so the 3D edge
+    // matches the in-game frame colour instead of using one fixed gold.
     return (
         <article
-            className={`${styles.card} ${headerClass} ${flipped ? styles.cardFlipped : ''}`}
+            ref={cardRef}
+            className={`${styles.card} ${headerClass} ${
+                flipped ? styles.cardFlipped : ''
+            } ${card.rainbow ? styles.cardRainbow : ''}`}
+            style={{ '--card-accent': card.accent || '#b7a47e' }}
             role="button"
             tabIndex={0}
             aria-pressed={flipped}
@@ -314,11 +326,23 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
                 }
             }}
         >
-            <div className={styles.cardStaticDepth} aria-hidden="true">
-                <span className={`${styles.cardEdge} ${styles.cardEdgeLeft}`} />
-                <span className={`${styles.cardEdge} ${styles.cardEdgeRight}`} />
+            {inView ? (
+                <>
+                    <div className={styles.cardStaticEdgesA} aria-hidden="true">
                 <span className={`${styles.cardEdge} ${styles.cardEdgeTop}`} />
+                <span className={`${styles.cardEdge} ${styles.cardEdgeRight}`} />
+            </div>
+            <div className={styles.cardStaticEdgesB} aria-hidden="true">
                 <span className={`${styles.cardEdge} ${styles.cardEdgeBottom}`} />
+                <span className={`${styles.cardEdge} ${styles.cardEdgeLeft}`} />
+            </div>
+            <div className={styles.cardStaticEdgesC} aria-hidden="true">
+                <span className={`${styles.cardEdge} ${styles.cardEdgeTop}`} />
+                <span className={`${styles.cardEdge} ${styles.cardEdgeLeft}`} />
+            </div>
+            <div className={styles.cardStaticEdgesD} aria-hidden="true">
+                <span className={`${styles.cardEdge} ${styles.cardEdgeBottom}`} />
+                <span className={`${styles.cardEdge} ${styles.cardEdgeRight}`} />
             </div>
             <div className={styles.cardTilt}>
             <div className={styles.cardInner}>
@@ -392,6 +416,14 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
                     <span className={styles.cardGloss} aria-hidden="true" />
                 </div>
                 <div className={styles.cardBack} aria-hidden="true">
+                    <img
+                        className={styles.cardBackImage}
+                        src={BACK_IMAGE}
+                        alt=""
+                        width={320}
+                        height={480}
+                        draggable={false}
+                    />
                     <span className={styles.cardGloss} />
                 </div>
                 <span
@@ -412,11 +444,15 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
                 />
             </div>
             </div>
+                </>
+            ) : (
+                <span className={styles.cardPlaceholder} aria-hidden="true" />
+            )}
         </article>
     );
 });
 
-export default function CardsView({ cards }) {
+export default function CardsView({ cards, error = false }) {
     const t = useTranslation();
     const [query, setQuery] = React.useState('');
     const [type, setType] = React.useState('all');
@@ -637,7 +673,9 @@ export default function CardsView({ cards }) {
                     ) : null}
                 </>
             ) : (
-                <p className={styles.empty}>{t('cards.noResults')}</p>
+                <p className={styles.empty}>
+                    {error ? t('cards.apiError') : t('cards.noResults')}
+                </p>
             )}
         </main>
     );

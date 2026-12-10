@@ -1099,6 +1099,7 @@
     "cards.spoilerHint": "Click a card to reveal it.",
     "cards.loadingMore": "Loading more cards…",
     "cards.noResults": "No cards match these filters.",
+    "cards.apiError": "Could not load Runestone cards. Try refreshing the page.",
     "leaderboards.boardSearch": "Search leaderboards",
     "leaderboards.boardSearchPlaceholder": "Search leaderboards",
     "leaderboards.noBoards": "No leaderboards found.",
