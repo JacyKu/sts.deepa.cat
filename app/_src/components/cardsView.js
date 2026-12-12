@@ -187,6 +187,13 @@ function manaValue(cost) {
     return numbers.reduce((total, value) => total + Number(value || 0), 0) + text.replace(/\d/g, '').length;
 }
 
+const RARITY_ORDER = ['Secret Rare', 'Ultra Rare', 'Rare', 'Common', 'Token'];
+
+function rarityRank(card) {
+    const index = RARITY_ORDER.indexOf(card.rarity);
+    return index === -1 ? RARITY_ORDER.length : index;
+}
+
 function tokenFor(symbol) {
     if (/\d/.test(symbol)) {
         return { file: `cost_${symbol}`, label: `${symbol} Nihilo` };
@@ -426,6 +433,7 @@ export default function CardsView({ cards, error = false }) {
     const [query, setQuery] = React.useState('');
     const [type, setType] = React.useState('all');
     const [tier, setTier] = React.useState('all');
+    const [rarity, setRarity] = React.useState('all');
     const [sort, setSort] = React.useState('name');
     const [unspoiler, setUnspoiler] = React.useState(false);
     const [revealedCards, setRevealedCards] = React.useState(() => new Set());
@@ -486,13 +494,37 @@ export default function CardsView({ cards, error = false }) {
         ];
     }, [cards, t]);
 
+    const rarityOptions = React.useMemo(() => {
+        const counts = new Map();
+        for (const card of cards) {
+            if (!card.rarity) continue;
+            counts.set(card.rarity, (counts.get(card.rarity) || 0) + 1);
+        }
+        const known = RARITY_ORDER.filter((name) => counts.has(name));
+        const unknown = [...counts.keys()]
+            .filter((name) => !RARITY_ORDER.includes(name))
+            .sort((a, b) => a.localeCompare(b));
+        return [
+            { value: 'all', label: t('cards.allRarities') },
+            ...[...known, ...unknown].map((name) => ({
+                value: name,
+                label: `${name} (${counts.get(name)})`,
+            })),
+        ];
+    }, [cards, t]);
+
     const visible = React.useMemo(() => {
-        const needle = query.trim().toLowerCase();
+        const needle = query.trim().toLowerCase().replace(/^#/, '');
+        const idQuery = /^\d+$/.test(needle);
         const filtered = cards.filter((card) => {
             if (type !== 'all' && card.type !== type) return false;
             if (tier !== 'all' && card.tier !== tier) return false;
+            if (rarity !== 'all' && card.rarity !== rarity) return false;
             if (!needle) return true;
-            return `${card.name} ${card.description} ${card.type} ${card.tier} ${card.species.join(' ')}`
+            if (idQuery) return String(card.id) === needle;
+            return `${card.id} ${card.name} ${card.description} ${card.type} ${card.tier} ${
+                card.rarity || ''
+            } ${card.species.join(' ')}`
                 .toLowerCase()
                 .includes(needle);
         });
@@ -500,6 +532,9 @@ export default function CardsView({ cards, error = false }) {
         return [...filtered].sort((a, b) => {
             if (sort === 'cost') {
                 return manaValue(a.cost) - manaValue(b.cost) || a.name.localeCompare(b.name);
+            }
+            if (sort === 'rarity') {
+                return rarityRank(a) - rarityRank(b) || a.name.localeCompare(b.name);
             }
             if (sort === 'power') {
                 return (b.power ?? -1) - (a.power ?? -1) || a.name.localeCompare(b.name);
@@ -509,11 +544,11 @@ export default function CardsView({ cards, error = false }) {
             }
             return a.name.localeCompare(b.name);
         });
-    }, [cards, query, type, tier, sort]);
+    }, [cards, query, type, tier, rarity, sort]);
 
     React.useEffect(() => {
         setVisibleCount(INITIAL_CARD_COUNT);
-    }, [query, type, tier, sort]);
+    }, [query, type, tier, rarity, sort]);
 
     React.useEffect(() => {
         const node = loadMoreRef.current;
@@ -534,7 +569,8 @@ export default function CardsView({ cards, error = false }) {
 
     const displayed = visible.slice(0, visibleCount);
     const hasMore = visibleCount < visible.length;
-    const filtersActive = query.trim() !== '' || type !== 'all' || tier !== 'all';
+    const filtersActive =
+        query.trim() !== '' || type !== 'all' || tier !== 'all' || rarity !== 'all';
 
     return (
         <main className={styles.page}>
@@ -577,11 +613,21 @@ export default function CardsView({ cards, error = false }) {
                 </div>
                 <div className={styles.filterField}>
                     <SelectInput
+                        name="card-rarity"
+                        floatingLabel={t('cards.rarity')}
+                        sortableStats={rarityOptions}
+                        value={rarity}
+                        onChange={(option) => setRarity(option ? option.value : 'all')}
+                    />
+                </div>
+                <div className={styles.filterField}>
+                    <SelectInput
                         name="card-sort"
                         floatingLabel={t('cards.sort')}
                         sortableStats={[
                             { value: 'name', label: t('cards.sortName') },
                             { value: 'cost', label: t('cards.sortCost') },
+                            { value: 'rarity', label: t('cards.sortRarity') },
                             { value: 'power', label: t('cards.sortPower') },
                             { value: 'health', label: t('cards.sortHealth') },
                         ]}
@@ -599,6 +645,7 @@ export default function CardsView({ cards, error = false }) {
                         setQuery('');
                         setType('all');
                         setTier('all');
+                        setRarity('all');
                     }}
                 >
                     {t('cards.clearFilters')}
