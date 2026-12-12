@@ -136,12 +136,17 @@
     position: relative;
     isolation: isolate;
     display: flex;
-    --card-thickness: 24px;
     container-type: inline-size;
     aspect-ratio: 320 / 480;
     perspective: 1100px;
     color: var(--text-1);
     cursor: pointer;
+}
+
+/* Cards stay square even when the app-wide round-corners setting is on. */
+html[data-round='true'] .card,
+html[data-round='true'] .card * {
+    border-radius: 0 !important;
 }
 
 .cardPlaceholder {
@@ -154,47 +159,6 @@
     box-shadow: var(--shadow-elevated);
     opacity: 0.55;
     pointer-events: none;
-}
-
-.cardStaticEdgesA,
-.cardStaticEdgesB,
-.cardStaticEdgesC,
-.cardStaticEdgesD {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    perspective: 1100px;
-    pointer-events: none;
-    transition: opacity 120ms ease;
-}
-
-.cardStaticEdgesA {
-    perspective-origin: 38% 62%;
-}
-
-.cardStaticEdgesB {
-    perspective-origin: 62% 38%;
-}
-
-.cardStaticEdgesC {
-    perspective-origin: 62% 62%;
-    clip-path: inset(-24px calc(100% - 24px) calc(100% - 24px) -24px);
-}
-
-.cardStaticEdgesD {
-    perspective-origin: 38% 38%;
-    clip-path: inset(calc(100% - 24px) -24px -24px calc(100% - 24px));
-}
-
-.card:not(.cardFlipped) .cardStaticEdgesA,
-.card:not(.cardFlipped) .cardStaticEdgesB,
-.card:not(.cardFlipped) .cardStaticEdgesC,
-.card:not(.cardFlipped) .cardStaticEdgesD,
-.card[data-tilted='true'] .cardStaticEdgesA,
-.card[data-tilted='true'] .cardStaticEdgesB,
-.card[data-tilted='true'] .cardStaticEdgesC,
-.card[data-tilted='true'] .cardStaticEdgesD {
-    opacity: 0;
 }
 
 .cardTilt {
@@ -210,7 +174,6 @@
 .card:hover .cardTilt,
 .card:focus-within .cardTilt {
     transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-    transform-style: preserve-3d;
 }
 
 .cardInner {
@@ -231,7 +194,7 @@
 
 .cardFront,
 .cardBack {
-    border: 2px solid var(--glass-border);
+    border: 2px solid transparent;
     box-shadow: var(--shadow-elevated);
 }
 
@@ -240,17 +203,15 @@
     inset: 0;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
-    border-color: var(--card-accent, var(--glass-border));
+    overflow: visible;
     background: var(--glass-1);
-    backface-visibility: visible;
-    -webkit-backface-visibility: visible;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
 }
 
-/* Firefox paints the 3D edge quads behind the front face. Nudging the face
-   back restores the paint order without changing the layout or Chrome.
-   Isolating the flip container also stops Firefox from dropping the painted
-   card contents when another card is flipped. */
+/* Firefox can drop the painted flip contents after another card is flipped.
+   Paint containment on the resting tilt wrapper prevents that; it is released
+   on hover so the moving border glow is not clipped. */
 @supports (-moz-appearance: none) {
     .cardTilt {
         contain: paint;
@@ -259,10 +220,6 @@
     .card:hover .cardTilt,
     .card:focus-within .cardTilt {
         contain: none;
-    }
-
-    .cardFront {
-        transform: translateZ(-2px);
     }
 }
 
@@ -274,8 +231,7 @@
     background-color: #e0d3b8;
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
-    transform: rotateY(180deg) translateZ(var(--card-thickness));
-    transition: box-shadow 200ms ease;
+    transform: rotateY(180deg) translateZ(1px);
 }
 
 .cardBackImage {
@@ -286,147 +242,6 @@
     object-fit: fill;
     image-rendering: pixelated;
     pointer-events: none;
-}
-
-/* The 3D edge quads sit behind the card back, so Secret Rares also get a
-   rainbow border on the back. This stays attached while the card is tilted. */
-.cardRainbow .cardBack::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 3;
-    border: 4px solid #c084fc;
-    border-image: linear-gradient(
-            var(--edge-angle, 90deg),
-            #ff3b3b,
-            #ff9f1c,
-            #ffe66d,
-            #4ade80,
-            #38bdf8,
-            #8b5cf6,
-            #ff4ecd
-        )
-        1;
-    pointer-events: none;
-}
-
-.card:not(.cardFlipped):hover .cardBack {
-    box-shadow:
-        0 0 0 1px rgba(255, 255, 255, 0.2),
-        0 0 28px rgba(156, 89, 209, 0.5),
-        var(--shadow-elevated);
-}
-
-.cardEdge {
-    position: absolute;
-    display: block;
-    background: var(--card-accent, #b7a47e);
-    background: linear-gradient(
-        90deg,
-        color-mix(in srgb, var(--card-accent, #b7a47e) 20%, #0b0906),
-        color-mix(in srgb, var(--card-accent, #b7a47e) 75%, #2b2114) 16%,
-        color-mix(in srgb, var(--card-accent, #b7a47e) 58%, #fff6df) 50%,
-        color-mix(in srgb, var(--card-accent, #b7a47e) 75%, #2b2114) 84%,
-        color-mix(in srgb, var(--card-accent, #b7a47e) 20%, #0b0906)
-    );
-    backface-visibility: visible;
-    pointer-events: none;
-}
-
-/* Secret Rares keep a rainbow edge at rest. The gradient angle follows the
-   pointer while the card is tilted, so the colours shift with the view. */
-.cardRainbow .cardEdge {
-    background:
-        linear-gradient(
-            var(--edge-sheen-angle, 90deg),
-            rgba(0, 0, 0, 0.55),
-            transparent 18%,
-            rgba(255, 255, 255, 0.45) 50%,
-            transparent 82%,
-            rgba(0, 0, 0, 0.55)
-        ),
-        linear-gradient(
-            var(--edge-angle, 90deg),
-            #ff3b3b,
-            #ff9f1c,
-            #ffe66d,
-            #4ade80,
-            #38bdf8,
-            #8b5cf6,
-            #ff4ecd,
-            #ff3b3b
-        );
-    background-size: 100% 100%, 200% 200%;
-    background-position: 0 0, var(--edge-shift, 50% 50%);
-}
-
-.cardRainbow .cardEdgeTop,
-.cardRainbow .cardEdgeBottom {
-    --edge-sheen-angle: 180deg;
-}
-
-.cardRainbow .cardFront {
-    border-color: #c084fc;
-    border-image: linear-gradient(
-            var(--edge-angle, 90deg),
-            #ff3b3b,
-            #ff9f1c,
-            #ffe66d,
-            #4ade80,
-            #38bdf8,
-            #8b5cf6,
-            #ff4ecd
-        )
-        1;
-}
-
-/* The card back is the default view, so Secret Rares also keep their edge
-   while the back is showing. It still hides once the card actually tilts. */
-.card.cardRainbow:not(.cardFlipped):not([data-tilted='true'])
-    .cardStaticEdgesA,
-.card.cardRainbow:not(.cardFlipped):not([data-tilted='true'])
-    .cardStaticEdgesB,
-.card.cardRainbow:not(.cardFlipped):not([data-tilted='true'])
-    .cardStaticEdgesC,
-.card.cardRainbow:not(.cardFlipped):not([data-tilted='true'])
-    .cardStaticEdgesD {
-    opacity: 1;
-}
-
-.cardEdgeLeft {
-    top: 0;
-    left: 0;
-    width: var(--card-thickness);
-    height: 100%;
-    transform-origin: left center;
-    transform: rotateY(-90deg);
-}
-
-.cardEdgeRight {
-    top: 0;
-    right: 0;
-    width: var(--card-thickness);
-    height: 100%;
-    transform-origin: right center;
-    transform: rotateY(90deg);
-}
-
-.cardEdgeTop {
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: var(--card-thickness);
-    transform-origin: center top;
-    transform: rotateX(90deg);
-}
-
-.cardEdgeBottom {
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    height: var(--card-thickness);
-    transform-origin: center bottom;
-    transform: rotateX(-90deg);
 }
 
 .cardGloss {
@@ -489,6 +304,63 @@
 
 .cardFlipped:hover .cardFront .cardGloss {
     opacity: 0.22;
+}
+
+/* Flat gradient frame. It replaces the former 3D edge quads: the gradient
+   angle and origin follow the pointer without any extruded geometry. */
+.cardFlatEdge {
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    opacity: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border: 4px solid transparent;
+    border-image: linear-gradient(
+            var(--edge-angle, 45deg),
+            color-mix(in srgb, var(--card-accent, #b7a47e) 22%, #080604),
+            color-mix(in srgb, var(--card-accent, #b7a47e) 42%, #1a130d) 28%,
+            var(--card-accent, #b7a47e) 52%,
+            color-mix(in srgb, var(--card-accent, #b7a47e) 65%, #fff6df) 78%,
+            color-mix(in srgb, var(--card-accent, #b7a47e) 45%, #fff6df)
+        )
+        1;
+    pointer-events: none;
+    transition: opacity 360ms ease;
+}
+
+.cardFlipped .cardFlatEdge {
+    opacity: 1;
+}
+
+.cardRainbow .cardFlatEdge {
+    border-image: conic-gradient(
+            from var(--edge-angle, 45deg) at var(--edge-shift, 50% 50%),
+            #ff3b3b,
+            #ff9f1c,
+            #ffe66d,
+            #4ade80,
+            #38bdf8,
+            #8b5cf6,
+            #ff4ecd,
+            #ff3b3b
+        )
+        1;
+}
+
+.cardRainbow .cardFlatEdge::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border: 4px solid transparent;
+    border-image: linear-gradient(
+            var(--edge-angle, 45deg),
+            rgba(0, 0, 0, 0.6),
+            rgba(0, 0, 0, 0) 45%,
+            rgba(255, 255, 255, 0.4)
+        )
+        1;
+    pointer-events: none;
 }
 
 .cardHeader {

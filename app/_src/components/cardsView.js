@@ -282,29 +282,29 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
         const rect = event.currentTarget.getBoundingClientRect();
         const x = ((event.clientX - rect.left) / rect.width) * 100;
         const y = ((event.clientY - rect.top) / rect.height) * 100;
-        event.currentTarget.style.setProperty('--gloss-x', `${x}%`);
-        event.currentTarget.style.setProperty('--gloss-y', `${y}%`);
         event.currentTarget.style.setProperty('--tilt-x', `${(0.5 - y / 100) * 24}deg`);
         event.currentTarget.style.setProperty('--tilt-y', `${(x / 100 - 0.5) * 24}deg`);
         event.currentTarget.style.setProperty(
             '--edge-angle',
-            `${90 + (x - 50) * 0.3 - (y - 50) * 0.25}deg`
+            `${45 + (x - 50) * 0.35 - (y - 50) * 0.25}deg`
         );
-        event.currentTarget.style.setProperty('--edge-shift', `${x}% ${y}%`);
-        event.currentTarget.dataset.tilted =
-            Math.abs(x - 50) + Math.abs(y - 50) > 10 ? 'true' : 'false';
+        event.currentTarget.style.setProperty(
+            '--edge-shift',
+            `${30 + x * 0.4}% ${30 + y * 0.4}%`
+        );
+        event.currentTarget.style.setProperty('--gloss-x', `${x}%`);
+        event.currentTarget.style.setProperty('--gloss-y', `${y}%`);
     }
 
     function handlePointerLeave(event) {
         event.currentTarget.style.setProperty('--tilt-x', '0deg');
         event.currentTarget.style.setProperty('--tilt-y', '0deg');
-        event.currentTarget.style.setProperty('--edge-angle', '90deg');
+        event.currentTarget.style.setProperty('--edge-angle', '45deg');
         event.currentTarget.style.setProperty('--edge-shift', '50% 50%');
-        delete event.currentTarget.dataset.tilted;
     }
 
-    // The accent is sampled from the card's atlas border so the 3D edge
-    // matches the in-game frame colour instead of using one fixed gold.
+    // The accent comes from the card's API rarity; the flat frame uses it so
+    // each rarity keeps its in-game frame colour without any 3D geometry.
     return (
         <article
             ref={cardRef}
@@ -328,24 +328,8 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
         >
             {inView ? (
                 <>
-                    <div className={styles.cardStaticEdgesA} aria-hidden="true">
-                <span className={`${styles.cardEdge} ${styles.cardEdgeTop}`} />
-                <span className={`${styles.cardEdge} ${styles.cardEdgeRight}`} />
-            </div>
-            <div className={styles.cardStaticEdgesB} aria-hidden="true">
-                <span className={`${styles.cardEdge} ${styles.cardEdgeBottom}`} />
-                <span className={`${styles.cardEdge} ${styles.cardEdgeLeft}`} />
-            </div>
-            <div className={styles.cardStaticEdgesC} aria-hidden="true">
-                <span className={`${styles.cardEdge} ${styles.cardEdgeTop}`} />
-                <span className={`${styles.cardEdge} ${styles.cardEdgeLeft}`} />
-            </div>
-            <div className={styles.cardStaticEdgesD} aria-hidden="true">
-                <span className={`${styles.cardEdge} ${styles.cardEdgeBottom}`} />
-                <span className={`${styles.cardEdge} ${styles.cardEdgeRight}`} />
-            </div>
             <div className={styles.cardTilt}>
-            <div className={styles.cardInner}>
+                <div className={styles.cardInner}>
                 <div className={styles.cardFront}>
             <header className={styles.cardHeader}>
                 <h2
@@ -412,8 +396,9 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
                         ) : null}
                     </span>
                 </footer>
+                <span className={styles.cardGloss} aria-hidden="true" />
+                <span className={styles.cardFlatEdge} aria-hidden="true" />
             </div>
-                    <span className={styles.cardGloss} aria-hidden="true" />
                 </div>
                 <div className={styles.cardBack} aria-hidden="true">
                     <img
@@ -424,24 +409,8 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
                         height={480}
                         draggable={false}
                     />
-                    <span className={styles.cardGloss} />
+                    <span className={styles.cardGloss} aria-hidden="true" />
                 </div>
-                <span
-                    className={`${styles.cardEdge} ${styles.cardEdgeLeft}`}
-                    aria-hidden="true"
-                />
-                <span
-                    className={`${styles.cardEdge} ${styles.cardEdgeRight}`}
-                    aria-hidden="true"
-                />
-                <span
-                    className={`${styles.cardEdge} ${styles.cardEdgeTop}`}
-                    aria-hidden="true"
-                />
-                <span
-                    className={`${styles.cardEdge} ${styles.cardEdgeBottom}`}
-                    aria-hidden="true"
-                />
             </div>
             </div>
                 </>
