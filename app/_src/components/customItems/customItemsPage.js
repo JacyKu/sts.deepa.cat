@@ -839,7 +839,7 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                     <div className={styles.fieldRow}>
                         <label className={styles.field}>
                             <span className={styles.fieldLabel}>{t('common.type')}</span>
-                            <Select
+                            <Select classNamePrefix="sts-select"
                                 instanceId="custom-item-type"
                                 name="custom-item-type"
                                 options={typeOptions}
@@ -853,6 +853,7 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                 onChange={(option) => setType(option ? option.value : 'Offhand')}
                                 isOptionDisabled={(option) => Boolean(option && option.isDisabled)}
                                 menuPosition="absolute"
+                                        menuPlacement="auto"
                                 theme={selectTheme}
                                 styles={selectStyles}
                             />
@@ -860,7 +861,7 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
 
                         <label className={styles.field}>
                             <span className={styles.fieldLabel}>{t('customItems.form.baseItem')}</span>
-                            <Select
+                            <Select classNamePrefix="sts-select"
                                 instanceId="custom-item-base-item"
                                 name="custom-item-base-item"
                                 options={baseItemOptions}
@@ -873,6 +874,7 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                 isClearable
                                 placeholder={t('customItems.form.baseItemPlaceholder')}
                                 menuPosition="absolute"
+                                        menuPlacement="auto"
                                 theme={selectTheme}
                                 styles={selectStyles}
                             />
@@ -912,7 +914,7 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                         <circle cx="11" cy="12.5" r="1.4" />
                                     </svg>
                                 </button>
-                                <Select
+                                <Select classNamePrefix="sts-select"
                                     instanceId={`custom-item-stat-${index}`}
                                     name={`custom-item-stat-${index}`}
                                     options={statOptions}
@@ -926,6 +928,7 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                     onChange={(option) => updateStatRow(index, 'key', option ? option.value : '')}
                                     placeholder={t('customItems.form.chooseStat')}
                                     menuPosition="absolute"
+                                        menuPlacement="auto"
                                     theme={selectTheme}
                                     styles={selectStyles}
                                 />

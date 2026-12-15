@@ -336,13 +336,14 @@ export default function DatabasePage({ classOptions, specMap, itemGroups, skillO
 
             <div className={styles.sortControl}>
                 <FloatingLabel label={t('database.filters.sort')}>
-                    <Select
+                    <Select classNamePrefix="sts-select"
                         instanceId="db-sort"
                         options={sortOptions}
                         value={sortOptions.find((o) => o.value === sort) || null}
                         onChange={(opt) => setSort(opt ? opt.value : 'top')}
                         isSearchable={false}
                         menuPosition="absolute"
+                                        menuPlacement="auto"
                         theme={selectTheme}
                         styles={selectStyles}
                     />
