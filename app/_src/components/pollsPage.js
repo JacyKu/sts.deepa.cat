@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { Badge, Button, Card, ErrorText, Input, Muted, Page, SuccessText, Title } from './ui';
 import styles from '../styles/Polls.module.css';
 import itemsStyles from '../styles/Items.module.css';
 import SpookyArt from './spookyArt';
@@ -92,12 +93,10 @@ function PollCard({ poll: initial, viewer, onUpdated, onFiltered }) {
     }
 
     return (
-        <article className={styles.pollCard}>
+        <Card as="article" className={styles.pollCard}>
             <div className={styles.pollHead}>
                 <span className={styles.pollTitle}>{poll.title}</span>
-                <span className={`${styles.badge} ${open ? styles.statusOpen : styles.statusClosed}`}>
-                    {open ? t('polls.open') : t('polls.closed')}
-                </span>
+                <Badge variant={open ? 'success' : 'neutral'}>{open ? t('polls.open') : t('polls.closed')}</Badge>
                 {poll.runAt ? (
                     <span className={styles.meta}>
                         {t('polls.attachedRun')} {formatDateString(poll.runAt, { includeTime: true, utc: true })}
@@ -139,26 +138,30 @@ function PollCard({ poll: initial, viewer, onUpdated, onFiltered }) {
                             {canDelete ? (
                                 confirming === option.id ? (
                                     <span className={styles.deleteConfirm}>
-                                        <button
+                                        <Button
                                             type="button"
+                                            size="sm"
+                                            variant="danger"
                                             className={styles.confirmDelete}
                                             disabled={busy}
                                             onClick={() => removeOption(option.id)}
                                         >
                                             {t('common.delete')}
-                                        </button>
-                                        <button
+                                        </Button>
+                                        <Button
                                             type="button"
+                                            size="sm"
                                             className={styles.confirmCancel}
                                             disabled={busy}
                                             onClick={() => setConfirming(null)}
                                         >
                                             {t('common.cancel')}
-                                        </button>
+                                        </Button>
                                     </span>
                                 ) : (
-                                    <button
+                                    <Button
                                         type="button"
+                                        size="sm"
                                         className={styles.optionDelete}
                                         disabled={busy}
                                         title={t('polls.deleteOption')}
@@ -166,20 +169,20 @@ function PollCard({ poll: initial, viewer, onUpdated, onFiltered }) {
                                         onClick={() => setConfirming(option.id)}
                                     >
                                         ×
-                                    </button>
+                                    </Button>
                                 )
                             ) : null}
                         </div>
                     );
                 })}
-                {poll.options.length === 0 ? <p className={styles.muted}>{t('polls.noOptions')}</p> : null}
+                {poll.options.length === 0 ? <Muted>{t('polls.noOptions')}</Muted> : null}
             </div>
             <div className={styles.pollFoot}>
                 <span className={styles.meta}>{voteLabel(t, total)}</span>
                 {open ? (
                     viewer ? (
                         <form className={styles.suggestForm} onSubmit={suggest}>
-                            <input
+                            <Input
                                 className={styles.input}
                                 value={name}
                                 maxLength={50}
@@ -191,9 +194,9 @@ function PollCard({ poll: initial, viewer, onUpdated, onFiltered }) {
                                     setName(cleaned);
                                 }}
                             />
-                            <button type="submit" className={styles.submit} disabled={busy || !name.trim()}>
+                            <Button type="submit" className={styles.submit} disabled={busy || !name.trim()}>
                                 {t('polls.suggest')}
-                            </button>
+                            </Button>
                         </form>
                     ) : (
                         <span className={styles.meta}>
@@ -208,9 +211,9 @@ function PollCard({ poll: initial, viewer, onUpdated, onFiltered }) {
                     )
                 ) : null}
             </div>
-            {error ? <p className={styles.error}>{error}</p> : null}
-            {notice ? <p className={styles.notice}>{notice}</p> : null}
-        </article>
+            {error ? <ErrorText className={styles.error}>{error}</ErrorText> : null}
+            {notice ? <SuccessText className={styles.notice}>{notice}</SuccessText> : null}
+        </Card>
     );
 }
 
@@ -254,22 +257,24 @@ export default function PollsPage() {
     const closedPolls = (polls || []).filter((poll) => poll.status !== 'open');
 
     return (
-        <div className={itemsStyles.container}>
+        <Page as="div" className={itemsStyles.container}>
             <main className={itemsStyles.main}>
-                <h1>
+                <Title>
                     {t('polls.title')}{' '}
-                    <span className={styles.experimentalBadge}>{t('items.changes.experimental')}</span>
-                </h1>
-                {error ? <p className={styles.error}>{error}</p> : null}
+                    <Badge variant="accent" className={styles.experimentalBadge}>
+                        {t('items.changes.experimental')}
+                    </Badge>
+                </Title>
+                {error ? <ErrorText className={styles.error}>{error}</ErrorText> : null}
                 {polls === null && !error ? (
-                    <p className={styles.muted}>
+                    <Muted>
                         <SpookyArt
                             name="spooky_assets_0010"
                             width={128}
                             style={{ display: 'block', margin: '0 auto 10px' }}
                         />
                         {t('polls.loading')}
-                    </p>
+                    </Muted>
                 ) : polls && polls.length === 0 ? (
                     <div className={itemsStyles.emptyState}>
                         <SpookyArt
@@ -291,7 +296,9 @@ export default function PollsPage() {
                             />
                         ))}
                         {openPolls.length > 0 && closedPolls.length > 0 ? (
-                            <h2 className={styles.sectionTitle}>{t('polls.pastPolls')}</h2>
+                            <Title as="h2" className={styles.sectionTitle}>
+                                {t('polls.pastPolls')}
+                            </Title>
                         ) : null}
                         {closedPolls.map((poll) => (
                             <PollCard
@@ -306,6 +313,6 @@ export default function PollsPage() {
                 )}
             </main>
             {showRedX && <img src="/images/redx.png" className={itemsStyles.redXOverlay} alt="" />}
-        </div>
+        </Page>
     );
 }
