@@ -540,7 +540,7 @@ export default function SearchForm({ update, itemData, options: precomputedOptio
                 <input
                     className={styles.addFilterButton}
                     type="button"
-                    value={`+ ${t('common.add')}`}
+                    value={t('database.addFilter')}
                     aria-label={t('database.addFilter')}
                     onClick={addFilter}
                 />

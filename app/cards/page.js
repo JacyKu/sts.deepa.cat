@@ -5,15 +5,15 @@ export const dynamic = 'force-dynamic';
 
 export const metadata = {
     title: 'Runestone Cards',
-    description: 'Browse every Runestone card in Monumenta',
+    description: 'Browse Monumenta Runestone cards',
     openGraph: {
         title: 'Runestone Cards',
-        description: 'Browse every Runestone card in Monumenta',
+        description: 'Browse Monumenta Runestone cards',
         images: [{ url: '/favicon/favicon.png' }],
     },
     twitter: {
         title: 'Runestone Cards',
-        description: 'Browse every Runestone card in Monumenta',
+        description: 'Browse Monumenta Runestone cards',
         images: ['/favicon/favicon.png'],
     },
 };

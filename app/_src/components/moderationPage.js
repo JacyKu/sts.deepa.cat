@@ -7,7 +7,7 @@ import styles from '../styles/Moderation.module.css';
 import { useTranslation } from './useTranslation';
 import MarkdownToolbar from './markdownToolbar';
 import { formatDateString } from '../utils/dateFormat';
-import { selectTheme, selectStyles } from './builds/filterRow';
+import { Page, Title, Muted, ErrorText, Button, Input, Textarea, Badge, Tabs, selectTheme, selectStyles } from './ui';
 
 const TABS = ['users', 'builds', 'data', 'leaderboards', 'polls', 'notifications', 'theme'];
 const NOTIFICATION_TYPES = ['info', 'warning', 'error'];
@@ -23,11 +23,11 @@ function SanctionBadge({ sanction, t }) {
         ? formatDateString(sanction.expires_at, { spaceToT: true, includeTime: true })
         : null;
     return (
-        <span className={`${styles.badge} ${banned ? styles.badgeBan : styles.badgeSuspend}`}>
+        <Badge variant={banned ? 'danger' : 'warning'} className={styles.rowBadge}>
             {banned ? t('moderation.sanction.banned') : t('moderation.sanction.suspended')}
             {until ? ` ${t('moderation.banner.until')} ${until} UTC` : ''}
             {sanction.reason ? ` - ${sanction.reason}` : ''}
-        </span>
+        </Badge>
     );
 }
 
@@ -79,10 +79,7 @@ function UsersPanel({ t, moderatorId }) {
         loadModerators();
     }, [load, loadModerators]);
 
-    const moderatorMap = React.useMemo(
-        () => new Map((moderators || []).map((row) => [row.id, row])),
-        [moderators]
-    );
+    const moderatorMap = React.useMemo(() => new Map((moderators || []).map((row) => [row.id, row])), [moderators]);
 
     async function changeModerator(id, add) {
         setModBusyId(id);
@@ -156,22 +153,20 @@ function UsersPanel({ t, moderatorId }) {
                     load(query.trim());
                 }}
             >
-                <input
+                <Input
                     className={styles.input}
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder={t('moderation.searchPlaceholder')}
                     aria-label={t('moderation.searchPlaceholder')}
                 />
-                <button type="submit" className={styles.button}>
-                    {t('moderation.search')}
-                </button>
+                <Button type="submit">{t('moderation.search')}</Button>
             </form>
-            {error && <p className={styles.error}>{error}</p>}
+            {error && <ErrorText>{error}</ErrorText>}
             {users === null ? (
-                <p className={styles.muted}>{t('moderation.loading')}</p>
+                <Muted>{t('moderation.loading')}</Muted>
             ) : users.length === 0 ? (
-                <p className={styles.muted}>{t('moderation.users.none')}</p>
+                <Muted>{t('moderation.users.none')}</Muted>
             ) : (
                 <ul className={styles.list}>
                     {users.map((row) => (
@@ -180,9 +175,9 @@ function UsersPanel({ t, moderatorId }) {
                                 <span className={styles.rowTitle}>
                                     {displayName(row)}
                                     {moderatorMap.has(row.id) ? (
-                                        <span className={`${styles.badge} ${styles.badgeMod}`}>
+                                        <Badge variant="accent" className={styles.badgeMod}>
                                             {t('moderation.users.moderator')}
-                                        </span>
+                                        </Badge>
                                     ) : null}
                                 </span>
                                 <span className={styles.rowMeta}>
@@ -206,26 +201,27 @@ function UsersPanel({ t, moderatorId }) {
                             </div>
                             {activeId === row.id ? (
                                 <div className={styles.actionPanel}>
-                                    <div className={styles.actionTabs}>
-                                        <button
-                                            type="button"
-                                            className={`${styles.chip} ${mode === 'suspend' ? styles.chipActive : ''}`}
-                                            onClick={() => setMode('suspend')}
-                                        >
-                                            {t('moderation.actions.suspend')}
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className={`${styles.chip} ${mode === 'ban' ? styles.chipActive : ''}`}
-                                            onClick={() => setMode('ban')}
-                                        >
-                                            {t('moderation.actions.ban')}
-                                        </button>
-                                    </div>
+                                    <Tabs
+                                        align="start"
+                                        compact
+                                        active={mode}
+                                        tabs={[
+                                            {
+                                                key: 'suspend',
+                                                label: t('moderation.actions.suspend'),
+                                                onClick: () => setMode('suspend'),
+                                            },
+                                            {
+                                                key: 'ban',
+                                                label: t('moderation.actions.ban'),
+                                                onClick: () => setMode('ban'),
+                                            },
+                                        ]}
+                                    />
                                     {mode === 'suspend' && (
                                         <label className={styles.field}>
                                             <span>{t('moderation.sanction.until')}</span>
-                                            <input
+                                            <Input
                                                 type="datetime-local"
                                                 className={styles.input}
                                                 value={until}
@@ -235,7 +231,7 @@ function UsersPanel({ t, moderatorId }) {
                                     )}
                                     <label className={styles.field}>
                                         <span>{t('moderation.sanction.reason')}</span>
-                                        <input
+                                        <Input
                                             className={styles.input}
                                             value={reason}
                                             maxLength={300}
@@ -243,55 +239,30 @@ function UsersPanel({ t, moderatorId }) {
                                         />
                                     </label>
                                     <div className={styles.formActions}>
-                                        <button
-                                            type="button"
-                                            className={`${styles.button} ${styles.buttonDanger}`}
-                                            disabled={busy}
-                                            onClick={() => applySanction(row.id)}
-                                        >
+                                        <Button variant="danger" disabled={busy} onClick={() => applySanction(row.id)}>
                                             {mode === 'ban'
                                                 ? t('moderation.actions.ban')
                                                 : t('moderation.actions.suspend')}
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className={styles.button}
-                                            onClick={() => setActiveId(null)}
-                                            disabled={busy}
-                                        >
+                                        </Button>
+                                        <Button onClick={() => setActiveId(null)} disabled={busy}>
                                             {t('common.cancel')}
-                                        </button>
+                                        </Button>
                                     </div>
                                 </div>
                             ) : row.id === moderatorId ? (
                                 <span className={styles.rowMeta}>{t('moderation.users.you')}</span>
                             ) : (
                                 <div className={styles.rowActions}>
-                                    <button
-                                        type="button"
-                                        className={styles.button}
-                                        onClick={() => openActions(row, 'suspend')}
-                                        disabled={busy}
-                                    >
+                                    <Button onClick={() => openActions(row, 'suspend')} disabled={busy}>
                                         {t('moderation.actions.suspend')}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className={`${styles.button} ${styles.buttonDanger}`}
-                                        onClick={() => openActions(row, 'ban')}
-                                        disabled={busy}
-                                    >
+                                    </Button>
+                                    <Button variant="danger" onClick={() => openActions(row, 'ban')} disabled={busy}>
                                         {t('moderation.actions.ban')}
-                                    </button>
+                                    </Button>
                                     {row.sanction_kind && (
-                                        <button
-                                            type="button"
-                                            className={styles.button}
-                                            onClick={() => lift(row.id)}
-                                            disabled={busy}
-                                        >
+                                        <Button onClick={() => lift(row.id)} disabled={busy}>
                                             {t('moderation.actions.lift')}
-                                        </button>
+                                        </Button>
                                     )}
                                     {moderators !== null &&
                                         (moderatorMap.has(row.id) ? (
@@ -300,24 +271,20 @@ function UsersPanel({ t, moderatorId }) {
                                                     {t('moderation.users.serverModerator')}
                                                 </span>
                                             ) : (
-                                                <button
-                                                    type="button"
-                                                    className={styles.button}
+                                                <Button
                                                     onClick={() => changeModerator(row.id, false)}
                                                     disabled={busy || modBusyId === row.id}
                                                 >
                                                     {t('moderation.users.removeModerator')}
-                                                </button>
+                                                </Button>
                                             )
                                         ) : (
-                                            <button
-                                                type="button"
-                                                className={styles.button}
+                                            <Button
                                                 onClick={() => changeModerator(row.id, true)}
                                                 disabled={busy || modBusyId === row.id}
                                             >
                                                 {t('moderation.users.makeModerator')}
-                                            </button>
+                                            </Button>
                                         ))}
                                 </div>
                             )}
@@ -327,25 +294,15 @@ function UsersPanel({ t, moderatorId }) {
             )}
             {users !== null && users.length > 0 && (
                 <div className={styles.formActions}>
-                    <button
-                        type="button"
-                        className={styles.button}
-                        onClick={() => load(query, page - 1)}
-                        disabled={page <= 1 || busy}
-                    >
+                    <Button onClick={() => load(query, page - 1)} disabled={page <= 1 || busy}>
                         {t('common.previous')}
-                    </button>
+                    </Button>
                     <span className={styles.rowMeta}>
                         {t('moderation.pagination.page')} {page}
                     </span>
-                    <button
-                        type="button"
-                        className={styles.button}
-                        onClick={() => load(query, page + 1)}
-                        disabled={!hasMore || busy}
-                    >
+                    <Button onClick={() => load(query, page + 1)} disabled={!hasMore || busy}>
                         {t('common.next')}
-                    </button>
+                    </Button>
                 </div>
             )}
         </>
@@ -473,22 +430,20 @@ function BuildsPanel({ t }) {
                     load(query.trim());
                 }}
             >
-                <input
+                <Input
                     className={styles.input}
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder={t('moderation.builds.searchPlaceholder')}
                     aria-label={t('moderation.builds.searchPlaceholder')}
                 />
-                <button type="submit" className={styles.button}>
-                    {t('moderation.search')}
-                </button>
+                <Button type="submit">{t('moderation.search')}</Button>
             </form>
-            {error && <p className={styles.error}>{error}</p>}
+            {error && <ErrorText>{error}</ErrorText>}
             {builds === null ? (
-                <p className={styles.muted}>{t('moderation.loading')}</p>
+                <Muted>{t('moderation.loading')}</Muted>
             ) : builds.length === 0 ? (
-                <p className={styles.muted}>{t('moderation.builds.none')}</p>
+                <Muted>{t('moderation.builds.none')}</Muted>
             ) : (
                 <ul className={styles.list}>
                     {builds.map((row) => (
@@ -496,13 +451,14 @@ function BuildsPanel({ t }) {
                             <div className={styles.rowMain}>
                                 <span className={styles.rowTitle}>
                                     {row.name || t('moderation.builds.unnamed')}{' '}
-                                    <span
-                                        className={`${styles.badge} ${row.is_public === 1 ? styles.badgePublic : ''}`}
+                                    <Badge
+                                        variant={row.is_public === 1 ? 'success' : 'neutral'}
+                                        className={styles.rowBadge}
                                     >
                                         {row.is_public === 1
                                             ? t('moderation.builds.public')
                                             : t('moderation.builds.private')}
-                                    </span>
+                                    </Badge>
                                 </span>
                                 <span className={styles.rowMeta}>
                                     {row.id} · {row.author_name || row.user_id || t('moderation.builds.anonymous')} ·{' '}
@@ -510,48 +466,30 @@ function BuildsPanel({ t }) {
                                 </span>
                             </div>
                             <div className={styles.rowActions}>
-                                <button
-                                    type="button"
-                                    className={styles.button}
+                                <Button
                                     onClick={() => (renamingId === row.id ? cancelRename() : startRename(row))}
                                     disabled={busy}
                                 >
                                     {renamingId === row.id ? t('common.cancel') : t('moderation.builds.rename')}
-                                </button>
-                                <button
-                                    type="button"
-                                    className={styles.button}
-                                    onClick={() => togglePublic(row)}
-                                    disabled={busy}
-                                >
+                                </Button>
+                                <Button onClick={() => togglePublic(row)} disabled={busy}>
                                     {row.is_public === 1
                                         ? t('moderation.builds.unpublish')
                                         : t('moderation.builds.publish')}
-                                </button>
+                                </Button>
                                 {confirmId === row.id ? (
-                                    <button
-                                        type="button"
-                                        className={`${styles.button} ${styles.buttonDanger}`}
-                                        onClick={() => remove(row.id)}
-                                        disabled={busy}
-                                    >
+                                    <Button variant="danger" onClick={() => remove(row.id)} disabled={busy}>
                                         {t('moderation.builds.confirmDelete')}
-                                    </button>
+                                    </Button>
                                 ) : (
-                                    <button
-                                        type="button"
-                                        className={`${styles.button} ${styles.buttonDanger}`}
-                                        onClick={() => setConfirmId(row.id)}
-                                        disabled={busy}
-                                    >
+                                    <Button variant="danger" onClick={() => setConfirmId(row.id)} disabled={busy}>
                                         {t('moderation.builds.delete')}
-                                    </button>
+                                    </Button>
                                 )}
                             </div>
                             {renamingId === row.id && (
                                 <div className={styles.renameBox}>
-                                    <textarea
-                                        className={`${styles.input} ${styles.textarea}`}
+                                    <Textarea
                                         value={nameDraft}
                                         onChange={(e) => setNameDraft(e.target.value)}
                                         placeholder={t('moderation.builds.namePlaceholder')}
@@ -571,22 +509,12 @@ function BuildsPanel({ t }) {
                                         <span className={styles.renameCount}>
                                             {nameDraft.length}/{MOD_NAME_LIMIT}
                                         </span>
-                                        <button
-                                            type="button"
-                                            className={styles.button}
-                                            onClick={() => rename(row)}
-                                            disabled={busy || !nameDraft.trim()}
-                                        >
+                                        <Button onClick={() => rename(row)} disabled={busy || !nameDraft.trim()}>
                                             {t('moderation.builds.saveName')}
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className={styles.button}
-                                            onClick={cancelRename}
-                                            disabled={busy}
-                                        >
+                                        </Button>
+                                        <Button onClick={cancelRename} disabled={busy}>
                                             {t('common.cancel')}
-                                        </button>
+                                        </Button>
                                     </div>
                                 </div>
                             )}
@@ -596,25 +524,15 @@ function BuildsPanel({ t }) {
             )}
             {builds !== null && builds.length > 0 && (
                 <div className={styles.formActions}>
-                    <button
-                        type="button"
-                        className={styles.button}
-                        onClick={() => load(query, page - 1)}
-                        disabled={page <= 1 || busy}
-                    >
+                    <Button onClick={() => load(query, page - 1)} disabled={page <= 1 || busy}>
                         {t('common.previous')}
-                    </button>
+                    </Button>
                     <span className={styles.rowMeta}>
                         {t('moderation.pagination.page')} {page}
                     </span>
-                    <button
-                        type="button"
-                        className={styles.button}
-                        onClick={() => load(query, page + 1)}
-                        disabled={!hasMore || busy}
-                    >
+                    <Button onClick={() => load(query, page + 1)} disabled={!hasMore || busy}>
                         {t('common.next')}
-                    </button>
+                    </Button>
                 </div>
             )}
         </>
@@ -732,13 +650,13 @@ function DataPanel({ t }) {
 
     return (
         <>
-            <p className={styles.muted}>{t('moderation.data.description')}</p>
+            <Muted>{t('moderation.data.description')}</Muted>
             <div className={styles.formActions}>
-                <button type="button" className={styles.button} onClick={update} disabled={busy || running}>
+                <Button onClick={update} disabled={busy || running}>
                     {running || busy ? t('moderation.data.running') : t('moderation.data.update')}
-                </button>
+                </Button>
             </div>
-            {error && <p className={styles.error}>{error}</p>}
+            {error && <ErrorText>{error}</ErrorText>}
             {schedule && (
                 <div className={styles.field}>
                     <span>{t('moderation.data.scheduleLabel')}</span>
@@ -773,13 +691,13 @@ function DataPanel({ t }) {
                                 styles={selectStyles}
                             />
                         </div>
-                        <button type="button" className={styles.button} onClick={saveSchedule} disabled={scheduleBusy}>
+                        <Button onClick={saveSchedule} disabled={scheduleBusy}>
                             {t('moderation.data.saveSchedule')}
-                        </button>
+                        </Button>
                         {scheduleSaved && (
-                            <span className={`${styles.badge} ${styles.badgeOk}`}>
+                            <Badge variant="success" className={styles.rowBadge}>
                                 {t('moderation.data.scheduleSaved')}
-                            </span>
+                            </Badge>
                         )}
                     </div>
                     {nextRunAt && (
@@ -810,19 +728,19 @@ function DataPanel({ t }) {
                         )}
                     </div>
                 ) : (
-                    <p className={styles.muted}>{t('moderation.data.noRun')}</p>
+                    <Muted>{t('moderation.data.noRun')}</Muted>
                 )}
             </div>
             {status === null ? (
-                <p className={styles.muted}>{t('moderation.loading')}</p>
+                <Muted>{t('moderation.loading')}</Muted>
             ) : (
                 <div className={styles.field}>
                     <span>{t('moderation.data.runLabel')}</span>
                     <div className={styles.formActions}>
                         {result && (
-                            <span className={`${styles.badge} ${status.ok ? styles.badgeOk : styles.badgeBan}`}>
+                            <Badge variant={status.ok ? 'success' : 'danger'} className={styles.rowBadge}>
                                 {result}
-                            </span>
+                            </Badge>
                         )}
                         {finishedAt && !status.running && (
                             <span className={styles.rowMeta}>
@@ -832,13 +750,13 @@ function DataPanel({ t }) {
                     </div>
                     {status.running || status.output?.length ? (
                         <>
-                            {status.running ? <p className={styles.muted}>{t('moderation.data.running')}</p> : null}
+                            {status.running ? <Muted>{t('moderation.data.running')}</Muted> : null}
                             {status.output?.length ? (
                                 <pre className={styles.output}>{status.output.join('\n')}</pre>
                             ) : null}
                         </>
                     ) : (
-                        <p className={styles.muted}>{t('moderation.data.idle')}</p>
+                        <Muted>{t('moderation.data.idle')}</Muted>
                     )}
                 </div>
             )}
@@ -903,28 +821,28 @@ function LeaderboardsPanel({ t }) {
               .replace('{boards}', Number(status.boards || 0).toLocaleString())
               .replace('{scores}', Number(status.scores || 0).toLocaleString())
         : null;
-    const badgeClass = refreshing ? styles.badgeSuspend : status?.ready ? styles.badgeOk : styles.badge;
+    const badgeVariant = refreshing ? 'warning' : status?.ready ? 'success' : 'neutral';
 
     return (
         <>
-            <p className={styles.muted}>{t('moderation.leaderboards.description')}</p>
+            <Muted>{t('moderation.leaderboards.description')}</Muted>
             <div className={styles.formActions}>
-                <button type="button" className={styles.button} onClick={refresh} disabled={busy || refreshing}>
+                <Button onClick={refresh} disabled={busy || refreshing}>
                     {busy || refreshing
                         ? t('moderation.leaderboards.refreshing')
                         : t('moderation.leaderboards.refresh')}
-                </button>
+                </Button>
                 {status ? (
-                    <span className={`${styles.badge} ${badgeClass}`}>
+                    <Badge variant={badgeVariant} className={styles.rowBadge}>
                         {refreshing
                             ? t('moderation.leaderboards.status.refreshing')
                             : status.ready
                               ? t('moderation.leaderboards.status.ready')
                               : t('moderation.leaderboards.status.notReady')}
-                    </span>
+                    </Badge>
                 ) : null}
             </div>
-            {error && <p className={styles.error}>{error}</p>}
+            {error && <ErrorText>{error}</ErrorText>}
             <div className={styles.field}>
                 <span>{t('moderation.leaderboards.statusLabel')}</span>
                 {status ? (
@@ -936,13 +854,13 @@ function LeaderboardsPanel({ t }) {
                         )}
                         {counts && <p className={styles.rowMeta}>{counts}</p>}
                         {status.error && (
-                            <p className={styles.error}>
+                            <ErrorText>
                                 {t('moderation.leaderboards.lastError')}: {status.error}
-                            </p>
+                            </ErrorText>
                         )}
                     </>
                 ) : (
-                    <p className={styles.muted}>{t('moderation.loading')}</p>
+                    <Muted>{t('moderation.loading')}</Muted>
                 )}
             </div>
         </>
@@ -1040,9 +958,9 @@ function PollsPanel({ t }) {
 
     return (
         <>
-            <p className={styles.muted}>{t('moderation.polls.description')}</p>
+            <Muted>{t('moderation.polls.description')}</Muted>
             <form className={styles.notificationForm} onSubmit={create}>
-                <input
+                <Input
                     className={styles.input}
                     value={form.title}
                     maxLength={50}
@@ -1063,8 +981,7 @@ function PollsPanel({ t }) {
                         styles={selectStyles}
                     />
                 </div>
-                <textarea
-                    className={`${styles.input} ${styles.textarea}`}
+                <Textarea
                     value={form.options}
                     maxLength={600}
                     placeholder={t('moderation.polls.optionsPlaceholder')}
@@ -1072,16 +989,16 @@ function PollsPanel({ t }) {
                     onChange={(e) => setForm({ ...form, options: e.target.value })}
                 />
                 <div className={`${styles.formActions} ${styles.formActionsRight}`}>
-                    <button type="submit" className={styles.button} disabled={busy || !form.title.trim()}>
+                    <Button type="submit" disabled={busy || !form.title.trim()}>
                         {t('moderation.polls.create')}
-                    </button>
+                    </Button>
                 </div>
             </form>
-            {error && <p className={styles.error}>{error}</p>}
+            {error && <ErrorText>{error}</ErrorText>}
             {data === null ? (
-                <p className={styles.muted}>{t('moderation.loading')}</p>
+                <Muted>{t('moderation.loading')}</Muted>
             ) : data.polls.length === 0 ? (
-                <p className={styles.muted}>{t('moderation.polls.none')}</p>
+                <Muted>{t('moderation.polls.none')}</Muted>
             ) : (
                 <ul className={styles.list}>
                     {data.polls.map((poll) => {
@@ -1096,9 +1013,9 @@ function PollsPanel({ t }) {
                                     <span className={styles.rowTitle}>
                                         {poll.title}
                                         {poll.winnerName ? (
-                                            <span className={styles.badge}>
+                                            <Badge className={styles.rowBadge}>
                                                 {t('polls.winner')}: {poll.winnerName}
-                                            </span>
+                                            </Badge>
                                         ) : null}
                                     </span>
                                     <span className={styles.rowMeta}>
@@ -1162,9 +1079,7 @@ function PollsPanel({ t }) {
                                                     styles={selectStyles}
                                                 />
                                             </div>
-                                            <button
-                                                type="button"
-                                                className={styles.button}
+                                            <Button
                                                 disabled={busy}
                                                 onClick={() =>
                                                     act(poll, 'close', {
@@ -1175,26 +1090,16 @@ function PollsPanel({ t }) {
                                                 }
                                             >
                                                 {t('moderation.polls.close')}
-                                            </button>
+                                            </Button>
                                         </>
                                     ) : (
-                                        <button
-                                            type="button"
-                                            className={styles.button}
-                                            disabled={busy}
-                                            onClick={() => act(poll, 'reopen')}
-                                        >
+                                        <Button disabled={busy} onClick={() => act(poll, 'reopen')}>
                                             {t('moderation.polls.reopen')}
-                                        </button>
+                                        </Button>
                                     )}
-                                    <button
-                                        type="button"
-                                        className={`${styles.button} ${styles.buttonDanger}`}
-                                        disabled={busy}
-                                        onClick={() => act(poll, 'delete')}
-                                    >
+                                    <Button variant="danger" disabled={busy} onClick={() => act(poll, 'delete')}>
                                         {t('common.delete')}
-                                    </button>
+                                    </Button>
                                 </div>
                             </li>
                         );
@@ -1267,9 +1172,8 @@ function NotificationsPanel({ t }) {
         <>
             <form className={styles.notificationForm} onSubmit={post}>
                 <MarkdownToolbar textareaRef={messageRef} value={message} onChange={setMessage} />
-                <textarea
+                <Textarea
                     ref={messageRef}
-                    className={`${styles.input} ${styles.textarea}`}
                     value={message}
                     maxLength={500}
                     onChange={(e) => setMessage(e.target.value)}
@@ -1293,16 +1197,16 @@ function NotificationsPanel({ t }) {
                             styles={selectStyles}
                         />
                     </div>
-                    <button type="submit" className={styles.button} disabled={busy || !message.trim()}>
+                    <Button type="submit" disabled={busy || !message.trim()}>
                         {t('moderation.notifications.post')}
-                    </button>
+                    </Button>
                 </div>
             </form>
-            {error && <p className={styles.error}>{error}</p>}
+            {error && <ErrorText>{error}</ErrorText>}
             {items === null ? (
-                <p className={styles.muted}>{t('moderation.loading')}</p>
+                <Muted>{t('moderation.loading')}</Muted>
             ) : items.length === 0 ? (
-                <p className={styles.muted}>{t('moderation.notifications.none')}</p>
+                <Muted>{t('moderation.notifications.none')}</Muted>
             ) : (
                 <ul className={styles.list}>
                     {items.map((item) => (
@@ -1315,14 +1219,9 @@ function NotificationsPanel({ t }) {
                                 </span>
                             </div>
                             <div className={styles.rowActions}>
-                                <button
-                                    type="button"
-                                    className={`${styles.button} ${styles.buttonDanger}`}
-                                    onClick={() => remove(item.id)}
-                                    disabled={busy}
-                                >
+                                <Button variant="danger" onClick={() => remove(item.id)} disabled={busy}>
                                     {t('common.delete')}
-                                </button>
+                                </Button>
                             </div>
                         </li>
                     ))}
@@ -1403,7 +1302,7 @@ function ThemePanel({ t }) {
                 />
                 {t('moderation.theme.snow')}
             </label>
-            {error && <p className={styles.error}>{error}</p>}
+            {error && <ErrorText>{error}</ErrorText>}
         </>
     );
 }
@@ -1412,23 +1311,24 @@ export default function ModerationPage({ moderatorId }) {
     const t = useTranslation();
     const [tab, setTab] = React.useState('users');
     return (
-        <main className={styles.page}>
-            <h1 className={styles.title}>
-                {t('moderation.title')} <span className={styles.experimentalBadge}>{t('moderation.experimental')}</span>
-            </h1>
-            <nav className={styles.tabs} aria-label={t('moderation.title')}>
-                {TABS.map((key) => (
-                    <button
-                        key={key}
-                        type="button"
-                        className={`${styles.tab} ${tab === key ? styles.tabActive : ''}`}
-                        aria-current={tab === key ? 'page' : undefined}
-                        onClick={() => setTab(key)}
-                    >
-                        {t(`moderation.tabs.${key}`)}
-                    </button>
-                ))}
-            </nav>
+        <Page variant="medium">
+            <Title>
+                {t('moderation.title')}{' '}
+                <Badge variant="accent" className={styles.experimentalBadge}>
+                    {t('moderation.experimental')}
+                </Badge>
+            </Title>
+            <Tabs
+                active={tab}
+                align="start"
+                compact
+                label={t('moderation.title')}
+                tabs={TABS.map((key) => ({
+                    key,
+                    label: t(`moderation.tabs.${key}`),
+                    onClick: () => setTab(key),
+                }))}
+            />
             {tab === 'users' && <UsersPanel t={t} moderatorId={moderatorId} />}
             {tab === 'builds' && <BuildsPanel t={t} />}
             {tab === 'data' && <DataPanel t={t} />}
@@ -1436,6 +1336,6 @@ export default function ModerationPage({ moderatorId }) {
             {tab === 'polls' && <PollsPanel t={t} />}
             {tab === 'notifications' && <NotificationsPanel t={t} />}
             {tab === 'theme' && <ThemePanel t={t} />}
-        </main>
+        </Page>
     );
 }

@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import itemsStyles from '../../styles/Items.module.css';
 import styles from '../../styles/History.module.css';
+import { Badge, Card, Muted, Page, Title } from '../ui';
 import { formatDateString, formatMonthString } from '../../utils/dateFormat';
 import { buildClassRunGroups, classDiffLines } from '../../utils/classes/classDiff';
 import { useTranslation } from '../useTranslation';
@@ -192,7 +193,7 @@ function RunCard({ run, defaultOpen, runName }) {
     ].filter((section) => section.entries.length > 0);
 
     return (
-        <div className={styles.card}>
+        <Card className={styles.card}>
             <button
                 type="button"
                 className={`${styles.groupHeader} ${styles.runHeader}`}
@@ -243,7 +244,7 @@ function RunCard({ run, defaultOpen, runName }) {
                     ))}
                 </div>
             )}
-        </div>
+        </Card>
     );
 }
 
@@ -255,53 +256,52 @@ export default function ClassChangesPage({ classData, history }) {
     const updatedAt = history && history.updatedAt ? history.updatedAt : null;
 
     return (
-        <div className={itemsStyles.container}>
-            <main className={itemsStyles.main}>
-                <h1>
-                    {t('classes.changes.title')}{' '}
-                    <span className={styles.experimentalBadge}>{t('items.changes.experimental')}</span>
-                </h1>
-                <ChangesTabs active="classes" />
-                <div className={styles.summaryLine}>
-                    <Link href="/items" className={styles.backLink}>
-                        ← {t('items.changes.backToItems')}
-                    </Link>
-                    {runs.length > 0 && (
-                        <span className={styles.summaryText}>
-                            {runs.length}{' '}
-                            {runs.length === 1 ? t('classes.changes.update') : t('classes.changes.updates')}
-                            {updatedAt ? (
-                                <span>
-                                    {' '}
-                                    · {t('items.history.lastUpdated')}{' '}
-                                    {formatDateString(updatedAt, { includeTime: true, utc: true })} UTC
-                                </span>
-                            ) : null}
-                        </span>
-                    )}
-                </div>
-                {runs.length === 0 ? (
-                    <div className={itemsStyles.emptyState}>
-                        <b>{t('classes.changes.empty')}</b>
-                    </div>
-                ) : (
-                    <div className={styles.groupList}>
-                        {monthGroups.map((group) => (
-                            <section key={group.month} className={styles.dateGroup}>
-                                <h2 className={styles.dateHeading}>{formatMonthString(group.month)}</h2>
-                                {group.runs.map((run) => (
-                                    <RunCard
-                                        key={run.at}
-                                        run={run}
-                                        defaultOpen={run === runs[0]}
-                                        runName={runNames[run.at]}
-                                    />
-                                ))}
-                            </section>
-                        ))}
-                    </div>
+        <Page>
+            <Title>
+                {t('classes.changes.title')}{' '}
+                <Badge variant="accent" className={styles.experimentalBadge}>
+                    {t('items.changes.experimental')}
+                </Badge>
+            </Title>
+            <ChangesTabs active="classes" />
+            <Muted as="div" className={styles.summaryLine}>
+                <Link href="/items" className={styles.backLink}>
+                    ← {t('items.changes.backToItems')}
+                </Link>
+                {runs.length > 0 && (
+                    <span>
+                        {runs.length} {runs.length === 1 ? t('classes.changes.update') : t('classes.changes.updates')}
+                        {updatedAt ? (
+                            <span>
+                                {' '}
+                                · {t('items.history.lastUpdated')}{' '}
+                                {formatDateString(updatedAt, { includeTime: true, utc: true })} UTC
+                            </span>
+                        ) : null}
+                    </span>
                 )}
-            </main>
-        </div>
+            </Muted>
+            {runs.length === 0 ? (
+                <div className={itemsStyles.emptyState}>
+                    <b>{t('classes.changes.empty')}</b>
+                </div>
+            ) : (
+                <div className={styles.groupList}>
+                    {monthGroups.map((group) => (
+                        <section key={group.month} className={styles.dateGroup}>
+                            <h2 className={styles.dateHeading}>{formatMonthString(group.month)}</h2>
+                            {group.runs.map((run) => (
+                                <RunCard
+                                    key={run.at}
+                                    run={run}
+                                    defaultOpen={run === runs[0]}
+                                    runName={runNames[run.at]}
+                                />
+                            ))}
+                        </section>
+                    ))}
+                </div>
+            )}
+        </Page>
     );
 }

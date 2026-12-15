@@ -334,15 +334,18 @@ function applyStoredOrder(items, keyOf, container) {
     });
 }
 
-// Move `fromKey` to `toKey`'s slot in the given (already-sorted) list.
-function moveInOrder(list, keyOf, fromKey, toKey) {
+// Move `fromKey` directly before or after `toKey` in the given (already-
+// sorted) list. The side is decided from where the pointer crosses the target
+// row, so a drop lands at the pointer's position in the list.
+function moveInOrder(list, keyOf, fromKey, toKey, after = false) {
     const next = [...list];
     const from = next.findIndex((it) => keyOf(it) === fromKey);
-    if (from === -1) return next;
-    const [moved] = next.splice(from, 1);
     const to = next.findIndex((it) => keyOf(it) === toKey);
-    if (to === -1) next.push(moved);
-    else next.splice(to, 0, moved);
+    if (from === -1 || to === -1 || from === to) return list;
+    const [moved] = next.splice(from, 1);
+    const target = next.findIndex((it) => keyOf(it) === toKey);
+    if (target === -1) return list;
+    next.splice(after ? target + 1 : target, 0, moved);
     return next;
 }
 
@@ -1517,29 +1520,131 @@ export default function BuildForm({
     // Drag-to-reorder of skill/ability lists. dragState drives styling; the
     // ref holds the in-flight drag so handlers never read stale state.
     // dragTarget tracks which row the pointer is over (drop highlight).
+    // Pointer events are used instead of HTML5 drag-and-drop so it works with
+    // mouse, touch and pen (including mobile).
     const [dragState, setDragState] = React.useState(null); // { container, key }
     const dragStateRef = React.useRef(null);
     const [dragTarget, setDragTarget] = React.useState(null); // { container, key }
     const dragTargetRef = React.useRef(null);
     const [orderVersion, setOrderVersion] = React.useState(0);
-    const skillListsRef = React.useRef({});
+    const dragCleanupRef = React.useRef(null);
 
-    function startSkillDrag(container, key, event) {
-        if (!container) return;
-        const handle = event.currentTarget;
-        const row =
-            handle.closest(`.${styles.skillRow}, .${styles.czSkillRow}`) || handle;
-        startPointerDrag(event, {
-            source: row,
-            onStart: () => {
-                dragStateRef.current = { container, key };
-                dragTargetRef.current = null;
-                setDragState({ container, key });
-                setDragTarget(null);
-            },
-            onMove: ({ clientX, clientY }) => skillPointerMove(container, clientX, clientY),
-            onEnd: endSkillDrag,
-        });
+    React.useEffect(
+        () => () => {
+            if (dragCleanupRef.current) dragCleanupRef.current();
+        },
+        []
+    );
+
+    function startSkillDrag(container, key, e, sortedList, keyOf) {
+        if (!container || !sortedList) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (dragStateRef.current) return;
+        e.preventDefault();
+        const handle = e.currentTarget;
+        const row = handle.closest('[data-drag-row]') || handle;
+        let ghost = null;
+        if (row) {
+            ghost = row.cloneNode(true);
+            // The ghost is visual only: it must not look like a drop target.
+            ghost.removeAttribute('data-drag-row');
+            ghost.removeAttribute('data-drag-container');
+            ghost.removeAttribute('data-drag-key');
+            ghost.setAttribute('aria-hidden', 'true');
+            ghost.style.position = 'fixed';
+            ghost.style.left = `${e.clientX - 24}px`;
+            ghost.style.top = `${e.clientY - 18}px`;
+            ghost.style.width = `${row.offsetWidth}px`;
+            ghost.style.pointerEvents = 'none';
+            ghost.style.opacity = '0.85';
+            ghost.style.zIndex = '9999';
+            ghost.style.margin = '0';
+            document.body.appendChild(ghost);
+        }
+        const d = {
+            container,
+            key,
+            keys: sortedList.map(keyOf),
+            pointerId: e.pointerId,
+            ghost,
+        };
+        dragStateRef.current = d;
+        dragTargetRef.current = null;
+        setDragState({ container, key });
+        setDragTarget(null);
+
+        const findTargetRow = (x, y) => {
+            const el = document.elementFromPoint(x, y);
+            const target = el && el.closest ? el.closest('[data-drag-row]') : null;
+            if (!target || target.dataset.dragContainer !== container) return null;
+            return target;
+        };
+
+        const onMove = (event) => {
+            if (!dragStateRef.current || event.pointerId !== d.pointerId) return;
+            if (d.ghost) {
+                d.ghost.style.left = `${event.clientX - 24}px`;
+                d.ghost.style.top = `${event.clientY - 18}px`;
+            }
+            // Auto-scroll the page while hovering near its edges.
+            const MARGIN = 80;
+            if (event.clientY < MARGIN) window.scrollBy(0, -18);
+            else if (event.clientY > window.innerHeight - MARGIN) window.scrollBy(0, 18);
+
+            const targetRow = findTargetRow(event.clientX, event.clientY);
+            if (!targetRow) {
+                if (dragTargetRef.current) {
+                    dragTargetRef.current = null;
+                    setDragTarget(null);
+                }
+                return;
+            }
+            const targetKeyStr = targetRow.dataset.dragKey;
+            const current = dragStateRef.current;
+            if (!current) return;
+            const targetKey = current.keys.find((k) => String(k) === targetKeyStr);
+            if (targetKey !== undefined && String(current.key) !== targetKeyStr) {
+                // In a wrapping grid the rows flow left to right when they fit
+                // side by side; on narrow screens they stack full-width. Use the
+                // matching axis to decide before/after the target row.
+                const rect = targetRow.getBoundingClientRect();
+                const parentWidth = targetRow.parentElement ? targetRow.parentElement.getBoundingClientRect().width : 0;
+                const horizontal = parentWidth > 0 && rect.width < parentWidth * 0.75;
+                const after = horizontal
+                    ? event.clientX > rect.left + rect.width / 2
+                    : event.clientY > rect.top + rect.height / 2;
+                const next = moveInOrder(current.keys, (k) => k, current.key, targetKey, after);
+                if (next !== current.keys) {
+                    current.keys = next;
+                    writeOrder(current.container, next);
+                    setOrderVersion((v) => v + 1);
+                }
+            }
+            const overKey = targetKey !== undefined ? targetKey : targetKeyStr;
+            if (dragTargetRef.current?.key !== overKey) {
+                dragTargetRef.current = { container, key: overKey };
+                setDragTarget({ container, key: overKey });
+            }
+        };
+
+        const finish = () => {
+            if (dragStateRef.current !== d) return;
+            endSkillDrag();
+        };
+        const onBlur = () => finish();
+
+        dragCleanupRef.current = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', finish);
+            window.removeEventListener('pointercancel', finish);
+            window.removeEventListener('blur', onBlur);
+            dragCleanupRef.current = null;
+            if (d.ghost) d.ghost.remove();
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', finish);
+        window.addEventListener('pointercancel', finish);
+        window.addEventListener('blur', onBlur);
     }
 
     function endSkillDrag() {
@@ -1547,28 +1652,7 @@ export default function BuildForm({
         dragTargetRef.current = null;
         setDragState(null);
         setDragTarget(null);
-    }
-
-    // Move the dragged item to the slot of the row currently under the
-    // pointer and persist the new order.
-    function skillPointerMove(container, clientX, clientY) {
-        const d = dragStateRef.current;
-        if (!d || d.container !== container) return;
-        const element = document.elementFromPoint(clientX, clientY);
-        const rowEl = element && element.closest('[data-skill-row]');
-        const key = rowEl && rowEl.dataset.skillRow;
-        if (!key || rowEl.dataset.skillContainer !== container) return;
-
-        if (dragTargetRef.current?.key !== key) {
-            dragTargetRef.current = { container, key };
-            setDragTarget({ container, key });
-        }
-        if (d.key === key) return;
-        const context = skillListsRef.current[container];
-        if (!context) return;
-        const next = moveInOrder(context.list, context.keyOf, d.key, key);
-        writeOrder(container, next.map(context.keyOf));
-        setOrderVersion((v) => v + 1);
+        if (dragCleanupRef.current) dragCleanupRef.current();
     }
 
     // Called by HealthControls once the slider/number box is released or the
@@ -4315,18 +4399,6 @@ export default function BuildForm({
           ? czActiveTree.skills
           : [];
 
-    const skillListMap = {};
-    if (classOrderContainer) {
-        skillListMap[classOrderContainer] = { list: classSkillList, keyOf: (s) => s.scoreboardId };
-    }
-    if (specOrderContainer) {
-        skillListMap[specOrderContainer] = { list: specSkillList, keyOf: (s) => s.scoreboardId };
-    }
-    if (czOrderContainer) {
-        skillListMap[czOrderContainer] = { list: czSkillList, keyOf: (a) => a.name };
-    }
-    skillListsRef.current = skillListMap;
-
     // Totals of every stat across all equipped charms (effect summary).
     // Memoised: a fresh array here invalidated the two memos below on every
     // render, re-running the charm aggregation for no reason.
@@ -5303,14 +5375,22 @@ export default function BuildForm({
                                         return (
                                             <div
                                                 key={skill.scoreboardId}
-                                                data-skill-row={skill.scoreboardId}
-                                                data-skill-container={classOrderContainer || undefined}
+                                                data-drag-row=""
+                                                data-drag-container={classOrderContainer || ''}
+                                                data-drag-key={skill.scoreboardId}
                                                 className={`${styles.skillRow} ${dragging ? styles.skillDragging : ''}${over ? ` ${styles.skillDragOver}` : ''}`}
                                             >
                                                 <span
                                                     className={styles.dragHandle}
                                                     onPointerDown={(e) =>
-                                                        startSkillDrag(classOrderContainer, skill.scoreboardId, e)
+                                                        classOrderContainer &&
+                                                        startSkillDrag(
+                                                            classOrderContainer,
+                                                            skill.scoreboardId,
+                                                            e,
+                                                            classSkillList,
+                                                            (s) => s.scoreboardId
+                                                        )
                                                     }
                                                     title={t('builder.skills.dragToReorder')}
                                                 >
@@ -5432,14 +5512,22 @@ export default function BuildForm({
                                     return (
                                         <div
                                             key={skill.scoreboardId}
-                                            data-skill-row={skill.scoreboardId}
-                                            data-skill-container={specOrderContainer || undefined}
+                                            data-drag-row=""
+                                            data-drag-container={specOrderContainer || ''}
+                                            data-drag-key={skill.scoreboardId}
                                             className={`${styles.skillRow} ${dragging ? styles.skillDragging : ''}${over ? ` ${styles.skillDragOver}` : ''}`}
                                         >
                                             <span
                                                 className={styles.dragHandle}
                                                 onPointerDown={(e) =>
-                                                    startSkillDrag(specOrderContainer, skill.scoreboardId, e)
+                                                    specOrderContainer &&
+                                                    startSkillDrag(
+                                                        specOrderContainer,
+                                                        skill.scoreboardId,
+                                                        e,
+                                                        specSkillList,
+                                                        (s) => s.scoreboardId
+                                                    )
                                                 }
                                                 title={t('builder.skills.dragToReorder')}
                                             >
@@ -5573,8 +5661,9 @@ export default function BuildForm({
                                             return (
                                                 <div
                                                     key={ability.name}
-                                                    data-skill-row={ability.name}
-                                                    data-skill-container={czOrderContainer || undefined}
+                                                    data-drag-row=""
+                                                    data-drag-container={czOrderContainer || ''}
+                                                    data-drag-key={ability.name}
                                                     className={`${styles.czSkillRow}${
                                                         triggerTaken && !selected ? ` ${styles.czDisabled}` : ''
                                                     }${dragging ? ` ${styles.skillDragging}` : ''}${
@@ -5585,7 +5674,14 @@ export default function BuildForm({
                                                     <span
                                                         className={styles.dragHandle}
                                                         onPointerDown={(e) =>
-                                                            startSkillDrag(czOrderContainer, ability.name, e)
+                                                            czOrderContainer &&
+                                                            startSkillDrag(
+                                                                czOrderContainer,
+                                                                ability.name,
+                                                                e,
+                                                                czSkillList,
+                                                                (a) => a.name
+                                                            )
                                                         }
                                                         title={t('builder.skills.dragToReorder')}
                                                     >
