@@ -329,14 +329,17 @@ function applyStoredOrder(items, keyOf, container) {
 }
 
 // Move `fromKey` to `toKey`'s slot in the given (already-sorted) list.
+// The target index is taken before the removal so dragging downward lands the
+// item where the target was (after it), not one slot short before it.
 function moveInOrder(list, keyOf, fromKey, toKey) {
     const next = [...list];
     const from = next.findIndex((it) => keyOf(it) === fromKey);
     if (from === -1) return next;
-    const [moved] = next.splice(from, 1);
     const to = next.findIndex((it) => keyOf(it) === toKey);
-    if (to === -1) next.push(moved);
-    else next.splice(to, 0, moved);
+    if (to === -1) return next;
+    if (from === to) return next;
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
     return next;
 }
 
