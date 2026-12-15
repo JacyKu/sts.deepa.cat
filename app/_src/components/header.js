@@ -120,22 +120,45 @@ function useMenuPortal(open, { fullWidthOnMobile = false, align = 'right' } = {}
     };
 }
 
+// One shared session request/state for every component that needs it (header,
+// sanction banner, account/custom-item pages). Previously each caller fetched
+// /api/auth/session separately on every page.
+const initialSessionState = { user: null, anonymous: false, checked: false };
+let sessionState = initialSessionState;
+let sessionRequested = false;
+const sessionListeners = new Set();
+
+function updateSession(patch) {
+    sessionState = { ...sessionState, ...patch };
+    sessionListeners.forEach((listener) => listener(sessionState));
+}
+
+function loadSession() {
+    if (sessionRequested) return;
+    sessionRequested = true;
+    fetch('/api/auth/session')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+            if (d && d.user) {
+                updateSession({ user: d.user, anonymous: Boolean(d.user.anonymous), checked: true });
+            } else {
+                updateSession({ checked: true });
+            }
+        })
+        .catch(() => updateSession({ checked: true }));
+}
+
 export function useSessionState() {
-    const [user, setUser] = React.useState(null);
-    const [anonymous, setAnonymous] = React.useState(false);
-    const [checked, setChecked] = React.useState(false);
+    const [state, setState] = React.useState(sessionState);
 
     React.useEffect(() => {
-        fetch('/api/auth/session')
-            .then((r) => (r.ok ? r.json() : null))
-            .then((d) => {
-                if (d && d.user) {
-                    setUser(d.user);
-                    setAnonymous(Boolean(d.user.anonymous));
-                }
-            })
-            .catch(() => {})
-            .finally(() => setChecked(true));
+        const listener = (next) => setState(next);
+        sessionListeners.add(listener);
+        setState(sessionState);
+        loadSession();
+        return () => {
+            sessionListeners.delete(listener);
+        };
     }, []);
 
     // The account page announces profile-picture changes so the header chip
@@ -143,13 +166,29 @@ export function useSessionState() {
     React.useEffect(() => {
         function onAvatarUpdated(event) {
             const avatarUrl = event.detail && event.detail.avatarUrl;
-            if (avatarUrl !== undefined) setUser((u) => (u ? { ...u, avatarUrl } : u));
+            if (avatarUrl === undefined) return;
+            updateSession({
+                user: sessionState.user ? { ...sessionState.user, avatarUrl } : sessionState.user,
+            });
         }
         window.addEventListener('sts-avatar-updated', onAvatarUpdated);
         return () => window.removeEventListener('sts-avatar-updated', onAvatarUpdated);
     }, []);
 
-    return { user, setUser, anonymous, setAnonymous, checked };
+    const setUser = React.useCallback((next) => {
+        updateSession({ user: typeof next === 'function' ? next(sessionState.user) : next });
+    }, []);
+    const setAnonymous = React.useCallback((next) => {
+        updateSession({ anonymous: Boolean(next) });
+    }, []);
+
+    return {
+        user: state.user,
+        setUser,
+        anonymous: state.anonymous,
+        setAnonymous,
+        checked: state.checked,
+    };
 }
 
 export function AccountChip({ session }) {

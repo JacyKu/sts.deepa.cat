@@ -29,18 +29,36 @@ export default function NotificationsBar() {
     const [dismissed, setDismissed] = React.useState(null);
 
     React.useEffect(() => {
-        // EventSource auto-reconnects on dropped connections, so the bar
-        // stays live even after server restarts.
-        const source = new EventSource('/api/v2/notifications/stream');
-        source.onmessage = (event) => {
-            try {
-                const data = JSON.parse(event.data);
-                if (Array.isArray(data.notifications)) setNotifications(data.notifications);
-            } catch (e) {
-                // non-JSON or ping frames; ignore
-            }
+        let source = null;
+        let idleId;
+        let timeoutId;
+        const connect = () => {
+            // EventSource auto-reconnects on dropped connections, so the bar
+            // stays live even after server restarts.
+            source = new EventSource('/api/v2/notifications/stream');
+            source.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    if (Array.isArray(data.notifications)) setNotifications(data.notifications);
+                } catch (e) {
+                    // non-JSON or ping frames; ignore
+                }
+            };
         };
-        return () => source.close();
+        // Keep the long-lived stream out of the initial page load; opening it
+        // once the browser is idle leaves connections free for critical data.
+        if (typeof window.requestIdleCallback === 'function') {
+            idleId = window.requestIdleCallback(connect, { timeout: 3000 });
+        } else {
+            timeoutId = window.setTimeout(connect, 0);
+        }
+        return () => {
+            if (idleId !== undefined && typeof window.cancelIdleCallback === 'function') {
+                window.cancelIdleCallback(idleId);
+            }
+            if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+            if (source) source.close();
+        };
     }, []);
 
     React.useEffect(() => {
