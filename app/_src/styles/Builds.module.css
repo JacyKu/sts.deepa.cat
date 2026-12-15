@@ -31,7 +31,7 @@
 .cell {
     display: flex;
     flex-direction: column;
-    width: 360px;
+    width: 420px;
     max-width: 100%;
 }
 
