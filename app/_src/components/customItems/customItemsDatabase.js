@@ -201,7 +201,7 @@ export default function CustomItemsDatabase() {
                 <input
                     type="button"
                     className={dbStyles.addBtn}
-                    value={'+ ' + t('common.add')}
+                    value={t('customItems.database.addFilter')}
                     aria-label={t('customItems.database.addFilter')}
                     onClick={addFilterRow}
                 />

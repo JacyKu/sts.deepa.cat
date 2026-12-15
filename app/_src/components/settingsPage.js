@@ -428,7 +428,7 @@ export default function SettingsPage() {
     const extraActive = GLASS_EXTRA_SCHEMES.includes(glassScheme);
 
     return (
-        <main className={styles.page}>
+        <main className={`${styles.page} ${styles.settingsPage}`}>
             <h1 className={styles.title}>{t('settings.title')}</h1>
             <nav className={styles.tabs} aria-label={t('account.navigation')}>
                 <a className={styles.tab} href="/account">

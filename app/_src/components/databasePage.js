@@ -372,7 +372,7 @@ export default function DatabasePage({ classOptions, specMap, itemGroups, skillO
                 <input
                     type="button"
                     className={styles.addBtn}
-                    value={'+ ' + t('common.add')}
+                    value={t('database.addFilter')}
                     aria-label={t('database.addFilter')}
                     onClick={addFilterRow}
                 />

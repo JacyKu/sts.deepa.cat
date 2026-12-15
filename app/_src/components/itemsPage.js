@@ -11,7 +11,6 @@ import React from 'react';
 import InfiniteScroll from './infiniteScroll';
 import TranslatableText from './translatableText';
 import SpookyArt from './spookyArt';
-import Link from 'next/link';
 import { useHideSkins } from './items/hideSkinsContext';
 import skinNames from '../data/skins.json';
 import { groupMasterworkItems } from '../utils/itemList';
@@ -325,8 +324,7 @@ function getRelevantItems(data, itemData, hideSkins) {
     if (data.hideUnobtainable) {
         items = items.filter((name) => {
             const item = itemData[name];
-            const arenaUnobtainable =
-                item.location === 'Arena of Terth' && !MALEVOLENT_REVERIE_CHARMS.has(name);
+            const arenaUnobtainable = item.location === 'Arena of Terth' && !MALEVOLENT_REVERIE_CHARMS.has(name);
             return item.tier !== 'Key' && item.tier !== 'Obfuscated' && !arenaUnobtainable;
         });
     }
@@ -469,14 +467,6 @@ export default function ItemsPage({ itemData, itemHistory }) {
                     <TranslatableText identifier="items.searchForm.itemsFound"></TranslatableText>{' '}
                     {relevantItems.length}
                 </h4>
-                <div className={styles.historyLinkRow}>
-                    <Link href="/items/changes" className={styles.historyLink}>
-                        <TranslatableText identifier="items.changes.link"></TranslatableText>
-                    </Link>
-                    <Link href="/classes/changes" className={styles.historyLink}>
-                        <TranslatableText identifier="classes.changes.link"></TranslatableText>
-                    </Link>
-                </div>
                 {relevantItems.length === 0 ? (
                     <div className={styles.emptyState}>
                         <SpookyArt

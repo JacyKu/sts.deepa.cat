@@ -80,10 +80,7 @@ function useMenuPortal(open, { fullWidthOnMobile = false, align = 'right' } = {}
                 // Centre the panel under its trigger, keeping it on screen.
                 const half = (panel ? panel.offsetWidth : 220) / 2;
                 const center = rect.left + rect.width / 2;
-                const left = Math.min(
-                    Math.max(center, half + 8),
-                    window.innerWidth - half - 8
-                );
+                const left = Math.min(Math.max(center, half + 8), window.innerWidth - half - 8);
                 placement = { left, transform: 'translateX(-50%)' };
             } else {
                 placement = { right: Math.max(8, window.innerWidth - rect.right) };
@@ -514,6 +511,7 @@ export function HeaderNav() {
             href: base + '/items',
             links: [
                 { href: base + '/items', label: t('header.itemBrowser') },
+                { href: base + '/database/custom-items', label: t('header.publicItems') },
                 { href: base + '/items/changes', label: t('header.apiChangesFull') },
             ],
         },
@@ -523,7 +521,7 @@ export function HeaderNav() {
             href: base + '/builder',
             links: [
                 { href: base + '/builder', label: t('header.builder') },
-                { href: base + '/database', label: t('header.database') },
+                { href: base + '/database', label: t('header.publicBuilds') },
                 { href: base + '/compare', label: t('header.compareBuilds') },
             ],
         },
@@ -569,9 +567,7 @@ export function HeaderNav() {
                         open={openGroup === group.key}
                         onOpen={() => setOpenGroup(group.key)}
                         onToggle={() => toggleGroup(group.key)}
-                        onClose={() =>
-                            setOpenGroup((current) => (current === group.key ? null : current))
-                        }
+                        onClose={() => setOpenGroup((current) => (current === group.key ? null : current))}
                     />
                 ))}
             </nav>

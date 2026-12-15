@@ -567,7 +567,7 @@ export default function BuildsPage({ classOptions, specMap, itemGroups, skillOpt
                         <input
                             type="button"
                             className={dbStyles.addBtn}
-                            value={'+ ' + t('common.add')}
+                            value={t('database.addFilter')}
                             aria-label={t('database.addFilter')}
                             onClick={addFilterRow}
                         />
