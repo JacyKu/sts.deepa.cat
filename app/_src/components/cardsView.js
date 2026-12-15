@@ -282,19 +282,56 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
                 ? styles.cardNameCompact
                 : '';
 
+    // Coalesce pointer moves into one style update per frame, and skip the
+    // tilt entirely for touch input or when motion is reduced.
+    const tiltFrameRef = React.useRef(0);
+    const pendingTiltRef = React.useRef(null);
+
+    React.useEffect(
+        () => () => {
+            if (tiltFrameRef.current) cancelAnimationFrame(tiltFrameRef.current);
+        },
+        []
+    );
+
     function handlePointerMove(event) {
-        const rect = event.currentTarget.getBoundingClientRect();
-        const x = ((event.clientX - rect.left) / rect.width) * 100;
-        const y = ((event.clientY - rect.top) / rect.height) * 100;
-        event.currentTarget.style.setProperty('--tilt-x', `${(0.5 - y / 100) * 24}deg`);
-        event.currentTarget.style.setProperty('--tilt-y', `${(x / 100 - 0.5) * 24}deg`);
-        event.currentTarget.style.setProperty('--edge-angle', `${45 + (x - 50) * 0.35 - (y - 50) * 0.25}deg`);
-        event.currentTarget.style.setProperty('--edge-shift', `${30 + x * 0.4}% ${30 + y * 0.4}%`);
-        event.currentTarget.style.setProperty('--gloss-x', `${x}%`);
-        event.currentTarget.style.setProperty('--gloss-y', `${y}%`);
+        if (event.pointerType === 'touch') return;
+        if (
+            window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+            document.documentElement.dataset.motion === 'off'
+        ) {
+            return;
+        }
+        pendingTiltRef.current = {
+            target: event.currentTarget,
+            clientX: event.clientX,
+            clientY: event.clientY,
+        };
+        if (tiltFrameRef.current) return;
+        tiltFrameRef.current = requestAnimationFrame(() => {
+            tiltFrameRef.current = 0;
+            const pending = pendingTiltRef.current;
+            pendingTiltRef.current = null;
+            if (!pending) return;
+            const rect = pending.target.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const x = ((pending.clientX - rect.left) / rect.width) * 100;
+            const y = ((pending.clientY - rect.top) / rect.height) * 100;
+            pending.target.style.setProperty('--tilt-x', `${(0.5 - y / 100) * 24}deg`);
+            pending.target.style.setProperty('--tilt-y', `${(x / 100 - 0.5) * 24}deg`);
+            pending.target.style.setProperty('--edge-angle', `${45 + (x - 50) * 0.35 - (y - 50) * 0.25}deg`);
+            pending.target.style.setProperty('--edge-shift', `${30 + x * 0.4}% ${30 + y * 0.4}%`);
+            pending.target.style.setProperty('--gloss-x', `${x}%`);
+            pending.target.style.setProperty('--gloss-y', `${y}%`);
+        });
     }
 
     function handlePointerLeave(event) {
+        if (tiltFrameRef.current) {
+            cancelAnimationFrame(tiltFrameRef.current);
+            tiltFrameRef.current = 0;
+        }
+        pendingTiltRef.current = null;
         event.currentTarget.style.setProperty('--tilt-x', '0deg');
         event.currentTarget.style.setProperty('--tilt-y', '0deg');
         event.currentTarget.style.setProperty('--edge-angle', '45deg');
