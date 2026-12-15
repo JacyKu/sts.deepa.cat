@@ -27,7 +27,7 @@ import NotificationsBar from './_src/components/notificationsBar';
 import DevSiteBanner from './_src/components/devSiteBanner';
 import SanctionBanner from './_src/components/sanctionBanner';
 import SiteNav from './_src/components/headerTitle';
-import DeferredStylesheet from './_src/components/deferredStylesheet';
+import SiteSpriteStyles from './_src/components/siteSpriteStyles';
 
 // Runs before the first paint: mirrors the stored look (theme colours, round
 // corners, contrast, motion, font) onto <html> so a page never flashes the
@@ -136,10 +136,7 @@ export default async function StsLayout({ children }) {
                 />
             </head>
             <body>
-                <link rel="stylesheet" href={base + '/spritesheets/_minecraft.css'} precedence="default" />
-                <link rel="stylesheet" href={base + '/spritesheets/_itemsheet.css'} precedence="default" />
-                <DeferredStylesheet href={base + '/spritesheets/_itemsheet-anim.css'} />
-                <link rel="stylesheet" href={base + '/spritesheets/_charmsheet.css'} precedence="default" />
+                <SiteSpriteStyles />
                 <SpookyThemeProvider
                     enabled={spooky}
                     ending={spookyState.ending}
