@@ -5,20 +5,8 @@ function hasOwn(map, key) {
     return Object.prototype.hasOwnProperty.call(map, key);
 }
 
-const LEGACY_TOKEN_SUFFIX = /_[0-9a-f]{8}$/;
-function withoutLegacyHash(token) {
-    return typeof token === 'string' ? token.replace(LEGACY_TOKEN_SUFFIX, '') : token;
-}
-
-function itemsheetPosition(token) {
-    if (!token) return undefined;
-    if (hasOwn(itemsheetPositions, token)) return itemsheetPositions[token];
-    const legacy = withoutLegacyHash(token);
-    return legacy !== token && hasOwn(itemsheetPositions, legacy) ? itemsheetPositions[legacy] : undefined;
-}
-
 export function hasItemSpriteToken(token) {
-    return Boolean(token) && itemsheetPosition(token) !== undefined;
+    return Boolean(token) && hasOwn(itemsheetPositions, token);
 }
 
 export function hasMinecraftSpriteKey(key) {
@@ -44,7 +32,7 @@ export function getSpriteStyle(className) {
     const classes = String(className).split(/\s+/);
     for (const cls of classes) {
         if (cls.startsWith('monumenta-')) {
-            const pos = itemsheetPosition(cls.slice('monumenta-'.length));
+            const pos = itemsheetPositions[cls.slice('monumenta-'.length)];
             if (pos) return { backgroundPosition: `${pos[0]}px ${pos[1]}px` };
         } else if (cls.startsWith('minecraft-')) {
             const pos = minecraftPositions[cls.slice('minecraft-'.length)];

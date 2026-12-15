@@ -10,6 +10,7 @@ import styles from '../../styles/Items.module.css';
 import TranslatableText from '../translatableText';
 import React from 'react';
 import { getMappedSpriteClass, isKnownSpriteToken } from '../../utils/items/spritesheetMap';
+import { getSpriteStyle } from '../../utils/items/spritePositions';
 import { useItemSpriteMap } from '../useItemSpriteMap';
 import { getMinecraftTextureKey } from '../../utils/items/minecraftFallback';
 import { locationStyle } from '../../utils/items/locationColor';
@@ -170,7 +171,10 @@ function ItemTile(data) {
                 {lowRes ? (
                     <div className={styles.lowResIcon}></div>
                 ) : (
-                    <div className={[baseBackgroundClass, cssClass].join(' ')}></div>
+                    <div
+                        className={[baseBackgroundClass, cssClass].join(' ')}
+                        style={getSpriteStyle(cssClass)}
+                    ></div>
                 )}
             </div>
             <span

@@ -11,6 +11,7 @@ import { renderObfuscated } from './obfuscatedText';
 import TranslatableText from '../translatableText';
 import React from 'react';
 import { getMappedSpriteClass } from '../../utils/items/spritesheetMap';
+import { getSpriteStyle } from '../../utils/items/spritePositions';
 import { useItemSpriteMap } from '../useItemSpriteMap';
 import { locationStyle } from '../../utils/items/locationColor';
 import { useHideLore } from './hideLoreContext';
@@ -109,7 +110,10 @@ function ConsumableTile(data) {
                 </button>
             )}
             <div className={styles.imageIcon}>
-                <div className={[baseBackgroundClass, cssClass].join(' ')}></div>
+                <div
+                    className={[baseBackgroundClass, cssClass].join(' ')}
+                    style={getSpriteStyle(cssClass)}
+                ></div>
             </div>
             <span
                 style={locationStyle(item)}

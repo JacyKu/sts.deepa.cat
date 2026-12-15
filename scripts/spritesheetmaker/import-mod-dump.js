@@ -469,6 +469,7 @@ async function main() {
         }
     }
 
+    const positionsFile = {};
     let stylesFile =
         `.${CLASS_PREFIX}-items {\n` +
         `\tbackground-image: url("./${SHEET_NAME}.webp");\n` +
@@ -480,21 +481,23 @@ async function main() {
         '}\n\n';
     for (const [token, cell] of rulesByToken) {
         const { x, y, sheet } = cell;
-        stylesFile += `.${CLASS_PREFIX}-${token} {\n`;
-        stylesFile += `\tbackground-position: ${x !== 0 ? `-${x}px` : '0'} ${y !== 0 ? `-${y}px` : '0'};\n`;
-        // Cells on the animated sheet must sample itemsheet-anim.png even when
-        // the capture produced a single frame (the base .monumenta-items rule
-        // points at the main sheet).
+        positionsFile[token] = [x !== 0 ? -x : 0, y !== 0 ? -y : 0];
+        // Simple position rules live in itemsheet-positions.json and are
+        // applied inline by the site. Keep CSS rules only for cells that need
+        // the animated sheet (and later for special/animated/scale overrides).
         if (sheet === 'anim' && hasAnimSheet) {
+            stylesFile += `.${CLASS_PREFIX}-${token} {\n`;
+            stylesFile += `\tbackground-position: ${x !== 0 ? `-${x}px` : '0'} ${y !== 0 ? `-${y}px` : '0'};\n`;
             stylesFile += `\tbackground-image: url("./${SHEET_NAME}-anim.webp");\n`;
+            stylesFile += '}\n\n';
         }
-        stylesFile += '}\n\n';
     }
 
     // Special cells: the strip-start position, then explicit width/height for
     // oversize cells and a CSS animation for animated strips.
     const TICK_MS = 50;
     for (const [token, special] of specialByToken) {
+        positionsFile[token] = [special.x !== 0 ? -special.x : 0, special.y !== 0 ? -special.y : 0];
         const pitch = Number.isInteger(special.pitch) && special.pitch > 0 ? special.pitch : SPRITE_SIZE + 2;
         const position = positionPair(special.x, special.y);
 
@@ -592,6 +595,10 @@ async function main() {
     }
 
     await fs.writeFile(path.join(OUTPUT_DIR, `_${SHEET_NAME}.css`), stylesFile);
+    await fs.writeFile(
+        path.join(OUTPUT_DIR, `${SHEET_NAME}-positions.json`),
+        JSON.stringify(positionsFile)
+    );
 
     // Warn when tokens disappear: custom items store a chosen texture token,
     // so a dropped token means those items fall back to name/base textures
@@ -627,7 +634,7 @@ async function main() {
     console.log(`[spritesheet-import] Scaled up ${scaledByToken.size} under-filled cells`);
     console.log(`[spritesheet-import] Prerendered ${gifCount} animated GIFs into textures/`);
     console.log(
-        `[spritesheet-import] Wrote itemsheet.webp, _itemsheet.css, itemsheet-map.json${hasAnimSheet ? ', itemsheet-anim.webp' : ''}`
+        `[spritesheet-import] Wrote itemsheet.webp, _itemsheet.css, itemsheet-positions.json, itemsheet-map.json${hasAnimSheet ? ', itemsheet-anim.webp' : ''}`
     );
 }
 

@@ -16,6 +16,7 @@ import { useHideObtainment } from './hideObtainmentContext';
 import { useHideLore } from './hideLoreContext';
 import { useItemFavourites } from './itemFavouritesContext';
 import { getMappedSpriteClass } from '../../utils/items/spritesheetMap';
+import { getSpriteStyle, hasSpriteClass } from '../../utils/items/spritePositions';
 import { useItemSpriteMap } from '../useItemSpriteMap';
 import { locationStyle } from '../../utils/items/locationColor';
 import { CHARM_TRADERS_WIKI, charmTradersFor, wikiHref } from '../../utils/items/charmWiki';
@@ -132,7 +133,7 @@ function CharmTile(data) {
     React.useEffect(() => {
         // Prefer the explicit mapping generated from the texture pack.
         const mappedClass = getMappedSpriteClass(spriteMap, item.name);
-        if (mappedClass && doesStyleExist(mappedClass)) {
+        if (mappedClass && (hasSpriteClass(mappedClass) || doesStyleExist(mappedClass))) {
             setBaseBackgroundClass('monumenta-items');
             setCssClass(mappedClass);
             return;
@@ -208,7 +209,10 @@ function CharmTile(data) {
                 {lowRes ? (
                     <div className={styles.lowResIcon}></div>
                 ) : (
-                    <div className={[baseBackgroundClass, cssClass].join(' ')}></div>
+                    <div
+                        className={[baseBackgroundClass, cssClass].join(' ')}
+                        style={getSpriteStyle(cssClass)}
+                    ></div>
                 )}
             </div>
             <span
