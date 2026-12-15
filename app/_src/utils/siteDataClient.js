@@ -70,6 +70,7 @@ export function loadCz() {
 export function useSiteData({ itemDataVersion, historyVersion = null, raw = false } = {}) {
     const [state, setState] = React.useState({ itemData: null, history: null, error: null });
     React.useEffect(() => {
+        if (!itemDataVersion) return undefined;
         let active = true;
         const items = raw ? loadRawItemData(itemDataVersion) : loadItemData(itemDataVersion);
         const history = historyVersion ? loadItemHistory(historyVersion) : Promise.resolve(null);

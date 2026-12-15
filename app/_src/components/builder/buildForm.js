@@ -1,12 +1,17 @@
 import Select, { components } from 'react-select';
 import { createPortal } from 'react-dom';
+import dynamic from 'next/dynamic';
 import SelectInput from '../items/selectInput';
 import FloatingLabel from '../items/floatingLabel';
 import CheckboxWithLabel from '../items/checkboxWithLabel';
-import ItemTile from '../items/itemTile';
-import MasterworkableItemTile from '../items/masterworkableItemTile';
-import CharmTile from '../items/charmTile';
-import ConsumableTile from '../items/consumableTile';
+
+// Tile components bring in the sprite-position table. A blank builder does not
+// render any tiles, so load them on demand instead of shipping that table in
+// the initial route bundle.
+const ItemTile = dynamic(() => import('../items/itemTile'));
+const MasterworkableItemTile = dynamic(() => import('../items/masterworkableItemTile'));
+const CharmTile = dynamic(() => import('../items/charmTile'));
+const ConsumableTile = dynamic(() => import('../items/consumableTile'));
 import BuildImportBar from './buildImportBar';
 import SavedSetsPanel from './savedSetsPanel';
 import BuilderHeader from '../items/builderHeader';
@@ -795,6 +800,45 @@ function recalcBuild(data, itemData) {
     return tempStats;
 }
 
+// The exact FormData entries an untouched builder submits. Initializing the
+// fresh builder with these lets the first render already show the base stats
+// (server-side too), instead of computing and rendering them again in a
+// layout effect after hydration.
+const EMPTY_BUILD_FORM_DATA = {
+    region: '3',
+    class: 'None',
+    mainhand: 'None',
+    offhand: 'None',
+    helmet: 'None',
+    chestplate: 'None',
+    leggings: 'None',
+    boots: 'None',
+    charm: 'None',
+    misc: 'on',
+    health: '100',
+    dr: 'on',
+    drhn: 'on',
+    ehp: 'on',
+    ehpr: 'on',
+    melee: 'on',
+    projectile: 'on',
+    magic: 'on',
+    delveEnabled: '0',
+    infusionsEnabled: '0',
+    tenacity: '0',
+    vitality: '0',
+    vigor: '0',
+    focus: '0',
+    perspicacity: '0',
+    basicInfusionCounts: '{"tenacity":0,"vitality":0,"vigor":0,"focus":0,"perspicacity":0,"acumen":0}',
+    potions: '[]',
+    potionPicker: '',
+};
+
+export function getEmptyBuildStats(itemData) {
+    return recalcBuild(EMPTY_BUILD_FORM_DATA, itemData);
+}
+
 // resolveBasicInfusions below enumerates up to 7^6 item -> infusion
 // assignments, and the total number boxes call it on every keystroke.
 // Identical inputs always produce the identical assignment, so keep the last
@@ -811,7 +855,11 @@ const infusionResolveCache = new Map();
 // settle - the displayed stats lag imperceptibly and the calculation itself
 // is unchanged.
 const statsRecalcPending = { timer: null, itemNames: null, itemData: null, setStats: null, update: null };
-function applyStatsUpdate(itemNames, itemData, setStats, update) {
+function applyStatsUpdate(itemNames, itemData, setStats, update, delay = 120) {
+    if (delay === 0) {
+        applyStatsUpdateNow(itemNames, itemData, setStats, update);
+        return;
+    }
     statsRecalcPending.itemNames = itemNames;
     statsRecalcPending.itemData = itemData;
     statsRecalcPending.setStats = setStats;
@@ -825,7 +873,7 @@ function applyStatsUpdate(itemNames, itemData, setStats, update) {
             s(tempStats);
             u(tempStats);
         });
-    }, 120);
+    }, delay);
 }
 
 // The immediate variant, used when restoring a build/draft: that work runs in a
@@ -1235,7 +1283,7 @@ export default function BuildForm({
         if (!Number.isFinite(full)) return undefined;
         return `${t(identifier)}: ${Number(full.toFixed(6))}${percent ? '%' : ''}`;
     };
-    const [stats, setStats] = React.useState({});
+    const [stats, setStats] = React.useState(() => (build ? {} : getEmptyBuildStats(itemData)));
     const [charms, setCharms] = React.useState([]);
     const { favouriteSet } = useItemFavourites();
     const { enabled: maxMasterworkDefault } = useMaxMasterwork();
@@ -2901,21 +2949,36 @@ export default function BuildForm({
             .catch(() => setNotesSaveState('error'));
     }
 
+    // Skill/CZ data is large (skills is ~1.7 MB decoded). Only fetch it when a
+    // class or a CZ region/ability actually needs it, so opening the builder
+    // does not trigger a background parse and full-form re-render right away.
+    const needsSkillsData = gameClass !== 'none' || sharedSet?.kind === 'skills';
     React.useEffect(() => {
+        if (!needsSkillsData || skillsData) return undefined;
+        let cancelled = false;
         loadSkills()
             .then((d) => {
-                if (d && Array.isArray(d.classes)) setSkillsData(d);
+                if (!cancelled && d && Array.isArray(d.classes)) setSkillsData(d);
             })
             .catch(() => {});
-    }, []);
+        return () => {
+            cancelled = true;
+        };
+    }, [needsSkillsData, skillsData]);
 
+    const needsCzData = regionValue === 2 || Object.keys(czAbilities).length > 0;
     React.useEffect(() => {
+        if (!needsCzData || czData) return undefined;
+        let cancelled = false;
         loadCz()
             .then((d) => {
-                if (d && Array.isArray(d.trees)) setCzData(d);
+                if (!cancelled && d && Array.isArray(d.trees)) setCzData(d);
             })
             .catch(() => {});
-    }, []);
+        return () => {
+            cancelled = true;
+        };
+    }, [needsCzData, czData]);
 
     // Prismatic abilities only exist in Celestial Zenith (Ring); drop them when
     // planning a Darkest Depths (Isles) build, once the data is known.
@@ -4095,7 +4158,9 @@ export default function BuildForm({
             if (entries[i][0] == actionMeta.name) entries[i][1] = newValue.value;
         }
         const itemNames = Object.fromEntries(entries);
-        applyStatsUpdate(itemNames, itemData, setStats, update);
+        // An item pick is a single deliberate action, so don't sit on the
+        // 120ms coalescing delay before showing the equipped tile and stats.
+        applyStatsUpdate(itemNames, itemData, setStats, update, 0);
     }
 
     function classChanged(newValue, actionMeta) {

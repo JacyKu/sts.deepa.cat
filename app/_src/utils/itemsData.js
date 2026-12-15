@@ -107,6 +107,23 @@ function processItemData(itemData, extras) {
     return itemData;
 }
 
+// The builder never shows the raw MM lore or release status fields, and those
+// two make up a large part of the item database payload. Strip them once per
+// parsed itemData object before sending the data to the builder.
+let builderItemCache = null;
+let builderItemCacheSource = null;
+export function trimItemDataForBuilder(itemData) {
+    if (builderItemCacheSource === itemData && builderItemCache) return builderItemCache;
+    const trimmed = {};
+    for (const key of Object.keys(itemData)) {
+        const { mmlore, release_status, ...rest } = itemData[key];
+        trimmed[key] = rest;
+    }
+    builderItemCacheSource = itemData;
+    builderItemCache = trimmed;
+    return trimmed;
+}
+
 // Reads and processes items.json once, caching by file mtime.
 // items.json is ~13.5MB so re-parsing on every request is expensive.
 export async function getItemData() {
