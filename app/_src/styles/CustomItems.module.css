@@ -626,23 +626,30 @@
 
 /* Pencil edit button in the card's top-right, mirroring the builder header's
    build-name edit button. */
-.editIconBtn {
+.editIconBtn,
+.copyLinkIconBtn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    padding: 5px;
-    border: 2px solid var(--glass-border);
-    background: var(--glass-1);
-    color: var(--text-1);
+    box-sizing: border-box;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 2px solid transparent;
+    background: transparent;
+    color: var(--text-2);
     cursor: pointer;
     transition:
+        color 150ms ease,
         border-color 150ms ease,
         background-color 150ms ease;
 }
 
-.editIconBtn:hover {
-    border-color: var(--accent-line, var(--control-border-hover));
+.editIconBtn:hover,
+.copyLinkIconBtn:hover,
+.copyLinkIconBtnDone {
+    color: var(--accent-line, var(--accent, #9c59d1));
     background: var(--glass-2);
 }
 
@@ -751,32 +758,6 @@
     background: var(--glass-2);
 }
 
-/* Copy-link icon button in the card header, matching the My Builds cards. */
-.copyLinkIconBtn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 30px;
-    height: 30px;
-    padding: 0;
-    border: 2px solid var(--glass-border);
-    background: var(--glass-1);
-    color: var(--text-2);
-    cursor: pointer;
-    transition:
-        color 150ms ease,
-        border-color 150ms ease,
-        background-color 150ms ease;
-}
-
-.copyLinkIconBtn:hover,
-.copyLinkIconBtnDone {
-    color: var(--accent-line, var(--accent, #9c59d1));
-    border-color: var(--accent-line, var(--accent, #9c59d1));
-    background: var(--glass-2);
-}
-
 .rowBtn:disabled {
     opacity: 0.6;
     cursor: default;
@@ -791,14 +772,14 @@
 
 /* Destructive action: red outline that fills in on hover. */
 .rowBtnDanger {
-    border-color: var(--negative, #ce2d27);
-    color: var(--negative, #ce2d27);
+    border-color: rgba(239, 68, 68, 0.5);
+    color: #ff8080;
 }
 
 .rowBtnDanger:hover {
-    border-color: var(--negative, #ce2d27);
-    background: var(--negative, #ce2d27);
-    color: var(--text-on-accent, #fff);
+    border-color: #ff8080;
+    background: rgba(239, 68, 68, 0.16);
+    color: #ff9999;
 }
 
 /* Loading placeholder geometry (mirrors the form and .customItem cards). */
