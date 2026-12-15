@@ -1289,16 +1289,50 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                             />
                                         }
                                         topRight={
-                                            <Button
-                                                type="button"
-                                                size="sm"
-                                                className={styles.editIconBtn}
-                                                onClick={stop(() => startEdit(item))}
-                                                aria-label={`${t('common.edit')} ${item.name}`}
-                                                title={t('common.edit')}
-                                            >
-                                                <EditIcon />
-                                            </Button>
+                                            <>
+                                                <button
+                                                    type="button"
+                                                    className={`${styles.copyLinkIconBtn}${
+                                                        copiedId === item.id ? ` ${styles.copyLinkIconBtnDone}` : ''
+                                                    }`}
+                                                    onClick={stop(() => copyShareLink(item))}
+                                                    aria-label={
+                                                        copiedId === item.id ? t('common.copied') : t('common.copyLink')
+                                                    }
+                                                    title={copiedId === item.id ? t('common.copied') : t('common.copyLink')}
+                                                >
+                                                    <svg
+                                                        viewBox="0 0 24 24"
+                                                        width="15"
+                                                        height="15"
+                                                        fill="none"
+                                                        stroke="currentColor"
+                                                        strokeWidth="2"
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        aria-hidden="true"
+                                                    >
+                                                        {copiedId === item.id ? (
+                                                            <path d="M4 12.5l5 5L20 6.5" />
+                                                        ) : (
+                                                            <>
+                                                                <rect x="9" y="9" width="11" height="11" rx="1.5" />
+                                                                <path d="M5 15V5.5A1.5 1.5 0 0 1 6.5 4H16" />
+                                                            </>
+                                                        )}
+                                                    </svg>
+                                                </button>
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    className={styles.editIconBtn}
+                                                    onClick={stop(() => startEdit(item))}
+                                                    aria-label={`${t('common.edit')} ${item.name}`}
+                                                    title={t('common.edit')}
+                                                >
+                                                    <EditIcon />
+                                                </Button>
+                                            </>
                                         }
                                         actions={
                                             <div className={styles.cardActions}>
@@ -1329,14 +1363,6 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                                     {addedId === item.id
                                                         ? t('customItems.myItems.added')
                                                         : t('customItems.myItems.addToBuild')}
-                                                </Button>
-                                                <Button
-                                                    type="button"
-                                                    size="sm"
-                                                    className={styles.rowBtn}
-                                                    onClick={stop(() => copyShareLink(item))}
-                                                >
-                                                    {copiedId === item.id ? t('common.copied') : t('common.copyLink')}
                                                 </Button>
                                                 <Button
                                                     type="button"

@@ -3,7 +3,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
-import TranslatableText from './translatableText';
 import BuildEmojiText from './buildEmojiText';
 import MarkdownText from './markdownText';
 import { stripSeahorseShortcode } from '../utils/buildEmoji';
@@ -245,6 +244,19 @@ function BuildCard({ build, user, base, onToggleFavourite, onAddCompare, compare
     // navigating; once expanded, tapping the card's upper area follows the
     // link (item rows stop propagation in their own click handler).
     function onCardClick(event) {
+        // The card itself is a Link, so any interactive child (buttons, inputs,
+        // labels) must never fall through to opening the build page. Most
+        // children stop the event themselves; this is a final safety net.
+        const target = event.target;
+        const interactive =
+            target && typeof target.closest === 'function'
+                ? target.closest('button, input, select, textarea, label')
+                : null;
+        if (interactive) {
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+        }
         if (!isTouch || expanded) return;
         event.preventDefault();
         event.stopPropagation();
@@ -932,20 +944,22 @@ function BuildCard({ build, user, base, onToggleFavourite, onAddCompare, compare
             </div>
 
             <div className={styles.cardBottom}>
-                <span className={styles.author} title={build.authorName || t('database.anonymous')}>
-                    {avatar && (
-                        <img
-                            className={styles.avatar}
-                            src={avatar}
-                            alt=""
-                            width={24}
-                            height={24}
-                            loading="lazy"
-                            decoding="async"
-                        />
-                    )}
-                    {build.authorName || <TranslatableText identifier="database.anonymous" />}
-                </span>
+                {build.authorName && (
+                    <span className={styles.author} title={build.authorName}>
+                        {avatar && (
+                            <img
+                                className={styles.avatar}
+                                src={avatar}
+                                alt=""
+                                width={24}
+                                height={24}
+                                loading="lazy"
+                                decoding="async"
+                            />
+                        )}
+                        {build.authorName}
+                    </span>
+                )}
                 <span className={styles.date}>{formatDateString(build.updatedAt || build.createdAt)}</span>
             </div>
 

@@ -110,9 +110,20 @@ export default function CustomItemCard({
     );
 
     const cls = `${styles.customItem}${className ? ' ' + className : ''}`;
+    function preventCardNavigation(event) {
+        const target = event.target;
+        const interactive =
+            target && typeof target.closest === 'function'
+                ? target.closest('button, input, select, textarea, label')
+                : null;
+        if (interactive) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+    }
     if (href) {
         return (
-            <Card as={Link} href={href} className={cls}>
+            <Card as={Link} href={href} className={cls} onClick={preventCardNavigation}>
                 {content}
             </Card>
         );
