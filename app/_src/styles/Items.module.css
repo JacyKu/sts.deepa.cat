@@ -2833,16 +2833,16 @@ div.builderStatCard {
    the title and a close button. */
 .setsModalDialog {
     margin: auto;
-    width: min(1080px, 100%);
+    width: min(1120px, 100%);
     background: var(--glass-menu);
     border: 2px solid var(--glass-border);
     box-shadow: var(--shadow-elevated);
     -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
-    padding: 20px;
+    padding: 24px;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 20px;
 }
 
 .setsModalHead {
@@ -2853,7 +2853,7 @@ div.builderStatCard {
 }
 
 .setsModalTitle {
-    font-size: 1.35rem;
+    font-size: 1.5rem;
     font-weight: 600;
     color: var(--text-1);
 }
@@ -2925,36 +2925,56 @@ div.builderStatCard {
 
 .setsColumns {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 18px;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
     align-items: start;
 }
 
 .setsGroup {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
     min-width: 0;
 }
 
-.setsGroup + .setsGroup {
-    padding-left: 18px;
+/* Builder skill sets: the copy-from-builds section gets the full top row,
+   with saved skill and infusion sets side by side underneath. */
+.savedSetsColumns > .setsGroup:first-child {
+    grid-column: 1 / -1;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--glass-border);
+}
+
+.savedSetsColumns > .setsGroup:nth-child(3) {
+    padding-left: 24px;
+    border-left: 1px solid var(--glass-border);
+}
+
+.savedSetsColumns > .setsGroupWide {
+    grid-column: 1 / -1;
+}
+
+/* Stat sets dialog: item copy and saved sets columns. */
+.statSetsColumns > .setsGroup + .setsGroup {
+    padding-left: 24px;
     border-left: 1px solid var(--glass-border);
 }
 
 .setsGroupTitle {
-    margin: 0;
-    font-size: 12px;
+    margin: 0 0 2px;
+    font-size: 13px;
     font-weight: 700;
-    color: var(--text-2);
-    letter-spacing: 0.06em;
+    color: var(--text-1);
+    letter-spacing: 0.04em;
     text-transform: uppercase;
 }
 
 .setsEmpty {
     margin: 2px 0;
+    padding: 4px 0;
     color: var(--text-2);
-    font-size: 13px;
+    font-size: 14px;
+    line-height: 1.5;
     font-style: italic;
 }
 
@@ -2963,18 +2983,19 @@ div.builderStatCard {
    the public database picker). */
 .setsSourceSwitch {
     display: flex;
-    gap: 4px;
-    margin-bottom: 6px;
+    gap: 8px;
+    margin-bottom: 2px;
 }
 
 .setsSourceBtn {
     flex: 1;
-    padding: 3px 8px;
-    border: 2px solid var(--control-border);
+    min-height: 38px;
+    padding: 6px 10px;
+    border: 2px solid var(--glass-border);
     border-radius: 0;
     background: var(--glass-1);
     color: var(--text-2);
-    font-size: 12px;
+    font-size: 13px;
     cursor: pointer;
     transition:
         border-color 150ms ease,
@@ -2994,17 +3015,18 @@ div.builderStatCard {
     font-weight: 700;
 }
 
-/* The logged-out hint takes the width of the two hidden set columns. */
+/* The logged-out hint takes the full width under the copy-from-builds list. */
 .setsGroupWide {
-    grid-column: span 2;
+    grid-column: 1 / -1;
 }
 
 /* Fixed-height scroll area for the "copy from your builds" list: filtering
    it must not resize the dialog (which would re-center it and make the modal
    jump while searching). */
 .setsBuildList {
-    height: 220px;
+    height: 250px;
     overflow-y: auto;
+    padding-right: 4px;
 }
 
 .setsBuildList .setsList {
@@ -3015,20 +3037,20 @@ div.builderStatCard {
 .setsList {
     list-style: none;
     margin: 0;
-    padding: 0;
-    max-height: 240px;
+    padding: 0 4px 0 0;
+    max-height: 280px;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
 }
 
 .setsRow {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    padding: 8px 10px;
+    gap: 14px;
+    padding: 10px 12px;
     background: var(--glass-2);
     border: 1px solid var(--glass-border);
     border-radius: var(--round-radius, 0);
@@ -3044,7 +3066,7 @@ div.builderStatCard {
 
 .setsRowName {
     min-width: 0;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 500;
     color: var(--text-1);
     overflow: hidden;
@@ -3054,9 +3076,9 @@ div.builderStatCard {
 
 .setsMeta {
     display: block;
-    margin-top: 2px;
+    margin-top: 3px;
     color: var(--text-2);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 400;
 }
 
@@ -3064,18 +3086,18 @@ div.builderStatCard {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 5px;
+    gap: 6px;
     flex-shrink: 0;
 }
 
 .setsBtn {
-    min-height: 28px;
-    padding: 4px 10px;
+    min-height: 34px;
+    padding: 6px 12px;
     border: 2px solid var(--control-border);
     border-radius: 0;
     background: var(--glass-1);
     color: var(--text-1);
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     cursor: pointer;
     flex-shrink: 0;
@@ -3106,20 +3128,33 @@ div.builderStatCard {
 
 .setsSaveRow {
     display: flex;
-    gap: 8px;
+    align-items: center;
+    gap: 10px;
+}
+
+.setsSaveRow .setsBtn {
+    min-height: 42px;
+    padding: 0 16px;
 }
 
 .setsInput {
     flex: 1;
     min-width: 0;
-    height: 38px;
-    background: var(--glass-2);
-    border: 2px solid var(--control-border);
+    height: 42px;
+    background: var(--glass-1);
+    border: 2px solid var(--glass-border);
     color: var(--text-1);
-    padding: 6px 10px;
+    padding: 0 12px;
     border-radius: 0;
-    font-size: 13px;
+    font-size: 14px;
     box-sizing: border-box;
+    transition:
+        border-color 150ms ease,
+        background-color 150ms ease;
+}
+
+.setsInput:hover {
+    border-color: var(--control-border-hover);
 }
 
 .setsInput:focus {
@@ -3150,14 +3185,21 @@ div.builderStatCard {
         gap: 16px;
     }
 
-    .setsGroup + .setsGroup {
+    .savedSetsColumns > .setsGroup:first-child {
+        grid-column: auto;
+        padding-bottom: 0;
+        border-bottom: 0;
+    }
+
+    .savedSetsColumns > .setsGroup:nth-child(n + 2),
+    .statSetsColumns > .setsGroup + .setsGroup {
         padding-top: 16px;
         padding-left: 0;
         border-top: 1px solid var(--glass-border);
         border-left: 0;
     }
 
-    .setsGroupWide {
+    .savedSetsColumns > .setsGroupWide {
         grid-column: auto;
     }
 }
