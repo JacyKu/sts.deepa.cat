@@ -3,6 +3,8 @@
 import React from 'react';
 import styles from '../styles/DeckBuilder.module.css';
 import cardStyles from '../styles/Cards.module.css';
+import KeywordTooltipLayer from './keywordTooltip';
+import { Button, ErrorText, Input, Muted, Page } from './ui';
 import {
     DECK_MAX,
     DECK_MIN,
@@ -10,23 +12,12 @@ import {
     KEYWORD_NAMES,
     MANA_COLORS,
     MANA_INFO,
-    RUNESTONE_MAX,
-    bossCastCount,
-    buildSynergies,
-    cardCastCheck,
     copyLimit,
     costTokensList,
-    distributionString,
-    distributionTotal,
-    emptyDistribution,
     isCorrupted,
     keywordsOf,
-    normalizeDistribution,
     parseCost,
-    parseDistributionString,
-    recommendedDistribution,
     sortCards,
-    turnCastCheck,
     validateDeck,
 } from '../utils/runestoneDeck';
 
@@ -70,7 +61,7 @@ function formatCardDescription(description) {
 }
 
 function cardHeaderClass(card) {
-    if (card.tier === 'Elite' && card.type === 'Artifact') return cardStyles.headerArtifact;
+    if (card.type === 'Artifact') return cardStyles.headerArtifact;
     if (card.tier === 'Normal' && card.type === 'Spell') return cardStyles.headerSpell;
     return '';
 }
@@ -100,7 +91,12 @@ function pushKeywordText(nodes, text) {
         const color = KEYWORD_LOOKUP.get(word.toLowerCase())
             || KEYWORD_COLORS[KEYWORD_NAMES.find((keyword) => keyword.toLowerCase() === word.toLowerCase())];
         nodes.push(
-            <span key={`keyword-${nodes.length}`} className={cardStyles.keyword} style={{ color }}>
+            <span
+                key={`keyword-${nodes.length}`}
+                className={cardStyles.keyword}
+                style={{ color }}
+                data-keyword={word}
+            >
                 {word}
             </span>
         );
@@ -156,48 +152,6 @@ function ManaCost({ cost, className = '' }) {
     );
 }
 
-function ManaCounts({ parsed, compact = false }) {
-    const parts = [];
-    if (parsed.nihilo) parts.push({ key: 'nihilo', label: 'Nihilo', count: parsed.nihilo, file: 'cost_1' });
-    for (const color of MANA_COLORS) {
-        if (parsed[color]) {
-            parts.push({
-                key: color,
-                label: MANA_INFO[color].name,
-                count: parsed[color],
-                file: MANA_INFO[color].file,
-            });
-        }
-    }
-    if (parts.length === 0) return <span className={styles.muted}>No mana required</span>;
-    return (
-        <span className={`${styles.manaCounts}${compact ? ` ${styles.manaCountsCompact}` : ''}`}>
-            {parts.map((part) => (
-                <span key={part.key} className={styles.manaCount}>
-                    <img
-                        className={styles.manaCountIcon}
-                        src={`${COST_IMAGE_BASE}/${part.file}.png`}
-                        alt={part.label}
-                    />
-                    <span>
-                        {part.count} {part.label}
-                    </span>
-                </span>
-            ))}
-        </span>
-    );
-}
-
-function missingLabel(missing) {
-    if (!missing?.length) return 'Not castable';
-    return missing
-        .map((entry) => {
-            if (entry.generic) return `+${entry.need} any`;
-            return `+${entry.need}${entry.color}`;
-        })
-        .join(', ');
-}
-
 function encodeDeckPayload(payload) {
     const json = JSON.stringify(payload);
     const bytes = new TextEncoder().encode(json);
@@ -241,19 +195,37 @@ function parseDeckCommand(value) {
     return tokens.map(Number);
 }
 
-export default function DeckBuilder({ cards, error = false }) {
+function parseDeckReference(value) {
+    const text = String(value || '').trim();
+    if (!text) return null;
+    const urlMatch = text.match(/\/cards\/deck\/([A-Za-z0-9]{4,16})(?:[?#]([^\s#]*))?/i);
+    if (urlMatch) {
+        let revision = null;
+        const query = urlMatch[2] || '';
+        const match = query.match(/(?:^|&)v=(\d+)(?:&|$)/);
+        if (match) revision = Number(match[1]);
+        return { id: urlMatch[1], revision };
+    }
+    if (/^[A-Za-z0-9]{4,16}$/.test(text)) return { id: text, revision: null };
+    return null;
+}
+
+export default function DeckBuilder({ cards, error = false, savedDeck = null }) {
     const [deck, setDeck] = React.useState({});
     const [deckName, setDeckName] = React.useState('');
     const [standardRules, setStandardRules] = React.useState(true);
     const [saved, setSaved] = React.useState(true);
     const [loaded, setLoaded] = React.useState(false);
-    const [excludedIds, setExcludedIds] = React.useState(() => new Set());
-    const [turnPlan, setTurnPlan] = React.useState({});
-    const [manualDistribution, setManualDistribution] = React.useState(null);
-    const [distInput, setDistInput] = React.useState('');
-    const [distError, setDistError] = React.useState('');
     const [notice, setNotice] = React.useState('');
     const [importText, setImportText] = React.useState('');
+    const [activeDeckId, setActiveDeckId] = React.useState(savedDeck?.id || null);
+    const [deckRevision, setDeckRevision] = React.useState(savedDeck?.revision || null);
+    const [ownsDeck, setOwnsDeck] = React.useState(Boolean(savedDeck?.canEdit));
+    const [saving, setSaving] = React.useState(false);
+    const [savedAnonymously, setSavedAnonymously] = React.useState(
+        Boolean(savedDeck && savedDeck.canEdit && !savedDeck.savedToAccount)
+    );
+    const [loggedIn, setLoggedIn] = React.useState(false);
     const [query, setQuery] = React.useState('');
     const [typeFilter, setTypeFilter] = React.useState('all');
     const [tierFilter, setTierFilter] = React.useState('all');
@@ -300,63 +272,69 @@ export default function DeckBuilder({ cards, error = false }) {
         setDeck(nextDeck);
         setDeckName(String(payload.name ?? payload.n ?? '').slice(0, 60));
         setStandardRules(payload.standardRules !== false && payload.s !== 0 && payload.s !== false);
-        const excluded = Array.isArray(payload.excludedIds)
-            ? payload.excludedIds
-            : Array.isArray(payload.x)
-              ? payload.x
-              : [];
-        setExcludedIds(new Set(excluded.map(Number).filter((id) => cardById.has(id))));
-        const nextTurn = {};
-        const rawTurn = payload.turnPlan || payload.t || {};
-        for (const [id, count] of Object.entries(rawTurn)) {
-            const cardId = Number(id);
-            if (nextDeck[cardId]) nextTurn[cardId] = Math.min(Number(count) || 0, nextDeck[cardId]);
-        }
-        setTurnPlan(nextTurn);
-        const rawManual = payload.manualDistribution || payload.m || null;
-        if (rawManual && typeof rawManual === 'object') {
-            const normalized = normalizeDistribution(rawManual);
-            setManualDistribution(normalized);
-            setDistInput(distributionString(normalized));
-        } else {
-            setManualDistribution(null);
-        }
         return true;
     }
 
     React.useEffect(() => {
         let handled = false;
-        try {
-            const params = new URLSearchParams(window.location.search);
-            const token = params.get('d') || params.get('deck');
-            if (token) {
-                const payload = decodeDeckPayload(token);
-                if (applyStoredPayload(payload)) handled = true;
-            }
-        } catch {
-            // ignore malformed URL
-        }
-        if (!handled) {
+        if (savedDeck) {
+            handled = applyStoredPayload({ ...savedDeck.state, name: savedDeck.name });
+            setActiveDeckId(savedDeck.id);
+            setDeckRevision(savedDeck.revision ?? null);
+            setOwnsDeck(Boolean(savedDeck.canEdit));
+            setSavedAnonymously(Boolean(savedDeck.canEdit && !savedDeck.savedToAccount));
+        } else {
             try {
-                const raw = window.localStorage.getItem(STORAGE_KEY);
-                if (raw) {
-                    handled = applyStoredPayload(JSON.parse(raw));
-                } else {
-                    const legacy = window.localStorage.getItem(LEGACY_STORAGE_KEY);
-                    if (legacy) {
-                        const parsed = JSON.parse(legacy);
-                        handled = applyStoredPayload({ deck: parsed });
-                    }
+                const params = new URLSearchParams(window.location.search);
+                const token = params.get('d') || params.get('deck');
+                if (token) {
+                    const payload = decodeDeckPayload(token);
+                    if (applyStoredPayload(payload)) handled = true;
                 }
             } catch {
-                // Storage can be unavailable; start with an empty deck.
+                // ignore malformed URL
             }
+            if (!handled) {
+                try {
+                    const raw = window.localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        handled = applyStoredPayload(JSON.parse(raw));
+                    } else {
+                        const legacy = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+                        if (legacy) {
+                            const parsed = JSON.parse(legacy);
+                            handled = applyStoredPayload({ deck: parsed });
+                        }
+                    }
+                } catch {
+                    // Storage can be unavailable; start with an empty deck.
+                }
+            }
+            setActiveDeckId(null);
+            setDeckRevision(null);
+            setOwnsDeck(false);
+            setSavedAnonymously(false);
         }
         loadedRef.current = true;
         setLoaded(true);
-        setSaved(!handled ? true : true);
+        setSaved(true);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [cardById]);
+    }, [cardById, savedDeck]);
+
+    React.useEffect(() => {
+        let cancelled = false;
+        fetch('/api/auth/session', { credentials: 'same-origin' })
+            .then((response) => (response.ok ? response.json() : null))
+            .then((data) => {
+                if (!cancelled) setLoggedIn(Boolean(data?.user));
+            })
+            .catch(() => {
+                // ignore session lookup errors
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, []);
 
     React.useEffect(() => {
         if (!loadedRef.current) return;
@@ -367,15 +345,12 @@ export default function DeckBuilder({ cards, error = false }) {
                     name: deckName,
                     deck,
                     standardRules,
-                    excludedIds: [...excludedIds],
-                    turnPlan,
-                    manualDistribution,
                 })
             );
         } catch {
             // Ignore storage errors.
         }
-    }, [deck, deckName, standardRules, excludedIds, turnPlan, manualDistribution]);
+    }, [deck, deckName, standardRules]);
 
     React.useEffect(
         () => () => {
@@ -399,33 +374,15 @@ export default function DeckBuilder({ cards, error = false }) {
 
     const bossEntry = entries.find((entry) => entry.card.tier === 'Boss') || null;
     const validation = React.useMemo(() => validateDeck(entries), [entries]);
-    const recommendation = React.useMemo(
-        () => recommendedDistribution(entries, excludedIds, bossEntry?.card || null),
-        [entries, excludedIds, bossEntry]
-    );
-    const activeDistribution = React.useMemo(() => {
-        if (manualDistribution) return manualDistribution;
-        return recommendation && recommendation.feasible ? recommendation.distribution : emptyDistribution();
-    }, [manualDistribution, recommendation]);
-
-    React.useEffect(() => {
-        if (manualDistribution) return;
-        setDistInput(recommendation?.text || '');
-        setDistError('');
-    }, [manualDistribution, recommendation]);
 
     const counts = React.useMemo(() => {
         const result = { normal: 0, elite: 0, artifact: 0, spell: 0, total: 0 };
         for (const { card, copies } of entries) {
             result.total += copies;
-            if (card.type === 'Mob') {
-                if (card.tier === 'Normal') result.normal += copies;
-                else result.elite += copies;
-            } else if (card.type === 'Artifact') {
-                result.artifact += copies;
-            } else if (card.type === 'Spell') {
-                result.spell += copies;
-            }
+            if (card.tier === 'Normal') result.normal += copies;
+            else if (card.tier === 'Elite' || card.tier === 'Boss') result.elite += copies;
+            if (card.type === 'Artifact') result.artifact += copies;
+            else if (card.type === 'Spell') result.spell += copies;
         }
         return result;
     }, [entries]);
@@ -460,6 +417,27 @@ export default function DeckBuilder({ cards, error = false }) {
 
     function markDirty() {
         setSaved(false);
+        setSavedAnonymously(false);
+    }
+
+    function handleSlotHover(event) {
+        const el = event.currentTarget;
+        const rect = el.getBoundingClientRect();
+        const margin = rect.width * 0.22;
+        if (rect.left < margin) el.dataset.hoverEdge = 'left';
+        else if (window.innerWidth - rect.right < margin) el.dataset.hoverEdge = 'right';
+        else delete el.dataset.hoverEdge;
+    }
+
+    function canAddCard(card) {
+        const current = deck[card.id] || 0;
+        const limit = copyLimit(card);
+        if (limit === 0 || current >= limit || counts.total >= DECK_MAX) return false;
+        if (standardRules) {
+            if (card.tier === 'Boss' && bossEntry && bossEntry.card.id !== card.id) return false;
+            if (isCorrupted(card) && entries.some((entry) => isCorrupted(entry.card))) return false;
+        }
+        return true;
     }
 
     function addCard(card) {
@@ -479,12 +457,13 @@ export default function DeckBuilder({ cards, error = false }) {
                 showNotice('Only one Boss can be in a deck. Remove the current Boss first.');
                 return;
             }
-            if (isCorrupted(card) && entries.some((entry) => entry.card.id !== card.id && isCorrupted(entry.card))) {
+            if (isCorrupted(card) && entries.some((entry) => isCorrupted(entry.card))) {
                 showNotice('Only one Corrupted card is allowed in a deck.');
                 return;
             }
         }
         setDeck((previous) => ({ ...previous, [card.id]: Math.min(limit, (previous[card.id] || 0) + 1) }));
+        if (card.tier === 'Boss' && tierFilter === 'Boss') setTierFilter('all');
         markDirty();
     }
 
@@ -508,109 +487,115 @@ export default function DeckBuilder({ cards, error = false }) {
             else following[card.id] = next;
             return following;
         });
-        if (next === 0) {
-            setExcludedIds((previous) => {
-                const following = new Set(previous);
-                following.delete(card.id);
-                return following;
-            });
-        }
-        setTurnPlan((previous) => {
-            if (!previous[card.id]) return previous;
-            const capped = Math.min(previous[card.id], next);
-            const following = { ...previous };
-            if (capped <= 0) delete following[card.id];
-            else following[card.id] = capped;
-            return following;
-        });
-        markDirty();
-    }
-
-    function adjustTurn(card, delta) {
-        const copies = deck[card.id] || 0;
-        if (copies <= 0) return;
-        setTurnPlan((previous) => {
-            const current = previous[card.id] || 0;
-            const next = Math.max(0, Math.min(copies, current + delta));
-            const following = { ...previous };
-            if (next <= 0) delete following[card.id];
-            else following[card.id] = next;
-            return following;
-        });
         markDirty();
     }
 
     function clearDeck() {
-        if (
-            Object.keys(deck).length === 0 &&
-            !deckName &&
-            excludedIds.size === 0 &&
-            !manualDistribution
-        ) {
+        if (Object.keys(deck).length === 0 && !deckName) {
             return;
         }
         if (typeof window !== 'undefined' && !window.confirm('Reset this deck?')) return;
         setDeck({});
         setDeckName('');
-        setExcludedIds(new Set());
-        setTurnPlan({});
-        setManualDistribution(null);
-        setDistInput('');
-        setDistError('');
+        setActiveDeckId(null);
+        setDeckRevision(null);
+        setOwnsDeck(false);
+        setSavedAnonymously(false);
+        updateAddressBar(null);
         setSaved(false);
     }
 
-    function toggleExcluded(cardId) {
-        setExcludedIds((previous) => {
-            const next = new Set(previous);
-            if (next.has(cardId)) next.delete(cardId);
-            else next.add(cardId);
-            return next;
-        });
-        markDirty();
+    function resetFilters() {
+        setQuery('');
+        setTypeFilter('all');
+        setTierFilter('all');
+        setRarityFilter('all');
+        setSpeciesFilter('all');
+        setKeywordFilter('all');
+        setSort('name');
+        setDirection('asc');
+        setSpoilers(false);
+        setOnlyUsable(true);
     }
 
-    function updateDistributionValue(value) {
-        setDistInput(value);
-        const parsed = parseDistributionString(value);
-        if (!parsed.valid) {
-            setDistError(parsed.error || 'Invalid runestone distribution.');
-            return;
+    function updateAddressBar(id, version) {
+        if (typeof window === 'undefined') return;
+        const url = id ? `/cards/deck/${id}${version ? `?v=${version}` : ''}` : '/cards/deck';
+        window.history.replaceState(null, '', url);
+    }
+
+    function serverDeckUrl(id, version) {
+        return `${window.location.origin}/cards/deck/${id}${version ? `?v=${version}` : ''}`;
+    }
+
+    async function saveDeckToServer() {
+        const payload = {
+            state: { deck, standardRules },
+            name: deckName.trim() || null,
+        };
+        try {
+            let response;
+            if (activeDeckId && ownsDeck) {
+                response = await fetch(`/api/v2/decks/${activeDeckId}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify(payload),
+                });
+                if (response.status === 403) {
+                    response = await fetch('/api/v2/decks', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        credentials: 'same-origin',
+                        body: JSON.stringify(payload),
+                    });
+                }
+            } else {
+                response = await fetch('/api/v2/decks', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify(payload),
+                });
+            }
+            const data = await response.json().catch(() => null);
+            if (!response.ok || !data) {
+                showNotice(data?.hint || data?.error || 'Could not save deck.');
+                return null;
+            }
+            const savedId = data.id || activeDeckId;
+            const version = data.version ?? 1;
+            if (savedId) {
+                setActiveDeckId(savedId);
+                setDeckRevision(version);
+                setOwnsDeck(true);
+                if (data.name !== undefined && data.name !== null) setDeckName(String(data.name));
+                setSavedAnonymously(!data.savedToAccount);
+                updateAddressBar(savedId, version);
+            }
+            setSaved(true);
+            return { ...data, id: savedId, version };
+        } catch {
+            showNotice('Could not save deck. Check your connection and try again.');
+            return null;
         }
-        setDistError('');
-        setManualDistribution(parsed.distribution);
-        markDirty();
     }
 
-    function stepDistribution(key, delta) {
-        const base = normalizeDistribution(manualDistribution || activeDistribution);
-        if (delta > 0 && distributionTotal(base) >= RUNESTONE_MAX) return;
-        const next = normalizeDistribution({ ...base, [key]: (base[key] || 0) + delta });
-        if (next[key] < 0) return;
-        setManualDistribution(next);
-        setDistInput(distributionString(next));
-        setDistError('');
-        markDirty();
+    async function saveDeck() {
+        setSaving(true);
+        try {
+            const result = await saveDeckToServer();
+            if (result) {
+                showNotice(
+                    result.savedToAccount
+                        ? 'Deck saved to your account.'
+                        : 'Deck saved. Log in to attach it to your account.'
+                );
+            }
+        } finally {
+            setSaving(false);
+        }
     }
-
-    function useRecommended() {
-        setManualDistribution(null);
-        setDistInput(recommendation?.text || '');
-        setDistError('');
-        markDirty();
-    }
-
-    const buildShareUrl = () => {
-        const token = encodeDeckPayload({
-            name: deckName,
-            deck,
-            standardRules,
-            excludedIds: [...excludedIds],
-            turnPlan,
-            manualDistribution,
-        });
-        return `${window.location.origin}/cards/deck?d=${token}`;
-    };
 
     function copyText(text, message) {
         if (navigator.clipboard?.writeText) {
@@ -623,14 +608,29 @@ export default function DeckBuilder({ cards, error = false }) {
         }
     }
 
-    function copyBuildLink() {
-        copyText(buildShareUrl(), 'Build link copied.');
+    async function copyBuildLink() {
+        let id = activeDeckId;
+        let version = deckRevision;
+        if (!id || !saved) {
+            const result = await saveDeckToServer();
+            if (!result) return;
+            id = result.id;
+            version = result.version ?? deckRevision ?? 1;
+        }
+        copyText(serverDeckUrl(id, version || 1), 'Deck link copied.');
     }
 
-    function copyDiscordLink() {
-        const url = buildShareUrl();
+    async function copyDiscordLink() {
+        let id = activeDeckId;
+        let version = deckRevision;
+        if (!id || !saved) {
+            const result = await saveDeckToServer();
+            if (!result) return;
+            id = result.id;
+            version = result.version ?? deckRevision ?? 1;
+        }
         const label = deckName.trim() || 'Runestone Deck';
-        copyText(`[${label}](${url})`, 'Discord link copied.');
+        copyText(`[${label}](${serverDeckUrl(id, version || 1)})`, 'Discord link copied.');
     }
 
     function exportInGameCommand() {
@@ -641,7 +641,7 @@ export default function DeckBuilder({ cards, error = false }) {
         copyText(`/runestonebag import [${ids.join(',')}]`, 'In-game command copied.');
     }
 
-    function importDeck() {
+    async function importDeck() {
         const commandIds = parseDeckCommand(importText);
         if (commandIds) {
             const nextDeck = {};
@@ -664,16 +664,49 @@ export default function DeckBuilder({ cards, error = false }) {
                     deck: nextDeck,
                     name: deckName,
                     standardRules,
-                    excludedIds: [...excludedIds],
-                    turnPlan,
-                    manualDistribution,
                 })
             ) {
+                setActiveDeckId(null);
+                setDeckRevision(null);
+                setOwnsDeck(false);
+                setSavedAnonymously(false);
+                updateAddressBar(null);
                 setImportText('');
                 setSaved(false);
                 showNotice('Deck imported.');
             } else {
                 showNotice('Could not read that command.');
+            }
+            return;
+        }
+
+        const reference = parseDeckReference(importText);
+        if (reference) {
+            try {
+                const query = reference.revision ? `?v=${reference.revision}` : '';
+                const response = await fetch(`/api/v2/decks/${encodeURIComponent(reference.id)}${query}`, {
+                    credentials: 'same-origin',
+                });
+                const data = await response.json().catch(() => null);
+                if (!response.ok || !data || !data.state) {
+                    showNotice(data?.error || 'Could not read that deck link.');
+                    return;
+                }
+                if (applyStoredPayload({ ...data.state, name: data.name })) {
+                    const version = data.revision ?? data.currentRevision ?? 1;
+                    setActiveDeckId(data.id);
+                    setDeckRevision(version);
+                    setOwnsDeck(Boolean(data.canEdit));
+                    setSavedAnonymously(Boolean(data.canEdit && !data.savedToAccount));
+                    setImportText('');
+                    setSaved(true);
+                    updateAddressBar(data.id, version);
+                    showNotice('Deck imported.');
+                } else {
+                    showNotice('That deck link is empty or invalid.');
+                }
+            } catch {
+                showNotice('Could not read that deck link.');
             }
             return;
         }
@@ -689,6 +722,11 @@ export default function DeckBuilder({ cards, error = false }) {
             return;
         }
         if (applyStoredPayload(payload)) {
+            setActiveDeckId(null);
+            setDeckRevision(null);
+            setOwnsDeck(false);
+            setSavedAnonymously(false);
+            updateAddressBar(null);
             setImportText('');
             setSaved(false);
             showNotice('Deck imported.');
@@ -697,50 +735,11 @@ export default function DeckBuilder({ cards, error = false }) {
         }
     }
 
-    function saveDeck() {
-        try {
-            window.localStorage.setItem(
-                STORAGE_KEY,
-                JSON.stringify({
-                    name: deckName,
-                    deck,
-                    standardRules,
-                    excludedIds: [...excludedIds],
-                    turnPlan,
-                    manualDistribution,
-                })
-            );
-            setSaved(true);
-        } catch {
-            // Ignore storage errors.
-        }
-    }
-
-    const turnCards = React.useMemo(() => {
-        const list = [];
-        for (const [id, count] of Object.entries(turnPlan)) {
-            const card = cardById.get(Number(id));
-            if (!card) continue;
-            for (let i = 0; i < count; i += 1) list.push(card);
-        }
-        return list;
-    }, [turnPlan, cardById]);
-    const turnCheck = React.useMemo(
-        () => turnCastCheck(turnCards, activeDistribution),
-        [turnCards, activeDistribution]
-    );
-    const bossCasts = React.useMemo(
-        () => (bossEntry ? bossCastCount(bossEntry.card, activeDistribution) : null),
-        [bossEntry, activeDistribution]
-    );
-    const synergies = React.useMemo(() => buildSynergies(entries, allSpecies), [entries, allSpecies]);
-
     const poolCards = React.useMemo(() => {
         const needle = query.trim().toLowerCase().replace(/^#/, '');
         const bossColors = bossEntry
             ? new Set(MANA_COLORS.filter((color) => (parseCost(bossEntry.card.cost)[color] || 0) > 0))
             : null;
-        const maxElites = Math.floor(Math.max(validation.total, DECK_MIN) / 3);
         const filtered = cards.filter((card) => {
             if (card.tier === 'Token') return false;
             if (typeFilter !== 'all' && card.type !== typeFilter) return false;
@@ -775,14 +774,6 @@ export default function DeckBuilder({ cards, error = false }) {
                     if (isCorrupted(card) && entries.some((entry) => entry.card.id !== card.id && isCorrupted(entry.card))) {
                         return false;
                     }
-                    if (
-                        card.tier === 'Elite' &&
-                        validation.eliteCount >= maxElites &&
-                        !entries.some((entry) => entry.card.id === card.id)
-                    ) {
-                        return false;
-                    }
-                    if (card.tier === 'Elite' && entries.some((entry) => entry.card.id === card.id)) return false;
                 }
             }
             return true;
@@ -819,11 +810,6 @@ export default function DeckBuilder({ cards, error = false }) {
         [cards]
     );
 
-    const bossCost = bossEntry ? parseCost(bossEntry.card.cost) : null;
-    const bossColors = bossCost
-        ? MANA_COLORS.filter((color) => (bossCost[color] || 0) > 0)
-        : [];
-
     const slotCards = [];
     if (bossEntry) {
         for (let i = 0; i < bossEntry.copies; i += 1) slotCards.push(bossEntry.card);
@@ -837,15 +823,13 @@ export default function DeckBuilder({ cards, error = false }) {
         DECK_MAX,
         Math.max(DECK_MIN, Math.ceil((Math.max(1, totalCards) + (totalCards >= DECK_MIN ? 1 : 0)) / 9) * 9)
     );
-    const playedSeen = {};
-
     const standardIssues = standardRules ? validation.issues : [];
 
     return (
-        <main className={styles.page}>
+        <Page className={styles.page}>
+            <div className={styles.headerLayout}>
             <div className={styles.titleRow}>
-                <input
-                    type="text"
+                <Input
                     className={styles.pageTitleInput}
                     value={deckName}
                     onChange={(event) => {
@@ -856,115 +840,24 @@ export default function DeckBuilder({ cards, error = false }) {
                     maxLength={60}
                     aria-label="Deck name"
                 />
-            </div>
-            <div className={styles.topBar}>
-                <div className={styles.topActions}>
-                    <button
-                        type="button"
-                        className={`${styles.button}${!saved ? ` ${styles.unsavedButton}` : ''}`}
-                        onClick={saveDeck}
-                        disabled={saved}
-                    >
-                        {saved ? 'Saved' : 'Save deck'}
-                    </button>
-                    <button type="button" className={styles.button} onClick={copyBuildLink}>
-                        Copy build link
-                    </button>
-                    <button type="button" className={styles.button} onClick={copyDiscordLink}>
-                        Copy link for Discord
-                    </button>
-                    <button type="button" className={styles.button} onClick={exportInGameCommand}>
-                        Export in-game cmd
-                    </button>
-                </div>
-                <div className={styles.importBox}>
-                    <input
-                        type="text"
-                        className={styles.input}
-                        value={importText}
-                        onChange={(event) => setImportText(event.target.value)}
-                        onKeyDown={(event) => {
-                            if (event.key === 'Enter') importDeck();
-                        }}
-                        placeholder="/runestonebag import [1,2] or build link"
-                        aria-label="Import deck command or build link"
-                    />
-                    <div className={styles.importActions}>
-                        <button type="button" className={`${styles.button} ${styles.resetButton}`} onClick={clearDeck}>
-                            Reset
-                        </button>
-                        <label className={styles.rulesToggle}>
-                            <input
-                                type="checkbox"
-                                checked={standardRules}
-                                onChange={(event) => {
-                                    setStandardRules(event.target.checked);
-                                    markDirty();
-                                }}
-                            />
-                            Standard deck rules
-                        </label>
+                <div className={styles.identityBar}>
+                    <div className={styles.averageLine}>
+                        <span className={styles.fieldLabel}>Average mana cost:</span>
+                        <strong>{averages.average.toFixed(1)}</strong>
+                        {averages.byColor.map((entry) => (
+                            <span key={entry.key} className={styles.averageItem}>
+                                <img
+                                    className={styles.inlineMana}
+                                    src={`${COST_IMAGE_BASE}/${entry.file}.png`}
+                                    alt={entry.label}
+                                    title={entry.label}
+                                />
+                                {entry.value.toFixed(1)}
+                            </span>
+                        ))}
                     </div>
                 </div>
             </div>
-
-            {error ? <p className={styles.error}>Could not load Runestone cards.</p> : null}
-            {notice ? (
-                <div className={styles.notice} role="status">
-                    {notice}
-                </div>
-            ) : null}
-
-            <div className={styles.identityBar}>
-                <div className={styles.elementsLine}>
-                    <span className={styles.fieldLabel}>Deck elements:</span>
-                    {bossEntry ? (
-                        <span className={styles.bossColors}>
-                            {bossColors.length === 0 ? (
-                                <span className={styles.mutedInline}>Nihilo only</span>
-                            ) : (
-                                bossColors.map((color) => (
-                                    <img
-                                        key={color}
-                                        className={styles.inlineMana}
-                                        src={`${COST_IMAGE_BASE}/${MANA_INFO[color].file}.png`}
-                                        alt={MANA_INFO[color].name}
-                                        title={MANA_INFO[color].name}
-                                    />
-                                ))
-                            )}
-                            <span className={styles.identityNote}>
-                                (Uses your Boss&apos;s colours; Nihilo is always usable)
-                            </span>
-                        </span>
-                    ) : (
-                        <span className={styles.identityNote}>Select a Boss to see its elements.</span>
-                    )}
-                </div>
-                <div className={styles.averageLine}>
-                    <span className={styles.fieldLabel}>Average mana cost:</span>
-                    <strong>{averages.average.toFixed(1)}</strong>
-                    {averages.byColor.map((entry) => (
-                        <span key={entry.key} className={styles.averageItem}>
-                            <img
-                                className={styles.inlineMana}
-                                src={`${COST_IMAGE_BASE}/${entry.file}.png`}
-                                alt={entry.label}
-                                title={entry.label}
-                            />
-                            {entry.value.toFixed(1)}
-                        </span>
-                    ))}
-                </div>
-            </div>
-
-            {standardIssues.length > 0 ? (
-                <div className={styles.errorBanner} role="alert">
-                    {standardIssues.join(' ')}
-                </div>
-            ) : null}
-
-            <div className={styles.deckLayout}>
                 <aside className={styles.sideSummary}>
                     <h2 className={styles.overviewTitle}>Deck summary</h2>
                     <ul className={styles.summaryList}>
@@ -988,8 +881,96 @@ export default function DeckBuilder({ cards, error = false }) {
                         {totalCards}/{DECK_MAX} cards. ({DECK_MIN} minimum required)
                     </p>
                 </aside>
+                <div className={styles.importBox}>
+                    <div className={styles.importRow}>
+                        <Input
+                            className={styles.input}
+                            value={importText}
+                            onChange={(event) => setImportText(event.target.value)}
+                            onKeyDown={(event) => {
+                                if (event.key === 'Enter') importDeck();
+                            }}
+                            placeholder="/runestonebag import [1,2] or deck link"
+                            aria-label="Import deck command or deck link"
+                        />
+                        <Button
+                            className={`${styles.button} ${styles.importButton}`}
+                            onClick={importDeck}
+                        >
+                            Import
+                        </Button>
+                    </div>
+                    <div className={styles.importActions}>
+                        <label className={styles.rulesToggle}>
+                            <input
+                                type="checkbox"
+                                checked={standardRules}
+                                onChange={(event) => {
+                                    setStandardRules(event.target.checked);
+                                    markDirty();
+                                }}
+                            />
+                            Standard deck rules
+                        </label>
+                        <Button className={`${styles.button} ${styles.resetButton}`} onClick={clearDeck}>
+                            Reset
+                        </Button>
+                    </div>
+                </div>
+            </div>
+            <div className={styles.topActions}>
+                    <Button
+                        className={`${styles.button}${!saved ? ` ${styles.unsavedButton}` : ''}`}
+                        onClick={saveDeck}
+                        disabled={saved || saving}
+                    >
+                        {saving ? 'Saving...' : saved ? 'Saved' : 'Save deck'}
+                    </Button>
+                    <Button className={styles.button} onClick={copyBuildLink}>
+                        Copy deck link
+                    </Button>
+                    <Button className={styles.button} onClick={copyDiscordLink}>
+                        Copy link for Discord
+                    </Button>
+                    <Button className={styles.button} onClick={exportInGameCommand}>
+                        Export in-game cmd
+                    </Button>
+                </div>
 
-                <div className={styles.deckMain}>
+            {error ? <ErrorText className={styles.error}>Could not load Runestone cards.</ErrorText> : null}
+            {notice ? (
+                <Muted as="div" className={styles.notice} role="status">
+                    {notice}
+                </Muted>
+            ) : null}
+
+            {savedAnonymously ? (
+                <div className={styles.saveWarning} role="status">
+                    <strong>Saved, but not to your account!</strong>{' '}
+                    {loggedIn ? (
+                        'Save again to attach it to your account.'
+                    ) : (
+                        <>
+                            <a
+                                href={`/api/auth/discord/login?next=${encodeURIComponent(
+                                    activeDeckId ? `/cards/deck/${activeDeckId}` : '/cards/deck'
+                                )}`}
+                            >
+                                Log in
+                            </a>{' '}
+                            to save it to your account.
+                        </>
+                    )}
+                </div>
+            ) : null}
+
+            {standardIssues.length > 0 ? (
+                <div className={styles.errorBanner} role="alert">
+                    {standardIssues.join(' ')}
+                </div>
+            ) : null}
+
+            <div className={styles.deckMain}>
                     {entries.length === 0 ? (
                         <p className={styles.muted}>
                             Your deck is empty. Add cards below or click an empty slot to find a card. Normal cards
@@ -1023,307 +1004,144 @@ export default function DeckBuilder({ cards, error = false }) {
                                     </button>
                                 );
                             }
-                            const playedCount = turnPlan[card.id] || 0;
-                            const seen = playedSeen[card.id] || 0;
-                            const played = seen < playedCount;
-                            playedSeen[card.id] = seen + 1;
-                            const excluded = excludedIds.has(card.id);
+                            const headerBackground =
+                                card.type === 'Artifact'
+                                    ? '#ae4c3e'
+                                    : card.tier === 'Normal' && card.type === 'Spell'
+                                      ? '#508ca8'
+                                      : undefined;
+                            const description = formatCardDescription(card.description);
+                            const canDuplicate = canAddCard(card);
                             return (
                                 <div
                                     key={`slot-${index}-${card.id}`}
-                                    className={`${styles.slot} ${styles.slotCard}${
-                                        played ? ` ${styles.slotCardPlayed}` : ''
-                                    }${excluded ? ` ${styles.slotCardExcluded}` : ''}`}
+                                    data-keyword-scope=""
+                                    className={`${styles.slot} ${styles.slotCard}`}
                                     style={{ '--slot-accent': card.accent || '#b7a47e' }}
-                                    onClick={() => adjustTurn(card, played ? -1 : 1)}
-                                    title="Click to add or remove from this turn"
+                                    tabIndex={0}
+                                    onMouseEnter={handleSlotHover}
+                                    onMouseLeave={(event) => {
+                                        delete event.currentTarget.dataset.hoverEdge;
+                                    }}
+                                    onFocus={handleSlotHover}
+                                    onBlur={(event) => {
+                                        if (!event.currentTarget.contains(event.relatedTarget)) {
+                                            delete event.currentTarget.dataset.hoverEdge;
+                                        }
+                                    }}
                                 >
-                                    <button
-                                        type="button"
-                                        className={styles.slotRemove}
-                                        onClick={(event) => {
-                                            event.stopPropagation();
-                                            adjustCopies(card, -1);
-                                        }}
-                                        aria-label={`Remove ${card.name}`}
-                                        title="Remove copy"
-                                    >
-                                        &times;
-                                    </button>
-                                    <div className={styles.slotHeader}>
-                                        <span className={styles.slotName}>{card.name}</span>
-                                        <ManaCost cost={card.cost} />
-                                    </div>
-                                    <img
-                                        className={styles.slotArt}
-                                        src={`${ART_IMAGE_BASE}/${card.id}.webp`}
-                                        alt=""
-                                        loading="lazy"
-                                        decoding="async"
-                                    />
-                                    <div className={styles.slotMeta}>
-                                        <span>{card.tierRaw || `${card.tier} ${card.type}`}</span>
-                                        {card.power !== null && card.health !== null ? (
-                                            <span>
-                                                {card.power}/{card.health}
-                                            </span>
+                                    <div className={styles.slotActions}>
+                                        {canDuplicate ? (
+                                            <button
+                                                type="button"
+                                                className={styles.slotDuplicate}
+                                                onClick={(event) => {
+                                                    event.stopPropagation();
+                                                    addCard(card);
+                                                }}
+                                                aria-label={`Duplicate ${card.name}`}
+                                                title="Duplicate copy"
+                                            >
+                                                +
+                                            </button>
                                         ) : null}
+                                        <button
+                                            type="button"
+                                            className={styles.slotRemove}
+                                            onClick={(event) => {
+                                                event.stopPropagation();
+                                                adjustCopies(card, -1);
+                                            }}
+                                            aria-label={`Remove ${card.name}`}
+                                            title="Remove copy"
+                                        >
+                                            &times;
+                                        </button>
                                     </div>
-                                    <div className={styles.slotTooltip}>
-                                        <strong>{card.name}</strong>
-                                        <ManaCost cost={card.cost} />
-                                        <p>
-                                            <CardDescription text={card.description} />
-                                        </p>
-                                        {card.species?.length ? <span>{card.species.join(' • ')}</span> : null}
+                                    <div className={styles.slotTop}>
+                                        <div
+                                            className={styles.slotHeader}
+                                            style={
+                                                headerBackground
+                                                    ? { background: headerBackground, borderBottomColor: 'rgba(0, 0, 0, 0.25)' }
+                                                    : undefined
+                                            }
+                                        >
+                                            <span
+                                                className={styles.slotName}
+                                                style={{ color: cardNameColor(card) }}
+                                                title={card.name}
+                                            >
+                                                {card.name}
+                                            </span>
+                                            <ManaCost cost={card.cost} className={styles.slotCost} />
+                                        </div>
+                                        <img
+                                            className={styles.slotArt}
+                                            src={`${ART_IMAGE_BASE}/${card.id}.webp`}
+                                            alt=""
+                                            loading="lazy"
+                                            decoding="async"
+                                        />
+                                    </div>
+                                    <div className={styles.slotDetails}>
+                                        {description ? (
+                                            <p className={styles.slotDescription}>
+                                                <CardDescription text={description} />
+                                            </p>
+                                        ) : null}
+                                        <div className={styles.slotFooter}>
+                                            {card.power != null || card.health != null ? (
+                                                <div className={styles.slotStatsRow}>
+                                                    {card.power != null ? (
+                                                        <span className={styles.slotStat}>
+                                                            <span className={styles.slotStatLabel}>Power</span>
+                                                            <span
+                                                                className={`${styles.slotStatValue} ${styles.slotPowerValue}`}
+                                                            >
+                                                                {card.power}
+                                                            </span>
+                                                        </span>
+                                                    ) : (
+                                                        <span />
+                                                    )}
+                                                    {card.health != null ? (
+                                                        <span className={`${styles.slotStat} ${styles.slotStatRight}`}>
+                                                            <span className={styles.slotStatLabel}>Health</span>
+                                                            <span
+                                                                className={`${styles.slotStatValue} ${styles.slotHealthValue}`}
+                                                            >
+                                                                {card.health}
+                                                            </span>
+                                                        </span>
+                                                    ) : (
+                                                        <span />
+                                                    )}
+                                                </div>
+                                            ) : null}
+                                            <div className={styles.slotIdentity}>
+                                                <span
+                                                    className={styles.slotCardType}
+                                                    style={{ color: TYPE_COLORS[card.type] || 'inherit' }}
+                                                >
+                                                    {card.tierRaw || `${card.tier} ${card.type}`}
+                                                </span>
+                                                {card.species?.length ? (
+                                                    <span className={styles.slotSpecies}>
+                                                        {card.species.join(' / ')}
+                                                    </span>
+                                                ) : null}
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             );
                         })}
                     </div>
                     <p className={styles.helpText}>
-                        Click a card to add it to this turn. Empty slots after 27 cards add rows up to {DECK_MAX} cards.
+                        Empty slots after 27 cards add rows up to {DECK_MAX} cards.
                     </p>
                 </div>
-            </div>
-
-            <section className={styles.analysisSection}>
-                <h2 className={styles.sectionHeading}>Runestone analysis</h2>
-                <div className={styles.analysisGrid}>
-                    <div>
-                        <h3 className={styles.subHeading}>Runestones</h3>
-                        {entries.length === 0 ? (
-                            <p className={styles.muted}>Add cards to see recommended runestone colours.</p>
-                        ) : recommendation && !recommendation.feasible ? (
-                            <div className={styles.warningBox}>
-                                <strong>No legal distribution covers every included card.</strong>
-                                <ul>
-                                    {recommendation.issues.map((issue, index) => (
-                                        <li key={index}>{issue}</li>
-                                    ))}
-                                </ul>
-                            </div>
-                        ) : recommendation ? (
-                            <div className={styles.recommendedBox}>
-                                <span className={styles.label}>Recommended distribution</span>
-                                <div className={styles.recommendedLine}>
-                                    <strong className={styles.distributionText}>{recommendation.text}</strong>
-                                    <span className={styles.recommendedNote}>
-                                        Covers every included card on its own
-                                    </span>
-                                </div>
-                                <ManaCounts parsed={recommendation.required} compact />
-                            </div>
-                        ) : null}
-
-                        <div className={styles.distributionEditor}>
-                            <div className={styles.distributionEditorHead}>
-                                <span className={styles.label}>Manual runestones</span>
-                                <button
-                                    type="button"
-                                    className={styles.smallButton}
-                                    onClick={useRecommended}
-                                    disabled={!recommendation?.feasible || manualDistribution === null}
-                                >
-                                    Use recommended
-                                </button>
-                            </div>
-                            <input
-                                type="text"
-                                className={styles.input}
-                                value={distInput}
-                                onChange={(event) => updateDistributionValue(event.target.value)}
-                                placeholder="e.g. 5FFFDD or NNNNNFFFDD"
-                                aria-label="Runestone distribution string"
-                            />
-                            {distError ? <span className={styles.inputError}>{distError}</span> : null}
-                            <div className={styles.distributionCounters}>
-                                {[
-                                    { key: 'nihilo', label: 'Nihilo', file: 'cost_1' },
-                                    ...MANA_COLORS.map((color) => ({
-                                        key: color,
-                                        label: MANA_INFO[color].name,
-                                        file: MANA_INFO[color].file,
-                                    })),
-                                ].map((item) => {
-                                    const values = manualDistribution || activeDistribution;
-                                    const count = values[item.key] || 0;
-                                    return (
-                                        <div key={item.key} className={styles.distCounter}>
-                                            <span className={styles.distCounterLabel}>
-                                                <img src={`${COST_IMAGE_BASE}/${item.file}.png`} alt="" />
-                                                {item.label}
-                                            </span>
-                                            <div className={styles.distCounterControls}>
-                                                <button
-                                                    type="button"
-                                                    className={styles.stepBtn}
-                                                    onClick={() => stepDistribution(item.key, -1)}
-                                                    disabled={count <= 0}
-                                                    aria-label={`Remove one ${item.label} runestone`}
-                                                >
-                                                    &minus;
-                                                </button>
-                                                <span className={styles.stepValue}>{count}</span>
-                                                <button
-                                                    type="button"
-                                                    className={styles.stepBtn}
-                                                    onClick={() => stepDistribution(item.key, 1)}
-                                                    disabled={distributionTotal(values) >= RUNESTONE_MAX}
-                                                    aria-label={`Add one ${item.label} runestone`}
-                                                >
-                                                    +
-                                                </button>
-                                            </div>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                            {distError ? null : (
-                                <span className={styles.helpText}>
-                                    Runestones reset each Upkeep; a deck selects 10 total. Colours must appear in your
-                                    Boss&apos;s cost or be Nihilo.
-                                </span>
-                            )}
-                        </div>
-                        {entries.length > 0 ? (
-                            <details className={styles.excludeDetails}>
-                                <summary>Exclude cards from runestone analysis</summary>
-                                <div className={styles.excludeGrid}>
-                                    {entries.map(({ card }) => (
-                                        <label key={card.id} className={styles.excludeLabel}>
-                                            <input
-                                                type="checkbox"
-                                                checked={excludedIds.has(card.id)}
-                                                onChange={() => toggleExcluded(card.id)}
-                                            />
-                                            {card.name}
-                                        </label>
-                                    ))}
-                                </div>
-                            </details>
-                        ) : null}
-                    </div>
-
-                    <div>
-                        <h3 className={styles.subHeading}>This turn</h3>
-                        {turnCards.length === 0 ? (
-                            <p className={styles.muted}>Click cards in your deck grid to plan a turn.</p>
-                        ) : (
-                            <>
-                                <ul className={styles.turnList}>
-                                    {Object.entries(turnPlan).map(([id, count]) => {
-                                        const card = cardById.get(Number(id));
-                                        if (!card) return null;
-                                        return (
-                                            <li key={id}>
-                                                <span>
-                                                    {count}× {card.name}
-                                                </span>
-                                                <ManaCost cost={card.cost} />
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
-                                <div className={styles.costSummary}>
-                                    <div>
-                                        <span className={styles.label}>Combined cost</span>
-                                        <ManaCounts parsed={turnCheck.total} />
-                                    </div>
-                                    <span
-                                        className={`${styles.castBadge} ${
-                                            turnCheck.possible ? styles.castPossible : styles.castImpossible
-                                        }`}
-                                    >
-                                        {turnCheck.possible
-                                            ? 'Castable this turn'
-                                            : `Needs ${missingLabel(turnCheck.missing)}`}
-                                    </span>
-                                </div>
-                            </>
-                        )}
-                    </div>
-
-                    <div>
-                        <h3 className={styles.subHeading}>Boss casts</h3>
-                        {!bossEntry ? (
-                            <p className={styles.muted}>Add a Boss to see how many times it can be cast.</p>
-                        ) : (
-                            <div className={styles.bossPanel}>
-                                <div className={styles.bossLine}>
-                                    <strong>{bossEntry.card.name}</strong>
-                                    <ManaCost cost={bossEntry.card.cost} />
-                                </div>
-                                {bossCasts?.count === null ? (
-                                    <p className={styles.bossResult}>This Boss costs 0 mana and can be cast freely.</p>
-                                ) : bossCasts?.count > 0 ? (
-                                    <p className={styles.bossResult}>
-                                        Can be cast <strong>{bossCasts.count}</strong> time
-                                        {bossCasts.count === 1 ? '' : 's'} with this runestone pool as its cost rises
-                                        by +1 Nihilo after each death.
-                                    </p>
-                                ) : (
-                                    <p className={styles.bossResult}>
-                                        Cannot be cast with the current runestones (
-                                        {missingLabel(cardCastCheck(bossEntry.card, activeDistribution).missing)}).
-                                        Each return raises its Nihilo cost by 1.
-                                    </p>
-                                )}
-                                <span className={styles.helpText}>
-                                    Boss starts in the Boss Zone, not in the deck. Every return adds +1 Nihilo to its
-                                    cost.
-                                </span>
-                            </div>
-                        )}
-                    </div>
-                </div>
-
-                <div className={styles.synergiesBlock}>
-                    <h3 className={styles.subHeading}>Synergies &amp; effects in your deck</h3>
-                    {entries.length === 0 ? (
-                        <p className={styles.muted}>Add cards to detect effects that mention species or keywords.</p>
-                    ) : synergies.length === 0 ? (
-                        <p className={styles.muted}>
-                            No species or keyword-affecting effects were detected in the current deck.
-                        </p>
-                    ) : (
-                        <div className={styles.synergyGrid}>
-                            {synergies.map(({ source, effects }) => (
-                                <div key={source.id} className={styles.synergyCard}>
-                                    <div className={styles.synergySource}>
-                                        <strong>{source.name}</strong>
-                                        <ManaCost cost={source.cost} />
-                                    </div>
-                                    {effects.map((effect, index) => (
-                                        <div key={index} className={styles.synergyEffect}>
-                                            <div className={styles.synergyEffectHead}>
-                                                <span className={styles.synergyKind}>
-                                                    {effect.kind === 'species' ? 'Species' : 'Keyword'}:{' '}
-                                                    <strong>{effect.label}</strong>
-                                                </span>
-                                                <span className={styles.synergyLine}>{effect.line}</span>
-                                            </div>
-                                            <div className={styles.synergyBeneficiaries}>
-                                                {effect.beneficiaries.length === 0 ? (
-                                                    <span className={styles.noBeneficiaries}>
-                                                        No matching cards in your deck
-                                                    </span>
-                                                ) : (
-                                                    effect.beneficiaries.map((card) => (
-                                                        <span key={card.id} className={styles.beneficiary}>
-                                                            {card.name}
-                                                        </span>
-                                                    ))
-                                                )}
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
-            </section>
 
             <section className={styles.poolSection}>
                 <div className={styles.poolHeader}>
@@ -1443,14 +1261,19 @@ export default function DeckBuilder({ cards, error = false }) {
                         />
                         Match Boss colours &amp; hide unusable
                     </label>
-                    <button
-                        type="button"
-                        className={`${styles.button}${spoilers ? ` ${styles.activeButton}` : ''}`}
-                        onClick={() => setSpoilers((value) => !value)}
-                        aria-pressed={spoilers}
-                    >
-                        {spoilers ? 'Unspoiler cards' : 'Spoiler cards'}
-                    </button>
+                    <div className={styles.filterButtons}>
+                        <button
+                            type="button"
+                            className={`${styles.button}${spoilers ? ` ${styles.activeButton}` : ''}`}
+                            onClick={() => setSpoilers((value) => !value)}
+                            aria-pressed={spoilers}
+                        >
+                            {spoilers ? 'Unspoiler cards' : 'Spoiler cards'}
+                        </button>
+                        <button type="button" className={styles.button} onClick={resetFilters}>
+                            Reset filters
+                        </button>
+                    </div>
                 </div>
 
                 {poolCards.length === 0 ? (
@@ -1465,8 +1288,8 @@ export default function DeckBuilder({ cards, error = false }) {
                             const corruptedConflict =
                                 standardRules &&
                                 isCorrupted(card) &&
-                                entries.some((entry) => entry.card.id !== card.id && isCorrupted(entry.card));
-                            const canAdd = !atLimit && !bossConflict && !corruptedConflict && counts.total < DECK_MAX;
+                                entries.some((entry) => isCorrupted(entry.card));
+                            const canAdd = canAddCard(card);
                             const description = formatCardDescription(card.description);
                             const tokens = costTokensList(card.cost);
                             const costLabel = tokens.map((token) => token.label).join(', ');
@@ -1477,16 +1300,13 @@ export default function DeckBuilder({ cards, error = false }) {
                             const textSizeClass = cardTextSizeClass(description);
                             const frontVisible = !spoilers;
                             return (
-                                <article key={card.id} className={styles.poolCard}>
+                                <article key={card.id} className={styles.poolCard} data-keyword-scope="">
                                     <div
-                                        className={`${cardStyles.card}${headerClass ? ` ${headerClass}` : ''}${
-                                            frontVisible ? ` ${cardStyles.cardFlipped}` : ''
-                                        }`}
+                                        className={`${cardStyles.card} ${styles.poolCardFlat}${headerClass ? ` ${headerClass}` : ''}`}
                                         style={{ '--card-accent': card.accent || '#b7a47e' }}
                                     >
-                                        <div className={cardStyles.cardTilt}>
-                                            <div className={cardStyles.cardInner}>
-                                                <div className={cardStyles.cardFront}>
+                                        {frontVisible ? (
+                                            <div className={`${cardStyles.cardFront} ${styles.poolCardFlatFace}`}>
                                                     <header className={cardStyles.cardHeader}>
                                                         <h2
                                                             className={`${cardStyles.cardName}${nameSizeClass ? ` ${nameSizeClass}` : ''}`}
@@ -1547,11 +1367,12 @@ export default function DeckBuilder({ cards, error = false }) {
                                                             </span>
                                                         </footer>
                                                     </div>
-                                                    <span className={cardStyles.cardGloss} aria-hidden="true" />
-                                                    <span className={cardStyles.cardFlatEdge} aria-hidden="true" />
-                                                </div>
-                                                <div className={cardStyles.cardBack}>
-                                                    <img
+                                                    
+                                                <span className={`${cardStyles.cardFlatEdge} ${styles.poolCardFlatEdge}`} aria-hidden="true" />
+                                            </div>
+                                        ) : (
+                                            <div className={`${cardStyles.cardBack} ${styles.poolCardFlatFace}`}>
+                                                <img
                                                         className={cardStyles.cardBackImage}
                                                         src={BACK_IMAGE}
                                                         alt=""
@@ -1560,10 +1381,9 @@ export default function DeckBuilder({ cards, error = false }) {
                                                         draggable={false}
                                                         loading="lazy"
                                                     />
-                                                    <span className={cardStyles.cardGloss} aria-hidden="true" />
-                                                </div>
+                                                <span className={`${cardStyles.cardFlatEdge} ${styles.poolCardFlatEdge}`} aria-hidden="true" />
                                             </div>
-                                        </div>
+                                        )}
                                     </div>
                                     <button
                                         type="button"
@@ -1588,6 +1408,7 @@ export default function DeckBuilder({ cards, error = false }) {
                     </div>
                 )}
             </section>
-        </main>
+            <KeywordTooltipLayer />
+        </Page>
     );
 }

@@ -1,4 +1,6 @@
-.page {
+.page.page {
+    align-items: stretch;
+    box-sizing: border-box;
     width: 100%;
     margin: 0 auto;
     padding: 16px 16px 48px;
@@ -6,12 +8,20 @@
 }
 
 .titleRow {
+    grid-area: title;
     display: flex;
-    justify-content: center;
-    margin: 0 0 6px;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    margin: 0;
+    min-width: 0;
 }
 
-.pageTitleInput {
+.pageTitleInput.pageTitleInput {
+    height: auto;
+    min-height: 0;
+    border-radius: 0;
     width: min(100%, 560px);
     padding: 4px 12px 6px;
     border: 2px solid transparent;
@@ -28,42 +38,46 @@
         background-color 150ms ease;
 }
 
-.pageTitleInput::placeholder {
+.pageTitleInput.pageTitleInput::placeholder {
     color: var(--text-2);
     opacity: 0.75;
 }
 
-.pageTitleInput:hover {
+.pageTitleInput.pageTitleInput:hover {
     border-color: var(--glass-border);
 }
 
-.pageTitleInput:focus {
+.pageTitleInput.pageTitleInput:focus {
     border-color: var(--control-border-focus);
     background: var(--glass-1);
 }
 
-.topBar {
+.headerLayout {
     display: grid;
-    grid-template-columns: 190px minmax(260px, 360px);
-    justify-content: space-between;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 560px) minmax(0, 1fr);
+    grid-template-areas: "summary title import";
     gap: 16px;
     align-items: start;
-    padding-bottom: 14px;
+    margin-bottom: 12px;
 }
 
 .importBox {
+    grid-area: import;
+    align-self: start;
     justify-self: end;
     width: 100%;
+    max-width: 480px;
 }
 
 .topActions {
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 8px;
+    margin: 0 0 14px;
 }
 
 .button,
-.smallButton,
 .addButton {
     display: inline-flex;
     align-items: center;
@@ -84,14 +98,12 @@
 }
 
 .button:hover:not(:disabled),
-.smallButton:hover:not(:disabled),
 .addButton:hover:not(:disabled) {
     border-color: var(--accent-line, var(--control-border-hover));
     background: var(--glass-2);
 }
 
 .button:disabled,
-.smallButton:disabled,
 .addButton:disabled {
     opacity: 0.5;
     cursor: not-allowed;
@@ -104,12 +116,6 @@
 .activeButton {
     border-color: var(--accent-line, var(--accent, #9c59d1));
     background: var(--glass-2);
-}
-
-.smallButton {
-    min-height: 32px;
-    padding: 4px 10px;
-    font-size: 13px;
 }
 
 .addButton {
@@ -133,9 +139,32 @@
     font-size: 13px;
 }
 
+.importRow {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+}
+
+.importRow .input {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+}
+
+.importButton {
+    flex-shrink: 0;
+    padding: 6px 20px;
+    font-weight: 600;
+}
+
+.importButton:hover:not(:disabled) {
+    color: var(--accent, #9c59d1);
+}
+
 .importActions {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 12px;
     flex-wrap: wrap;
     margin-top: 4px;
@@ -224,62 +253,73 @@
     border-color: var(--accent-line, var(--control-border-focus));
 }
 
-.notice {
-    margin: 0 0 10px;
+.notice.notice {
+    margin: 0 auto 10px;
     color: var(--text-1);
     font-size: 14px;
+    text-align: center;
 }
 
-.error {
-    margin: 0 0 10px;
+.error.error {
+    margin: 0 auto 10px;
     color: #e0526b;
+    text-align: center;
 }
 
 .errorBanner {
-    margin: 8px 0 12px;
-    padding: 9px 12px;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto 12px;
+    padding: 9px 18px;
     border: 2px solid rgba(224, 82, 107, 0.55);
     color: #e0526b;
     font-size: 14px;
     line-height: 1.4;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.saveWarning {
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto 12px;
+    padding: 9px 18px;
+    border: 2px solid rgba(224, 165, 82, 0.55);
+    color: var(--text-1);
+    font-size: 14px;
+    line-height: 1.4;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.saveWarning a {
+    color: inherit;
+    text-decoration: underline;
 }
 
 .identityBar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
     gap: 8px 24px;
-    margin-bottom: 14px;
-    padding: 10px 14px;
+    box-sizing: border-box;
+    max-width: 100%;
+    padding: 8px 14px;
     background: var(--glass-1);
     border: 2px solid var(--glass-border);
 }
 
-.elementsLine .fieldLabel,
 .averageLine .fieldLabel {
     color: var(--text-1);
     font-weight: 600;
 }
 
-.elementsLine,
 .averageLine {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 6px;
-}
-
-.bossColors {
-    display: inline-flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 4px;
-}
-
-.identityNote {
-    color: var(--text-2);
-    font-size: 13px;
 }
 
 .averageItem {
@@ -303,22 +343,14 @@
     line-height: 1.5;
 }
 
-.mutedInline {
-    color: var(--text-2);
-    font-size: 13px;
-}
-
-.deckLayout {
-    display: grid;
-    grid-template-columns: 200px minmax(0, 1fr);
-    gap: 20px;
-    align-items: start;
-    margin-top: 14px;
-}
-
 .sideSummary {
-    position: sticky;
-    top: 12px;
+    grid-area: summary;
+    position: static;
+    top: auto;
+    align-self: start;
+    justify-self: start;
+    width: 200px;
+    max-width: 100%;
     min-width: 0;
     padding: 14px;
     background: var(--glass-1);
@@ -357,19 +389,20 @@
 
 .deckMain {
     min-width: 0;
+    margin-top: 14px;
 }
 
 .deckGrid {
     display: grid;
     grid-template-columns: repeat(9, minmax(0, 1fr));
     gap: 8px;
-    margin-top: 8px;
+    margin-top: 10px;
 }
 
 .slot {
     position: relative;
     box-sizing: border-box;
-    min-height: 138px;
+    min-height: 152px;
     padding: 6px;
     border: 2px solid var(--glass-border);
     background: var(--glass-1);
@@ -404,62 +437,92 @@
 }
 
 .emptyPlus {
-    font-size: 22px;
+    font-size: 18px;
     line-height: 1;
 }
 
 .emptyLabel {
-    font-size: 10px;
+    font-size: 9px;
     line-height: 1.1;
     text-align: center;
 }
 
 .slotCard {
+    --slot-hover-scale: 1.38;
+    --slot-hover-lift: -4px;
+    --slot-hover-shift-x: 0px;
     display: flex;
     flex-direction: column;
-    cursor: pointer;
+    padding: 0;
     border-color: var(--slot-accent, var(--glass-border));
+    background: var(--glass-1);
+    transform-origin: top center;
+    will-change: transform;
     transition:
-        background-color 140ms ease,
-        border-color 140ms ease;
+        background-color 160ms ease-out,
+        border-color 160ms ease-out,
+        box-shadow 220ms ease-out,
+        transform 220ms cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
-.slotCard:hover {
-    background: var(--glass-2);
-    z-index: 10;
+.slotCard[data-hover-edge='left'] {
+    --slot-hover-shift-x: 6px;
+    transform-origin: top left;
 }
 
-.slotCardPlayed {
-    background: var(--glass-2);
-    border-color: var(--accent-line, var(--accent, #9c59d1));
-    box-shadow: inset 0 0 0 1px var(--accent-line, var(--accent, #9c59d1));
+.slotCard[data-hover-edge='right'] {
+    --slot-hover-shift-x: -6px;
+    transform-origin: top right;
 }
 
-.slotCardExcluded {
-    opacity: 0.55;
+.slotCard:hover,
+.slotCard:focus-within,
+.slotCard:focus-visible {
+    z-index: 60;
+    box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.08),
+        0 18px 42px rgba(0, 0, 0, 0.55),
+        var(--shadow-elevated);
+    transform: translate(var(--slot-hover-shift-x), var(--slot-hover-lift)) scale(var(--slot-hover-scale));
 }
 
-.slotRemove {
+.slotActions {
     position: absolute;
     top: 2px;
     right: 2px;
-    z-index: 3;
+    z-index: 4;
+    display: flex;
+    gap: 3px;
+    opacity: 0;
+    transform: translateY(-4px);
+    transition:
+        opacity 160ms ease,
+        transform 180ms ease;
+}
+
+.slotCard:hover .slotActions,
+.slotCard:focus-within .slotActions,
+.slotActions:focus-within {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.slotDuplicate,
+.slotRemove {
     width: 20px;
     height: 20px;
     padding: 0;
     border: 1px solid var(--glass-border);
     background: var(--glass-1);
     color: var(--text-2);
-    font-size: 14px;
+    font-size: 13px;
     line-height: 1;
     cursor: pointer;
-    opacity: 0;
-    transition: opacity 120ms ease;
 }
 
-.slotCard:hover .slotRemove,
-.slotRemove:focus-visible {
-    opacity: 1;
+.slotDuplicate:hover {
+    border-color: var(--accent-line, var(--accent, #9c59d1));
+    color: var(--text-1);
 }
 
 .slotRemove:hover {
@@ -467,79 +530,192 @@
     color: #e0526b;
 }
 
-.slotHeader {
+.slotTop {
     display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 4px;
-    padding-right: 14px;
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 1.2;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.slotHeader {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 36px;
+    height: 36px;
+    padding: 2px 7px 7px;
+    background: var(--glass-2);
+    border-bottom: 1px solid var(--glass-border);
 }
 
 .slotName {
-    flex: 1;
+    width: 100%;
     min-width: 0;
     overflow: hidden;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
     text-overflow: ellipsis;
     white-space: nowrap;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+    filter: var(--game-text-filter);
+}
+
+.slotCost {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    z-index: 2;
+    gap: 1px;
+    transform: translate(-50%, 50%);
+}
+
+.slotCost .costIcon {
+    width: 16px;
+    height: 16px;
 }
 
 .slotArt {
     display: block;
     width: 100%;
-    height: 55px;
-    margin-top: 4px;
-    border: 1px solid var(--glass-border);
-    background: var(--glass-2);
-    object-fit: cover;
+    aspect-ratio: 268 / 208;
+    height: auto;
+    background: var(--surface-2);
+    object-fit: contain;
     image-rendering: pixelated;
+    transition:
+        filter 200ms ease,
+        transform 200ms ease;
 }
 
-.slotMeta {
-    display: flex;
-    justify-content: space-between;
-    gap: 4px;
-    margin-top: auto;
-    padding-top: 4px;
-    color: var(--text-2);
-    font-size: 10px;
-    line-height: 1.2;
+.slotCard:hover .slotArt,
+.slotCard:focus-within .slotArt,
+.slotCard:focus-visible .slotArt {
+    filter: brightness(1.08) saturate(1.06);
 }
 
-.slotTooltip {
-    display: none;
+.slotDetails {
     position: absolute;
-    top: calc(100% + 8px);
-    left: 50%;
-    z-index: 50;
-    width: 270px;
-    max-width: min(80vw, 270px);
-    padding: 10px;
-    transform: translateX(-50%);
-    border: 2px solid var(--glass-border);
+    top: calc(100% - 2px);
+    right: -1px;
+    left: -1px;
+    box-sizing: border-box;
+    z-index: 70;
+    padding: 9px 10px 10px;
+    border: 2px solid var(--slot-accent, var(--glass-border));
+    border-top: 1px solid var(--glass-border);
     background: var(--glass-menu);
     box-shadow: var(--shadow-elevated);
     color: var(--text-1);
     font-size: 12px;
     line-height: 1.45;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-10px) scaleY(0.96);
+    transform-origin: top center;
     pointer-events: none;
+    transition:
+        opacity 180ms ease-out,
+        transform 240ms cubic-bezier(0.22, 0.61, 0.36, 1),
+        visibility 180ms ease-out;
 }
 
-.slotCard:hover .slotTooltip,
-.slotCard:focus-visible .slotTooltip {
-    display: block;
+.slotCard:hover .slotDetails,
+.slotCard:focus-within .slotDetails,
+.slotCard:focus-visible .slotDetails {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+    pointer-events: auto;
 }
 
-.slotTooltip p {
-    margin: 5px 0;
+.slotDescription {
+    margin: 0;
+    color: var(--text-2);
     white-space: pre-line;
 }
 
-.slotTooltip .costIcon {
-    width: 16px;
-    height: 16px;
+.slotDescription img {
+    width: 14px;
+    height: 14px;
+    margin: 0 1px;
+    vertical-align: -2px;
+}
+
+.slotFooter {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 7px;
+    padding-top: 6px;
+    border-top: 1px solid var(--glass-border);
+}
+
+.slotStatsRow {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.slotStat {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.slotStatRight {
+    align-items: flex-end;
+    text-align: right;
+}
+
+.slotStatLabel {
+    color: var(--text-2);
+    font-size: 8px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.slotStatValue {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.slotPowerValue {
+    color: #f7cc3d;
+}
+
+.slotHealthValue {
+    color: #e22727;
+}
+
+.slotIdentity {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    text-align: center;
+}
+
+.slotCardType {
+    color: var(--text-2);
+    font-size: 9px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+.slotSpecies {
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--text-2);
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .cost {
@@ -564,360 +740,12 @@
     line-height: 1.45;
 }
 
-.analysisSection {
-    margin-top: 28px;
-}
-
 .sectionHeading {
     margin: 0 0 16px;
     padding-bottom: 6px;
     border-bottom: 2px solid color-mix(in srgb, var(--accent, #9c59d1) 40%, var(--glass-border));
     font-size: 20px;
     font-weight: 600;
-}
-
-.subHeading {
-    margin: 0 0 10px;
-    padding-bottom: 6px;
-    border-bottom: 1px solid var(--glass-border);
-    font-size: 16px;
-    font-weight: 600;
-}
-
-.analysisGrid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0;
-    align-items: start;
-}
-
-.analysisGrid > div {
-    min-width: 0;
-    padding: 0 18px;
-}
-
-.analysisGrid > div:first-child {
-    padding-left: 0;
-}
-
-.analysisGrid > div:last-child {
-    padding-right: 0;
-}
-
-.analysisGrid > div + div {
-    border-left: 1px solid var(--glass-border);
-}
-
-.label {
-    display: block;
-    margin-bottom: 4px;
-    color: var(--text-2);
-    font-size: 13px;
-}
-
-.warningBox {
-    margin: 8px 0 12px;
-    color: var(--text-1);
-    font-size: 13px;
-    line-height: 1.5;
-}
-
-.warningBox ul {
-    margin: 4px 0 0;
-    padding-left: 18px;
-    color: #e0526b;
-}
-
-.recommendedBox {
-    margin: 4px 0 12px;
-}
-
-.recommendedLine {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 10px;
-}
-
-.distributionText {
-    font-family: 'Ubuntu Mono', monospace;
-    font-size: 19px;
-    letter-spacing: 0.04em;
-    color: var(--text-1);
-}
-
-.recommendedNote {
-    color: var(--text-2);
-    font-size: 13px;
-}
-
-.manaCounts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 12px;
-    margin-top: 6px;
-    font-size: 13px;
-}
-
-.manaCountsCompact {
-    margin-top: 4px;
-}
-
-.manaCount {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-}
-
-.manaCountIcon {
-    width: 18px;
-    height: 18px;
-    image-rendering: pixelated;
-}
-
-.distributionEditor {
-    margin-top: 12px;
-}
-
-.distributionEditorHead {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 6px;
-}
-
-.distributionEditorHead .label {
-    margin-bottom: 0;
-}
-
-.inputError {
-    display: block;
-    margin-top: 4px;
-    color: #e0526b;
-    font-size: 13px;
-}
-
-.distributionCounters {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px 14px;
-    margin-top: 8px;
-}
-
-.distCounter {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    padding: 3px 0;
-}
-
-.distCounterLabel {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    min-width: 0;
-    font-size: 13px;
-}
-
-.distCounterLabel img {
-    width: 18px;
-    height: 18px;
-    image-rendering: pixelated;
-    flex-shrink: 0;
-}
-
-.distCounterControls {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    flex-shrink: 0;
-}
-
-.stepBtn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    padding: 0;
-    border: 2px solid var(--control-border);
-    background: var(--glass-1);
-    color: var(--text-1);
-    font-size: 14px;
-    line-height: 1;
-    cursor: pointer;
-}
-
-.stepBtn:hover:not(:disabled) {
-    border-color: var(--accent-line, var(--control-border-hover));
-    background: var(--glass-2);
-}
-
-.stepBtn:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-}
-
-.stepValue {
-    min-width: 18px;
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-}
-
-.excludeDetails {
-    margin-top: 12px;
-    font-size: 13px;
-}
-
-.excludeDetails summary {
-    color: var(--text-2);
-    cursor: pointer;
-}
-
-.excludeGrid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px 10px;
-    margin-top: 8px;
-}
-
-.excludeLabel {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--text-1);
-    font-size: 13px;
-    cursor: pointer;
-}
-
-.excludeLabel input {
-    margin: 0;
-}
-
-.turnList {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-.turnList li {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 7px 0;
-    border-bottom: 1px solid var(--glass-border);
-    font-size: 14px;
-}
-
-.costSummary {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 10px;
-    margin-top: 10px;
-}
-
-.castBadge {
-    font-size: 13px;
-    font-weight: 500;
-    white-space: nowrap;
-}
-
-.castPossible {
-    color: #61b86f;
-}
-
-.castImpossible {
-    color: #e0526b;
-}
-
-.bossLine {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 6px;
-    font-size: 14px;
-}
-
-.bossPanel {
-    font-size: 14px;
-}
-
-.bossResult {
-    margin: 6px 0;
-    font-size: 14px;
-    line-height: 1.5;
-}
-
-.synergiesBlock {
-    margin-top: 20px;
-}
-
-.synergyGrid {
-    display: flex;
-    flex-direction: column;
-}
-
-.synergyCard {
-    padding: 9px 0;
-    border-bottom: 1px solid var(--glass-border);
-}
-
-.synergyCard:last-child {
-    border-bottom: 0;
-}
-
-.synergySource {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 5px;
-    font-size: 14px;
-}
-
-.synergyEffect + .synergyEffect {
-    margin-top: 7px;
-}
-
-.synergyEffectHead {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    font-size: 13px;
-}
-
-.synergyKind {
-    color: var(--text-1);
-}
-
-.synergyLine {
-    color: var(--text-2);
-    font-size: 13px;
-    line-height: 1.4;
-}
-
-.synergyBeneficiaries {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 10px;
-    margin-top: 4px;
-}
-
-.beneficiary {
-    color: var(--text-1);
-    font-size: 13px;
-}
-
-.noBeneficiaries {
-    color: var(--text-2);
-    font-size: 13px;
-    font-style: italic;
 }
 
 .poolSection {
@@ -961,6 +789,13 @@
     margin-bottom: 16px;
 }
 
+.filterButtons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
 .poolGrid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
@@ -980,8 +815,12 @@
 }
 
 @media (max-width: 1120px) {
-    .topBar {
-        grid-template-columns: 190px 280px;
+    .headerLayout {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 440px) minmax(0, 1fr);
+    }
+
+    .deckGrid {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
     }
 
     .filters {
@@ -994,28 +833,27 @@
 }
 
 @media (max-width: 900px) {
-    .analysisGrid {
+    .headerLayout {
         grid-template-columns: 1fr;
-        gap: 18px;
+        grid-template-areas:
+            "title"
+            "import"
+            "summary";
+        gap: 12px;
     }
 
-    .analysisGrid > div {
-        padding: 0;
+    .titleRow {
+        width: 100%;
     }
 
-    .analysisGrid > div + div {
-        padding-top: 18px;
-        border-top: 1px solid var(--glass-border);
-        border-left: 0;
-    }
-
-    .deckLayout {
-        grid-template-columns: 1fr;
-        gap: 14px;
+    .importBox {
+        max-width: none;
+        justify-self: stretch;
     }
 
     .sideSummary {
-        order: 2;
+        width: 100%;
+        max-width: none;
     }
 
     .summaryList {
@@ -1031,7 +869,7 @@
     }
 
     .deckGrid {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
     }
 }
 
@@ -1041,33 +879,50 @@
         padding-right: 10px;
     }
 
-    .pageTitleInput {
+    .pageTitleInput.pageTitleInput {
         font-size: 24px;
-    }
-
-    .topBar {
-        grid-template-columns: 1fr;
-    }
-
-    .topActions {
-        flex-direction: row;
-        flex-wrap: wrap;
-    }
-
-    .analysisGrid {
-        grid-template-columns: 1fr;
     }
 
     .filters {
         grid-template-columns: 1fr 1fr;
     }
 
-    .deckGrid {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+    .slotCard {
+        --slot-hover-scale: 1.16;
+        --slot-hover-lift: -2px;
     }
 
-    .slotTooltip {
-        left: 0;
-        transform: none;
+    .slotCard[data-hover-edge='left'] {
+        --slot-hover-shift-x: 4px;
     }
+
+    .slotCard[data-hover-edge='right'] {
+        --slot-hover-shift-x: -4px;
+    }
+}
+
+/* Deck cards stay square even when the app-wide round-corners setting is on. */
+html[data-round='true'] .slotCard,
+html[data-round='true'] .slotCard * {
+    border-radius: 0 !important;
+}
+
+/* Deck-page card pool stays flat for performance (no tilt/reflection). */
+.poolCardFlat {
+    perspective: none !important;
+    cursor: default;
+}
+
+.poolCardFlatFace {
+    box-sizing: border-box;
+    transform: none !important;
+    -webkit-backface-visibility: visible !important;
+    backface-visibility: visible !important;
+}
+
+.poolCardFlatEdge {
+    opacity: 1 !important;
+    backface-visibility: visible !important;
+    -webkit-backface-visibility: visible !important;
+    transition: none !important;
 }

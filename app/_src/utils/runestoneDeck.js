@@ -4,7 +4,6 @@
 
 export const DECK_MIN = 27;
 export const DECK_MAX = 45;
-export const RUNESTONE_MAX = 10;
 
 export const MANA_COLORS = ['A', 'D', 'E', 'F', 'L', 'W'];
 export const MANA_INFO = {
@@ -15,9 +14,6 @@ export const MANA_INFO = {
     L: { file: 'light', name: 'Light', key: 'light' },
     W: { file: 'water', name: 'Water', key: 'water' },
 };
-// Colour order used when writing compact runestone strings (e.g. 5FFFDD).
-const MANA_DISPLAY_ORDER = ['F', 'W', 'E', 'A', 'L', 'D'];
-
 export const KEYWORD_COLORS = {
     Absorption: '#f0b326',
     Active: '#bfa2de',
@@ -101,6 +97,93 @@ export const KEYWORD_NAMES = [
     ]),
 ];
 
+// Curated from the wording on live cards and the fan tabletop rulebook. The
+// public Runestones API does not expose the in-game keyword book entries.
+export const KEYWORD_DESCRIPTIONS = {
+    Absorption: 'Grants temporary Absorption, which absorbs incoming damage before HP is lost.',
+    Active: 'An activated ability that can be used during your turn by paying its cost.',
+    Adrenaline: 'This Mob can attack on the same turn it is summoned.',
+    Aggressive: 'The following ability is active while this Mob is in the Front Row.',
+    'Anti-Air': 'Can attack or oppose Flying Mobs.',
+    Brawl: 'Each Mob involved deals its ATK to the other as if in combat.',
+    Bypass: 'Can attack past the opposing Front Row Mob to strike directly.',
+    'Chain Lightning': "This Mob's attacks also arc to other nearby enemy Mobs.",
+    Clucking: 'A status effect applied by Jar of Clucks.',
+    Corrupted: 'A powerful card with a drawback. A deck may include at most one Corrupted card.',
+    Defender: 'This Mob cannot attack.',
+    Dreaming: "This Mob cannot attack, oppose, or activate abilities until its owner's next End Phase.",
+    'Eagle Eye': 'A status effect applied to enemy Mobs by the Eagle Eye spell.',
+    'Fire Immune': 'This Mob is immune to Fire damage.',
+    Flying: 'Can only oppose or be opposed by Mobs with Flying or Ranged.',
+    Grounded: 'This Flying Mob is forced to the ground and loses Flying.',
+    Inferno: 'When this Mob deals damage to another Mob, it sets that Mob On Fire with its Inferno level.',
+    Invulnerable: 'This Mob cannot take damage.',
+    "Ixume's Call": 'This Back Row Mob can attack as if it were in the Front Row this turn.',
+    'Jump Boost': 'This Mob may attack as Unopposed if the opposing Mob has less than N mana value.',
+    Knockback: 'Moves the target Front Row Mob into its Back Row slot, if possible.',
+    Life: 'Your remaining life total. Gaining or losing Life changes your HP.',
+    'Magic Protection': 'Takes N less damage from spells.',
+    'Melee Protection': 'Takes N less damage from combat.',
+    Negated: "This card's abilities and effects are disabled while Negated.",
+    'On Attack': 'Triggers when this Mob attacks, before the attack hits.',
+    'On End Phase': 'Triggers during the End Phase.',
+    'On Fire': 'At each Upkeep, this Mob takes N Fire damage (the highest Inferno applied, or 1).',
+    'On Hurt': 'Triggers when this Mob takes damage in battle, before the attack hits.',
+    'On Kill': 'Triggers after this Mob kills an enemy Mob.',
+    'On Quest Complete': 'Triggers when this Mob completes a Quest.',
+    'On Summon': 'Triggers when this card enters the battlefield.',
+    'On Upkeep': 'Triggers during your Upkeep Phase.',
+    Poison: 'At each Upkeep, take 1 damage and remove 1 Poison.',
+    Quake: 'On Kill, deal N damage to your opponent.',
+    Quest: 'A random lane is chosen. Complete it by destroying an enemy Mob there or attacking Unopposed.',
+    Ranged: 'Can oppose Flying Mobs without itself having Flying.',
+    'Re-Equip': 'Pay the cost on your turn to move this Artifact to another open Back Row slot.',
+    Sanctified: 'A temporary protective blessing granted by Sanctified Armor until the end of your next turn.',
+    'Stat Decrease Immune': 'Cannot have its ATK or HP decreased by enemy effects.',
+    'Stat Modifier': "A bonus or penalty that changes a Mob's ATK or HP.",
+    'Summoning Sickness': "This Mob cannot attack or use activated abilities until its controller's next turn.",
+    Supportive: 'The following ability is active while this Mob is in the Back Row.',
+    'Arcane Strike': 'Marks a Mob as affected by Arcane Strike, a temporary +1/+1 buff.',
+    Blighted: 'A stacking blight. A Blighted Mob whose Blighted is at least its HP is destroyed; a Blighted Mob that attacks is sacrificed at the end of the turn.',
+    Brawler: 'Enables Brawling, where each involved Mob deals its ATK to the other.',
+    "Can't Attack": 'This Mob cannot attack this turn.',
+    "Can't Move": 'This Mob cannot be moved between rows or slots.',
+    Counter: 'A stacking marker on a card (such as Oink, Bounty, or Blight) used by its abilities.',
+    Disarm: "A status that disables the Mob's weapon or equipment.",
+    Doom: 'This Mob is destroyed at the end of your turn.',
+    'Elemental Arrows': "Allows this Back Row Mob's attacks to apply an elemental effect.",
+    Evolve: 'This card can evolve from the listed type or species.',
+    Frozen: 'This Mob cannot attack or oppose until a full turn cycle has passed.',
+    Hearty: 'On End Phase, this Mob heals N damage.',
+    Hellborn: 'This Mob is native to hellfire and immune to Fire damage.',
+    'Ignore Protection': 'Damage dealt by this Mob ignores Melee and Magic Protection.',
+    Invisible: 'Cannot be targeted by spells or abilities your opponents control.',
+    Kicker: 'An optional additional cost; pay it when playing the card for a bonus effect.',
+    'Life Drain': 'When this Mob deals damage to another Mob, you gain that much Life.',
+    Marked: 'A Mob hit once becomes Marked; hitting it again while Marked destroys it.',
+    'Negate Immune': 'Cannot be Negated.',
+    'On Death': 'Triggers when this Mob dies.',
+    'On Draw': 'Triggers when this card is drawn.',
+    'On Sacrifice': 'Triggers when this card is sacrificed.',
+    Poisonous: 'Damage dealt by this Mob gives the target N Poison.',
+    Possess: 'Takes control of the target Mob.',
+    Retreating: 'This Mob can retreat to the Back Row.',
+    Scry: 'Look at the top X cards of your deck and put any number on the bottom.',
+    'Soul Link': "Links this Artifact's fate to the Possessed Mob.",
+    'Sweeping Edge': 'Attacks also deal N damage to enemy Mobs adjacent to the target.',
+    Thorns: 'When this Mob is opposed and takes damage from a Mob, deal N damage back.',
+    Triage: 'Whenever you would gain Life, gain N additional Life.',
+    Winded: 'This Mob is exhausted and cannot attack or use abilities until it recovers.',
+};
+
+const KEYWORD_DESCRIPTION_LOOKUP = new Map(
+    Object.entries(KEYWORD_DESCRIPTIONS).map(([keyword, description]) => [keyword.toLowerCase(), description])
+);
+
+export function keywordDescription(name) {
+    return KEYWORD_DESCRIPTION_LOOKUP.get(String(name || '').toLowerCase()) || '';
+}
+
 function escapeRegExp(value) {
     return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -166,73 +249,6 @@ export function costTokensList(cost) {
         .filter(Boolean);
 }
 
-export function emptyDistribution() {
-    return { nihilo: 0, A: 0, D: 0, E: 0, F: 0, L: 0, W: 0, total: 0 };
-}
-
-export function distributionTotal(distribution) {
-    if (!distribution) return 0;
-    return (
-        Number(distribution.nihilo || 0) +
-        MANA_COLORS.reduce((sum, color) => sum + Number(distribution[color] || 0), 0)
-    );
-}
-
-export function normalizeDistribution(distribution) {
-    const normalized = emptyDistribution();
-    if (!distribution) return normalized;
-    normalized.nihilo = Math.max(0, Math.floor(Number(distribution.nihilo) || 0));
-    for (const color of MANA_COLORS) {
-        normalized[color] = Math.max(0, Math.floor(Number(distribution[color]) || 0));
-    }
-    normalized.total = distributionTotal(normalized);
-    return normalized;
-}
-
-export function distributionString(distribution) {
-    const dist = normalizeDistribution(distribution);
-    let text = dist.nihilo > 0 ? String(dist.nihilo) : '';
-    for (const color of MANA_DISPLAY_ORDER) {
-        text += color.repeat(dist[color]);
-    }
-    return text;
-}
-
-export function parseDistributionString(value) {
-    const text = String(value || '').trim().toUpperCase();
-    if (!text) return { distribution: emptyDistribution(), valid: true };
-    let nihilo = 0;
-    const counts = { A: 0, D: 0, E: 0, F: 0, L: 0, W: 0 };
-    let digits = '';
-    for (const char of text) {
-        if (/\d/.test(char)) {
-            digits += char;
-            continue;
-        }
-        if (digits) {
-            nihilo += Number(digits);
-            digits = '';
-        }
-        if (char === 'N') {
-            nihilo += 1;
-        } else if (Object.prototype.hasOwnProperty.call(counts, char)) {
-            counts[char] += 1;
-        } else if (char !== ' ' && char !== ',') {
-            return { distribution: emptyDistribution(), valid: false, error: `Unknown runestone "${char}"` };
-        }
-    }
-    if (digits) nihilo += Number(digits);
-    const distribution = normalizeDistribution({ nihilo, ...counts });
-    if (distribution.total > RUNESTONE_MAX) {
-        return {
-            distribution,
-            valid: false,
-            error: `Only ${RUNESTONE_MAX} runestones can be selected (entered ${distribution.total}).`,
-        };
-    }
-    return { distribution, valid: true };
-}
-
 export function copyLimit(card) {
     if (!card) return 0;
     if (card.tier === 'Token') return 0;
@@ -243,128 +259,6 @@ export function copyLimit(card) {
 
 export function isCorrupted(card) {
     return keywordsOf(card).includes('Corrupted');
-}
-
-// Builds the recommended runestone colours that can cast every included card
-// on its own: max coloured pips per colour across the deck, with the remaining
-// runestones filled as Nihilo (generic) up to the 10-runestone cap.
-export function recommendedDistribution(entries, excludedIds, bossCard) {
-    const included = (entries || []).filter((entry) => !excludedIds?.has(entry.card.id));
-    if (included.length === 0) return null;
-
-    const required = { nihilo: 0, A: 0, D: 0, E: 0, F: 0, L: 0, W: 0 };
-    let maxTotal = 0;
-    for (const entry of included) {
-        const cost = parseCost(entry.card.cost);
-        for (const color of MANA_COLORS) {
-            required[color] = Math.max(required[color], cost[color]);
-        }
-        required.nihilo = Math.max(required.nihilo, cost.nihilo);
-        maxTotal = Math.max(maxTotal, cost.total);
-    }
-
-    const coloredTotal = MANA_COLORS.reduce((sum, color) => sum + required[color], 0);
-    const distribution = normalizeDistribution({
-        ...required,
-        nihilo: coloredTotal <= RUNESTONE_MAX ? RUNESTONE_MAX - coloredTotal : 0,
-    });
-    const issues = [];
-    if (coloredTotal > RUNESTONE_MAX) {
-        issues.push(
-            `Needs ${coloredTotal} coloured runestones across ${MANA_COLORS.filter((c) => required[c] > 0)
-                .map((c) => `${required[c]}${c}`)
-                .join(', ')}, but only ${RUNESTONE_MAX} runestones are allowed.`
-        );
-    }
-    if (maxTotal > RUNESTONE_MAX) {
-        issues.push(`A card costs ${maxTotal} mana, more than the ${RUNESTONE_MAX}-runestone maximum.`);
-    }
-
-    const bossColors = bossCard
-        ? new Set(MANA_COLORS.filter((color) => parseCost(bossCard.cost)[color] > 0))
-        : null;
-    if (bossColors) {
-        const notFromBoss = MANA_COLORS.filter((color) => required[color] > 0 && !bossColors.has(color));
-        if (notFromBoss.length > 0) {
-            issues.push(
-                `Your Boss cannot generate ${notFromBoss.join(', ')} runestones, so this deck cannot be fully supported.`
-            );
-        }
-    }
-
-    return {
-        distribution,
-        text: distributionString(distribution),
-        feasible: issues.length === 0,
-        issues,
-        required,
-        coloredTotal,
-        maxTotal,
-    };
-}
-
-export function cardCastCheck(card, distribution) {
-    const cost = parseCost(card?.cost);
-    const dist = normalizeDistribution(distribution);
-    const totalDist = dist.total;
-    const missing = [];
-    for (const color of MANA_COLORS) {
-        if (cost[color] > dist[color]) {
-            missing.push({ color, need: cost[color] - dist[color] });
-        }
-    }
-    if (cost.total > totalDist) {
-        missing.push({ generic: true, need: cost.total - totalDist });
-    }
-    return {
-        possible:
-            totalDist > 0 &&
-            cost.total <= totalDist &&
-            MANA_COLORS.every((color) => cost[color] <= dist[color]),
-        cost,
-        missing,
-    };
-}
-
-export function sumCosts(cardCosts) {
-    const total = { nihilo: 0, A: 0, D: 0, E: 0, F: 0, L: 0, W: 0, total: 0 };
-    for (const cost of cardCosts) {
-        const parsed = parseCost(cost);
-        for (const key of ['nihilo', ...MANA_COLORS, 'total']) total[key] += parsed[key];
-    }
-    return total;
-}
-
-export function turnCastCheck(cardsInTurn, distribution) {
-    const total = sumCosts((cardsInTurn || []).map((card) => card.cost));
-    const dist = normalizeDistribution(distribution);
-    const missing = [];
-    for (const color of MANA_COLORS) {
-        if (total[color] > dist[color]) missing.push({ color, need: total[color] - dist[color] });
-    }
-    if (total.total > dist.total && total.total > 0) {
-        missing.push({ generic: true, need: total.total - dist.total });
-    }
-    return {
-        total,
-        possible:
-            total.total > 0 &&
-            total.total <= dist.total &&
-            MANA_COLORS.every((color) => total[color] <= dist[color]),
-        missing,
-    };
-}
-
-// How many times the Boss can return and be recast as its Nihilo cost climbs
-// by +1 each time, using the entered runestone pool each turn.
-export function bossCastCount(bossCard, distribution) {
-    if (!bossCard) return null;
-    const cost = parseCost(bossCard.cost);
-    const dist = normalizeDistribution(distribution);
-    if (cost.total === 0) return { count: null, baseCost: cost };
-    const colorsOk = MANA_COLORS.every((color) => cost[color] <= dist[color]);
-    const count = colorsOk ? Math.max(0, dist.total - cost.total + 1) : 0;
-    return { count, baseCost: cost };
 }
 
 export function validateDeck(entries) {
@@ -399,102 +293,6 @@ export function validateDeck(entries) {
         isValid: issues.length === 0,
         issues,
     };
-}
-
-function speciesRegex(species) {
-    return new RegExp(`\\b${escapeRegExp(species)}s?\\b`, 'i');
-}
-
-export function buildSynergies(entries, allSpecies) {
-    const uniqueCards = [];
-    const seen = new Set();
-    for (const entry of entries || []) {
-        if (seen.has(entry.card.id)) continue;
-        seen.add(entry.card.id);
-        uniqueCards.push(entry.card);
-    }
-    const speciesList = [...new Set((allSpecies || []).filter(Boolean))].sort((a, b) => b.length - a.length);
-    const synergies = [];
-
-    for (const source of uniqueCards) {
-        const lines = String(source.description || '')
-            .split('\n')
-            .map((line) => line.trim())
-            .filter(Boolean);
-        const effects = [];
-        const effectKeys = new Set();
-
-        for (const line of lines) {
-            const mentionedSpecies = speciesList.filter((species) => speciesRegex(species).test(line));
-            const hasEffectVerb =
-                /\b(friendly|all|other|nearby|target|gain|gains|get|gets|have|has|heal|heals|deal|deals|give|gives|grant|grants|sacrifice|summon|search|destroy|return|move)\b/i.test(
-                    line
-                );
-            if (hasEffectVerb) {
-                for (const species of mentionedSpecies) {
-                    const key = `species:${species}`;
-                    if (effectKeys.has(key)) continue;
-                    effectKeys.add(key);
-                    const beneficiaries = uniqueCards.filter(
-                        (target) =>
-                            target.id !== source.id &&
-                            Array.isArray(target.species) &&
-                            target.species.includes(species) &&
-                            (!/\bMobs?\b/i.test(line) || target.type === 'Mob')
-                    );
-                    effects.push({ kind: 'species', label: species, line, beneficiaries });
-                }
-            }
-
-            // A species-scoped sentence (e.g. "Friendly Tlaxans have Magic
-            // Protection 1") is already covered by the species effect above;
-            // the keyword there is granted to the species, not a filter.
-            const grantsKeyword =
-                /\b(gain|gains|get|gets|have|has|give|gives|grant|grants)\b/i.test(line);
-            if (grantsKeyword && mentionedSpecies.length === 0) {
-                const kws = keywordsOf({ description: line });
-                for (const keyword of kws) {
-                    const trimmed = line.trim();
-                    if (trimmed.toLowerCase().startsWith(keyword.toLowerCase())) continue;
-                    const key = `keyword:${keyword}`;
-                    if (effectKeys.has(key)) continue;
-                    effectKeys.add(key);
-                    const targetType = /Artifacts?\b/i.test(line)
-                        ? 'Artifact'
-                        : /Spells?\b/i.test(line)
-                          ? 'Spell'
-                          : /Mobs?\b/i.test(line)
-                            ? 'Mob'
-                            : null;
-                    const keywordFilter = new RegExp(
-                        `(\\bwith\\s+(?:[^,.]+\\s+)?${escapeRegExp(keyword)}|^${escapeRegExp(keyword)}\\b)`,
-                        'i'
-                    ).test(trimmed);
-                    // "Friendly Mobs gain Flying" grants the keyword to every
-                    // friendly Mob; "Mobs with Flying gain +1/+1" only helps
-                    // cards that already have Flying.
-                    const beneficiaries = uniqueCards.filter(
-                        (target) =>
-                            target.id !== source.id &&
-                            (!targetType || target.type === targetType) &&
-                            (!keywordFilter || keywordsOf(target).includes(keyword))
-                    );
-                    effects.push({
-                        kind: 'keyword',
-                        label: keywordFilter ? keyword : `${keyword} (granted)`,
-                        line,
-                        beneficiaries,
-                    });
-                }
-            }
-        }
-
-        if (effects.length > 0) {
-            synergies.push({ source, effects });
-        }
-    }
-
-    return synergies;
 }
 
 export function sortCards(cards, sort, direction) {
