@@ -2,7 +2,6 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Badge, Card } from '../ui';
 import styles from '../../styles/CustomItems.module.css';
 import StatFormatter from '../../utils/items/statFormatter';
 import { formatDateString } from '../../utils/dateFormat';
@@ -75,8 +74,10 @@ export default function CustomItemCard({
                 )}
             </div>
             <div className={styles.cardTags}>
-                <Badge>{item.type}</Badge>
-                {!item.isPublic && <Badge variant="danger">{t('customItems.card.privateBadge')}</Badge>}
+                <span className={styles.tag}>{item.type}</span>
+                {!item.isPublic && (
+                    <span className={`${styles.tag} ${styles.tagPrivate}`}>{t('customItems.card.privateBadge')}</span>
+                )}
             </div>
             <div className={styles.cardBody}>
                 <div className={styles.imageIcon}>
@@ -108,10 +109,10 @@ export default function CustomItemCard({
     const cls = `${styles.customItem}${className ? ' ' + className : ''}`;
     if (href) {
         return (
-            <Card as={Link} href={href} className={cls}>
+            <Link href={href} className={cls}>
                 {content}
-            </Card>
+            </Link>
         );
     }
-    return <Card className={cls}>{content}</Card>;
+    return <div className={cls}>{content}</div>;
 }

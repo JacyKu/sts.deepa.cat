@@ -1,34 +1,59 @@
-/* Shared card layout for the link-confirm page; the Card primitive supplies
-   the skin. */
+.page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 1rem 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.title {
+    font-size: 1.75rem;
+    font-weight: 600;
+}
+
 .card {
+    background: var(--glass-1);
+    border: 1px solid var(--glass-border);
+    padding: 1.25rem;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-}
-
-/* Stacked account cards: layout only, the Card primitive supplies the skin. */
-.cardStack {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-}
-
-/* Settings sections sit directly on the page, like the moderation tabs. */
-.settingsCard {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-}
-
-.settingsPage .settingsCard {
-    background: transparent;
-    border: none;
-    padding: 0;
 }
 
 /* Danger zone: a slightly red outline to set it apart from the other cards. */
-.cardStack.dangerCard {
+.dangerCard {
     border-color: color-mix(in srgb, var(--negative, #ce2d27) 45%, var(--glass-border));
+}
+
+/* Page tabs (e.g. between My Account and Site settings). */
+.tabs {
+    display: flex;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+}
+
+.tab {
+    padding: 0.4rem 0.9rem;
+    color: var(--text-2);
+    border: 1px solid var(--glass-border);
+    background: var(--surface-2);
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.tab:hover {
+    color: var(--text-1);
+    border-color: var(--text-2);
+    text-decoration: none;
+}
+
+.tabActive,
+.tabActive:hover {
+    color: var(--text-1);
+    border-color: var(--accent, #9c59d1);
+    box-shadow: 0 0 0 1px var(--accent, #9c59d1) inset;
+    cursor: default;
 }
 
 .cardTitle {
@@ -57,6 +82,21 @@
     white-space: nowrap;
 }
 
+.muted {
+    color: var(--text-2);
+    margin: 0;
+}
+
+.error {
+    color: #ff6b6b;
+    margin: 0;
+}
+
+.success {
+    color: #6bcf7f;
+    margin: 0;
+}
+
 .uuid {
     font-family: monospace;
     color: var(--text-1);
@@ -77,6 +117,26 @@
     gap: 0.4rem;
     min-width: 0;
     max-width: 100%;
+}
+
+.copyUuidButton {
+    padding: 0.15rem 0.5rem;
+    background: var(--glass-2);
+    border: 1px solid var(--glass-border);
+    color: var(--text-2);
+    cursor: pointer;
+    font-size: 0.75rem;
+    white-space: nowrap;
+    transition:
+        border-color 150ms ease,
+        background-color 150ms ease,
+        color 150ms ease;
+}
+
+.copyUuidButton:hover {
+    border-color: var(--control-border-hover);
+    background: var(--surface-2);
+    color: var(--text-1);
 }
 
 .mcAvatar {
@@ -244,17 +304,62 @@
     white-space: nowrap;
 }
 
-.unlinkButton {
+.unlinkButton,
+.confirmButton {
+    background: var(--glass-2);
+    border: 1px solid var(--glass-border);
+    color: var(--text-1);
+    padding: 0.35rem 0.9rem;
+    cursor: pointer;
+    font-size: 0.9rem;
     flex-shrink: 0;
+}
+
+.unlinkButton:hover,
+.confirmButton:hover {
+    background: var(--glass-3, var(--glass-2));
+}
+
+/* Disconnecting is destructive: hover fills red like the other danger
+   buttons. */
+.unlinkButton:hover {
+    border-color: var(--negative, #ce2d27);
+    background: var(--negative, #ce2d27);
+    color: var(--text-on-accent, #fff);
+}
+
+.unlinkButton:disabled,
+.confirmButton:disabled {
+    opacity: 0.5;
+    cursor: default;
 }
 
 .confirmButton {
     align-self: flex-start;
-    flex-shrink: 0;
+    background: var(--accent, #9c59d1);
+    border-color: var(--accent, #9c59d1);
+    color: #fff;
+    font-weight: 600;
+    padding: 0.55rem 1.5rem;
 }
 
 .deleteButton {
     align-self: flex-start;
+    background: rgba(239, 68, 68, 0.15);
+    border: 1px solid rgba(239, 68, 68, 0.5);
+    color: #ff8080;
+    padding: 0.55rem 1.5rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.deleteButton:hover {
+    background: rgba(239, 68, 68, 0.28);
+}
+
+.deleteButton:disabled {
+    opacity: 0.5;
+    cursor: default;
 }
 
 /* Skeleton building blocks for the page loading state: flat slabs matching
@@ -318,6 +423,19 @@
     50% {
         opacity: 1;
     }
+}
+
+.cancelButton {
+    background: var(--glass-2);
+    border: 1px solid var(--glass-border);
+    color: var(--text-1);
+    padding: 0.55rem 1.5rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.cancelButton:hover {
+    background: var(--glass-3, var(--glass-2));
 }
 
 .confirmRow {
@@ -537,6 +655,22 @@
     border-color: var(--text-2);
 }
 
+.colourRemove,
+.colourAdd {
+    background: var(--glass-2);
+    border: 1px solid var(--glass-border);
+    color: var(--text-1);
+    padding: 0.2rem 0.6rem;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+.colourRemove:hover,
+.colourAdd:hover {
+    background: var(--glass-3, var(--glass-2));
+    border-color: var(--text-2);
+}
+
 /* Backdrop blur slider: frosted veil above the backdrop. */
 .blurRow {
     display: flex;
@@ -589,11 +723,27 @@
     flex-wrap: wrap;
 }
 
+.uploadButton {
+    background: var(--glass-2);
+    border: 1px solid var(--glass-border);
+    color: var(--text-1);
+    padding: 0.35rem 0.9rem;
+    font-size: 0.85rem;
+    cursor: pointer;
+    width: fit-content;
+}
+
+.uploadButton:hover {
+    background: var(--glass-3, var(--glass-2));
+    border-color: var(--text-2);
+}
+
 .uploadButton input {
     display: none;
 }
 
 .uploadNote {
+    color: var(--text-2);
     font-size: 0.8rem;
 }
 
@@ -632,6 +782,20 @@
 
 .headerTitleInput {
     width: 170px;
+    background: var(--surface-2);
+    border: 1px solid var(--glass-border);
+    color: var(--text-1);
+    padding: 0.3rem 0.5rem;
+    font-size: 0.85rem;
+}
+
+.headerTitleInput::placeholder {
+    color: var(--text-2);
+}
+
+.headerTitleInput:focus {
+    outline: none;
+    border-color: var(--accent-line, var(--control-border-hover));
 }
 
 .siteToggleRow {

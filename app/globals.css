@@ -179,81 +179,14 @@ html[data-theme='glass-light'] body {
 
 .glass-blob {
     position: fixed;
-    left: calc(var(--x, 50%) - var(--s, 600px) / 2);
-    top: calc(var(--y, 50%) - var(--s, 600px) / 2);
-    width: var(--s, 600px);
-    height: var(--s, 600px);
     border-radius: 50%;
-    background: radial-gradient(circle at 50% 50%, var(--c, transparent), transparent 70%);
     filter: blur(70px);
     will-change: transform;
     transform: translateZ(0);
 }
 
-/* Each server-rendered blob reads its randomized position/size/duration and
-   scheme colour from the root variables set by the pre-paint boot script. */
-.glass-backdrop .glass-blob:nth-child(1) {
-    --x: var(--glass-blob-0-x, 50%);
-    --y: var(--glass-blob-0-y, 50%);
-    --s: var(--glass-blob-0-size, 600px);
-    --c: var(--glass-blob-0-color, transparent);
-    --d: var(--glass-blob-0-dur, 30s);
-    --dl: var(--glass-blob-0-delay, 0s);
-}
-.glass-backdrop .glass-blob:nth-child(2) {
-    --x: var(--glass-blob-1-x, 50%);
-    --y: var(--glass-blob-1-y, 50%);
-    --s: var(--glass-blob-1-size, 600px);
-    --c: var(--glass-blob-1-color, transparent);
-    --d: var(--glass-blob-1-dur, 30s);
-    --dl: var(--glass-blob-1-delay, 0s);
-}
-.glass-backdrop .glass-blob:nth-child(3) {
-    --x: var(--glass-blob-2-x, 50%);
-    --y: var(--glass-blob-2-y, 50%);
-    --s: var(--glass-blob-2-size, 600px);
-    --c: var(--glass-blob-2-color, transparent);
-    --d: var(--glass-blob-2-dur, 30s);
-    --dl: var(--glass-blob-2-delay, 0s);
-}
-.glass-backdrop .glass-blob:nth-child(4) {
-    --x: var(--glass-blob-3-x, 50%);
-    --y: var(--glass-blob-3-y, 50%);
-    --s: var(--glass-blob-3-size, 600px);
-    --c: var(--glass-blob-3-color, transparent);
-    --d: var(--glass-blob-3-dur, 30s);
-    --dl: var(--glass-blob-3-delay, 0s);
-}
-.glass-backdrop .glass-blob:nth-child(5) {
-    --x: var(--glass-blob-4-x, 50%);
-    --y: var(--glass-blob-4-y, 50%);
-    --s: var(--glass-blob-4-size, 600px);
-    --c: var(--glass-blob-4-color, transparent);
-    --d: var(--glass-blob-4-dur, 30s);
-    --dl: var(--glass-blob-4-delay, 0s);
-}
-.glass-backdrop .glass-blob:nth-child(6) {
-    --x: var(--glass-blob-5-x, 50%);
-    --y: var(--glass-blob-5-y, 50%);
-    --s: var(--glass-blob-5-size, 600px);
-    --c: var(--glass-blob-5-color, transparent);
-    --d: var(--glass-blob-5-dur, 30s);
-    --dl: var(--glass-blob-5-delay, 0s);
-}
-
-/* The blobs only show for glass themes in the normal backdrop modes (flag,
-   matrix, wawa and photo backdrops replace them). */
-html:not([data-theme='glass']):not([data-theme='glass-light']) .glass-backdrop,
-html[data-glass-flag='true'] .glass-backdrop,
-html[data-glass-scheme='matrix'] .glass-backdrop,
-html[data-glass-scheme='wawa'] .glass-backdrop,
-html[data-glass-scheme='customimg'] .glass-backdrop {
-    display: none;
-}
-
-html[data-glass-anim='true'] .glass-backdrop .glass-blob {
-    animation: glassBlobDrift var(--d, 30s) ease-in-out infinite alternate;
-    animation-delay: var(--dl, 0s);
+.glass-blob-anim {
+    animation: glassBlobDrift 30s ease-in-out infinite alternate;
 }
 
 /* Item cards (item/charm/consumable/masterwork tiles) sit on the hardcoded

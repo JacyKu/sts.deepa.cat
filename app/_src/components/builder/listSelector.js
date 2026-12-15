@@ -2,7 +2,6 @@ import styles from '../../styles/ListSelector.module.css';
 import itemsStyles from '../../styles/Items.module.css';
 import Percentage from '../../utils/builder/percentage';
 import TranslatableText from '../translatableText';
-import { Button, Card, Input } from '../ui';
 import React from 'react';
 
 export default function ListSelector({ update, translatableName, description }) {
@@ -31,7 +30,7 @@ export default function ListSelector({ update, translatableName, description }) 
     }
 
     return (
-        <Card className={`${styles.listSelectorContainer} p-1`}>
+        <div className={`${styles.listSelectorContainer} p-1`}>
             <p className={`${styles.name} m-0 mb-1`}>
                 <span className={itemsStyles.enchantTooltip}>
                     <TranslatableText identifier={translatableName}></TranslatableText>
@@ -39,10 +38,10 @@ export default function ListSelector({ update, translatableName, description }) 
                 </span>
             </p>
             <div className={`${styles.listSelectorInputs} justify-content-center`}>
-                <Input variant="compact" className={styles.entryInput} type="text" ref={inputRef} />
-                <Button size="sm" className={styles.button} onClick={() => addEntry(false)}>
+                <input className={styles.entryInput} type="text" ref={inputRef}></input>
+                <button className={styles.button} onClick={() => addEntry(false)}>
                     +
-                </Button>
+                </button>
             </div>
             <div className={styles.listSelectorList}>
                 {entries.map((entry, index) => (
@@ -51,6 +50,6 @@ export default function ListSelector({ update, translatableName, description }) 
                     </span>
                 ))}
             </div>
-        </Card>
+        </div>
     );
 }

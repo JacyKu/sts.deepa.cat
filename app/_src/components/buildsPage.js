@@ -14,7 +14,6 @@ import { getStsBase } from '../utils/base';
 import { isSearchCacheEnabled, BUILDS_FILTERS_CACHE_KEY } from '../utils/cachePrefs';
 import { decodeBuildName } from '../utils/builder/buildUrlCodec';
 import { useTranslation } from './useTranslation';
-import { Button, ErrorText, Input, Muted, Page, Title } from './ui';
 import sf from '../styles/SearchForm.module.css';
 import {
     FilterRow,
@@ -45,7 +44,8 @@ function RenameInput({ initialName, onCommit, onCancel }) {
     }
 
     return (
-        <Input
+        <input
+            type="text"
             className={styles.nameInput}
             value={value}
             onChange={(e) => setValue(e.target.value)}
@@ -479,10 +479,10 @@ export default function BuildsPage({ classOptions, specMap, itemGroups, skillOpt
     }
 
     return (
-        <Page>
-            <Title>
+        <main className={styles.page}>
+            <h1 className={styles.title}>
                 <TranslatableText identifier="builds.title" />
-            </Title>
+            </h1>
             <div className={styles.subNav}>
                 <MyPagesTabs
                     active="builds"
@@ -504,12 +504,12 @@ export default function BuildsPage({ classOptions, specMap, itemGroups, skillOpt
                     <p>
                         <TranslatableText identifier="builds.loginRequired" />
                     </p>
-                    <Button as="a" href="/api/auth/discord/login?next=/builds">
+                    <a className={styles.loginBtn} href="/api/auth/discord/login?next=/builds">
                         <TranslatableText identifier="auth.loginWithDiscord" />
-                    </Button>
+                    </a>
                 </div>
             ) : error ? (
-                <ErrorText center onClick={clearError} title={t('common.dismiss')}>
+                <p className={styles.error} onClick={clearError} title={t('common.dismiss')}>
                     <TranslatableText
                         identifier={
                             error === 'rename'
@@ -521,13 +521,13 @@ export default function BuildsPage({ classOptions, specMap, itemGroups, skillOpt
                                     : 'database.publiciseError'
                         }
                     />
-                </ErrorText>
+                </p>
             ) : !loaded ? (
                 <DatabaseSkeleton />
             ) : builds.length === 0 ? (
-                <Muted center>
+                <p className={styles.muted}>
                     <TranslatableText identifier="builds.empty" />
-                </Muted>
+                </p>
             ) : (
                 <>
                     <div className={dbStyles.sortControl}>
@@ -564,12 +564,16 @@ export default function BuildsPage({ classOptions, specMap, itemGroups, skillOpt
                         </div>
                     )}
                     <div className={dbStyles.toolbar}>
-                        <Button className={dbStyles.addBtn} aria-label={t('database.addFilter')} onClick={addFilterRow}>
-                            {t('database.addFilter')}
-                        </Button>
+                        <input
+                            type="button"
+                            className={dbStyles.addBtn}
+                            value={'+ ' + t('common.add')}
+                            aria-label={t('database.addFilter')}
+                            onClick={addFilterRow}
+                        />
                     </div>
-                    <Input
-                        variant="search"
+                    <input
+                        type="text"
                         className={dbStyles.searchName}
                         value={searchName}
                         onChange={(e) => setSearchName(e.target.value)}
@@ -591,40 +595,53 @@ export default function BuildsPage({ classOptions, specMap, itemGroups, skillOpt
                         />
                     </div>
                     <div className={styles.bulkBar}>
-                        <Button size="sm" onClick={toggleSelectMode} aria-expanded={selectMode}>
+                        <button
+                            type="button"
+                            className={styles.rowBtn}
+                            onClick={toggleSelectMode}
+                            aria-expanded={selectMode}
+                        >
                             {selectMode ? t('common.cancel') : t('builds.select')}
-                        </Button>
+                        </button>
                         {selectMode && (
                             <>
                                 <span className={styles.bulkCount} title={t('builds.maxPerAction')}>
                                     {selectedIds.size} / {BULK_MAX}
                                 </span>
-                                <Button
-                                    size="sm"
+                                <button
+                                    type="button"
+                                    className={styles.rowBtn}
                                     onClick={() => setPublicBulk(true)}
                                     disabled={bulkBusy || selectedIds.size === 0}
                                     title={t('database.publicise')}
                                 >
                                     {t('database.publicise')}
-                                </Button>
-                                <Button
-                                    size="sm"
+                                </button>
+                                <button
+                                    type="button"
+                                    className={styles.rowBtn}
                                     onClick={() => setPublicBulk(false)}
                                     disabled={bulkBusy || selectedIds.size === 0}
                                     title={t('database.unpublish')}
                                 >
                                     {t('database.unpublish')}
-                                </Button>
-                                <Button size="sm" onClick={selectAllVisible} disabled={bulkBusy}>
+                                </button>
+                                <button
+                                    type="button"
+                                    className={styles.rowBtn}
+                                    onClick={selectAllVisible}
+                                    disabled={bulkBusy}
+                                >
                                     {t('builds.selectAll')}
-                                </Button>
-                                <Button
-                                    size="sm"
+                                </button>
+                                <button
+                                    type="button"
+                                    className={styles.rowBtn}
                                     onClick={clearSelection}
                                     disabled={bulkBusy || selectedIds.size === 0}
                                 >
                                     {t('builds.clearSelection')}
-                                </Button>
+                                </button>
                             </>
                         )}
                     </div>
@@ -645,9 +662,9 @@ export default function BuildsPage({ classOptions, specMap, itemGroups, skillOpt
                         </p>
                     )}
                     {visibleBuilds.length === 0 ? (
-                        <Muted center>
+                        <p className={styles.muted}>
                             <TranslatableText identifier="database.empty" />
-                        </Muted>
+                        </p>
                     ) : (
                         <InfiniteScroll
                             className={dbStyles.grid}
@@ -689,9 +706,11 @@ export default function BuildsPage({ classOptions, specMap, itemGroups, skillOpt
                                                             />
                                                         </label>
                                                     )}
-                                                    <Button
-                                                        size="sm"
-                                                        className={build.isPublic ? styles.rowBtnPublic : undefined}
+                                                    <button
+                                                        type="button"
+                                                        className={`${styles.rowBtn}${
+                                                            build.isPublic ? ` ${styles.rowBtnPublic}` : ''
+                                                        }`}
                                                         onClick={stop(() => togglePublic(build))}
                                                         disabled={build.publicBusy}
                                                         title={
@@ -710,17 +729,18 @@ export default function BuildsPage({ classOptions, specMap, itemGroups, skillOpt
                                                                 <TranslatableText identifier="database.anonBadge" />
                                                             </span>
                                                         )}
-                                                    </Button>
-                                                    <Button
-                                                        size="sm"
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        className={styles.rowBtn}
                                                         onClick={stop(() => startRename(build))}
                                                         title={t('builds.rename')}
                                                     >
                                                         <TranslatableText identifier="builds.rename" />
-                                                    </Button>
-                                                    <Button
-                                                        size="sm"
-                                                        variant="danger"
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        className={`${styles.rowBtn} ${styles.rowBtnDanger}`}
                                                         onClick={stop(() => requestDelete(build))}
                                                         title={t('builds.delete')}
                                                     >
@@ -729,7 +749,7 @@ export default function BuildsPage({ classOptions, specMap, itemGroups, skillOpt
                                                         ) : (
                                                             <TranslatableText identifier="builds.delete" />
                                                         )}
-                                                    </Button>
+                                                    </button>
                                                 </>
                                             )}
                                         </div>
@@ -740,6 +760,6 @@ export default function BuildsPage({ classOptions, specMap, itemGroups, skillOpt
                     )}
                 </>
             )}
-        </Page>
+        </main>
     );
 }

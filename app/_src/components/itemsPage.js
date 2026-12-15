@@ -11,6 +11,7 @@ import React from 'react';
 import InfiniteScroll from './infiniteScroll';
 import TranslatableText from './translatableText';
 import SpookyArt from './spookyArt';
+import Link from 'next/link';
 import { useHideSkins } from './items/hideSkinsContext';
 import skinNames from '../data/skins.json';
 import { groupMasterworkItems } from '../utils/itemList';
@@ -324,7 +325,8 @@ function getRelevantItems(data, itemData, hideSkins) {
     if (data.hideUnobtainable) {
         items = items.filter((name) => {
             const item = itemData[name];
-            const arenaUnobtainable = item.location === 'Arena of Terth' && !MALEVOLENT_REVERIE_CHARMS.has(name);
+            const arenaUnobtainable =
+                item.location === 'Arena of Terth' && !MALEVOLENT_REVERIE_CHARMS.has(name);
             return item.tier !== 'Key' && item.tier !== 'Obfuscated' && !arenaUnobtainable;
         });
     }
@@ -419,7 +421,7 @@ function getRelevantItems(data, itemData, hideSkins) {
     return items;
 }
 
-export default function ItemsPage({ itemData, itemHistory }) {
+export default function ItemsPage({ itemData, itemHistory, searchOptions = null, totalCount = null }) {
     const { hidden: hideSkins } = useHideSkins();
     // The latest search form data (name/lore/filters/toggles). The visible list
     // is derived from it; filtering the whole item database is the expensive
@@ -435,15 +437,13 @@ export default function ItemsPage({ itemData, itemHistory }) {
     const itemsToLoad = 20;
 
     // Masterwork variants share a display name but keep separate history, so
-    // group their summaries by masterwork level for MasterworkableItemTile.
-    // The item key travels with the summary so opening a panel can load only
-    // that variant's records.
+    // group their records by masterwork level for MasterworkableItemTile.
     const historyByMasterwork = React.useMemo(() => {
         const out = {};
-        for (const [key, summary] of Object.entries(itemHistory || {})) {
+        for (const [key, records] of Object.entries(itemHistory || {})) {
             const item = itemData[key];
             if (!item || item.masterwork == null) continue;
-            (out[item.name] ||= {})[item.masterwork] = { ...summary, key };
+            (out[item.name] ||= {})[item.masterwork] = records;
         }
         return out;
     }, [itemHistory, itemData]);
@@ -463,12 +463,22 @@ export default function ItemsPage({ itemData, itemHistory }) {
                 <h1>
                     <TranslatableText identifier="items.title"></TranslatableText>
                 </h1>
-                <SearchForm update={handleChange} itemData={itemData}></SearchForm>
+                <SearchForm update={handleChange} itemData={itemData} options={searchOptions}></SearchForm>
                 <BuildListPanel></BuildListPanel>
                 <h4 className={styles.resultCount}>
                     <TranslatableText identifier="items.searchForm.itemsFound"></TranslatableText>{' '}
-                    {relevantItems.length}
+                    {Object.keys(deferredFilterData).length === 0
+                        ? (totalCount ?? relevantItems.length)
+                        : relevantItems.length}
                 </h4>
+                <div className={styles.historyLinkRow}>
+                    <Link href="/items/changes" className={styles.historyLink}>
+                        <TranslatableText identifier="items.changes.link"></TranslatableText>
+                    </Link>
+                    <Link href="/classes/changes" className={styles.historyLink}>
+                        <TranslatableText identifier="classes.changes.link"></TranslatableText>
+                    </Link>
+                </div>
                 {relevantItems.length === 0 ? (
                     <div className={styles.emptyState}>
                         <SpookyArt
@@ -510,7 +520,6 @@ export default function ItemsPage({ itemData, itemHistory }) {
                                         name={itemData[name].name}
                                         item={itemData[name]}
                                         history={itemHistory?.[name]}
-                                        historyKey={name}
                                         showListButton
                                         showFavouriteButton
                                     ></CharmTile>
@@ -523,7 +532,6 @@ export default function ItemsPage({ itemData, itemHistory }) {
                                         name={name}
                                         item={itemData[name]}
                                         history={itemHistory?.[name]}
-                                        historyKey={name}
                                         showListButton
                                     ></ConsumableTile>
                                 );
@@ -534,7 +542,6 @@ export default function ItemsPage({ itemData, itemHistory }) {
                                     name={name}
                                     item={itemData[name]}
                                     history={itemHistory?.[name]}
-                                    historyKey={name}
                                     showListButton
                                     showFavouriteButton
                                 ></ItemTile>

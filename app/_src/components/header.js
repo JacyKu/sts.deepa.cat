@@ -33,13 +33,13 @@ import {
     GLASS_FLAG_CSS_SCHEMES,
     GLASS_EXTRA_SCHEMES,
     parseGlassBlur,
+    customBackdropColors,
     hexToRgba,
     sanitizeCustomColors,
     getGlassAccent,
     parseGlassAccent,
     applyAccessibility,
 } from './themeSettings';
-import { applyGlassBackdropVars } from '../utils/themeBoot';
 
 // Discord login state chip: "Log in" when logged out, avatar + "My Builds"
 // + logout when logged in. Session state lives in the shared useSessionState
@@ -80,7 +80,10 @@ function useMenuPortal(open, { fullWidthOnMobile = false, align = 'right' } = {}
                 // Centre the panel under its trigger, keeping it on screen.
                 const half = (panel ? panel.offsetWidth : 220) / 2;
                 const center = rect.left + rect.width / 2;
-                const left = Math.min(Math.max(center, half + 8), window.innerWidth - half - 8);
+                const left = Math.min(
+                    Math.max(center, half + 8),
+                    window.innerWidth - half - 8
+                );
                 placement = { left, transform: 'translateX(-50%)' };
             } else {
                 placement = { right: Math.max(8, window.innerWidth - rect.right) };
@@ -283,9 +286,8 @@ function sameSection(pathname, href) {
     return pathname.startsWith(href.endsWith('/') ? href : href + '/');
 }
 
-// The longest matching link wins across the whole nav, so a nested page such
-// as /items/changes highlights only API changes, and /database/custom-items
-// highlights only Public Items rather than also matching its /database parent.
+// The longest matching link wins, so a nested page such as /items/changes
+// highlights API changes instead of also lighting up Item browser.
 function activeHrefFor(links, pathname) {
     return links.reduce((best, link) => {
         if (link.comingSoon || !sameSection(pathname, link.href)) return best;
@@ -320,13 +322,14 @@ function NavMenuItem({ link, active, onNavigate }) {
 
 // One dropdown trigger in the desktop nav. The panel is portaled so it can
 // frost the page underneath it (see useMenuPortal).
-function NavDropdown({ group, activeHref, open, onOpen, onToggle, onClose }) {
+function NavDropdown({ group, pathname, open, onOpen, onToggle, onClose }) {
     const t = useTranslation();
     // Keep the panel mounted through its close transition, then unmount it.
     const [mounted, setMounted] = React.useState(false);
     const [visible, setVisible] = React.useState(false);
     const menuPortal = useMenuPortal(open || mounted, { align: 'center' });
-    const active = Boolean(activeHref && group.links.some((link) => link.href === activeHref));
+    const activeHref = activeHrefFor(group.links, pathname);
+    const active = Boolean(activeHref);
     const openTimer = React.useRef(null);
     const closeTimer = React.useRef(null);
 
@@ -511,7 +514,6 @@ export function HeaderNav() {
             href: base + '/items',
             links: [
                 { href: base + '/items', label: t('header.itemBrowser') },
-                { href: base + '/database/custom-items', label: t('header.publicItems') },
                 { href: base + '/items/changes', label: t('header.apiChangesFull') },
             ],
         },
@@ -521,7 +523,7 @@ export function HeaderNav() {
             href: base + '/builder',
             links: [
                 { href: base + '/builder', label: t('header.builder') },
-                { href: base + '/database', label: t('header.publicBuilds') },
+                { href: base + '/database', label: t('header.database') },
                 { href: base + '/compare', label: t('header.compareBuilds') },
             ],
         },
@@ -555,10 +557,6 @@ export function HeaderNav() {
 
     const close = () => setOpen(false);
     const toggleGroup = (key) => setOpenGroup((current) => (current === key ? null : key));
-    const activeHref = activeHrefFor(
-        groups.flatMap((group) => group.links),
-        pathname
-    );
 
     return (
         <>
@@ -567,11 +565,13 @@ export function HeaderNav() {
                     <NavDropdown
                         key={group.key}
                         group={group}
-                        activeHref={activeHref}
+                        pathname={pathname}
                         open={openGroup === group.key}
                         onOpen={() => setOpenGroup(group.key)}
                         onToggle={() => toggleGroup(group.key)}
-                        onClose={() => setOpenGroup((current) => (current === group.key ? null : current))}
+                        onClose={() =>
+                            setOpenGroup((current) => (current === group.key ? null : current))
+                        }
                     />
                 ))}
             </nav>
@@ -597,19 +597,22 @@ export function HeaderNav() {
                                 className={`${styles.menuPanel} ${styles.menuOpen} ${styles.mobileNavPanel}`}
                                 style={menuPortal.style}
                             >
-                                {groups.map((group) => (
-                                    <div className={styles.mobileNavGroup} key={group.key}>
-                                        <p className={styles.mobileNavHeading}>{group.label}</p>
-                                        {group.links.map((link) => (
-                                            <NavMenuItem
-                                                key={link.href || link.label}
-                                                link={link}
-                                                active={link.href === activeHref}
-                                                onNavigate={close}
-                                            />
-                                        ))}
-                                    </div>
-                                ))}
+                                {groups.map((group) => {
+                                    const activeHref = activeHrefFor(group.links, pathname);
+                                    return (
+                                        <div className={styles.mobileNavGroup} key={group.key}>
+                                            <p className={styles.mobileNavHeading}>{group.label}</p>
+                                            {group.links.map((link) => (
+                                                <NavMenuItem
+                                                    key={link.href || link.label}
+                                                    link={link}
+                                                    active={link.href === activeHref}
+                                                    onNavigate={close}
+                                                />
+                                            ))}
+                                        </div>
+                                    );
+                                })}
                             </div>
                         </>,
                         document.body
@@ -686,7 +689,7 @@ export default function Header() {
     const [theme, setTheme] = React.useState('dark');
     const [glassScheme, setGlassScheme] = React.useState('enby');
     const [glassCustom, setGlassCustom] = React.useState([...DEFAULT_GLASS_CUSTOM_COLORS]);
-    const [lookReady, setLookReady] = React.useState(false);
+    const [glassAnim, setGlassAnim] = React.useState(false);
     const [glassFlag, setGlassFlag] = React.useState(false);
     const [glassBlur, setGlassBlur] = React.useState(0);
     const [glassCustomImage, setGlassCustomImage] = React.useState(null);
@@ -725,6 +728,7 @@ export default function Header() {
             setGlassScheme(state.glassScheme);
             root.dataset.glassScheme = state.glassScheme;
             setGlassCustom(sanitizeCustomColors(state.glassCustom));
+            setGlassAnim(state.glassAnim);
             if (state.glassAnim) root.dataset.glassAnim = 'true';
             else delete root.dataset.glassAnim;
             setGlassFlag(state.glassFlag);
@@ -744,7 +748,6 @@ export default function Header() {
                 colorblind: state.colorblind || '',
                 reduceMotion: Boolean(state.reduceMotion),
             });
-            setLookReady(true);
         };
         applyState();
         // The font lives on the account page now, but it must still be
@@ -765,45 +768,31 @@ export default function Header() {
     }, []);
 
     // While Glass is active (either dark or white), randomize the flag
-    // gradient's angle per page load. The boot script already set a random
-    // angle before first paint; keep it on hydration, then re-randomize when
-    // the theme changes later. Blob positions come from the same boot vars.
-    const initialAngleRef = React.useRef(true);
+    // gradient's angle per page load. The blob positions themselves are
+    // randomized at render time below (blobSpots).
     React.useEffect(() => {
-        if (!lookReady) return;
-        if (!isGlassTheme(theme)) {
-            initialAngleRef.current = false;
-            return;
-        }
-        const root = document.documentElement;
-        if (initialAngleRef.current && root.style.getPropertyValue('--glass-angle')) {
-            initialAngleRef.current = false;
-            return;
-        }
-        initialAngleRef.current = false;
-        root.style.setProperty('--glass-angle', Math.round(115 + Math.random() * 40) + 'deg');
-    }, [lookReady, theme]);
+        if (!isGlassTheme(theme)) return;
+        document.documentElement.style.setProperty('--glass-angle', Math.round(115 + Math.random() * 40) + 'deg');
+    }, [theme]);
 
     // Theme accent: the app's --accent (hover states, selected chips, links,
     // highlight borders) follows the selected colour/pride backdrop scheme.
     // A custom accent colour overrides it on every theme; otherwise reset to
     // the theme's own accent whenever Glass isn't active.
     React.useEffect(() => {
-        if (!lookReady) return;
         const root = document.documentElement;
         const accent =
             glassAccent ||
             (isGlassTheme(theme) ? getGlassAccent(glassScheme, glassCustom, theme === 'glass-light') : null);
         if (accent) root.style.setProperty('--accent', accent);
         else root.style.removeProperty('--accent');
-    }, [lookReady, theme, glassScheme, glassCustom.join(','), glassAccent]);
+    }, [theme, glassScheme, glassCustom.join(','), glassAccent]);
 
     // Flag-mode body gradients come from CSS for the original schemes, but
     // newer schemes (and the custom blend) have no CSS rule - paint those
     // directly and clear the inline style otherwise so CSS applies. The
     // full-screen effect backdrops (matrix/wawa) ignore flag mode entirely.
     React.useEffect(() => {
-        if (!lookReady) return;
         const body = document.body;
         if (isGlassTheme(theme) && glassFlag && !GLASS_EXTRA_SCHEMES.includes(glassScheme)) {
             if (glassScheme === CUSTOM_SCHEME) {
@@ -825,29 +814,72 @@ export default function Header() {
         } else {
             body.style.backgroundImage = '';
         }
-        // The pre-paint boot style can step aside now that the inline style
-        // (or the CSS flag rule) is authoritative.
-        const bootStyle = document.getElementById('sts-look-boot-style');
-        if (bootStyle) bootStyle.remove();
-    }, [lookReady, theme, glassFlag, glassScheme, glassCustom.join(',')]);
-
-    // Keep the server-rendered blob colours in sync with the active scheme.
-    React.useEffect(() => {
-        if (!lookReady) return;
-        applyGlassBackdropVars(document.documentElement, {
-            theme,
-            glassScheme,
-            glassCustom,
-            glassFlag,
-        });
-    }, [lookReady, theme, glassScheme, glassCustom.join(','), glassFlag]);
+    }, [theme, glassFlag, glassScheme, glassCustom.join(',')]);
 
     const [menuOpen, setMenuOpen] = React.useState(false);
     const closeMenu = () => setMenuOpen(false);
     const gearMenuPortal = useMenuPortal(menuOpen);
 
+    // Random blob spots, stable for the component's lifetime (re-renders and
+    // scheme switches keep the positions; only the colors change).
+    const blobSpots = React.useMemo(
+        () =>
+            Array.from({ length: 6 }, () => ({
+                x: Math.round(Math.random() * 100),
+                y: Math.round(Math.random() * 100),
+                size: Math.round(700 + Math.random() * 1000),
+                dur: 24 + Math.random() * 18,
+                delay: -Math.random() * 30,
+            })),
+        []
+    );
+
     return (
         <>
+            {isGlassTheme(theme) &&
+                !glassFlag &&
+                !GLASS_EXTRA_SCHEMES.includes(glassScheme) &&
+                typeof document !== 'undefined' &&
+                createPortal(
+                    <div className="glass-backdrop" aria-hidden="true">
+                        {blobSpots.map((spot, i) => {
+                            const light = theme === 'glass-light';
+                            const colors =
+                                glassScheme === CUSTOM_SCHEME
+                                    ? customBackdropColors(light, sanitizeCustomColors(glassCustom))
+                                    : light
+                                      ? GLASS_COLORS_LIGHT[glassScheme]
+                                      : GLASS_COLORS[glassScheme];
+                            return (
+                                <span
+                                    key={i}
+                                    className={`glass-blob${glassAnim ? ' glass-blob-anim' : ''}`}
+                                    style={{
+                                        // Anchor by the blob's CENTER, so the glow
+                                        // (strongest at the middle) is what lands at
+                                        // the random spot instead of the top-left
+                                        // corner pushing the glow off to the right
+                                        // and bottom.
+                                        left: `calc(${spot.x}% - ${spot.size / 2}px)`,
+                                        top: `calc(${spot.y}% - ${spot.size / 2}px)`,
+                                        width: spot.size + 'px',
+                                        height: spot.size + 'px',
+                                        background: `radial-gradient(circle at 50% 50%, ${
+                                            colors[i % colors.length]
+                                        }, transparent 70%)`,
+                                        ...(glassAnim
+                                            ? {
+                                                  animationDuration: spot.dur.toFixed(1) + 's',
+                                                  animationDelay: spot.delay.toFixed(1) + 's',
+                                              }
+                                            : {}),
+                                    }}
+                                />
+                            );
+                        })}
+                    </div>,
+                    document.body
+                )}
             {isGlassTheme(theme) &&
                 glassScheme === 'matrix' &&
                 typeof document !== 'undefined' &&

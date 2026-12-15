@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import { Button, ErrorText, Muted, Page, Title } from '../ui';
 import styles from '../../styles/CustomItems.module.css';
 import { getStsBase } from '../../utils/base';
 import CustomItemCard from './customItemCard';
@@ -55,15 +54,15 @@ export default function CustomItemView({ item, isOwner, loggedIn }) {
 
     if (!item) {
         return (
-            <Page as="div" className={styles.page}>
+            <div className={styles.page}>
                 <main className={styles.main}>
-                    <Title center>{t('customItems.view.title')}</Title>
-                    <Muted>{t('customItems.view.notFound')}</Muted>
-                    <Button as="a" className={styles.addBtn} href={`${base}/custom-items`}>
+                    <h1 className={styles.title}>{t('customItems.view.title')}</h1>
+                    <p className={styles.muted}>{t('customItems.view.notFound')}</p>
+                    <a className={styles.addBtn} href={`${base}/custom-items`}>
                         {t('customItems.view.backToItems')}
-                    </Button>
+                    </a>
                 </main>
-            </Page>
+            </div>
         );
     }
 
@@ -108,16 +107,16 @@ export default function CustomItemView({ item, isOwner, loggedIn }) {
     }
 
     return (
-        <Page as="div" className={styles.page}>
+        <div className={styles.page}>
             <main className={styles.main}>
-                <Title center>{t('customItems.view.title')}</Title>
+                <h1 className={styles.title}>{t('customItems.view.title')}</h1>
                 {!isOwner && (
-                    <Muted>
+                    <p className={styles.muted}>
                         {item.authorName
                             ? `${t('customItems.view.sharedBy')} ${item.authorName}.`
                             : t('customItems.view.sharedByAnother')}{' '}
                         {t('customItems.view.copyHint')}
-                    </Muted>
+                    </p>
                 )}
                 <CustomItemCard
                     item={{ ...item, isPublic }}
@@ -135,41 +134,35 @@ export default function CustomItemView({ item, isOwner, loggedIn }) {
                     actions={
                         <div className={styles.cardActions}>
                             {isOwner && (
-                                <Button
+                                <button
                                     type="button"
-                                    size="sm"
                                     className={`${styles.rowBtn}${isPublic ? ` ${styles.rowBtnPublic}` : ''}`}
                                     onClick={togglePublic}
                                     disabled={publicBusy}
                                     title={isPublic ? t('database.unpublish') : t('database.publicise')}
                                 >
                                     {isPublic ? t('database.publicBadge') : t('database.publicise')}
-                                </Button>
+                                </button>
                             )}
                             {!loggedIn ? (
-                                <Button
-                                    as="a"
-                                    size="sm"
+                                <a
                                     className={styles.rowBtn}
                                     href={`/api/auth/discord/login?next=${encodeURIComponent(
                                         `/custom-items/${item.id}`
                                     )}`}
                                 >
                                     {t('customItems.view.loginToCopy')}
-                                </Button>
+                                </a>
                             ) : copyState === 'copied' ? (
                                 <>
-                                    <Muted as="span" className={styles.copyDone}>
-                                        {t('customItems.view.copied')}
-                                    </Muted>
-                                    <Button as="a" size="sm" className={styles.rowBtn} href={`${base}/custom-items`}>
+                                    <span className={styles.copyDone}>{t('customItems.view.copied')}</span>
+                                    <a className={styles.rowBtn} href={`${base}/custom-items`}>
                                         {t('customItems.view.manageItems')}
-                                    </Button>
+                                    </a>
                                 </>
                             ) : (
-                                <Button
+                                <button
                                     type="button"
-                                    size="sm"
                                     className={styles.rowBtn}
                                     onClick={duplicateItem}
                                     disabled={copyState === 'saving'}
@@ -179,19 +172,19 @@ export default function CustomItemView({ item, isOwner, loggedIn }) {
                                         : isOwner
                                           ? t('customItems.view.duplicate')
                                           : t('customItems.view.copyToItems')}
-                                </Button>
+                                </button>
                             )}
                             {isOwner && copyState !== 'copied' && (
-                                <Button as="a" size="sm" className={styles.rowBtn} href={`${base}/custom-items`}>
+                                <a className={styles.rowBtn} href={`${base}/custom-items`}>
                                     {t('customItems.view.manageItems')}
-                                </Button>
+                                </a>
                             )}
                         </div>
                     }
                 />
-                {copyState === 'error' && <ErrorText>{t('customItems.view.copyError')}</ErrorText>}
-                {visibilityError && <ErrorText>{t('customItems.visibilityError')}</ErrorText>}
+                {copyState === 'error' && <p className={styles.errorText}>{t('customItems.view.copyError')}</p>}
+                {visibilityError && <p className={styles.errorText}>{t('customItems.visibilityError')}</p>}
             </main>
-        </Page>
+        </div>
     );
 }

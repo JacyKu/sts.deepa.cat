@@ -7,7 +7,7 @@ export default async function ItemsLayout({ children }) {
         : '/api/v2/items/all';
     return (
         <>
-            <link rel="preload" as="fetch" href={itemsUrl} crossOrigin="use-credentials" />
+            <link rel="preload" as="fetch" href={itemsUrl} crossOrigin="anonymous" />
             {children}
         </>
     );

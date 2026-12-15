@@ -18,6 +18,11 @@
     align-items: center;
 }
 
+.title {
+    color: var(--text-1);
+    text-align: center;
+}
+
 /* The My Builds / My Items switcher under the title. No top margin: the h1
    already leaves 16px below it, the same gap the My Builds page uses before
    its Favourites row. */
@@ -40,6 +45,10 @@
     width: 100%;
 }
 
+.muted {
+    color: var(--text-2);
+}
+
 .form {
     padding: 12px 0;
     margin: 8px 0 16px;
@@ -52,8 +61,6 @@
 
 .formTitle {
     margin: 4px 0;
-    font-size: 1.5rem;
-    line-height: 1.2;
 }
 
 .formActions {
@@ -124,14 +131,6 @@
 .itemLookupInput {
     width: 100%;
     box-sizing: border-box;
-}
-
-.itemLookupInput,
-.statSetsInput {
-    height: auto;
-    min-height: 0;
-    padding: 5px 8px;
-    font-size: 12px;
 }
 
 .itemLookupList {
@@ -243,6 +242,11 @@
     border-color: var(--control-border-hover);
 }
 
+.errorText {
+    color: #fc5454;
+    margin: 0;
+}
+
 /* Texture picker ------------------------------------------------------- */
 
 .texturePicker {
@@ -337,9 +341,9 @@
     min-width: 0;
 }
 
-/* The grip starts the drag-to-reorder (drag-and-drop needs a mouse, so it is
-   hidden on touch - the up/down arrows below take over there). */
+/* The grip starts the pointer drag-to-reorder on mouse, pen and touch. */
 .statHandle {
+    touch-action: none;
     flex-shrink: 0;
     height: 42px;
     width: 36px;
@@ -369,15 +373,8 @@
     cursor: grabbing;
 }
 
-@media (pointer: coarse) {
-    .statHandle {
-        display: none;
-    }
-}
-
-/* Touch devices have no HTML5 drag-and-drop, so up/down buttons take over
-   there. They are hidden on mouse/trackpad pointers - reordering there is
-   done by dragging the row itself. */
+/* Up/down buttons remain as a keyboard/assistive fallback; they are shown
+   on touch where the drag handle is still available too. */
 .statMoveControls {
     display: none;
     gap: 6px;
@@ -617,6 +614,21 @@
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
+}
+
+.tag {
+    padding: 3px 10px;
+    border: 1px solid var(--glass-border);
+    background: var(--surface-2);
+    font-size: 13px;
+    color: var(--text-2);
+}
+
+/* Privacy marker on cards: only private items get a badge (public is the
+   normal state, so it is not called out). */
+.tagPrivate {
+    border-color: var(--negative, #ce2d27);
+    color: var(--negative, #ce2d27);
 }
 
 .cardBody {
