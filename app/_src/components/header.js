@@ -283,8 +283,9 @@ function sameSection(pathname, href) {
     return pathname.startsWith(href.endsWith('/') ? href : href + '/');
 }
 
-// The longest matching link wins, so a nested page such as /items/changes
-// highlights API changes instead of also lighting up Item browser.
+// The longest matching link wins across the whole nav, so a nested page such
+// as /items/changes highlights only API changes, and /database/custom-items
+// highlights only Public Items rather than also matching its /database parent.
 function activeHrefFor(links, pathname) {
     return links.reduce((best, link) => {
         if (link.comingSoon || !sameSection(pathname, link.href)) return best;
@@ -319,14 +320,13 @@ function NavMenuItem({ link, active, onNavigate }) {
 
 // One dropdown trigger in the desktop nav. The panel is portaled so it can
 // frost the page underneath it (see useMenuPortal).
-function NavDropdown({ group, pathname, open, onOpen, onToggle, onClose }) {
+function NavDropdown({ group, activeHref, open, onOpen, onToggle, onClose }) {
     const t = useTranslation();
     // Keep the panel mounted through its close transition, then unmount it.
     const [mounted, setMounted] = React.useState(false);
     const [visible, setVisible] = React.useState(false);
     const menuPortal = useMenuPortal(open || mounted, { align: 'center' });
-    const activeHref = activeHrefFor(group.links, pathname);
-    const active = Boolean(activeHref);
+    const active = Boolean(activeHref && group.links.some((link) => link.href === activeHref));
     const openTimer = React.useRef(null);
     const closeTimer = React.useRef(null);
 
@@ -555,6 +555,10 @@ export function HeaderNav() {
 
     const close = () => setOpen(false);
     const toggleGroup = (key) => setOpenGroup((current) => (current === key ? null : key));
+    const activeHref = activeHrefFor(
+        groups.flatMap((group) => group.links),
+        pathname
+    );
 
     return (
         <>
@@ -563,7 +567,7 @@ export function HeaderNav() {
                     <NavDropdown
                         key={group.key}
                         group={group}
-                        pathname={pathname}
+                        activeHref={activeHref}
                         open={openGroup === group.key}
                         onOpen={() => setOpenGroup(group.key)}
                         onToggle={() => toggleGroup(group.key)}
@@ -593,22 +597,19 @@ export function HeaderNav() {
                                 className={`${styles.menuPanel} ${styles.menuOpen} ${styles.mobileNavPanel}`}
                                 style={menuPortal.style}
                             >
-                                {groups.map((group) => {
-                                    const activeHref = activeHrefFor(group.links, pathname);
-                                    return (
-                                        <div className={styles.mobileNavGroup} key={group.key}>
-                                            <p className={styles.mobileNavHeading}>{group.label}</p>
-                                            {group.links.map((link) => (
-                                                <NavMenuItem
-                                                    key={link.href || link.label}
-                                                    link={link}
-                                                    active={link.href === activeHref}
-                                                    onNavigate={close}
-                                                />
-                                            ))}
-                                        </div>
-                                    );
-                                })}
+                                {groups.map((group) => (
+                                    <div className={styles.mobileNavGroup} key={group.key}>
+                                        <p className={styles.mobileNavHeading}>{group.label}</p>
+                                        {group.links.map((link) => (
+                                            <NavMenuItem
+                                                key={link.href || link.label}
+                                                link={link}
+                                                active={link.href === activeHref}
+                                                onNavigate={close}
+                                            />
+                                        ))}
+                                    </div>
+                                ))}
                             </div>
                         </>,
                         document.body
