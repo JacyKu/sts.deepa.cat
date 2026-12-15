@@ -171,7 +171,7 @@ export default function AccountPage() {
 
     if (!session.checked) {
         return (
-            <Page variant="narrow">
+            <Page variant="narrow" className={styles.settingsPage}>
                 <div className={`${styles.sk} ${styles.skTitle}`} />
                 <div className={styles.skTabRow}>
                     <div className={`${styles.sk} ${styles.skTab}`} />
@@ -184,7 +184,7 @@ export default function AccountPage() {
     }
 
     return (
-        <Page variant="narrow">
+        <Page variant="narrow" className={styles.settingsPage}>
             <Title>{t('auth.myAccount')}</Title>
             <Tabs
                 align="start"
@@ -197,7 +197,7 @@ export default function AccountPage() {
                 ]}
             />
             {session.user ? (
-                <Card as="section" className={styles.cardStack}>
+                <Card as="section" className={styles.settingsCard}>
                     <h2 className={styles.cardTitle}>{t('account.linkedAccounts')}</h2>
                     <ul className={styles.linkList}>
                         <li className={styles.linkRow}>
@@ -300,7 +300,7 @@ export default function AccountPage() {
                     )}
                 </Card>
             ) : (
-                <Card as="section" className={styles.cardStack}>
+                <Card as="section" className={styles.settingsCard}>
                     <h2 className={styles.cardTitle}>{t('account.linkedAccounts')}</h2>
                     <Muted>
                         <a
@@ -315,7 +315,7 @@ export default function AccountPage() {
             )}
 
             {session.user && (
-                <Card as="section" className={styles.cardStack}>
+                <Card as="section" className={styles.settingsCard}>
                     <h2 className={styles.cardTitle}>{t('account.profilePicture')}</h2>
                     <Muted>{t('account.profilePictureHint')}</Muted>
                     <div className={styles.avatarChoices}>
@@ -410,7 +410,7 @@ export default function AccountPage() {
             )}
 
             {session.user && (
-                <Card as="section" className={`${styles.cardStack} ${styles.dangerCard}`}>
+                <Card as="section" className={`${styles.settingsCard} ${styles.dangerCard}`}>
                     <h2 className={styles.cardTitle}>{t('account.dangerZone')}</h2>
                     <Muted>{t('account.deleteDescription')}</Muted>
                     {deleteError && <ErrorText>{deleteError}</ErrorText>}

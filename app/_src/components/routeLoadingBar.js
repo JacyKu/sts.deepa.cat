@@ -62,20 +62,10 @@ export default function RouteLoadingBar() {
         };
 
         const onClick = (event) => {
-            // Next's Link prevents the native anchor default before the event
-            // reaches document, so don't skip defaultPrevented here; the
-            // interactive-target check below filters out card action buttons.
-            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+            if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
                 return;
             }
             const target = event.target;
-            // Buttons and other controls inside a link/card are not route
-            // navigations (e.g. build-card actions inside their wrapping Link).
-            const interactive =
-                target && typeof target.closest === 'function'
-                    ? target.closest('button, input, select, textarea, label')
-                    : null;
-            if (interactive) return;
             const anchor = target && target.closest ? target.closest('a[href]') : null;
             if (!anchor) return;
             if (anchor.target && anchor.target !== '_self') return;
@@ -93,12 +83,10 @@ export default function RouteLoadingBar() {
             start();
         };
 
-        // Bubble phase: handlers that prevent navigation also stop propagation,
-        // and event.defaultPrevented is already known by the time this runs.
-        document.addEventListener('click', onClick);
+        document.addEventListener('click', onClick, true);
         window.addEventListener('popstate', start);
         return () => {
-            document.removeEventListener('click', onClick);
+            document.removeEventListener('click', onClick, true);
             window.removeEventListener('popstate', start);
             clearTimers();
         };
