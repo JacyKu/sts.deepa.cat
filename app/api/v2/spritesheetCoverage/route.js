@@ -52,17 +52,23 @@ export async function GET() {
         if (!itemSet.has(name)) orphansInMap.push(name);
     }
 
-    return NextResponse.json({
-        totals: {
-            items: countDisplayItems(itemData),
-            mapped: mappedNames.length,
-            missing: missingFromTexturePack.length,
-            mapOrphans: orphansInMap.length,
-            mappedPercent: itemNames.length ? mappedNames.length / itemNames.length : 0,
+    return NextResponse.json(
+        {
+            totals: {
+                items: countDisplayItems(itemData),
+                mapped: mappedNames.length,
+                missing: missingFromTexturePack.length,
+                mapOrphans: orphansInMap.length,
+                mappedPercent: itemNames.length ? mappedNames.length / itemNames.length : 0,
+            },
+            samples: {
+                missingFirst50: missingFromTexturePack.slice(0, 50),
+                orphansFirst50: orphansInMap.slice(0, 50),
+            },
         },
-        samples: {
-            missingFirst50: missingFromTexturePack.slice(0, 50),
-            orphansFirst50: orphansInMap.slice(0, 50),
-        },
-    });
+        {
+            // The spritesheet map only changes with a data update.
+            headers: { 'Cache-Control': 'public, max-age=300, stale-while-revalidate=3600' },
+        }
+    );
 }

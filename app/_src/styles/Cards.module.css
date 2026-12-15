@@ -569,8 +569,28 @@ html[data-round='true'] .card * {
     }
 }
 
+/* Once a card is hovered on a touch screen, the hover state sticks after
+   the tap. Skip the tilt there (and under reduced motion) while keeping the
+   flip animation. */
+@media (hover: none), (pointer: coarse) {
+    .card:hover .cardTilt,
+    .card:focus-within .cardTilt {
+        transform: none;
+    }
+}
+
+html[data-motion='off'] .card:hover .cardTilt,
+html[data-motion='off'] .card:focus-within .cardTilt {
+    transform: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .card {
         transition: none;
+    }
+
+    .card:hover .cardTilt,
+    .card:focus-within .cardTilt {
+        transform: none;
     }
 }

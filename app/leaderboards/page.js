@@ -19,20 +19,44 @@ export const metadata = {
 };
 
 const LEADERBOARDS_URL = 'https://api.playmonumenta.com/leaderboards';
+// The list of boards changes rarely; keep it warm instead of hitting the API
+// on every dynamic page render. Stale data is still better than an error page.
+const BOARDS_CACHE_TTL_MS = 5 * 60 * 1000;
+let boardsCache = null;
+let boardsCacheAt = 0;
+let boardsRequest = null;
 
-async function getLeaderboards() {
+async function fetchLeaderboards() {
     try {
         const response = await fetch(LEADERBOARDS_URL, {
             cache: 'no-store',
             signal: AbortSignal.timeout(8000),
         });
-        if (!response.ok) return { boards: [], failed: true };
+        if (!response.ok) return null;
         const boards = await response.json();
-        if (!Array.isArray(boards)) return { boards: [], failed: true };
-        return { boards, failed: false };
+        return Array.isArray(boards) ? boards : null;
     } catch (error) {
-        return { boards: [], failed: true };
+        return null;
     }
+}
+
+async function getLeaderboards() {
+    if (boardsCache && Date.now() - boardsCacheAt < BOARDS_CACHE_TTL_MS) {
+        return { boards: boardsCache, failed: false };
+    }
+    if (!boardsRequest) {
+        boardsRequest = fetchLeaderboards().finally(() => {
+            boardsRequest = null;
+        });
+    }
+    const boards = await boardsRequest;
+    if (boards) {
+        boardsCache = boards;
+        boardsCacheAt = Date.now();
+        return { boards, failed: false };
+    }
+    if (boardsCache) return { boards: boardsCache, failed: false };
+    return { boards: [], failed: true };
 }
 
 export default async function Leaderboards({ searchParams }) {
