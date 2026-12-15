@@ -167,30 +167,6 @@
     }
 }
 
-/* Item database picker above the stat sets columns. */
-.itemLookupGroup {
-    margin-bottom: 0;
-    padding-bottom: 14px;
-    border-bottom: 1px solid var(--glass-border);
-}
-
-.itemLookupInput {
-    width: 100%;
-    box-sizing: border-box;
-}
-
-.itemLookupInput,
-.statSetsInput {
-    height: 38px;
-    min-height: 0;
-    padding: 6px 10px;
-    font-size: 13px;
-}
-
-.itemLookupList {
-    max-height: 180px;
-}
-
 .field {
     display: flex;
     flex-direction: column;
