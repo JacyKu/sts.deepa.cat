@@ -27,37 +27,15 @@ import NotificationsBar from './_src/components/notificationsBar';
 import DevSiteBanner from './_src/components/devSiteBanner';
 import SanctionBanner from './_src/components/sanctionBanner';
 import SiteNav from './_src/components/headerTitle';
+import { buildColorblindBootScript, buildLookBootScript } from './_src/utils/themeBoot';
 
-// Runs before the first paint: mirrors the stored look (theme colours, round
-// corners, contrast, motion, font) onto <html> so a page never flashes the
-// default theme before the header's effect hydrates. Tiny and defensive -
-// localStorage can throw (private mode), in which case the CSS default wins.
-const LOOK_BOOT_SCRIPT = `
-(function () {
-    try {
-        var root = document.documentElement;
-        var stored = localStorage.getItem('theme');
-        var theme = stored;
-        if (stored === 'round') {
-            theme = 'dark';
-            root.setAttribute('data-round', 'true');
-        }
-        if (!theme) {
-            theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-        }
-        root.setAttribute('data-theme', theme);
-        if (localStorage.getItem('roundStyle') === '1') root.setAttribute('data-round', 'true');
-        var radius = parseInt(localStorage.getItem('roundRadius'), 10);
-        if (isFinite(radius)) root.style.setProperty('--round-radius', Math.max(0, Math.min(24, radius)) + 'px');
-        if (localStorage.getItem('contrast') === '1') root.setAttribute('data-contrast', 'high');
-        if (localStorage.getItem('reduceMotion') === '1') root.setAttribute('data-motion', 'off');
-        var font = localStorage.getItem('font');
-        if (font && ['ubuntu', 'dyslexia', 'minecraft', 'default', 'mono'].indexOf(font) !== -1) {
-            root.setAttribute('data-font', font);
-        }
-    } catch (e) {}
-})();
-`;
+// Runs before the first paint: mirrors the stored look (theme colours,
+// rounded corners, glass scheme/flag/accent, blob layout, contrast, motion,
+// font, colourblind filter) onto <html>/<body> so a page never flashes the
+// default look before the header's effect hydrates. Generated from the same
+// data the UI uses; defensive because localStorage can throw.
+const LOOK_BOOT_SCRIPT = buildLookBootScript();
+const COLORBLIND_BOOT_SCRIPT = buildColorblindBootScript();
 
 export const metadata = {
     title: {
@@ -135,6 +113,19 @@ export default async function StsLayout({ children }) {
                 />
             </head>
             <body>
+                <svg
+                    id="sts-cb-filter-svg"
+                    width="0"
+                    height="0"
+                    style={{ position: 'absolute', display: 'none' }}
+                    aria-hidden="true"
+                    focusable="false"
+                >
+                    <filter id="sts-cb-filter">
+                        <feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0 1 0" />
+                    </filter>
+                </svg>
+                <script nonce={nonce} dangerouslySetInnerHTML={{ __html: COLORBLIND_BOOT_SCRIPT }} />
                 <link rel="stylesheet" href={base + '/spritesheets/_minecraft.css'} />
                 <link rel="stylesheet" href={base + '/spritesheets/_itemsheet.css'} />
                 <link rel="stylesheet" href={base + '/spritesheets/_charmsheet.css'} />
@@ -144,6 +135,11 @@ export default async function StsLayout({ children }) {
                     endedAt={spookyState.endedAt}
                     snow={snow}
                 >
+                    <div className="glass-backdrop" aria-hidden="true">
+                        {Array.from({ length: 6 }, (_, index) => (
+                            <span key={index} className="glass-blob" />
+                        ))}
+                    </div>
                     <SnowFall />
                     <SpookyCorners />
                     <div className="site-content" id="top">
