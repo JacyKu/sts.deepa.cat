@@ -328,18 +328,18 @@ function applyStoredOrder(items, keyOf, container) {
     });
 }
 
-// Move `fromKey` to `toKey`'s slot in the given (already-sorted) list.
-// The target index is taken before the removal so dragging downward lands the
-// item where the target was (after it), not one slot short before it.
-function moveInOrder(list, keyOf, fromKey, toKey) {
+// Move `fromKey` directly before or after `toKey` in the given (already-
+// sorted) list. The side is decided from where the pointer crosses the target
+// row, so a drop lands at the pointer's position in the list.
+function moveInOrder(list, keyOf, fromKey, toKey, after = false) {
     const next = [...list];
     const from = next.findIndex((it) => keyOf(it) === fromKey);
-    if (from === -1) return next;
     const to = next.findIndex((it) => keyOf(it) === toKey);
-    if (to === -1) return next;
-    if (from === to) return next;
+    if (from === -1 || to === -1 || from === to) return list;
     const [moved] = next.splice(from, 1);
-    next.splice(to, 0, moved);
+    const target = next.findIndex((it) => keyOf(it) === toKey);
+    if (target === -1) return list;
+    next.splice(after ? target + 1 : target, 0, moved);
     return next;
 }
 
@@ -1553,19 +1553,28 @@ export default function BuildForm({
             const targetKeyStr = targetRow.dataset.dragKey;
             const current = dragStateRef.current;
             if (!current) return;
-            if (String(current.key) !== targetKeyStr) {
-                const targetKey = current.keys.find((k) => String(k) === targetKeyStr);
-                if (targetKey !== undefined) {
-                    const next = moveInOrder(current.keys, (k) => k, current.key, targetKey);
+            const targetKey = current.keys.find((k) => String(k) === targetKeyStr);
+            if (targetKey !== undefined && String(current.key) !== targetKeyStr) {
+                // In a wrapping grid the rows flow left to right when they fit
+                // side by side; on narrow screens they stack full-width. Use the
+                // matching axis to decide before/after the target row.
+                const rect = targetRow.getBoundingClientRect();
+                const parentWidth = targetRow.parentElement ? targetRow.parentElement.getBoundingClientRect().width : 0;
+                const horizontal = parentWidth > 0 && rect.width < parentWidth * 0.75;
+                const after = horizontal
+                    ? event.clientX > rect.left + rect.width / 2
+                    : event.clientY > rect.top + rect.height / 2;
+                const next = moveInOrder(current.keys, (k) => k, current.key, targetKey, after);
+                if (next !== current.keys) {
                     current.keys = next;
                     writeOrder(current.container, next);
                     setOrderVersion((v) => v + 1);
                 }
             }
-            // After the move the dragged row sits under the pointer.
-            if (dragTargetRef.current?.key !== current.key) {
-                dragTargetRef.current = { container, key: current.key };
-                setDragTarget({ container, key: current.key });
+            const overKey = targetKey !== undefined ? targetKey : targetKeyStr;
+            if (dragTargetRef.current?.key !== overKey) {
+                dragTargetRef.current = { container, key: overKey };
+                setDragTarget({ container, key: overKey });
             }
         };
 
