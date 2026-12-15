@@ -532,13 +532,14 @@ export default function BuildsPage({ classOptions, specMap, itemGroups, skillOpt
                 <>
                     <div className={dbStyles.sortControl}>
                         <FloatingLabel label={t('database.filters.sort')}>
-                            <Select
+                            <Select classNamePrefix="sts-select"
                                 instanceId="my-builds-sort"
                                 options={sortOptions}
                                 value={sortOptions.find((o) => o.value === sort) || null}
                                 onChange={(opt) => setSort(opt ? opt.value : 'top')}
                                 isSearchable={false}
                                 menuPosition="absolute"
+                                        menuPlacement="auto"
                                 theme={selectTheme}
                                 styles={selectStyles}
                             />

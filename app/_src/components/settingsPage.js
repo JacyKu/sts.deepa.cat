@@ -743,7 +743,7 @@ export default function SettingsPage() {
                             className={styles.fontSelect}
                             style={fontSelectWidth ? { width: `${fontSelectWidth}px` } : undefined}
                         >
-                            <Select
+                            <Select classNamePrefix="sts-select"
                                 instanceId="font"
                                 name="font"
                                 options={fontOptions}
@@ -769,6 +769,7 @@ export default function SettingsPage() {
                                 }
                                 isSearchable={false}
                                 menuPosition="absolute"
+                                        menuPlacement="auto"
                                 theme={fontSelectTheme}
                                 styles={fontSelectStyles}
                             />
@@ -810,7 +811,7 @@ export default function SettingsPage() {
                     <label className={styles.fontRow}>
                         <span className={styles.fontLabel}>{t('settings.colourBlindMode')}</span>
                         <div className={styles.fontSelect}>
-                            <Select
+                            <Select classNamePrefix="sts-select"
                                 instanceId="colorblind"
                                 name="colorblind"
                                 options={cbOptions}
@@ -818,6 +819,7 @@ export default function SettingsPage() {
                                 onChange={(option) => setColorblind(option ? option.value : '')}
                                 isSearchable={false}
                                 menuPosition="absolute"
+                                        menuPlacement="auto"
                                 theme={fontSelectTheme}
                                 styles={fontSelectStyles}
                             />
@@ -850,7 +852,7 @@ export default function SettingsPage() {
                             {t('settings.infusionInputs.label')}
                         </span>
                         <div className={styles.fontSelect}>
-                            <Select
+                            <Select classNamePrefix="sts-select"
                                 instanceId="infusionInputs"
                                 name="infusionInputs"
                                 options={infusionOptions}
@@ -858,6 +860,7 @@ export default function SettingsPage() {
                                 onChange={(option) => setInfusionInputValue(option.value)}
                                 isSearchable={false}
                                 menuPosition="absolute"
+                                        menuPlacement="auto"
                                 theme={fontSelectTheme}
                                 styles={fontSelectStyles}
                             />

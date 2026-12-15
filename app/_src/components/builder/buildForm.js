@@ -1929,7 +1929,7 @@ export default function BuildForm({
         const currentLevel = Math.min(Math.max(Number(delvePoints[slot]) || 0, 1), DELVE_POINT_MAX_PER_SLOT);
         return (
             <div className={styles.delveSlotRow}>
-                <Select
+                <Select classNamePrefix="sts-select"
                     instanceId={`delve-${slot}`}
                     name={`delveInfusion-${slot}`}
                     isDisabled={!hasItem}
@@ -1941,13 +1941,14 @@ export default function BuildForm({
                     onMenuClose={() => setTip(null)}
                     placeholder={t('builder.infusions.placeholder')}
                     menuPosition="absolute"
+                                        menuPlacement="auto"
                     theme={infusionSelectTheme}
                     styles={infusionSelectStyles}
                     components={delveSelectComponents}
                     formatOptionLabel={delveFormatOptionLabel}
                 />
                 {cur && (
-                    <Select
+                    <Select classNamePrefix="sts-select"
                         instanceId={`delveLevel-${slot}`}
                         name={`delveLevel-${slot}`}
                         isSearchable={false}
@@ -1955,6 +1956,7 @@ export default function BuildForm({
                         value={levelOpts.find((o) => o.value === currentLevel) || levelOpts[levelOpts.length - 1]}
                         onChange={(opt) => delveLevelChanged(slot, opt.value)}
                         menuPosition="absolute"
+                                        menuPlacement="auto"
                         theme={infusionSelectTheme}
                         styles={levelSelectStyles}
                         aria-label={`${cur} ${t('builder.infusions.level')}`}
@@ -2188,7 +2190,7 @@ export default function BuildForm({
         }));
         return (
             <div className={styles.delveSlotRow}>
-                <Select
+                <Select classNamePrefix="sts-select"
                     instanceId={`basic-${slot}`}
                     name={`basicInfusion-${slot}`}
                     isDisabled={!hasItem}
@@ -2200,13 +2202,14 @@ export default function BuildForm({
                     onMenuClose={() => setTip(null)}
                     placeholder={t('builder.infusions.placeholder')}
                     menuPosition="absolute"
+                                        menuPlacement="auto"
                     theme={infusionSelectTheme}
                     styles={infusionSelectStyles}
                     components={basicSelectComponents}
                     formatOptionLabel={basicFormatOptionLabel}
                 />
                 {cur && (
-                    <Select
+                    <Select classNamePrefix="sts-select"
                         instanceId={`basicLevel-${slot}`}
                         name={`basicLevel-${slot}`}
                         isSearchable={false}
@@ -2214,6 +2217,7 @@ export default function BuildForm({
                         value={levelOpts.find((o) => o.value === cur.level) || levelOpts[levelOpts.length - 1]}
                         onChange={(opt) => changeBasicLevel(slot, opt.value)}
                         menuPosition="absolute"
+                                        menuPlacement="auto"
                         theme={infusionSelectTheme}
                         styles={levelSelectStyles}
                         aria-label={`${cur.name} ${t('builder.infusions.level')}`}
@@ -5058,7 +5062,7 @@ export default function BuildForm({
                         <div className={styles.builderGroupBody} id="builder-region-class">
                             <div className="me-3">
                                 <FloatingLabel label={t('builder.misc.region')}>
-                                    <Select
+                                    <Select classNamePrefix="sts-select"
                                         instanceId="this-is-just-here-so-react-doesnt-yell-at-me"
                                         id="region"
                                         name="region"
@@ -5072,6 +5076,7 @@ export default function BuildForm({
                                                   : regions.find((r) => r.value === regionValue)
                                         }
                                         menuPosition="absolute"
+                                        menuPlacement="auto"
                                         theme={(theme) => ({
                                             ...theme,
                                             borderRadius: 0,
@@ -5108,7 +5113,7 @@ export default function BuildForm({
                             {czOpen ? (
                                 <div className={styles.czTreeSelector}>
                                     <FloatingLabel label={t('builder.misc.tree')}>
-                                        <Select
+                                        <Select classNamePrefix="sts-select"
                                             instanceId="cz-tree"
                                             name="czTree"
                                             options={czTrees.map((t) => ({ value: t.tree, label: t.tree }))}
@@ -5120,6 +5125,7 @@ export default function BuildForm({
                                             onChange={(opt) => setCzSelectedTree(opt.value)}
                                             isSearchable={false}
                                             menuPosition="absolute"
+                                        menuPlacement="auto"
                                             theme={(theme) => ({
                                                 ...theme,
                                                 borderRadius: 0,

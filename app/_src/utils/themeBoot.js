@@ -77,6 +77,15 @@ export function buildLookBootScript() {
             theme = 'dark';
             round = '1';
         }
+        // One-time migration: rounded corners are now on by default. Force them
+        // on for existing visitors once, then respect later opt-outs.
+        if (get('roundDefaultOn') !== '1') {
+            try {
+                localStorage.setItem('roundStyle', '1');
+                localStorage.setItem('roundDefaultOn', '1');
+            } catch (e) {}
+            round = '1';
+        }
         if (!has(D.themes, theme)) {
             theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
         }

@@ -662,7 +662,7 @@ function DataPanel({ t }) {
                     <span>{t('moderation.data.scheduleLabel')}</span>
                     <div className={styles.formActions}>
                         <div className={styles.rowSelect}>
-                            <Select
+                            <Select classNamePrefix="sts-select"
                                 instanceId="mod-schedule-day"
                                 options={dayOptions}
                                 value={dayOptions.find((option) => option.value === schedule.day) || dayOptions[0]}
@@ -671,13 +671,14 @@ function DataPanel({ t }) {
                                 }
                                 isSearchable={false}
                                 menuPosition="absolute"
+                                        menuPlacement="auto"
                                 aria-label={t('moderation.data.dayLabel')}
                                 theme={selectTheme}
                                 styles={selectStyles}
                             />
                         </div>
                         <div className={styles.rowSelect}>
-                            <Select
+                            <Select classNamePrefix="sts-select"
                                 instanceId="mod-schedule-hour"
                                 options={hourOptions}
                                 value={hourOptions.find((option) => option.value === schedule.hour) || hourOptions[0]}
@@ -686,6 +687,7 @@ function DataPanel({ t }) {
                                 }
                                 isSearchable={false}
                                 menuPosition="absolute"
+                                        menuPlacement="auto"
                                 aria-label={t('moderation.data.hourLabel')}
                                 theme={selectTheme}
                                 styles={selectStyles}
@@ -969,7 +971,7 @@ function PollsPanel({ t }) {
                     onChange={(e) => setForm({ ...form, title: e.target.value })}
                 />
                 <div className={styles.formActions}>
-                    <Select
+                    <Select classNamePrefix="sts-select"
                         instanceId="mod-run"
                         options={runOptions}
                         value={runValue}
@@ -977,6 +979,7 @@ function PollsPanel({ t }) {
                         isSearchable={false}
                         aria-label={t('moderation.polls.runLabel')}
                         menuPosition="absolute"
+                                        menuPlacement="auto"
                         theme={selectTheme}
                         styles={selectStyles}
                     />
@@ -1064,7 +1067,7 @@ function PollsPanel({ t }) {
                                     {poll.status === 'open' ? (
                                         <>
                                             <div className={styles.rowSelect}>
-                                                <Select
+                                                <Select classNamePrefix="sts-select"
                                                     instanceId={`mod-winner-${poll.id}`}
                                                     options={winnerOptions}
                                                     value={currentWinner}
@@ -1075,6 +1078,7 @@ function PollsPanel({ t }) {
                                                     isSearchable={false}
                                                     aria-label={t('moderation.polls.winnerLabel')}
                                                     menuPosition="absolute"
+                                        menuPlacement="auto"
                                                     theme={selectTheme}
                                                     styles={selectStyles}
                                                 />
@@ -1182,7 +1186,7 @@ function NotificationsPanel({ t }) {
                 />
                 <div className={styles.formActions}>
                     <div className={styles.rowSelect}>
-                        <Select
+                        <Select classNamePrefix="sts-select"
                             instanceId="mod-type"
                             options={NOTIFICATION_TYPES.map((value) => ({
                                 value,
@@ -1193,6 +1197,7 @@ function NotificationsPanel({ t }) {
                             isSearchable={false}
                             aria-label={t('moderation.notifications.typeLabel')}
                             menuPosition="absolute"
+                                        menuPlacement="auto"
                             theme={selectTheme}
                             styles={selectStyles}
                         />

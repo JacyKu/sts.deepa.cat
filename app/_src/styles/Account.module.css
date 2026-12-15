@@ -21,9 +21,33 @@
 }
 
 .settingsPage .settingsCard {
+    position: relative;
     background: transparent;
     border: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     padding: 0;
+}
+
+/* The sections no longer have card outlines, so separate them with generous
+   spacing and a single ruled heading per section. */
+.settingsPage .settingsCard + .settingsCard {
+    margin-top: 1rem;
+}
+
+.settingsPage .cardTitle {
+    font-size: 1.18rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 3px solid color-mix(in srgb, var(--accent, #9c59d1) 40%, var(--glass-border));
+}
+
+/* Keep the heading rule as the only divider inside each section. */
+.settingsPage .siteOptions,
+.settingsPage .glassColours,
+.settingsPage .accentRow {
+    border-top: 0;
+    padding-top: 0;
 }
 
 /* Danger zone: a slightly red outline to set it apart from the other cards. */

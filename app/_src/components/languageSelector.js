@@ -32,8 +32,8 @@ function LanguageSelector({ className, compact } = {}) {
     }
 
     return (
-        <div className={className}>
-            <Select
+        <div className={`${className || ''}${compact ? ' sts-select-compact' : ''}`.trim() || undefined}>
+            <Select classNamePrefix="sts-select"
                 key={lang}
                 instanceId={lang}
                 name="languageSelect"

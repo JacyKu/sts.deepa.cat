@@ -126,37 +126,40 @@ export function FilterRow({
         <>
             <div className={sf.filterRow}>
                 <div className={sf.filterMain}>
-                    <Select
+                    <Select classNamePrefix="sts-select"
                         className={sf.categorySelect}
                         instanceId={`dbcat-${row.key}`}
                         options={categories.map((c) => ({ value: c.name, label: t(c.labelKey) }))}
                         value={cat ? { value: cat.name, label: t(cat.labelKey) } : null}
                         onChange={(opt) => onChangeCategory(row.key, opt ? opt.value : null)}
                         menuPosition="absolute"
+                                        menuPlacement="auto"
                         theme={selectTheme}
                         styles={selectStyles}
                         components={{ MenuList: WindowedMenuList }}
                     />
                     <div className={sf.selectorSelect}>
                         {cat && cat.type === 'select' && (
-                            <Select
+                            <Select classNamePrefix="sts-select"
                                 instanceId={`dbval-${row.key}`}
                                 options={optList}
                                 value={current}
                                 onChange={(opt) => onChangeValue(row.key, opt ? opt.value : null)}
                                 menuPosition="absolute"
+                                        menuPlacement="auto"
                                 theme={selectTheme}
                                 styles={selectStyles}
                                 components={{ MenuList: WindowedMenuList }}
                             />
                         )}
                         {cat && cat.type === 'cascade' && (
-                            <Select
+                            <Select classNamePrefix="sts-select"
                                 instanceId={`dbslot-${row.key}`}
                                 options={slotOptions}
                                 value={slot}
                                 onChange={(opt) => onChangeSlot(row.key, opt ? opt.value : null)}
                                 menuPosition="absolute"
+                                        menuPlacement="auto"
                                 theme={selectTheme}
                                 styles={selectStyles}
                                 components={{ MenuList: WindowedMenuList }}
@@ -183,12 +186,13 @@ export function FilterRow({
             </div>
             {cat && cat.type === 'cascade' && row.slot && (
                 <div className={styles.subRow}>
-                    <Select
+                    <Select classNamePrefix="sts-select"
                         instanceId={`dbitem-${row.key}`}
                         options={itemOpts}
                         value={currentItem}
                         onChange={(opt) => onChangeValue(row.key, opt ? opt.value : null)}
                         menuPosition="absolute"
+                                        menuPlacement="auto"
                         theme={selectTheme}
                         styles={selectStyles}
                         components={{ MenuList: WindowedMenuList }}

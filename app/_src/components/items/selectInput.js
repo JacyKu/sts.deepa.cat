@@ -324,7 +324,7 @@ const SelectInput = (data) => {
     }, [data.widthToOptions, options]);
 
     const select = (
-        <Select
+        <Select classNamePrefix="sts-select"
             ref={data.reference}
             instanceId={data.name}
             name={data.name}
@@ -334,6 +334,7 @@ const SelectInput = (data) => {
                 ? { value: data.value === null ? null : findOption(data.value) }
                 : { defaultValue: defaultOption })}
             menuPosition="absolute"
+                                        menuPlacement="auto"
             theme={SELECT_THEME}
             styles={SELECT_STYLES}
             onChange={data.onChange}
