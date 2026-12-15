@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import crypto from 'node:crypto';
 import { listNotifications, createNotification, NOTIFICATION_TYPES } from '../../../../lib/sts-builds';
-import { notificationsBus } from '../../../../lib/notifications-bus';
 
 // Site announcements.
 //   GET  /api/v2/notifications        -> { notifications } (public)
@@ -35,8 +34,6 @@ export async function POST(request) {
     const author = body && typeof body.author === 'string' ? body.author.trim().slice(0, 100) : null;
     const type = body && NOTIFICATION_TYPES.includes(body.type) ? body.type : 'info';
     const notification = createNotification(message, author, type);
-    // Broadcast the fresh list to open SSE clients (/notifications/stream).
-    notificationsBus.emit('change');
     return NextResponse.json({ notification }, { status: 201 });
 }
 
