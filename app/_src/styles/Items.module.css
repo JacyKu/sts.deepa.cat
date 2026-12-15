@@ -1333,6 +1333,7 @@
 .dragHandle {
     cursor: grab;
     user-select: none;
+    touch-action: none;
     color: var(--text-2);
     font-size: 14px;
     line-height: 1;
