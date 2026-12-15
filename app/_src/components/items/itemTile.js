@@ -219,7 +219,7 @@ function ItemTile(data) {
                     {item.extras?.notes ? <p className={`${styles.infoText} m-0`}>{item.extras.notes}</p> : ''}
                 </>
             )}
-            <ItemHistoryPanel records={data.history} currentItem={item} />
+            <ItemHistoryPanel summary={data.history} historyKey={data.historyKey} currentItem={item} />
             {data.authorName ? <TileAuthor name={data.authorName} avatar={data.authorAvatar} /> : null}
         </div>
     );

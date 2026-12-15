@@ -125,8 +125,9 @@ export const parseGlassBlur = (value) => {
     return Number.isFinite(n) ? Math.min(MAX_GLASS_BLUR, Math.max(0, n)) : 0;
 };
 
-// Corner radius used by the "Round corners" styling. 0-24px, default 2px.
-export const DEFAULT_ROUND_RADIUS = 2;
+// Corner radius used by the "Round corners" styling. 0-24px, default 8px
+// (the value the rounded look shipped with).
+export const DEFAULT_ROUND_RADIUS = 8;
 export const MAX_ROUND_RADIUS = 24;
 export const parseRoundRadius = (value) => {
     const n = parseInt(value, 10);

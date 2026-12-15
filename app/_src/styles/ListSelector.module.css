@@ -1,9 +1,6 @@
-.listSelectorContainer {
-    border-radius: 0;
-    border: 1px solid var(--glass-border);
-    background: var(--glass-1);
-    backdrop-filter: blur(10px);
+.listSelectorContainer[class] {
     display: block;
+    border-width: 1px;
 }
 
 .listSelectorInputs {
@@ -18,11 +15,6 @@
 
 .entryInput {
     width: 85%;
-    background: var(--glass-2);
-    border: 1px solid var(--control-border);
-    border-radius: 0;
-    padding: 7px 10px;
-    color: var(--text-1);
     font-family: monospace;
 }
 
@@ -48,22 +40,10 @@
     font-size: 20px;
 }
 
-.button {
+.button[class] {
     width: 32px;
+    padding: 0;
     font-weight: bold;
-    border: 1px solid var(--control-border);
-    border-radius: 0;
-    background: var(--glass-1);
-    color: var(--text-1);
-    transition:
-        background-color 150ms ease,
-        transform 75ms ease,
-        border-color 150ms ease;
-}
-
-.button:hover {
-    background: var(--glass-2);
-    border-color: var(--control-border-hover);
 }
 
 .button:active {
