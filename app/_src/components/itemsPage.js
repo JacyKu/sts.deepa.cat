@@ -435,13 +435,15 @@ export default function ItemsPage({ itemData, itemHistory }) {
     const itemsToLoad = 20;
 
     // Masterwork variants share a display name but keep separate history, so
-    // group their records by masterwork level for MasterworkableItemTile.
+    // group their summaries by masterwork level for MasterworkableItemTile.
+    // The item key travels with the summary so opening a panel can load only
+    // that variant's records.
     const historyByMasterwork = React.useMemo(() => {
         const out = {};
-        for (const [key, records] of Object.entries(itemHistory || {})) {
+        for (const [key, summary] of Object.entries(itemHistory || {})) {
             const item = itemData[key];
             if (!item || item.masterwork == null) continue;
-            (out[item.name] ||= {})[item.masterwork] = records;
+            (out[item.name] ||= {})[item.masterwork] = { ...summary, key };
         }
         return out;
     }, [itemHistory, itemData]);
@@ -508,6 +510,7 @@ export default function ItemsPage({ itemData, itemHistory }) {
                                         name={itemData[name].name}
                                         item={itemData[name]}
                                         history={itemHistory?.[name]}
+                                        historyKey={name}
                                         showListButton
                                         showFavouriteButton
                                     ></CharmTile>
@@ -520,6 +523,7 @@ export default function ItemsPage({ itemData, itemHistory }) {
                                         name={name}
                                         item={itemData[name]}
                                         history={itemHistory?.[name]}
+                                        historyKey={name}
                                         showListButton
                                     ></ConsumableTile>
                                 );
@@ -530,6 +534,7 @@ export default function ItemsPage({ itemData, itemHistory }) {
                                     name={name}
                                     item={itemData[name]}
                                     history={itemHistory?.[name]}
+                                    historyKey={name}
                                     showListButton
                                     showFavouriteButton
                                 ></ItemTile>
