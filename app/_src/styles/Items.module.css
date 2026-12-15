@@ -2648,6 +2648,12 @@ div.builderStatCard {
     .czSkillRow {
         flex: 1 1 100%;
     }
+
+    /* Keep the point checkboxes (and the enhancement box beside them) aligned
+       to the right edge of the full-width mobile rows. */
+    .skillChecks {
+        margin-left: auto;
+    }
 }
 
 /* Phones: the top-row clusters fold into dropdowns. Region/class/spec and
