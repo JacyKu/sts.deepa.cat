@@ -432,12 +432,10 @@ function MasterworkableItemTile(data) {
             ) : (
                 ''
             )}
-            {(() => {
-                const historyEntry = data.historyByMasterwork ? data.historyByMasterwork[activeItem.masterwork] : null;
-                return (
-                    <ItemHistoryPanel summary={historyEntry} historyKey={historyEntry?.key} currentItem={activeItem} />
-                );
-            })()}
+            <ItemHistoryPanel
+                records={data.historyByMasterwork ? data.historyByMasterwork[activeItem.masterwork] : null}
+                currentItem={activeItem}
+            />
         </div>
     );
 }

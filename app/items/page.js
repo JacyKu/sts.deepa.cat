@@ -1,5 +1,6 @@
-import { headers } from 'next/headers';
-import { getItemDataVersion, getHistoryVersion } from '../_src/utils/itemsData';
+import { getItemData, getItemDataVersion, getHistoryVersion } from '../_src/utils/itemsData';
+import { groupMasterworkItems } from '../_src/utils/itemList';
+import { buildSearchOptionLists } from '../_src/utils/items/searchOptionLists';
 import { ItemsDataView } from '../_src/components/itemsDataView';
 
 export const metadata = {
@@ -18,20 +19,50 @@ export const metadata = {
     },
 };
 
+let previewCacheData = null;
+let previewCache = null;
+
+function getInitialPreview(itemData) {
+    if (previewCacheData === itemData) return previewCache;
+    const items = Object.keys(itemData).filter((name) => itemData[name].base_item != 'Written Book');
+    groupMasterworkItems(items, itemData);
+    const keyByItem = new Map(Object.entries(itemData).map(([key, value]) => [value, key]));
+    const chosenKeys = new Set();
+    for (const entry of items.slice(0, 20)) {
+        if (Array.isArray(entry)) {
+            for (const value of entry) {
+                const key = keyByItem.get(value);
+                if (key) chosenKeys.add(key);
+            }
+        } else {
+            chosenKeys.add(entry);
+        }
+    }
+    const previewItemData = {};
+    for (const key of Object.keys(itemData)) {
+        if (chosenKeys.has(key)) previewItemData[key] = itemData[key];
+    }
+    previewCacheData = itemData;
+    previewCache = {
+        itemData: previewItemData,
+        totalCount: items.length,
+        searchOptions: buildSearchOptionLists(itemData),
+    };
+    return previewCache;
+}
+
 export default async function Page() {
-    // Only the data versions travel in the HTML; the item database itself is
-    // fetched client-side and cached until the data changes. Start that fetch
-    // and JSON parse right away with an inline bootstrap script, before React
-    // hydrates the page, and hand the promise to siteDataClient. Otherwise the
-    // download would only start from a client effect after hydration.
-    const [itemsVersion, historyVersion] = await Promise.all([getItemDataVersion(), getHistoryVersion()]);
-    const itemsUrl = `/api/v2/items/all?v=${encodeURIComponent(itemsVersion)}`;
-    const nonce = (await headers()).get('x-nonce') || undefined;
-    const bootstrap = `(function(){try{var u=${JSON.stringify(itemsUrl)};var p=fetch(u,{credentials:'include'}).then(function(r){return r.ok?r.json():Promise.reject(new Error('HTTP '+r.status));});window.__stsItemsBootstrap={url:u,promise:p};p.catch(function(){});}catch(e){}})();`;
+    const [itemData, itemsVersion, historyVersion] = await Promise.all([
+        getItemData(),
+        getItemDataVersion(),
+        getHistoryVersion(),
+    ]);
+    const initialPreview = getInitialPreview(itemData);
     return (
-        <>
-            <script nonce={nonce} dangerouslySetInnerHTML={{ __html: bootstrap }} />
-            <ItemsDataView itemsVersion={itemsVersion} historyVersion={historyVersion} />
-        </>
+        <ItemsDataView
+            initialPreview={initialPreview}
+            itemsVersion={itemsVersion}
+            historyVersion={historyVersion}
+        />
     );
 }

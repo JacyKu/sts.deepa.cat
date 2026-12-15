@@ -5,7 +5,6 @@ import styles from '../styles/Leaderboards.module.css';
 import { useTranslation } from './useTranslation';
 import { LeaderboardTabs } from './databaseTabs';
 import { formatCategory } from '../utils/leaderboardCategory';
-import { Button, ErrorText, Input, Muted, Page, Pagination, Table, TableWrap, Td, Th, Title } from './ui';
 
 const PAGE_SIZE = 100;
 
@@ -18,34 +17,26 @@ function formatScore(score) {
 function ScoresTable({ scores, t }) {
     if (!scores.length) return null;
     return (
-        <TableWrap className={styles.scoresTable}>
-            <Table>
+        <div className={styles.tableWrap}>
+            <table className={styles.table}>
                 <thead>
                     <tr>
-                        <Th align="right" className={styles.rankCol}>
-                            {t('leaderboards.rank')}
-                        </Th>
-                        <Th>{t('leaderboards.player')}</Th>
-                        <Th align="right" className={styles.scoreCol}>
-                            {t('leaderboards.score')}
-                        </Th>
+                        <th className={styles.rankCol}>{t('leaderboards.rank')}</th>
+                        <th>{t('leaderboards.player')}</th>
+                        <th className={styles.scoreCol}>{t('leaderboards.score')}</th>
                     </tr>
                 </thead>
                 <tbody>
                     {scores.map((row, index) => (
                         <tr key={`${row.rank}-${row.name}-${index}`}>
-                            <Td align="right" className={styles.rankCol}>
-                                {row.rank}
-                            </Td>
-                            <Td>{row.name}</Td>
-                            <Td align="right" className={styles.scoreCol}>
-                                {formatScore(row.score)}
-                            </Td>
+                            <td className={styles.rankCol}>{row.rank}</td>
+                            <td>{row.name}</td>
+                            <td className={styles.scoreCol}>{formatScore(row.score)}</td>
                         </tr>
                     ))}
                 </tbody>
-            </Table>
-        </TableWrap>
+            </table>
+        </div>
     );
 }
 
@@ -73,30 +64,29 @@ function BoardList({ boards, loadFailed, onSelect, uniquePlayers }) {
     }, [filtered, t]);
 
     return (
-        <Page>
-            <Title>{t('leaderboards.title')}</Title>
+        <main className={styles.page}>
+            <h1 className={styles.title}>{t('leaderboards.title')}</h1>
             <LeaderboardTabs active="boards" />
-            <Muted className={styles.pageDescription}>{t('leaderboards.description')}</Muted>
+            <p className={styles.muted}>{t('leaderboards.description')}</p>
             {uniquePlayers ? (
                 <p className={styles.playerCount}>
-                    {t('leaderboards.uniquePlayers').replace('{count}', Number(uniquePlayers).toLocaleString())}
+                    {t('leaderboards.uniquePlayers').replace(
+                        '{count}',
+                        Number(uniquePlayers).toLocaleString()
+                    )}
                 </p>
             ) : null}
-            <Input
-                variant="search"
-                className={styles.boardSearch}
+            <input
+                type="text"
+                className={`${styles.input} ${styles.boardSearch}`}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={t('leaderboards.boardSearchPlaceholder')}
                 aria-label={t('leaderboards.boardSearch')}
             />
-            {loadFailed && <ErrorText className={styles.errorText}>{t('leaderboards.boardsError')}</ErrorText>}
-            {!loadFailed && boards.length === 0 && (
-                <Muted className={styles.pageDescription}>{t('leaderboards.noBoards')}</Muted>
-            )}
-            {boards.length > 0 && filtered.length === 0 && (
-                <Muted className={styles.pageDescription}>{t('leaderboards.noBoards')}</Muted>
-            )}
+            {loadFailed && <p className={styles.error}>{t('leaderboards.boardsError')}</p>}
+            {!loadFailed && boards.length === 0 && <p className={styles.muted}>{t('leaderboards.noBoards')}</p>}
+            {boards.length > 0 && filtered.length === 0 && <p className={styles.muted}>{t('leaderboards.noBoards')}</p>}
             <div className={styles.groups}>
                 {groups.map(([category, categoryBoards]) => (
                     <section key={category} className={styles.group}>
@@ -116,7 +106,7 @@ function BoardList({ boards, loadFailed, onSelect, uniquePlayers }) {
                     </section>
                 ))}
             </div>
-        </Page>
+        </main>
     );
 }
 
@@ -183,28 +173,30 @@ function BoardDetail({ board, onBack }) {
     }
 
     return (
-        <Page>
+        <main className={styles.page}>
             <div className={styles.detail}>
                 <button type="button" className={styles.back} onClick={onBack}>
                     ← {t('leaderboards.back')}
                 </button>
-                <Title>{board.displayName || board.objective}</Title>
+                <h1 className={styles.title}>{board.displayName || board.objective}</h1>
                 <LeaderboardTabs active="boards" />
                 {board.category && <p className={styles.boardMeta}>{formatCategory(board.category)}</p>}
                 <form className={styles.searchRow} onSubmit={submitSearch}>
-                    <Input
+                    <input
+                        type="text"
+                        className={styles.input}
                         value={playerName}
                         onChange={(event) => setPlayerName(event.target.value)}
                         placeholder={t('leaderboards.findPlayerPlaceholder')}
                         aria-label={t('leaderboards.findPlayer')}
                         disabled={searching}
                     />
-                    <Button type="submit" disabled={searching || !playerName.trim()}>
+                    <button type="submit" className={styles.button} disabled={searching || !playerName.trim()}>
                         {searching ? t('leaderboards.searching') : t('leaderboards.search')}
-                    </Button>
+                    </button>
                 </form>
                 <p className={styles.hint}>{t('leaderboards.searchHint')}</p>
-                {searchError && <ErrorText className={styles.errorText}>{t('leaderboards.searchError')}</ErrorText>}
+                {searchError && <p className={styles.error}>{t('leaderboards.searchError')}</p>}
                 {searchResult && (
                     <div className={styles.searchResult}>
                         <p className={styles.searchSummary}>
@@ -217,44 +209,58 @@ function BoardDetail({ board, onBack }) {
                         {searchResult.truncated && <p className={styles.hint}>{t('leaderboards.truncated')}</p>}
                         <ScoresTable scores={searchResult.matches} t={t} />
                         <div className={styles.searchActions}>
-                            <Button
+                            <button
+                                type="button"
+                                className={styles.button}
                                 onClick={() => {
                                     setSearchResult(null);
                                     setPlayerName('');
                                 }}
                             >
                                 {t('leaderboards.clearSearch')}
-                            </Button>
+                            </button>
                         </div>
                     </div>
                 )}
                 {!searchResult && (
                     <>
-                        {loading && <Muted className={styles.statusText}>{t('leaderboards.loading')}</Muted>}
-                        {error && <ErrorText className={styles.errorText}>{t('leaderboards.loadError')}</ErrorText>}
+                        {loading && <p className={styles.muted}>{t('leaderboards.loading')}</p>}
+                        {error && <p className={styles.error}>{t('leaderboards.loadError')}</p>}
                         {!loading && !error && scores.length === 0 && (
-                            <Muted className={styles.statusText}>{t('leaderboards.empty')}</Muted>
+                            <p className={styles.muted}>{t('leaderboards.empty')}</p>
                         )}
                         {!loading && !error && scores.length > 0 && (
                             <>
                                 <ScoresTable scores={scores} t={t} />
                                 {totalPages > 1 && (
-                                    <Pagination
-                                        page={page}
-                                        totalPages={totalPages}
-                                        previousLabel={t('common.previous')}
-                                        nextLabel={t('common.next')}
-                                        pageLabel={t('leaderboards.page')}
-                                        onPrevious={() => setPage((current) => Math.max(1, current - 1))}
-                                        onNext={() => setPage((current) => current + 1)}
-                                    />
+                                    <div className={styles.pager}>
+                                        <button
+                                            type="button"
+                                            className={styles.button}
+                                            disabled={page <= 1}
+                                            onClick={() => setPage((current) => Math.max(1, current - 1))}
+                                        >
+                                            {t('common.previous')}
+                                        </button>
+                                        <span className={styles.pageLabel}>
+                                            {t('leaderboards.page')} {page} / {totalPages}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            className={styles.button}
+                                            disabled={page >= totalPages}
+                                            onClick={() => setPage((current) => current + 1)}
+                                        >
+                                            {t('common.next')}
+                                        </button>
+                                    </div>
                                 )}
                             </>
                         )}
                     </>
                 )}
             </div>
-        </Page>
+        </main>
     );
 }
 

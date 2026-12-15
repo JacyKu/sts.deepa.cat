@@ -41,7 +41,6 @@ function LanguageSelector({ className, compact } = {}) {
                 onChange={langSelected}
                 defaultValue={options.find((opt) => opt.value == lang)}
                 menuPosition="absolute"
-                menuPlacement="auto"
                 theme={(theme) => ({
                     ...theme,
                     borderRadius: 0,

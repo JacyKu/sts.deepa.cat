@@ -56,6 +56,7 @@ export default function Footer() {
     const [inviteOpen, setInviteOpen] = useState(false);
     const [inviteUrls, setInviteUrls] = useState(null);
     const [inviteFailed, setInviteFailed] = useState(false);
+    const [kofiMugRequested, setKofiMugRequested] = useState(false);
 
     function openInvite() {
         if (!inviteUrls && !inviteFailed) {
@@ -128,6 +129,8 @@ export default function Footer() {
                             rel="noopener noreferrer"
                             aria-label="Ko-fi"
                             title="Ko-fi"
+                            onMouseEnter={() => setKofiMugRequested(true)}
+                            onFocus={() => setKofiMugRequested(true)}
                         >
                             <span className={styles.kofiIcon}>
                                 <img
@@ -137,13 +140,16 @@ export default function Footer() {
                                     width="27"
                                     height="22"
                                 />
-                                <img
-                                    className={styles.kofiMug}
-                                    src="/images/mug.gif"
-                                    alt=""
-                                    fetchPriority="low"
-                                    decoding="async"
-                                />
+                                {kofiMugRequested && (
+                                    <img
+                                        className={styles.kofiMug}
+                                        src="/images/mug.webp"
+                                        alt=""
+                                        width="128"
+                                        height="128"
+                                        decoding="async"
+                                    />
+                                )}
                             </span>
                         </a>
                         <a

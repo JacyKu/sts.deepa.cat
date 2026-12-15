@@ -159,7 +159,7 @@ function ConsumableTile(data) {
                     {item.extras?.notes ? <p className={`${styles.infoText} m-0`}>{item.extras.notes}</p> : ''}
                 </>
             )}
-            <ItemHistoryPanel summary={data.history} historyKey={data.historyKey} currentItem={item} />
+            <ItemHistoryPanel records={data.history} currentItem={item} />
             {data.authorName ? <TileAuthor name={data.authorName} avatar={data.authorAvatar} /> : null}
         </div>
     );

@@ -2,12 +2,13 @@
    colors come from Items.module.css stat classes; palette from the theme
    variables used across the site. */
 
-.summaryLine[class] {
+.summaryLine {
     display: flex;
     align-items: baseline;
     flex-wrap: wrap;
     gap: 10px;
     justify-content: center;
+    color: var(--text-2, #ddd);
     margin: 4px 0 12px;
     font-size: 14px;
 }
@@ -21,8 +22,8 @@
     text-decoration: underline;
 }
 
-.searchInput {
-    margin-bottom: 8px;
+.summaryText {
+    color: var(--text-2, #ddd);
 }
 
 .groupList {
@@ -34,9 +35,13 @@
     max-width: 880px;
 }
 
-.card[class] {
+.card {
     width: 100%;
-    padding: 0;
+    box-sizing: border-box;
+    background: var(--glass-1, #1d1a24);
+    border: 2px solid var(--glass-border, #444);
+    box-shadow: var(--shadow-elevated);
+    backdrop-filter: blur(10px);
 }
 
 .groupHeader {
@@ -298,10 +303,16 @@
 }
 
 /* Experimental feature badge (same styling as the compare page). */
-.experimentalBadge[class] {
+.experimentalBadge {
+    display: inline-block;
     vertical-align: middle;
     margin-left: 12px;
+    padding: 3px 10px;
+    border: 1px solid var(--accent, #9c59d1);
+    background: var(--surface-2);
+    color: var(--accent, #9c59d1);
     font-size: 13px;
+    font-weight: 600;
     line-height: 1.4;
     letter-spacing: 0.5px;
     text-transform: uppercase;

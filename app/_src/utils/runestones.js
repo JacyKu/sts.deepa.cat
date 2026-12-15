@@ -1,5 +1,8 @@
 const RUNESTONE_API_URL =
     process.env.RUNESTONE_API_URL || 'https://api.playmonumenta.com/runestones';
+// Cards change infrequently, so reuse the server-side API response briefly
+// instead of hitting the public API on every request.
+const RUNESTONE_REVALIDATE_SECONDS = 300;
 
 const MANA_LETTERS = {
     air: 'A',
@@ -135,7 +138,7 @@ export async function fetchRunestoneCards() {
     try {
         const response = await fetch(RUNESTONE_API_URL, {
             headers: { Accept: 'application/json' },
-            cache: 'no-store',
+            next: { revalidate: RUNESTONE_REVALIDATE_SECONDS },
             signal: AbortSignal.timeout(10000),
         });
 

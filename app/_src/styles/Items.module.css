@@ -140,6 +140,11 @@
 .charmCardWrap {
     position: relative;
     display: inline-block;
+    touch-action: pan-y;
+}
+
+.builderStatCard {
+    touch-action: pan-y;
 }
 
 /* The charm being dragged reorders the equipped list. */
@@ -376,6 +381,23 @@
 .resultCount {
     color: var(--text-2);
     margin: 6px 0 10px;
+}
+
+.historyLinkRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: -4px 0 8px;
+}
+
+.historyLink {
+    font-size: 13px;
+    color: var(--accent-line, var(--accent, #4a78fc));
+    text-decoration: none;
+}
+
+.historyLink:hover {
+    text-decoration: underline;
 }
 
 .enchants {
@@ -1315,8 +1337,8 @@
 
 .dragHandle {
     cursor: grab;
-    user-select: none;
     touch-action: none;
+    user-select: none;
     color: var(--text-2);
     font-size: 14px;
     line-height: 1;
@@ -2647,12 +2669,6 @@ div.builderStatCard {
     .skillRow,
     .czSkillRow {
         flex: 1 1 100%;
-    }
-
-    /* Keep the point checkboxes (and the enhancement box beside them) aligned
-       to the right edge of the full-width mobile rows. */
-    .skillChecks {
-        margin-left: auto;
     }
 }
 
