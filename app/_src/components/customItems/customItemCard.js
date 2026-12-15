@@ -6,6 +6,7 @@ import styles from '../../styles/CustomItems.module.css';
 import StatFormatter from '../../utils/items/statFormatter';
 import { formatDateString } from '../../utils/dateFormat';
 import { getMappedSpriteClass, isKnownSpriteToken } from '../../utils/items/spritesheetMap';
+import { getSpriteStyle } from '../../utils/items/spritePositions';
 import { useItemSpriteMap } from '../useItemSpriteMap';
 import { getMinecraftTextureKey } from '../../utils/items/minecraftFallback';
 import { useTranslation } from '../useTranslation';
@@ -81,7 +82,10 @@ export default function CustomItemCard({
             </div>
             <div className={styles.cardBody}>
                 <div className={styles.imageIcon}>
-                    <div className={[icon.base, icon.icon].filter(Boolean).join(' ')}></div>
+                    <div
+                        className={[icon.base, icon.icon].filter(Boolean).join(' ')}
+                        style={getSpriteStyle(icon.icon)}
+                    ></div>
                 </div>
                 <div className={styles.stats}>{StatFormatter.formatStats(item.stats, item.statColors)}</div>
             </div>

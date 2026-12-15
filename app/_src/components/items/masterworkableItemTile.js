@@ -6,6 +6,7 @@ import styles from '../../styles/Items.module.css';
 import React from 'react';
 import TranslatableText from '../translatableText';
 import { getMappedSpriteClass } from '../../utils/items/spritesheetMap';
+import { getSpriteStyle } from '../../utils/items/spritePositions';
 import { displayTier } from '../../utils/items/tierDisplay';
 import { locationText } from '../../utils/items/locationDisplay';
 import { useLocationIds } from './locationIdsContext';
@@ -291,7 +292,10 @@ function MasterworkableItemTile(data) {
                 {lowRes ? (
                     <div className={styles.lowResIcon}></div>
                 ) : (
-                    <div className={[baseBackgroundClass, cssClass].join(' ')}></div>
+                    <div
+                        className={[baseBackgroundClass, cssClass].join(' ')}
+                        style={getSpriteStyle(cssClass)}
+                    ></div>
                 )}
             </div>
             <span

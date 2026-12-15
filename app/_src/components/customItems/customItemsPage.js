@@ -11,6 +11,7 @@ import CustomItemHeart from './customItemHeart';
 import SpookyArt from '../spookyArt';
 import itemsStyles from '../../styles/Items.module.css';
 import { startPointerDrag } from '../../utils/pointerDrag';
+import { getSpriteStyle } from '../../utils/items/spritePositions';
 import { useItemSpriteMap } from '../useItemSpriteMap';
 import { getStsBase } from '../../utils/base';
 import { useSessionState } from '../header';
@@ -843,6 +844,7 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                     />
                                     <div
                                         className={`monumenta-items monumenta-${textureToken || ''} ${styles.texturePreview}`}
+                                        style={getSpriteStyle(`monumenta-${textureToken || ''}`)}
                                     ></div>
                                 </div>
                                 {textureOpen && (
@@ -864,6 +866,7 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                                 >
                                                     <span
                                                         className={`monumenta-items monumenta-${spriteMap[key]} ${styles.textureMini}`}
+                                                        style={getSpriteStyle(`monumenta-${spriteMap[key]}`)}
                                                     ></span>
                                                     <span className={styles.textureName}>{key}</span>
                                                 </button>
