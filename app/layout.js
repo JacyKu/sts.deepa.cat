@@ -28,6 +28,7 @@ import DevSiteBanner from './_src/components/devSiteBanner';
 import SanctionBanner from './_src/components/sanctionBanner';
 import SiteNav from './_src/components/headerTitle';
 import SiteSpriteStyles from './_src/components/siteSpriteStyles';
+import RouteLoadingBar from './_src/components/routeLoadingBar';
 import { buildColorblindBootScript, buildLookBootScript } from './_src/utils/themeBoot';
 
 // Runs before the first paint: mirrors the stored look (theme colours,
@@ -165,6 +166,7 @@ export default async function StsLayout({ children }) {
                                                                                         >
                                                                                             <Header />
                                                                                         </SiteNav>
+                                                                                        <RouteLoadingBar />
                                                                                         <NotificationsBar />
                                                                                         <DevSiteBanner />
                                                                                         <SanctionBanner />
