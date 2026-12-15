@@ -5,7 +5,7 @@ import Link from 'next/link';
 import styles from '../../styles/CustomItems.module.css';
 import StatFormatter from '../../utils/items/statFormatter';
 import { formatDateString } from '../../utils/dateFormat';
-import { getMappedSpriteClass, isKnownSpriteToken } from '../../utils/items/spritesheetMap';
+import { getMappedSpriteClass, isKnownSpriteToken, normalizeSpriteToken } from '../../utils/items/spritesheetMap';
 import { getSpriteStyle } from '../../utils/items/spritePositions';
 import { useItemSpriteMap } from '../useItemSpriteMap';
 import { getMinecraftTextureKey } from '../../utils/items/minecraftFallback';
@@ -22,7 +22,7 @@ function useIconClass(item) {
         return { base: 'monumenta-items', icon: null };
     }
     if (!spriteMap || isKnownSpriteToken(spriteMap, item.textureToken)) {
-        return { base: 'monumenta-items', icon: `monumenta-${item.textureToken}` };
+        return { base: 'monumenta-items', icon: `monumenta-${normalizeSpriteToken(item.textureToken)}` };
     }
     const mapped = getMappedSpriteClass(spriteMap, item.name);
     if (mapped) return { base: 'monumenta-items', icon: mapped };

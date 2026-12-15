@@ -10,7 +10,7 @@ import { stripSeahorseShortcode } from '../utils/buildEmoji';
 import styles from '../styles/Database.module.css';
 import { formatDateString } from '../utils/dateFormat';
 import itemsStyles from '../styles/Items.module.css';
-import { getMappedSpriteClass } from '../utils/items/spritesheetMap';
+import { getMappedSpriteClass, normalizeSpriteToken } from '../utils/items/spritesheetMap';
 import { getSpriteStyle, hasSpriteClass } from '../utils/items/spritePositions';
 import { displayTier } from '../utils/items/tierDisplay';
 import { locationText } from '../utils/items/locationDisplay';
@@ -458,7 +458,7 @@ function BuildCard({ build, user, base, onToggleFavourite, onAddCompare, compare
         // part of the spritesheet; otherwise they fall back like unknown items.
         const custom = customByName.get(item.n);
         if (custom && custom.textureToken && hasSpriteClass(`monumenta-${custom.textureToken}`)) {
-            return `monumenta-items monumenta-${custom.textureToken}`;
+            return `monumenta-items monumenta-${normalizeSpriteToken(custom.textureToken)}`;
         }
         const mapped = getMappedSpriteClass(spriteMap, item.n);
         if (mapped && (hasSpriteClass(mapped) || doesStyleExist(mapped))) return `monumenta-items ${mapped}`;

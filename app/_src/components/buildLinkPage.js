@@ -8,7 +8,14 @@ import {
 } from '../../../lib/sts-builds';
 import { getBuildItemHashes, getBuildTokenVersion } from '../utils/builder/buildUrlCodec';
 import { getDiscordUser } from '../../../lib/session';
-import { getItemData, getItemDataVersion, getSkillsData, getSkillsVersion, getCzVersion } from '../utils/itemsData';
+import {
+    getItemData,
+    getItemDataVersion,
+    getSkillsData,
+    getSkillsVersion,
+    getCzVersion,
+    trimItemDataForBuilder,
+} from '../utils/itemsData';
 import { getLinkPreviewTitle, getLinkPreviewDescription } from '../utils/buildPreview';
 import { stripSeahorseShortcode } from '../utils/buildEmoji';
 import { sanitizeBuildTokenForDisplay } from '../utils/builder/buildTokenGuard';
@@ -159,6 +166,7 @@ export async function BuildLinkPageView(id, revision = null) {
                 itemsVersion={itemsVersion}
                 skillsVersion={skillsVersion}
                 czVersion={czVersion}
+                initialItemData={trimItemDataForBuilder(baseItemData)}
                 extraItems={extraItems}
             />
         </>

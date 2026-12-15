@@ -109,7 +109,10 @@ export function validateData(publicDir) {
 
     const map = JSON.parse(fs.readFileSync(path.join(sheetDir, 'itemsheet-map.json'), 'utf8'));
     const positions = JSON.parse(fs.readFileSync(path.join(sheetDir, 'itemsheet-positions.json'), 'utf8'));
-    const css = fs.readFileSync(path.join(sheetDir, '_itemsheet.css'), 'utf8');
+    const css =
+        fs.readFileSync(path.join(sheetDir, '_itemsheet.css'), 'utf8') +
+        '\n' +
+        fs.readFileSync(path.join(sheetDir, '_itemsheet-anim.css'), 'utf8');
     const sheets = {
         main: imageSize(path.join(sheetDir, 'itemsheet.webp')),
         anim: imageSize(path.join(sheetDir, 'itemsheet-anim.webp')),

@@ -23,9 +23,10 @@ let spriteInfo = null;
 async function getSpriteInfo() {
     if (spriteInfo) return spriteInfo;
     const base = path.join(process.cwd(), 'public', 'spritesheets');
-    const [mapRaw, cssRaw, positionsRaw, sheet, animSheet, mcPositionsRaw, mcSheet] = await Promise.all([
+    const [mapRaw, cssRaw, animCssRaw, positionsRaw, sheet, animSheet, mcPositionsRaw, mcSheet] = await Promise.all([
         fs.readFile(path.join(base, 'itemsheet-map.json'), 'utf8'),
         fs.readFile(path.join(base, '_itemsheet.css'), 'utf8'),
+        fs.readFile(path.join(base, '_itemsheet-anim.css'), 'utf8'),
         fs.readFile(path.join(base, 'itemsheet-positions.json'), 'utf8'),
         fs.readFile(path.join(base, 'itemsheet.webp')),
         fs.readFile(path.join(base, 'itemsheet-anim.webp')),
@@ -53,8 +54,9 @@ async function getSpriteInfo() {
     // is matched with a brace-pair pattern - a plain [\s\S]*? would stop at
     // the first frame's closing brace and yield a single-frame animation.
     const animFrames = {};
+    const keyframesRaw = animCssRaw + '\n' + cssRaw;
     const kr = /@keyframes\s+sts-anim-([\w-]+)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g;
-    while ((m = kr.exec(cssRaw))) {
+    while ((m = kr.exec(keyframesRaw))) {
         const frames = [];
         const fr = /(\d+(?:\.\d+)?%)\s*\{\s*background-position:\s*(-?\d+)(?:px)?\s+(-?\d+)(?:px)?/g;
         let f;
