@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Select from 'react-select';
+import { Button, ErrorText, Input, Muted, Page, SuccessText, Title, selectStyles, selectTheme } from '../ui';
 import styles from '../../styles/CustomItems.module.css';
 import dbStyles from '../../styles/Database.module.css';
 import sf from '../../styles/SearchForm.module.css';
@@ -73,49 +74,6 @@ function clearCustomItemsDraft(userId) {
         // storage unavailable; nothing to do
     }
 }
-
-const selectTheme = (theme) => ({
-    ...theme,
-    borderRadius: 0,
-    colors: {
-        ...theme.colors,
-        primary: 'var(--text-1)',
-        primary25: 'var(--surface-2)',
-        neutral0: 'var(--glass-menu)',
-        neutral5: 'var(--glass-2)',
-        neutral10: 'var(--glass-2)',
-        neutral20: 'var(--control-border)',
-        neutral30: 'var(--control-border-hover)',
-        neutral60: 'var(--text-2)',
-        neutral80: 'var(--text-1)',
-    },
-});
-
-const selectStyles = {
-    container: (base) => ({ ...base, width: '100%' }),
-    menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-    menu: (base) => ({ ...base, zIndex: 9999 }),
-    menuList: (base) => ({ ...base, maxHeight: 320 }),
-    option: (base) => ({ ...base, padding: '10px 12px' }),
-    groupHeading: (base) => ({
-        ...base,
-        padding: '8px 12px',
-        textTransform: 'none',
-        fontSize: '0.95em',
-        fontWeight: 700,
-    }),
-    // Same sizing as the app's other dropdowns (items page filters):
-    // control 42px tall with matching value/indicator containers.
-    control: (base) => ({ ...base, minHeight: 42, height: 42 }),
-    valueContainer: (base) => ({
-        ...base,
-        height: 42,
-        paddingTop: 0,
-        paddingBottom: 0,
-        alignContent: 'center',
-    }),
-    indicatorsContainer: (base) => ({ ...base, height: 42 }),
-};
 
 function humanizeStat(stat) {
     return stat
@@ -807,33 +765,33 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
 
     if (!user) {
         return (
-            <div className={styles.page}>
-                <h1 className={styles.title}>{t('customItems.title')}</h1>
+            <Page as="div" className={styles.page}>
+                <Title center>{t('customItems.title')}</Title>
                 <div className={styles.loginPrompt}>
                     <p>{t('customItems.loginRequired')}</p>
-                    <a className={styles.loginBtn} href="/api/auth/discord/login?next=/custom-items">
+                    <Button as="a" className={styles.loginBtn} href="/api/auth/discord/login?next=/custom-items">
                         {t('auth.loginWithDiscord')}
-                    </a>
+                    </Button>
                 </div>
-            </div>
+            </Page>
         );
     }
 
     return (
-        <div className={styles.page}>
+        <Page as="div" className={styles.page}>
             <main className={styles.main}>
-                <h1 className={styles.title}>{t('customItems.title')}</h1>
+                <Title center>{t('customItems.title')}</Title>
                 <MyPagesTabs active="custom-items" className={styles.myTabs} />
 
                 <form className={styles.form} onSubmit={saveItem}>
-                    <h2 className={styles.formTitle}>
+                    <Title as="h2" className={styles.formTitle}>
                         {editingId ? t('customItems.form.editTitle') : t('customItems.form.newTitle')}
-                    </h2>
+                    </Title>
 
                     <div className={styles.fieldRow}>
                         <label className={styles.field}>
                             <span className={styles.fieldLabel}>{t('common.name')}</span>
-                            <input
+                            <Input
                                 type="text"
                                 value={name}
                                 onChange={(event) => setName(event.target.value)}
@@ -847,7 +805,7 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                             <span className={styles.fieldLabel}>{t('customItems.form.texture')}</span>
                             <div className={styles.texturePicker}>
                                 <div className={styles.textureRow}>
-                                    <input
+                                    <Input
                                         type="text"
                                         value={textureQuery}
                                         onChange={(event) => {
@@ -941,7 +899,7 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
 
                     <div className={styles.field}>
                         <span className={styles.fieldLabel}>{t('customItems.form.stats')}</span>
-                        {statRows.length === 0 && <p className={styles.muted}>{t('customItems.form.noStats')}</p>}
+                        {statRows.length === 0 && <Muted>{t('customItems.form.noStats')}</Muted>}
                         {statRows.map((row, index) => (
                             <div
                                 key={row.id || index}
@@ -992,7 +950,7 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                     theme={selectTheme}
                                     styles={selectStyles}
                                 />
-                                <input
+                                <Input
                                     type="number"
                                     step="any"
                                     value={row.value ?? ''}
@@ -1031,24 +989,24 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                 </button>
                             </div>
                         ))}
-                        <button
+                        <Button
                             type="button"
                             className={styles.addBtn}
                             onClick={() => setStatRows((rows) => [...rows, { id: makeRowId(), key: '', value: '' }])}
                         >
                             {'+ ' + t('customItems.form.addStat')}
-                        </button>
+                        </Button>
                     </div>
 
                     {error === 'duplicate' && (
-                        <p className={styles.errorText}>
+                        <ErrorText>
                             {t('customItems.form.duplicateName')} "{name.trim()}". {t('customItems.form.duplicateHint')}
-                        </p>
+                        </ErrorText>
                     )}
-                    {error === 'save' && <p className={styles.errorText}>{t('customItems.form.saveError')}</p>}
+                    {error === 'save' && <ErrorText>{t('customItems.form.saveError')}</ErrorText>}
                     <div className={styles.formActions}>
                         <span className={styles.formActionWrap}>
-                            <button
+                            <Button
                                 type="submit"
                                 className={itemsStyles.shareButton}
                                 disabled={!name.trim() || !textureToken || saving}
@@ -1058,10 +1016,10 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                     : editingId
                                       ? t('customItems.form.saveChanges')
                                       : t('customItems.form.saveItem')}
-                            </button>
+                            </Button>
                         </span>
                         <span className={styles.formActionWrap}>
-                            <button
+                            <Button
                                 type="button"
                                 className={itemsStyles.resetButton}
                                 onClick={handleResetClick}
@@ -1069,24 +1027,24 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                 aria-label={t('customItems.form.resetAria')}
                             >
                                 {resetConfirm ? t('common.confirm') : t('common.reset')}
-                            </button>
+                            </Button>
                         </span>
                         <span className={styles.formActionWrap}>
-                            <button
+                            <Button
                                 type="button"
                                 className={styles.statSetsButton}
                                 onClick={() => setStatSetsOpen(true)}
                                 aria-haspopup="dialog"
                             >
                                 {t('customItems.statSets.title')}
-                            </button>
+                            </Button>
                         </span>
                     </div>
                 </form>
 
-                {error === 'load' && <p className={styles.errorText}>{t('customItems.loadError')}</p>}
-                {error === 'delete' && <p className={styles.errorText}>{t('customItems.deleteError')}</p>}
-                {error === 'visibility' && <p className={styles.errorText}>{t('customItems.visibilityError')}</p>}
+                {error === 'load' && <ErrorText>{t('customItems.loadError')}</ErrorText>}
+                {error === 'delete' && <ErrorText>{t('customItems.deleteError')}</ErrorText>}
+                {error === 'visibility' && <ErrorText>{t('customItems.visibilityError')}</ErrorText>}
 
                 {statSetsOpen && (
                     <div className={itemsStyles.setsModalBackdrop} onClick={() => setStatSetsOpen(false)}>
@@ -1099,18 +1057,19 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                         >
                             <div className={itemsStyles.setsModalHead}>
                                 <span className={itemsStyles.setsModalTitle}>{t('customItems.statSets.title')}</span>
-                                <button
+                                <Button
                                     type="button"
+                                    size="sm"
                                     className={itemsStyles.setsModalClose}
                                     onClick={() => setStatSetsOpen(false)}
                                     aria-label={t('common.close')}
                                 >
                                     ✕
-                                </button>
+                                </Button>
                             </div>
                             <section className={`${itemsStyles.setsGroup} ${styles.itemLookupGroup}`}>
                                 <h3 className={itemsStyles.setsGroupTitle}>{t('customItems.itemLookup.title')}</h3>
-                                <input
+                                <Input
                                     type="text"
                                     className={`${itemsStyles.setsInput} ${styles.itemLookupInput}`}
                                     placeholder={t('customItems.itemLookup.placeholder')}
@@ -1119,11 +1078,13 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                     aria-label={t('customItems.itemLookup.title')}
                                 />
                                 {lookupBusy ? (
-                                    <p className={itemsStyles.setsEmpty}>{t('common.loading')}</p>
+                                    <Muted className={itemsStyles.setsEmpty}>{t('common.loading')}</Muted>
                                 ) : lookupResults === null ? (
-                                    <p className={itemsStyles.setsEmpty}>{t('customItems.itemLookup.hint')}</p>
+                                    <Muted className={itemsStyles.setsEmpty}>{t('customItems.itemLookup.hint')}</Muted>
                                 ) : lookupResults.length === 0 ? (
-                                    <p className={itemsStyles.setsEmpty}>{t('customItems.itemLookup.noResults')}</p>
+                                    <Muted className={itemsStyles.setsEmpty}>
+                                        {t('customItems.itemLookup.noResults')}
+                                    </Muted>
                                 ) : (
                                     <ul className={`${itemsStyles.setsList} ${styles.itemLookupList}`}>
                                         {lookupResults.map((entry) => {
@@ -1139,14 +1100,15 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                                                 : ` · ${t('customItems.statSets.noStats')}`}
                                                         </span>
                                                     </span>
-                                                    <button
+                                                    <Button
                                                         type="button"
+                                                        size="sm"
                                                         className={itemsStyles.setsBtn}
                                                         disabled={statCount === 0}
                                                         onClick={() => copyStatsFromLookup(entry)}
                                                     >
                                                         {t('customItems.statSets.copyStats')}
-                                                    </button>
+                                                    </Button>
                                                 </li>
                                             );
                                         })}
@@ -1159,9 +1121,11 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                         {t('customItems.statSets.copyFromItems')}
                                     </h3>
                                     {items === null ? (
-                                        <p className={itemsStyles.setsEmpty}>{t('common.loading')}</p>
+                                        <Muted className={itemsStyles.setsEmpty}>{t('common.loading')}</Muted>
                                     ) : items.length === 0 ? (
-                                        <p className={itemsStyles.setsEmpty}>{t('customItems.statSets.noItems')}</p>
+                                        <Muted className={itemsStyles.setsEmpty}>
+                                            {t('customItems.statSets.noItems')}
+                                        </Muted>
                                     ) : (
                                         <ul className={itemsStyles.setsList}>
                                             {items.map((item) => (
@@ -1180,14 +1144,15 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                                                 : ''}
                                                         </span>
                                                     </span>
-                                                    <button
+                                                    <Button
                                                         type="button"
+                                                        size="sm"
                                                         className={itemsStyles.setsBtn}
                                                         disabled={busy}
                                                         onClick={() => copyStatsFromItem(item)}
                                                     >
                                                         {t('customItems.statSets.copyStats')}
-                                                    </button>
+                                                    </Button>
                                                 </li>
                                             ))}
                                         </ul>
@@ -1197,26 +1162,29 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                 <section className={itemsStyles.setsGroup}>
                                     <h3 className={itemsStyles.setsGroupTitle}>{t('customItems.statSets.title')}</h3>
                                     <form className={itemsStyles.setsSaveRow} onSubmit={saveStatSet}>
-                                        <input
-                                            className={itemsStyles.setsInput}
+                                        <Input
+                                            className={`${itemsStyles.setsInput} ${styles.statSetsInput}`}
                                             placeholder={t('customItems.statSets.namePlaceholder')}
                                             maxLength={40}
                                             value={statSetName}
                                             onChange={(e) => setStatSetName(e.target.value)}
                                         />
-                                        <button
+                                        <Button
                                             type="submit"
+                                            size="sm"
                                             className={itemsStyles.setsBtn}
                                             disabled={busy}
                                             title={t('customItems.statSets.saveTitle')}
                                         >
                                             {t('customItems.statSets.saveCurrent')}
-                                        </button>
+                                        </Button>
                                     </form>
                                     {statSets === null ? (
-                                        <p className={itemsStyles.setsEmpty}>{t('common.loading')}</p>
+                                        <Muted className={itemsStyles.setsEmpty}>{t('common.loading')}</Muted>
                                     ) : statSets.length === 0 ? (
-                                        <p className={itemsStyles.setsEmpty}>{t('customItems.statSets.empty')}</p>
+                                        <Muted className={itemsStyles.setsEmpty}>
+                                            {t('customItems.statSets.empty')}
+                                        </Muted>
                                     ) : (
                                         <ul className={itemsStyles.setsList}>
                                             {statSets.map((entry) => (
@@ -1232,16 +1200,18 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                                         )}
                                                     </span>
                                                     <span className={itemsStyles.setsRowActions}>
-                                                        <button
+                                                        <Button
                                                             type="button"
+                                                            size="sm"
                                                             className={itemsStyles.setsBtn}
                                                             disabled={busy}
                                                             onClick={() => applyStatSet(entry)}
                                                         >
                                                             {t('common.apply')}
-                                                        </button>
-                                                        <button
+                                                        </Button>
+                                                        <Button
                                                             type="button"
+                                                            size="sm"
                                                             className={`${itemsStyles.setsBtn} ${itemsStyles.setsBtnDanger}`}
                                                             disabled={busy}
                                                             onClick={() => requestDeleteStatSet(entry.id)}
@@ -1249,7 +1219,7 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                                             {confirmDelSet === entry.id
                                                                 ? t('customItems.confirm')
                                                                 : '✕'}
-                                                        </button>
+                                                        </Button>
                                                     </span>
                                                 </li>
                                             ))}
@@ -1257,20 +1227,21 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                     )}
                                 </section>
                             </div>
-                            {feedback && (
-                                <p className={feedback.ok ? itemsStyles.setsFeedbackOk : itemsStyles.setsFeedbackErr}>
-                                    {feedback.text}
-                                </p>
-                            )}
+                            {feedback &&
+                                (feedback.ok ? (
+                                    <SuccessText className={itemsStyles.setsFeedbackOk}>{feedback.text}</SuccessText>
+                                ) : (
+                                    <ErrorText className={itemsStyles.setsFeedbackErr}>{feedback.text}</ErrorText>
+                                ))}
                         </div>
                     </div>
                 )}
 
                 <div className={styles.listHeader}>
-                    <h2 className={styles.formTitle}>
+                    <Title as="h2" className={styles.formTitle}>
                         {t('customItems.myItems.title')} ({visibleItems ? visibleItems.length : 0}
                         {searchName.trim() && items ? ` ${t('customItems.myItems.of')} ${items.length}` : ''})
-                    </h2>
+                    </Title>
                 </div>
 
                 {items === null ? (
@@ -1280,17 +1251,18 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                         ))}
                     </div>
                 ) : items.length === 0 ? (
-                    <p className={styles.muted}>
+                    <Muted>
                         <SpookyArt
                             name="spooky_assets_0006"
                             width={128}
                             style={{ display: 'block', margin: '0 auto 10px' }}
                         />
                         {t('customItems.myItems.empty')}
-                    </p>
+                    </Muted>
                 ) : (
                     <>
-                        <input
+                        <Input
+                            variant="search"
                             type="text"
                             className={dbStyles.searchName}
                             value={searchName}
@@ -1299,29 +1271,26 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                             aria-label={t('customItems.myItems.searchAria')}
                         />
                         <div className={sf.filterActions}>
-                            <input
-                                type="button"
-                                className={sf.submitButton}
-                                value={t('common.search')}
-                                onClick={() => {}}
-                            />
-                            <input
-                                type="button"
+                            <Button className={sf.submitButton} onClick={() => {}}>
+                                {t('common.search')}
+                            </Button>
+                            <Button
                                 className={sf.warningButton}
-                                value={t('common.reset')}
                                 onClick={() => setSearchName('')}
                                 aria-label={t('customItems.search.resetAria')}
-                            />
+                            >
+                                {t('common.reset')}
+                            </Button>
                         </div>
                         {visibleItems.length === 0 ? (
-                            <p className={styles.muted}>
+                            <Muted>
                                 <SpookyArt
                                     name="spooky_assets_0011"
                                     width={128}
                                     style={{ display: 'block', margin: '0 auto 10px' }}
                                 />
                                 {t('customItems.myItems.noResults')}
-                            </p>
+                            </Muted>
                         ) : (
                             <div className={`${styles.itemGrid} ${styles.searchResults}`}>
                                 {visibleItems.map((item) => (
@@ -1338,20 +1307,22 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                             />
                                         }
                                         topRight={
-                                            <button
+                                            <Button
                                                 type="button"
+                                                size="sm"
                                                 className={styles.editIconBtn}
                                                 onClick={stop(() => startEdit(item))}
                                                 aria-label={`${t('common.edit')} ${item.name}`}
                                                 title={t('common.edit')}
                                             >
                                                 <EditIcon />
-                                            </button>
+                                            </Button>
                                         }
                                         actions={
                                             <div className={styles.cardActions}>
-                                                <button
+                                                <Button
                                                     type="button"
+                                                    size="sm"
                                                     className={`${styles.rowBtn}${
                                                         item.isPublic ? ` ${styles.rowBtnPublic}` : ''
                                                     }`}
@@ -1366,32 +1337,35 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                                     {item.isPublic
                                                         ? t('database.publicBadge')
                                                         : t('database.publicise')}
-                                                </button>
-                                                <button
+                                                </Button>
+                                                <Button
                                                     type="button"
+                                                    size="sm"
                                                     className={styles.rowBtn}
                                                     onClick={stop(() => addToBuild(item))}
                                                 >
                                                     {addedId === item.id
                                                         ? t('customItems.myItems.added')
                                                         : t('customItems.myItems.addToBuild')}
-                                                </button>
-                                                <button
+                                                </Button>
+                                                <Button
                                                     type="button"
+                                                    size="sm"
                                                     className={styles.rowBtn}
                                                     onClick={stop(() => copyShareLink(item))}
                                                 >
                                                     {copiedId === item.id ? t('common.copied') : t('common.copyLink')}
-                                                </button>
-                                                <button
+                                                </Button>
+                                                <Button
                                                     type="button"
+                                                    size="sm"
                                                     className={`${styles.rowBtn} ${styles.rowBtnDanger}`}
                                                     onClick={stop(() => requestDeleteItem(item))}
                                                 >
                                                     {confirmDeleteId === item.id
                                                         ? t('customItems.confirm')
                                                         : t('common.delete')}
-                                                </button>
+                                                </Button>
                                             </div>
                                         }
                                     />
@@ -1401,6 +1375,6 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                     </>
                 )}
             </main>
-        </div>
+        </Page>
     );
 }
