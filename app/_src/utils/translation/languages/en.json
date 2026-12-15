@@ -719,6 +719,8 @@
     "items.history.empty": "No stat history yet.",
     "items.history.last": "last",
     "items.history.lastUpdated": "last updated",
+    "items.history.loadFailed": "Could not load the change history.",
+    "items.history.loading": "Loading changes...",
     "items.history.noLongerInGame": "no longer in game",
     "items.history.removedFromGame": "Removed from the game",
     "items.searchForm.favourites": "Favourites",
