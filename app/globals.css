@@ -554,9 +554,9 @@ html input[role='combobox'] {
 
 /* No square corners: every element gets the same radius. The exact radius is
    user-adjustable (Settings -> Round corners -> Corner radius) via
-   --round-radius, defaulting to the 8px the rounded look shipped with. */
+   --round-radius, defaulting to 2px. */
 html[data-round='true'] * {
-    border-radius: var(--round-radius, 8px) !important;
+    border-radius: var(--round-radius, 2px) !important;
 }
 
 /* ...but not icon artwork: an <svg> has overflow: hidden by default, so a
