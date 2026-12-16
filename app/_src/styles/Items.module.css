@@ -140,11 +140,6 @@
 .charmCardWrap {
     position: relative;
     display: inline-block;
-    touch-action: pan-y;
-}
-
-.builderStatCard {
-    touch-action: pan-y;
 }
 
 /* The charm being dragged reorders the equipped list. */
@@ -381,6 +376,23 @@
 .resultCount {
     color: var(--text-2);
     margin: 6px 0 10px;
+}
+
+.historyLinkRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: -4px 0 8px;
+}
+
+.historyLink {
+    font-size: 13px;
+    color: var(--accent-line, var(--accent, #4a78fc));
+    text-decoration: none;
+}
+
+.historyLink:hover {
+    text-decoration: underline;
 }
 
 .enchants {
@@ -1320,9 +1332,7 @@
 
 .dragHandle {
     cursor: grab;
-    touch-action: none;
     user-select: none;
-    touch-action: none;
     color: var(--text-2);
     font-size: 14px;
     line-height: 1;
@@ -2654,12 +2664,6 @@ div.builderStatCard {
     .czSkillRow {
         flex: 1 1 100%;
     }
-
-    /* Keep the point checkboxes (and the enhancement box beside them) aligned
-       to the right edge of the full-width mobile rows. */
-    .skillChecks {
-        margin-left: auto;
-    }
 }
 
 /* Phones: the top-row clusters fold into dropdowns. Region/class/spec and
@@ -2819,13 +2823,12 @@ div.builderStatCard {
     position: fixed;
     inset: 0;
     z-index: 300;
-    background: rgba(0, 0, 0, 0.55);
+    background: rgba(0, 0, 0, 0.6);
     /* Frost the page behind the dialog (matches the footer/invite modal). */
-    -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
     display: flex;
     overflow-y: auto;
-    padding: 20px;
+    padding: 16px;
 }
 
 /* The dialog mirrors the app's cards (database/custom-item): solid card
@@ -2833,16 +2836,19 @@ div.builderStatCard {
    the title and a close button. */
 .setsModalDialog {
     margin: auto;
-    width: min(1120px, 100%);
-    background: var(--glass-menu);
+    width: min(1050px, 100%);
+    background: #111111;
     border: 2px solid var(--glass-border);
     box-shadow: var(--shadow-elevated);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
-    padding: 24px;
+    padding: 18px;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 14px;
+}
+
+:global(html[data-theme='light']) .setsModalDialog,
+:global(html[data-theme='glass-light']) .setsModalDialog {
+    background: #ffffff;
 }
 
 .setsModalHead {
@@ -2850,10 +2856,17 @@ div.builderStatCard {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--glass-border);
+}
+
+/* Divider, not a surface: square ends under Round corners. */
+:global(html[data-round='true']) .setsModalHead {
+    border-radius: 0 !important;
 }
 
 .setsModalTitle {
-    font-size: 1.5rem;
+    font-size: 17px;
     font-weight: 600;
     color: var(--text-1);
 }
@@ -2862,11 +2875,11 @@ div.builderStatCard {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 34px;
-    height: 34px;
+    width: 30px;
+    height: 30px;
     padding: 0;
-    border: 2px solid var(--control-border);
-    background: var(--glass-1);
+    border: 2px solid var(--glass-border);
+    background: var(--glass-2);
     color: var(--text-2);
     font-size: 15px;
     line-height: 1;
@@ -2879,7 +2892,7 @@ div.builderStatCard {
 
 .setsModalClose:hover {
     border-color: var(--accent-line, var(--control-border-hover));
-    background: var(--glass-2);
+    background: var(--glass-1);
     color: var(--text-1);
 }
 
@@ -2908,73 +2921,41 @@ div.builderStatCard {
 .setsPanel {
     width: min(1050px, 100%);
     margin: 4px auto 10px;
-    padding: 16px;
+    padding: 10px 12px;
     border: 2px solid var(--glass-border);
     background: var(--glass-1);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
 }
 
 .setsHint {
     margin: 0;
     color: var(--text-2);
     font-size: 13px;
-    line-height: 1.5;
     text-align: center;
 }
 
 .setsColumns {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 24px;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
     align-items: start;
 }
 
 .setsGroup {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
     min-width: 0;
 }
 
-/* Builder skill sets: the copy-from-builds section gets the full top row,
-   with saved skill and infusion sets side by side underneath. */
-.savedSetsColumns > .setsGroup:first-child {
-    grid-column: 1 / -1;
-    padding-bottom: 24px;
-    border-bottom: 1px solid var(--glass-border);
-}
-
-.savedSetsColumns > .setsGroup:nth-child(3) {
-    padding-left: 24px;
-    border-left: 1px solid var(--glass-border);
-}
-
-.savedSetsColumns > .setsGroupWide {
-    grid-column: 1 / -1;
-}
-
-/* Stat sets dialog: item copy and saved sets columns. */
-.statSetsColumns > .setsGroup + .setsGroup {
-    padding-left: 24px;
-    border-left: 1px solid var(--glass-border);
-}
-
 .setsGroupTitle {
-    margin: 0 0 2px;
+    margin: 0 0 6px;
     font-size: 13px;
     font-weight: 700;
     color: var(--text-1);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    letter-spacing: 0.02em;
 }
 
 .setsEmpty {
     margin: 2px 0;
-    padding: 4px 0;
     color: var(--text-2);
-    font-size: 14px;
-    line-height: 1.5;
+    font-size: 12px;
     font-style: italic;
 }
 
@@ -2983,19 +2964,18 @@ div.builderStatCard {
    the public database picker). */
 .setsSourceSwitch {
     display: flex;
-    gap: 8px;
-    margin-bottom: 2px;
+    gap: 4px;
+    margin-bottom: 6px;
 }
 
 .setsSourceBtn {
     flex: 1;
-    min-height: 38px;
-    padding: 6px 10px;
-    border: 2px solid var(--glass-border);
+    padding: 3px 8px;
+    border: 2px solid var(--control-border);
     border-radius: 0;
     background: var(--glass-1);
     color: var(--text-2);
-    font-size: 13px;
+    font-size: 12px;
     cursor: pointer;
     transition:
         border-color 150ms ease,
@@ -3009,24 +2989,23 @@ div.builderStatCard {
 }
 
 .setsSourceBtnActive {
-    border-color: var(--accent-line, var(--accent, #9c59d1));
-    background: var(--glass-2);
+    border-color: var(--accent-line, var(--control-border-hover));
+    background: var(--surface-2);
     color: var(--text-1);
     font-weight: 700;
 }
 
-/* The logged-out hint takes the full width under the copy-from-builds list. */
+/* The logged-out hint takes the width of the two hidden set columns. */
 .setsGroupWide {
-    grid-column: 1 / -1;
+    grid-column: span 2;
 }
 
 /* Fixed-height scroll area for the "copy from your builds" list: filtering
    it must not resize the dialog (which would re-center it and make the modal
    jump while searching). */
 .setsBuildList {
-    height: 250px;
+    height: 220px;
     overflow-y: auto;
-    padding-right: 4px;
 }
 
 .setsBuildList .setsList {
@@ -3037,37 +3016,27 @@ div.builderStatCard {
 .setsList {
     list-style: none;
     margin: 0;
-    padding: 0 4px 0 0;
-    max-height: 280px;
+    padding: 0;
+    max-height: 220px;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 4px;
 }
 
 .setsRow {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 14px;
-    padding: 10px 12px;
-    background: var(--glass-2);
+    gap: 8px;
+    padding: 5px 6px;
+    background: var(--surface-2);
     border: 1px solid var(--glass-border);
-    border-radius: var(--round-radius, 0);
-    transition:
-        border-color 150ms ease,
-        background-color 150ms ease;
-}
-
-.setsRow:hover {
-    border-color: var(--control-border-hover);
-    background: var(--glass-1);
 }
 
 .setsRowName {
     min-width: 0;
-    font-size: 14px;
-    font-weight: 500;
+    font-size: 12px;
     color: var(--text-1);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -3076,29 +3045,25 @@ div.builderStatCard {
 
 .setsMeta {
     display: block;
-    margin-top: 3px;
     color: var(--text-2);
-    font-size: 12px;
-    font-weight: 400;
+    font-size: 11px;
 }
 
 .setsRowActions {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 6px;
+    gap: 4px;
     flex-shrink: 0;
 }
 
 .setsBtn {
-    min-height: 34px;
-    padding: 6px 12px;
+    padding: 3px 10px;
     border: 2px solid var(--control-border);
     border-radius: 0;
     background: var(--glass-1);
     color: var(--text-1);
-    font-size: 13px;
-    font-weight: 600;
+    font-size: 12px;
     cursor: pointer;
     flex-shrink: 0;
     transition:
@@ -3107,7 +3072,7 @@ div.builderStatCard {
 }
 
 .setsBtn:hover:not(:disabled) {
-    border-color: var(--accent-line, var(--accent, #9c59d1));
+    border-color: var(--accent-line, var(--control-border-hover));
     background: var(--glass-2);
 }
 
@@ -3116,49 +3081,29 @@ div.builderStatCard {
     opacity: 0.6;
 }
 
-.setsBtnDanger {
-    border-color: color-mix(in srgb, var(--negative, #ce2d27) 65%, var(--control-border));
-    color: var(--negative, #ce2d27);
-}
-
 .setsBtnDanger:hover:not(:disabled) {
-    border-color: var(--negative, #ce2d27);
-    background: color-mix(in srgb, var(--negative, #ce2d27) 16%, transparent);
+    border-color: #e0526b;
 }
 
 .setsSaveRow {
     display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.setsSaveRow .setsBtn {
-    min-height: 42px;
-    padding: 0 16px;
+    gap: 6px;
+    margin-bottom: 6px;
 }
 
 .setsInput {
     flex: 1;
     min-width: 0;
-    height: 42px;
-    background: var(--glass-1);
-    border: 2px solid var(--glass-border);
+    background: var(--glass-2);
+    border: 1px solid var(--control-border);
     color: var(--text-1);
-    padding: 0 12px;
+    padding: 5px 8px;
     border-radius: 0;
-    font-size: 14px;
-    box-sizing: border-box;
-    transition:
-        border-color 150ms ease,
-        background-color 150ms ease;
-}
-
-.setsInput:hover {
-    border-color: var(--control-border-hover);
+    font-size: 12px;
 }
 
 .setsInput:focus {
-    border-color: var(--accent-line, var(--control-border-focus));
+    border-color: var(--control-border-focus);
     outline: none;
 }
 
@@ -3182,24 +3127,10 @@ div.builderStatCard {
 @media (max-width: 992px) {
     .setsColumns {
         grid-template-columns: 1fr;
-        gap: 16px;
+        gap: 12px;
     }
 
-    .savedSetsColumns > .setsGroup:first-child {
-        grid-column: auto;
-        padding-bottom: 0;
-        border-bottom: 0;
-    }
-
-    .savedSetsColumns > .setsGroup:nth-child(n + 2),
-    .statSetsColumns > .setsGroup + .setsGroup {
-        padding-top: 16px;
-        padding-left: 0;
-        border-top: 1px solid var(--glass-border);
-        border-left: 0;
-    }
-
-    .savedSetsColumns > .setsGroupWide {
+    .setsGroupWide {
         grid-column: auto;
     }
 }

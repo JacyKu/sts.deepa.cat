@@ -1,16 +1,11 @@
-import {
-    getItemData,
-    getItemDataVersion,
-    getSkillsData,
-    getSkillsVersion,
-    getCzVersion,
-    trimItemDataForBuilder,
-} from '../_src/utils/itemsData';
+import { Suspense } from 'react';
+import { getItemData, getItemDataVersion, getSkillsData, getSkillsVersion, getCzVersion } from '../_src/utils/itemsData';
 import { getLinkPreviewTitle, getLinkPreviewDescription, getSetPreviewDescription } from '../_src/utils/buildPreview';
 import { referencedCustomItemExtras, getPublicSkillSet } from '../../lib/sts-builds';
 import { getBuildItemHashes } from '../_src/utils/builder/buildUrlCodec';
 import { getDiscordUser } from '../../lib/session';
 import { BuilderDataView } from '../_src/components/builderDataView';
+import BuilderSkeleton from '../_src/components/builderSkeleton';
 import BootstrapStyles from '../_src/components/bootstrapStyles';
 
 const keywords = 'Monumenta, Minecraft, MMORPG, Items, Builder';
@@ -101,7 +96,9 @@ export default async function Page({ searchParams }) {
     return (
         <>
             <BootstrapStyles />
-            <BuilderView build={build} setId={setId} />
+            <Suspense fallback={<BuilderSkeleton />}>
+                <BuilderView build={build} setId={setId} />
+            </Suspense>
         </>
     );
 }
@@ -110,11 +107,8 @@ async function BuilderView({ build, setId }) {
     const user = await getDiscordUser();
     const hashes = getBuildItemHashes(build);
     // Only the data versions and the (small) referenced custom items travel in
-    // the HTML; the item database is fetched client-side and cached. Preloading
-    // the versioned fetch lets it run alongside the JS/CSS instead of starting
-    // only after hydration.
-    const [itemData, itemsVersion, skillsVersion, czVersion, extraItems] = await Promise.all([
-        getItemData(),
+    // the HTML; the item database is fetched client-side and cached.
+    const [itemsVersion, skillsVersion, czVersion, extraItems] = await Promise.all([
         getItemDataVersion(),
         getSkillsVersion(),
         getCzVersion(),
@@ -128,7 +122,6 @@ async function BuilderView({ build, setId }) {
             itemsVersion={itemsVersion}
             skillsVersion={skillsVersion}
             czVersion={czVersion}
-            initialItemData={trimItemDataForBuilder(itemData)}
             extraItems={extraItems}
         />
     );

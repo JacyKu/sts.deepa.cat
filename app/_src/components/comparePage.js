@@ -10,7 +10,6 @@ import { computeCharmTotals } from './builder/charmSelector';
 import { decodeBuildParam } from '../utils/builder/buildUrlCodec';
 import CheckboxWithLabel from './items/checkboxWithLabel';
 import { useTranslation } from './useTranslation';
-import { Badge, Button, Card, ErrorText, Input, Muted, Page, SuccessText, Title } from './ui';
 
 // Stat categories, matching the builder's stat cards (buildForm.js) and the
 // categories of Monumenta's Player Stats calculator. Values are read from the
@@ -694,13 +693,10 @@ export default function ComparePage({ itemData }) {
     const showCompare = left && !left.error && leftParsed && right && !right.error && rightParsed;
 
     return (
-        <Page>
-            <Title>
-                {t('compare.title')}{' '}
-                <Badge variant="accent" className={styles.experimentalBadge}>
-                    {t('compare.experimental')}
-                </Badge>
-            </Title>
+        <div className={styles.container}>
+            <h1 className={styles.pageTitle}>
+                {t('compare.title')} <span className={styles.experimentalBadge}>{t('compare.experimental')}</span>
+            </h1>
 
             <div className={styles.pickers}>
                 {['left', 'right'].map((side) => {
@@ -709,13 +705,14 @@ export default function ComparePage({ itemData }) {
                     const list = suggestions[side];
                     const open = suggestOpen[side];
                     return (
-                        <Card key={side} className={styles.picker}>
+                        <div key={side} className={styles.picker}>
                             <span className={styles.pickerTitle}>
                                 {side === 'left' ? t('compare.buildA') : t('compare.buildB')}
                             </span>
                             <div className={styles.pickerRow}>
                                 <div className={styles.pickerInputWrap}>
-                                    <Input
+                                    <input
+                                        type="text"
                                         className={styles.pickerInput}
                                         placeholder={
                                             side === 'left' ? t('compare.searchLeft') : t('compare.searchRight')
@@ -768,21 +765,24 @@ export default function ComparePage({ itemData }) {
                                         </div>
                                     )}
                                 </div>
-                                <Button onClick={() => loadSide(side)} disabled={loadingSide === side}>
+                                <button
+                                    type="button"
+                                    className={styles.pickerButton}
+                                    onClick={() => loadSide(side)}
+                                    disabled={loadingSide === side}
+                                >
                                     {loadingSide === side ? t('common.loading') : t('compare.load')}
-                                </Button>
+                                </button>
                             </div>
                             {state && state.error ? (
-                                <ErrorText as="div" className={styles.pickerError}>
-                                    {state.error}
-                                </ErrorText>
+                                <div className={styles.pickerError}>{state.error}</div>
                             ) : parsed ? (
-                                <SuccessText as="div" className={styles.pickerOk}>
+                                <div className={styles.pickerOk}>
                                     {[parsed.className, parsed.specName].filter(Boolean).join(' · ') ||
                                         t('compare.buildLoaded')}
-                                </SuccessText>
+                                </div>
                             ) : null}
-                        </Card>
+                        </div>
                     );
                 })}
             </div>
@@ -812,9 +812,9 @@ export default function ComparePage({ itemData }) {
                     <CompareTable left={leftParsed} right={rightParsed} />
                 </>
             ) : (
-                <Muted className={styles.hint}>{t('compare.hint')}</Muted>
+                <p className={styles.hint}>{t('compare.hint')}</p>
             )}
-        </Page>
+        </div>
     );
 }
 
@@ -830,14 +830,14 @@ function CompareTable({ left, right }) {
     return (
         <>
             <div className={styles.sidesRow}>
-                <Card className={styles.sidePanel}>
+                <div className={styles.sidePanel}>
                     <div className={styles.sideTitle}>{meta(left)}</div>
                     {renderEquipment(left)}
-                </Card>
-                <Card className={styles.sidePanel}>
+                </div>
+                <div className={styles.sidePanel}>
                     <div className={styles.sideTitle}>{meta(right)}</div>
                     {renderEquipment(right)}
-                </Card>
+                </div>
             </div>
 
             <div className={styles.categories}>
@@ -851,7 +851,7 @@ function CompareTable({ left, right }) {
                     }
                     if (rowsByKey.size === 0) return null;
                     return (
-                        <Card as="section" key={cat.key} className={styles.category}>
+                        <section key={cat.key} className={styles.category}>
                             <h2 className={styles.categoryTitle}>{t(cat.title)}</h2>
                             {Array.from(rowsByKey.entries()).map(([labelKey, { left: l, right: r }]) => (
                                 <CompareRow
@@ -862,7 +862,7 @@ function CompareTable({ left, right }) {
                                     invert={Boolean((l || r).invert)}
                                 />
                             ))}
-                        </Card>
+                        </section>
                     );
                 })}
 
@@ -878,7 +878,7 @@ function CompareTable({ left, right }) {
                     }
                     if (rowsByKey.size === 0) return null;
                     return (
-                        <Card as="section" className={styles.category}>
+                        <section className={styles.category}>
                             <h2 className={styles.categoryTitle}>{t('compare.charmStats')}</h2>
                             {Array.from(rowsByKey.entries()).map(([key, { left: l, right: r }]) => {
                                 const rowDef = l || r;
@@ -892,7 +892,7 @@ function CompareTable({ left, right }) {
                                     />
                                 );
                             })}
-                        </Card>
+                        </section>
                     );
                 })()}
             </div>

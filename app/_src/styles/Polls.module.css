@@ -30,7 +30,6 @@
     margin: 16px 0 0;
     font-size: 15px;
     font-weight: 700;
-    line-height: normal;
     color: var(--text-1, #eee);
 }
 
@@ -63,6 +62,25 @@
     font-size: 15px;
     font-weight: 700;
     color: var(--text-1, #eee);
+}
+
+/* Chip-sized badges, like item chips and run counts. */
+.badge {
+    padding: 2px 8px;
+    font-size: 12px;
+    border: 1px solid var(--glass-border, #444);
+    background: var(--glass-2, rgba(255, 255, 255, 0.06));
+    color: var(--text-2, #bbb);
+    white-space: nowrap;
+}
+
+.statusOpen {
+    border-color: rgba(97, 184, 111, 0.5);
+    color: #7bd89a;
+}
+
+.statusClosed {
+    color: var(--text-2, #888);
 }
 
 .meta {
@@ -160,7 +178,6 @@
     flex: 0 0 auto;
     width: 26px;
     height: 26px;
-    padding: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -293,10 +310,17 @@
     text-decoration: underline;
 }
 
+.muted {
+    margin: 0;
+    color: var(--text-2, #bbb);
+}
+
 .error {
     margin: 8px 0 0;
+    color: #fc5454;
 }
 
 .notice {
     margin: 8px 0 0;
+    color: #7bd89a;
 }

@@ -14,7 +14,6 @@ import { getStsBase } from '../utils/base';
 import { isSearchCacheEnabled, FAVOURITES_SEARCH_CACHE_KEY } from '../utils/cachePrefs';
 import { useLanguageContext } from './languageContext';
 import { translate } from '../utils/translation/translate';
-import { Button, ErrorText, Input, Muted, Page, Title } from './ui';
 
 export default function FavouritesPage() {
     const { lang } = useLanguageContext();
@@ -142,10 +141,10 @@ export default function FavouritesPage() {
     }
 
     return (
-        <Page>
-            <Title>
+        <div className={styles.page}>
+            <h1 className={styles.title}>
                 <TranslatableText identifier="database.favTitle" />
-            </Title>
+            </h1>
             <MyPagesTabs active="favourites" className={styles.myTabs} />
             {user && (
                 <DatabaseTabs
@@ -165,26 +164,29 @@ export default function FavouritesPage() {
             {!authChecked || (user && !loaded) ? (
                 <DatabaseSkeleton />
             ) : !user ? (
-                <Muted as="div" center className={styles.muted}>
+                <div className={styles.muted}>
                     <p>
                         <TranslatableText identifier="database.favLogin" />
                     </p>
-                    <Button as="a" href={`/api/auth/discord/login?next=${encodeURIComponent('/builds/favourites')}`}>
+                    <a
+                        className={styles.loginBtn}
+                        href={`/api/auth/discord/login?next=${encodeURIComponent('/builds/favourites')}`}
+                    >
                         <TranslatableText identifier="auth.loginWithDiscord" />
-                    </Button>
-                </Muted>
+                    </a>
+                </div>
             ) : error ? (
-                <ErrorText center>
+                <p className={styles.error}>
                     <TranslatableText identifier="database.loadError" />
-                </ErrorText>
+                </p>
             ) : builds.length === 0 && !searchName.trim() ? (
-                <Muted center className={styles.muted}>
+                <p className={styles.muted}>
                     <TranslatableText identifier="database.favEmpty" />
-                </Muted>
+                </p>
             ) : (
                 <>
-                    <Input
-                        variant="search"
+                    <input
+                        type="text"
                         className={styles.searchName}
                         value={searchName}
                         onChange={(e) => setSearchName(e.target.value)}
@@ -207,23 +209,23 @@ export default function FavouritesPage() {
                         />
                     </div>
                     {builds.length === 0 ? (
-                        <Muted center className={styles.muted}>
+                        <p className={styles.muted}>
                             <SpookyArt
                                 name="spooky_assets_0011"
                                 width={128}
                                 style={{ display: 'block', margin: '0 auto 10px' }}
                             />
                             <TranslatableText identifier="database.empty" />
-                        </Muted>
+                        </p>
                     ) : (
                         <InfiniteScroll
                             className={styles.grid}
                             hasMore={hasMore}
                             next={() => loadPage(pageRef.current + 1, false)}
                             loader={
-                                <Muted center className={styles.muted}>
+                                <p className={styles.muted}>
                                     <TranslatableText identifier="database.end" />
-                                </Muted>
+                                </p>
                             }
                         >
                             {builds.map((build) => (
@@ -239,6 +241,6 @@ export default function FavouritesPage() {
                     )}
                 </>
             )}
-        </Page>
+        </div>
     );
 }

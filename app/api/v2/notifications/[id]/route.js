@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import crypto from 'node:crypto';
 import { deleteNotification } from '../../../../../lib/sts-builds';
+import { notificationsBus } from '../../../../../lib/notifications-bus';
 
 // Removes a site announcement. Bot only - the site owner deletes through the
 // Discord bot's owner-only commands, never from the client side.
@@ -22,6 +23,8 @@ export async function DELETE(request, { params }) {
         return NextResponse.json({ error: 'invalid id' }, { status: 400 });
     }
     const ok = deleteNotification(id);
+    // Broadcast the fresh list to open SSE clients (/notifications/stream).
+    notificationsBus.emit('change');
     return NextResponse.json({ ok });
 }
 

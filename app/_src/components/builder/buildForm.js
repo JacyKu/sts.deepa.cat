@@ -1,17 +1,12 @@
 import Select, { components } from 'react-select';
 import { createPortal } from 'react-dom';
-import dynamic from 'next/dynamic';
 import SelectInput from '../items/selectInput';
 import FloatingLabel from '../items/floatingLabel';
 import CheckboxWithLabel from '../items/checkboxWithLabel';
-
-// Tile components bring in the sprite-position table. A blank builder does not
-// render any tiles, so load them on demand instead of shipping that table in
-// the initial route bundle.
-const ItemTile = dynamic(() => import('../items/itemTile'));
-const MasterworkableItemTile = dynamic(() => import('../items/masterworkableItemTile'));
-const CharmTile = dynamic(() => import('../items/charmTile'));
-const ConsumableTile = dynamic(() => import('../items/consumableTile'));
+import ItemTile from '../items/itemTile';
+import MasterworkableItemTile from '../items/masterworkableItemTile';
+import CharmTile from '../items/charmTile';
+import ConsumableTile from '../items/consumableTile';
 import BuildImportBar from './buildImportBar';
 import SavedSetsPanel from './savedSetsPanel';
 import BuilderHeader from '../items/builderHeader';
@@ -20,7 +15,6 @@ import MarkdownToolbar from '../markdownToolbar';
 import styles from '../../styles/Items.module.css';
 import React from 'react';
 import { getStsBase } from '../../utils/base';
-import { startPointerDrag } from '../../utils/pointerDrag';
 
 import Stats from '../../utils/builder/stats';
 import TranslatableText from '../translatableText';
@@ -334,18 +328,15 @@ function applyStoredOrder(items, keyOf, container) {
     });
 }
 
-// Move `fromKey` directly before or after `toKey` in the given (already-
-// sorted) list. The side is decided from where the pointer crosses the target
-// row, so a drop lands at the pointer's position in the list.
-function moveInOrder(list, keyOf, fromKey, toKey, after = false) {
+// Move `fromKey` to `toKey`'s slot in the given (already-sorted) list.
+function moveInOrder(list, keyOf, fromKey, toKey) {
     const next = [...list];
     const from = next.findIndex((it) => keyOf(it) === fromKey);
-    const to = next.findIndex((it) => keyOf(it) === toKey);
-    if (from === -1 || to === -1 || from === to) return list;
+    if (from === -1) return next;
     const [moved] = next.splice(from, 1);
-    const target = next.findIndex((it) => keyOf(it) === toKey);
-    if (target === -1) return list;
-    next.splice(after ? target + 1 : target, 0, moved);
+    const to = next.findIndex((it) => keyOf(it) === toKey);
+    if (to === -1) next.push(moved);
+    else next.splice(to, 0, moved);
     return next;
 }
 
@@ -803,45 +794,6 @@ function recalcBuild(data, itemData) {
     return tempStats;
 }
 
-// The exact FormData entries an untouched builder submits. Initializing the
-// fresh builder with these lets the first render already show the base stats
-// (server-side too), instead of computing and rendering them again in a
-// layout effect after hydration.
-const EMPTY_BUILD_FORM_DATA = {
-    region: '3',
-    class: 'None',
-    mainhand: 'None',
-    offhand: 'None',
-    helmet: 'None',
-    chestplate: 'None',
-    leggings: 'None',
-    boots: 'None',
-    charm: 'None',
-    misc: 'on',
-    health: '100',
-    dr: 'on',
-    drhn: 'on',
-    ehp: 'on',
-    ehpr: 'on',
-    melee: 'on',
-    projectile: 'on',
-    magic: 'on',
-    delveEnabled: '0',
-    infusionsEnabled: '0',
-    tenacity: '0',
-    vitality: '0',
-    vigor: '0',
-    focus: '0',
-    perspicacity: '0',
-    basicInfusionCounts: '{"tenacity":0,"vitality":0,"vigor":0,"focus":0,"perspicacity":0,"acumen":0}',
-    potions: '[]',
-    potionPicker: '',
-};
-
-export function getEmptyBuildStats(itemData) {
-    return recalcBuild(EMPTY_BUILD_FORM_DATA, itemData);
-}
-
 // resolveBasicInfusions below enumerates up to 7^6 item -> infusion
 // assignments, and the total number boxes call it on every keystroke.
 // Identical inputs always produce the identical assignment, so keep the last
@@ -858,11 +810,7 @@ const infusionResolveCache = new Map();
 // settle - the displayed stats lag imperceptibly and the calculation itself
 // is unchanged.
 const statsRecalcPending = { timer: null, itemNames: null, itemData: null, setStats: null, update: null };
-function applyStatsUpdate(itemNames, itemData, setStats, update, delay = 120) {
-    if (delay === 0) {
-        applyStatsUpdateNow(itemNames, itemData, setStats, update);
-        return;
-    }
+function applyStatsUpdate(itemNames, itemData, setStats, update) {
     statsRecalcPending.itemNames = itemNames;
     statsRecalcPending.itemData = itemData;
     statsRecalcPending.setStats = setStats;
@@ -876,7 +824,7 @@ function applyStatsUpdate(itemNames, itemData, setStats, update, delay = 120) {
             s(tempStats);
             u(tempStats);
         });
-    }, delay);
+    }, 120);
 }
 
 // The immediate variant, used when restoring a build/draft: that work runs in a
@@ -1286,7 +1234,7 @@ export default function BuildForm({
         if (!Number.isFinite(full)) return undefined;
         return `${t(identifier)}: ${Number(full.toFixed(6))}${percent ? '%' : ''}`;
     };
-    const [stats, setStats] = React.useState(() => (build ? {} : getEmptyBuildStats(itemData)));
+    const [stats, setStats] = React.useState({});
     const [charms, setCharms] = React.useState([]);
     const { favouriteSet } = useItemFavourites();
     const { enabled: maxMasterworkDefault } = useMaxMasterwork();
@@ -1520,131 +1468,37 @@ export default function BuildForm({
     // Drag-to-reorder of skill/ability lists. dragState drives styling; the
     // ref holds the in-flight drag so handlers never read stale state.
     // dragTarget tracks which row the pointer is over (drop highlight).
-    // Pointer events are used instead of HTML5 drag-and-drop so it works with
-    // mouse, touch and pen (including mobile).
     const [dragState, setDragState] = React.useState(null); // { container, key }
     const dragStateRef = React.useRef(null);
     const [dragTarget, setDragTarget] = React.useState(null); // { container, key }
     const dragTargetRef = React.useRef(null);
     const [orderVersion, setOrderVersion] = React.useState(0);
-    const dragCleanupRef = React.useRef(null);
 
-    React.useEffect(
-        () => () => {
-            if (dragCleanupRef.current) dragCleanupRef.current();
-        },
-        []
-    );
-
-    function startSkillDrag(container, key, e, sortedList, keyOf) {
-        if (!container || !sortedList) return;
-        if (e.pointerType === 'mouse' && e.button !== 0) return;
-        if (dragStateRef.current) return;
-        e.preventDefault();
-        const handle = e.currentTarget;
-        const row = handle.closest('[data-drag-row]') || handle;
-        let ghost = null;
-        if (row) {
-            ghost = row.cloneNode(true);
-            // The ghost is visual only: it must not look like a drop target.
-            ghost.removeAttribute('data-drag-row');
-            ghost.removeAttribute('data-drag-container');
-            ghost.removeAttribute('data-drag-key');
-            ghost.setAttribute('aria-hidden', 'true');
-            ghost.style.position = 'fixed';
-            ghost.style.left = `${e.clientX - 24}px`;
-            ghost.style.top = `${e.clientY - 18}px`;
-            ghost.style.width = `${row.offsetWidth}px`;
-            ghost.style.pointerEvents = 'none';
-            ghost.style.opacity = '0.85';
-            ghost.style.zIndex = '9999';
-            ghost.style.margin = '0';
-            document.body.appendChild(ghost);
+    function startSkillDrag(container, key, e) {
+        if (e.dataTransfer) {
+            e.dataTransfer.setData('text/plain', `${container}:${key}`);
+            e.dataTransfer.effectAllowed = 'move';
+            // Custom drag image: a ghost copy of the whole row (the default
+            // is just the tiny handle, which feels unresponsive).
+            const handle = e.currentTarget;
+            const row = handle.closest(`.${styles.skillRow}`) || handle;
+            if (row) {
+                const ghost = row.cloneNode(true);
+                ghost.style.position = 'fixed';
+                ghost.style.left = '-9999px';
+                ghost.style.top = '-9999px';
+                ghost.style.width = `${row.offsetWidth}px`;
+                ghost.style.pointerEvents = 'none';
+                ghost.style.opacity = '0.85';
+                document.body.appendChild(ghost);
+                e.dataTransfer.setDragImage(ghost, 24, 18);
+                requestAnimationFrame(() => ghost.remove());
+            }
         }
-        const d = {
-            container,
-            key,
-            keys: sortedList.map(keyOf),
-            pointerId: e.pointerId,
-            ghost,
-        };
-        dragStateRef.current = d;
+        dragStateRef.current = { container, key };
         dragTargetRef.current = null;
         setDragState({ container, key });
         setDragTarget(null);
-
-        const findTargetRow = (x, y) => {
-            const el = document.elementFromPoint(x, y);
-            const target = el && el.closest ? el.closest('[data-drag-row]') : null;
-            if (!target || target.dataset.dragContainer !== container) return null;
-            return target;
-        };
-
-        const onMove = (event) => {
-            if (!dragStateRef.current || event.pointerId !== d.pointerId) return;
-            if (d.ghost) {
-                d.ghost.style.left = `${event.clientX - 24}px`;
-                d.ghost.style.top = `${event.clientY - 18}px`;
-            }
-            // Auto-scroll the page while hovering near its edges.
-            const MARGIN = 80;
-            if (event.clientY < MARGIN) window.scrollBy(0, -18);
-            else if (event.clientY > window.innerHeight - MARGIN) window.scrollBy(0, 18);
-
-            const targetRow = findTargetRow(event.clientX, event.clientY);
-            if (!targetRow) {
-                if (dragTargetRef.current) {
-                    dragTargetRef.current = null;
-                    setDragTarget(null);
-                }
-                return;
-            }
-            const targetKeyStr = targetRow.dataset.dragKey;
-            const current = dragStateRef.current;
-            if (!current) return;
-            const targetKey = current.keys.find((k) => String(k) === targetKeyStr);
-            if (targetKey !== undefined && String(current.key) !== targetKeyStr) {
-                // In a wrapping grid the rows flow left to right when they fit
-                // side by side; on narrow screens they stack full-width. Use the
-                // matching axis to decide before/after the target row.
-                const rect = targetRow.getBoundingClientRect();
-                const parentWidth = targetRow.parentElement ? targetRow.parentElement.getBoundingClientRect().width : 0;
-                const horizontal = parentWidth > 0 && rect.width < parentWidth * 0.75;
-                const after = horizontal
-                    ? event.clientX > rect.left + rect.width / 2
-                    : event.clientY > rect.top + rect.height / 2;
-                const next = moveInOrder(current.keys, (k) => k, current.key, targetKey, after);
-                if (next !== current.keys) {
-                    current.keys = next;
-                    writeOrder(current.container, next);
-                    setOrderVersion((v) => v + 1);
-                }
-            }
-            const overKey = targetKey !== undefined ? targetKey : targetKeyStr;
-            if (dragTargetRef.current?.key !== overKey) {
-                dragTargetRef.current = { container, key: overKey };
-                setDragTarget({ container, key: overKey });
-            }
-        };
-
-        const finish = () => {
-            if (dragStateRef.current !== d) return;
-            endSkillDrag();
-        };
-        const onBlur = () => finish();
-
-        dragCleanupRef.current = () => {
-            window.removeEventListener('pointermove', onMove);
-            window.removeEventListener('pointerup', finish);
-            window.removeEventListener('pointercancel', finish);
-            window.removeEventListener('blur', onBlur);
-            dragCleanupRef.current = null;
-            if (d.ghost) d.ghost.remove();
-        };
-        window.addEventListener('pointermove', onMove);
-        window.addEventListener('pointerup', finish);
-        window.addEventListener('pointercancel', finish);
-        window.addEventListener('blur', onBlur);
     }
 
     function endSkillDrag() {
@@ -1652,7 +1506,36 @@ export default function BuildForm({
         dragTargetRef.current = null;
         setDragState(null);
         setDragTarget(null);
-        if (dragCleanupRef.current) dragCleanupRef.current();
+    }
+
+    // On drag-over a row in the same container, move the dragged item to that
+    // row's slot and persist the new order (triggers a re-render via orderVersion).
+    function skillDragOver(e, container, key, sortedList, keyOf) {
+        const d = dragStateRef.current;
+        if (!d || d.container !== container) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        // Highlight the row currently under the pointer.
+        if (dragTargetRef.current?.key !== key) {
+            dragTargetRef.current = { container, key };
+            setDragTarget({ container, key });
+        }
+        if (d.key !== key) {
+            const next = moveInOrder(sortedList, keyOf, d.key, key);
+            writeOrder(container, next.map(keyOf));
+            setOrderVersion((v) => v + 1);
+        }
+        // Auto-scroll the page while hovering near its edges.
+        const MARGIN = 80;
+        if (e.clientY < MARGIN) window.scrollBy(0, -18);
+        else if (e.clientY > window.innerHeight - MARGIN) window.scrollBy(0, 18);
+    }
+
+    function skillDragLeave(key) {
+        if (dragTargetRef.current?.key === key) {
+            dragTargetRef.current = null;
+            setDragTarget(null);
+        }
     }
 
     // Called by HealthControls once the slider/number box is released or the
@@ -1929,7 +1812,7 @@ export default function BuildForm({
         const currentLevel = Math.min(Math.max(Number(delvePoints[slot]) || 0, 1), DELVE_POINT_MAX_PER_SLOT);
         return (
             <div className={styles.delveSlotRow}>
-                <Select classNamePrefix="sts-select"
+                <Select
                     instanceId={`delve-${slot}`}
                     name={`delveInfusion-${slot}`}
                     isDisabled={!hasItem}
@@ -1941,14 +1824,13 @@ export default function BuildForm({
                     onMenuClose={() => setTip(null)}
                     placeholder={t('builder.infusions.placeholder')}
                     menuPosition="absolute"
-                                        menuPlacement="auto"
                     theme={infusionSelectTheme}
                     styles={infusionSelectStyles}
                     components={delveSelectComponents}
                     formatOptionLabel={delveFormatOptionLabel}
                 />
                 {cur && (
-                    <Select classNamePrefix="sts-select"
+                    <Select
                         instanceId={`delveLevel-${slot}`}
                         name={`delveLevel-${slot}`}
                         isSearchable={false}
@@ -1956,7 +1838,6 @@ export default function BuildForm({
                         value={levelOpts.find((o) => o.value === currentLevel) || levelOpts[levelOpts.length - 1]}
                         onChange={(opt) => delveLevelChanged(slot, opt.value)}
                         menuPosition="absolute"
-                                        menuPlacement="auto"
                         theme={infusionSelectTheme}
                         styles={levelSelectStyles}
                         aria-label={`${cur} ${t('builder.infusions.level')}`}
@@ -2190,7 +2071,7 @@ export default function BuildForm({
         }));
         return (
             <div className={styles.delveSlotRow}>
-                <Select classNamePrefix="sts-select"
+                <Select
                     instanceId={`basic-${slot}`}
                     name={`basicInfusion-${slot}`}
                     isDisabled={!hasItem}
@@ -2202,14 +2083,13 @@ export default function BuildForm({
                     onMenuClose={() => setTip(null)}
                     placeholder={t('builder.infusions.placeholder')}
                     menuPosition="absolute"
-                                        menuPlacement="auto"
                     theme={infusionSelectTheme}
                     styles={infusionSelectStyles}
                     components={basicSelectComponents}
                     formatOptionLabel={basicFormatOptionLabel}
                 />
                 {cur && (
-                    <Select classNamePrefix="sts-select"
+                    <Select
                         instanceId={`basicLevel-${slot}`}
                         name={`basicLevel-${slot}`}
                         isSearchable={false}
@@ -2217,7 +2097,6 @@ export default function BuildForm({
                         value={levelOpts.find((o) => o.value === cur.level) || levelOpts[levelOpts.length - 1]}
                         onChange={(opt) => changeBasicLevel(slot, opt.value)}
                         menuPosition="absolute"
-                                        menuPlacement="auto"
                         theme={infusionSelectTheme}
                         styles={levelSelectStyles}
                         aria-label={`${cur.name} ${t('builder.infusions.level')}`}
@@ -3037,36 +2916,21 @@ export default function BuildForm({
             .catch(() => setNotesSaveState('error'));
     }
 
-    // Skill/CZ data is large (skills is ~1.7 MB decoded). Only fetch it when a
-    // class or a CZ region/ability actually needs it, so opening the builder
-    // does not trigger a background parse and full-form re-render right away.
-    const needsSkillsData = gameClass !== 'none' || sharedSet?.kind === 'skills';
     React.useEffect(() => {
-        if (!needsSkillsData || skillsData) return undefined;
-        let cancelled = false;
         loadSkills()
             .then((d) => {
-                if (!cancelled && d && Array.isArray(d.classes)) setSkillsData(d);
+                if (d && Array.isArray(d.classes)) setSkillsData(d);
             })
             .catch(() => {});
-        return () => {
-            cancelled = true;
-        };
-    }, [needsSkillsData, skillsData]);
+    }, []);
 
-    const needsCzData = regionValue === 2 || Object.keys(czAbilities).length > 0;
     React.useEffect(() => {
-        if (!needsCzData || czData) return undefined;
-        let cancelled = false;
         loadCz()
             .then((d) => {
-                if (!cancelled && d && Array.isArray(d.trees)) setCzData(d);
+                if (d && Array.isArray(d.trees)) setCzData(d);
             })
             .catch(() => {});
-        return () => {
-            cancelled = true;
-        };
-    }, [needsCzData, czData]);
+    }, []);
 
     // Prismatic abilities only exist in Celestial Zenith (Ring); drop them when
     // planning a Darkest Depths (Isles) build, once the data is known.
@@ -4116,20 +3980,27 @@ export default function BuildForm({
     // the build is rendered: the saved link, the OG embed and the public
     // database cards.
     const charmDragRef = React.useRef(null);
-    const charmMoveRef = React.useRef(null);
     const [charmDragging, setCharmDragging] = React.useState(null);
 
-    function startCharmDrag(name, event) {
-        startPointerDrag(event, {
-            source: event.currentTarget,
-            ignoreSelector: 'button, a, input, select, textarea',
-            onStart: () => {
-                charmDragRef.current = name;
-                setCharmDragging(name);
-            },
-            onMove: ({ clientX, clientY }) => charmMoveRef.current?.(name, clientX, clientY),
-            onEnd: endCharmDrag,
-        });
+    function startCharmDrag(name, e) {
+        if (e.dataTransfer) {
+            e.dataTransfer.setData('text/plain', `charm:${name}`);
+            e.dataTransfer.effectAllowed = 'move';
+            const row = e.currentTarget.closest(`.${styles.charmCardWrap}`) || e.currentTarget;
+            if (row) {
+                const ghost = row.cloneNode(true);
+                ghost.style.position = 'fixed';
+                ghost.style.left = '-9999px';
+                ghost.style.top = '-9999px';
+                ghost.style.pointerEvents = 'none';
+                ghost.style.opacity = '0.85';
+                document.body.appendChild(ghost);
+                e.dataTransfer.setDragImage(ghost, 30, 30);
+                requestAnimationFrame(() => ghost.remove());
+            }
+        }
+        charmDragRef.current = name;
+        setCharmDragging(name);
     }
 
     function endCharmDrag() {
@@ -4137,22 +4008,20 @@ export default function BuildForm({
         setCharmDragging(null);
     }
 
-    function charmPointerMove(dragged, clientX, clientY) {
-        if (!dragged) return;
-        const element = document.elementFromPoint(clientX, clientY);
-        const card = element && element.closest('[data-charm-name]');
-        const targetName = card && card.dataset.charmName;
-        if (!targetName || targetName === dragged) return;
+    function charmDragOver(name, e) {
+        const dragged = charmDragRef.current;
+        if (!dragged || dragged === name) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
         const names = charms.map((c) => c.name);
         const from = names.indexOf(dragged);
-        const to = names.indexOf(targetName);
+        const to = names.indexOf(name);
         if (from === -1 || to === -1) return;
         const next = [...names];
         next.splice(from, 1);
         next.splice(to, 0, dragged);
         updateCharms(next);
     }
-    charmMoveRef.current = charmPointerMove;
 
     function removeCharm(charm) {
         updateCharms(charms.filter((c) => c.name !== charm.name).map((c) => c.name));
@@ -4192,36 +4061,42 @@ export default function BuildForm({
         setHiddenStatCardsPreference(next);
     }
 
-    function startStatCardDrag(key, event) {
-        startPointerDrag(event, {
-            source: event.currentTarget,
-            ignoreSelector: 'button, a, input, select, textarea',
-            onStart: () => {
-                statCardDragRef.current = key;
-            },
-            onMove: ({ clientX, clientY }) => statCardPointerMove(key, clientX, clientY),
-            onEnd: endStatCardDrag,
-        });
+    function startStatCardDrag(key, e) {
+        if (e.dataTransfer) {
+            e.dataTransfer.setData('text/plain', `statCard:${key}`);
+            e.dataTransfer.effectAllowed = 'move';
+            const card = e.currentTarget;
+            if (card) {
+                const ghost = card.cloneNode(true);
+                ghost.style.position = 'fixed';
+                ghost.style.left = '-9999px';
+                ghost.style.top = '-9999px';
+                ghost.style.pointerEvents = 'none';
+                ghost.style.opacity = '0.85';
+                document.body.appendChild(ghost);
+                e.dataTransfer.setDragImage(ghost, 30, 30);
+                requestAnimationFrame(() => ghost.remove());
+            }
+        }
+        statCardDragRef.current = key;
     }
 
     function endStatCardDrag() {
         statCardDragRef.current = null;
     }
 
-    function statCardPointerMove(dragged, clientX, clientY) {
-        const element = document.elementFromPoint(clientX, clientY);
-        const card = element && element.closest('[data-stat-card-key]');
-        const targetKey = card && card.dataset.statCardKey;
-        if (!dragged || !targetKey || targetKey === dragged) return;
-        setStatCardOrder((prev) => {
-            const from = prev.indexOf(dragged);
-            const to = prev.indexOf(targetKey);
-            if (from === -1 || to === -1 || from === to) return prev;
-            const next = [...prev];
-            const [moved] = next.splice(from, 1);
-            next.splice(to, 0, moved);
-            return next;
-        });
+    function statCardDragOver(key, e) {
+        const dragged = statCardDragRef.current;
+        if (!dragged || dragged === key) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        const from = statCardOrder.indexOf(dragged);
+        const to = statCardOrder.indexOf(key);
+        if (from === -1 || to === -1) return;
+        const next = [...statCardOrder];
+        next.splice(from, 1);
+        next.splice(to, 0, dragged);
+        setStatCardOrder(next);
     }
 
     function statCardOrderStyle(key) {
@@ -4246,9 +4121,7 @@ export default function BuildForm({
             if (entries[i][0] == actionMeta.name) entries[i][1] = newValue.value;
         }
         const itemNames = Object.fromEntries(entries);
-        // An item pick is a single deliberate action, so don't sit on the
-        // 120ms coalescing delay before showing the equipped tile and stats.
-        applyStatsUpdate(itemNames, itemData, setStats, update, 0);
+        applyStatsUpdate(itemNames, itemData, setStats, update);
     }
 
     function classChanged(newValue, actionMeta) {
@@ -4601,10 +4474,11 @@ export default function BuildForm({
                 {charms.map((charm) => (
                     <div className={`col-auto ${styles.builderCol}`} key={charm.name}>
                         <div
-                            data-charm-name={charm.name}
                             className={`${styles.charmCardWrap}${charmDragging === charm.name ? ` ${styles.charmDragging}` : ''}`}
-                            onPointerDown={(e) => startCharmDrag(charm.name, e)}
-                            onDragStart={(e) => e.preventDefault()}
+                            draggable
+                            onDragStart={(e) => startCharmDrag(charm.name, e)}
+                            onDragOver={(e) => charmDragOver(charm.name, e)}
+                            onDragEnd={endCharmDrag}
                         >
                             <CharmTile name={charm.name} item={charm} showFavouriteButton></CharmTile>
                             <button
@@ -5062,7 +4936,7 @@ export default function BuildForm({
                         <div className={styles.builderGroupBody} id="builder-region-class">
                             <div className="me-3">
                                 <FloatingLabel label={t('builder.misc.region')}>
-                                    <Select classNamePrefix="sts-select"
+                                    <Select
                                         instanceId="this-is-just-here-so-react-doesnt-yell-at-me"
                                         id="region"
                                         name="region"
@@ -5076,7 +4950,6 @@ export default function BuildForm({
                                                   : regions.find((r) => r.value === regionValue)
                                         }
                                         menuPosition="absolute"
-                                        menuPlacement="auto"
                                         theme={(theme) => ({
                                             ...theme,
                                             borderRadius: 0,
@@ -5113,7 +4986,7 @@ export default function BuildForm({
                             {czOpen ? (
                                 <div className={styles.czTreeSelector}>
                                     <FloatingLabel label={t('builder.misc.tree')}>
-                                        <Select classNamePrefix="sts-select"
+                                        <Select
                                             instanceId="cz-tree"
                                             name="czTree"
                                             options={czTrees.map((t) => ({ value: t.tree, label: t.tree }))}
@@ -5125,7 +4998,6 @@ export default function BuildForm({
                                             onChange={(opt) => setCzSelectedTree(opt.value)}
                                             isSearchable={false}
                                             menuPosition="absolute"
-                                        menuPlacement="auto"
                                             theme={(theme) => ({
                                                 ...theme,
                                                 borderRadius: 0,
@@ -5381,23 +5253,30 @@ export default function BuildForm({
                                         return (
                                             <div
                                                 key={skill.scoreboardId}
-                                                data-drag-row=""
-                                                data-drag-container={classOrderContainer || ''}
-                                                data-drag-key={skill.scoreboardId}
                                                 className={`${styles.skillRow} ${dragging ? styles.skillDragging : ''}${over ? ` ${styles.skillDragOver}` : ''}`}
+                                                onDragOver={(e) =>
+                                                    classOrderContainer &&
+                                                    skillDragOver(
+                                                        e,
+                                                        classOrderContainer,
+                                                        skill.scoreboardId,
+                                                        classSkillList,
+                                                        (s) => s.scoreboardId
+                                                    )
+                                                }
+                                                onDragLeave={() => skillDragLeave(skill.scoreboardId)}
+                                                onDrop={(e) => {
+                                                    e.preventDefault();
+                                                    endSkillDrag();
+                                                }}
                                             >
                                                 <span
                                                     className={styles.dragHandle}
-                                                    onPointerDown={(e) =>
-                                                        classOrderContainer &&
-                                                        startSkillDrag(
-                                                            classOrderContainer,
-                                                            skill.scoreboardId,
-                                                            e,
-                                                            classSkillList,
-                                                            (s) => s.scoreboardId
-                                                        )
+                                                    draggable
+                                                    onDragStart={(e) =>
+                                                        startSkillDrag(classOrderContainer, skill.scoreboardId, e)
                                                     }
+                                                    onDragEnd={endSkillDrag}
                                                     title={t('builder.skills.dragToReorder')}
                                                 >
                                                     ⠿
@@ -5518,23 +5397,30 @@ export default function BuildForm({
                                     return (
                                         <div
                                             key={skill.scoreboardId}
-                                            data-drag-row=""
-                                            data-drag-container={specOrderContainer || ''}
-                                            data-drag-key={skill.scoreboardId}
                                             className={`${styles.skillRow} ${dragging ? styles.skillDragging : ''}${over ? ` ${styles.skillDragOver}` : ''}`}
+                                            onDragOver={(e) =>
+                                                specOrderContainer &&
+                                                skillDragOver(
+                                                    e,
+                                                    specOrderContainer,
+                                                    skill.scoreboardId,
+                                                    specSkillList,
+                                                    (s) => s.scoreboardId
+                                                )
+                                            }
+                                            onDragLeave={() => skillDragLeave(skill.scoreboardId)}
+                                            onDrop={(e) => {
+                                                e.preventDefault();
+                                                endSkillDrag();
+                                            }}
                                         >
                                             <span
                                                 className={styles.dragHandle}
-                                                onPointerDown={(e) =>
-                                                    specOrderContainer &&
-                                                    startSkillDrag(
-                                                        specOrderContainer,
-                                                        skill.scoreboardId,
-                                                        e,
-                                                        specSkillList,
-                                                        (s) => s.scoreboardId
-                                                    )
+                                                draggable
+                                                onDragStart={(e) =>
+                                                    startSkillDrag(specOrderContainer, skill.scoreboardId, e)
                                                 }
+                                                onDragEnd={endSkillDrag}
                                                 title={t('builder.skills.dragToReorder')}
                                             >
                                                 ⠿
@@ -5667,28 +5553,35 @@ export default function BuildForm({
                                             return (
                                                 <div
                                                     key={ability.name}
-                                                    data-drag-row=""
-                                                    data-drag-container={czOrderContainer || ''}
-                                                    data-drag-key={ability.name}
                                                     className={`${styles.czSkillRow}${
                                                         triggerTaken && !selected ? ` ${styles.czDisabled}` : ''
                                                     }${dragging ? ` ${styles.skillDragging}` : ''}${
                                                         over ? ` ${styles.skillDragOver}` : ''
                                                     }`}
                                                     title={tooltip}
+                                                    onDragOver={(e) =>
+                                                        czOrderContainer &&
+                                                        skillDragOver(
+                                                            e,
+                                                            czOrderContainer,
+                                                            ability.name,
+                                                            czSkillList,
+                                                            (a) => a.name
+                                                        )
+                                                    }
+                                                    onDragLeave={() => skillDragLeave(ability.name)}
+                                                    onDrop={(e) => {
+                                                        e.preventDefault();
+                                                        endSkillDrag();
+                                                    }}
                                                 >
                                                     <span
                                                         className={styles.dragHandle}
-                                                        onPointerDown={(e) =>
-                                                            czOrderContainer &&
-                                                            startSkillDrag(
-                                                                czOrderContainer,
-                                                                ability.name,
-                                                                e,
-                                                                czSkillList,
-                                                                (a) => a.name
-                                                            )
+                                                        draggable
+                                                        onDragStart={(e) =>
+                                                            startSkillDrag(czOrderContainer, ability.name, e)
                                                         }
+                                                        onDragEnd={endSkillDrag}
                                                         title={t('builder.skills.dragToReorder')}
                                                     >
                                                         ⠿
@@ -5992,9 +5885,10 @@ export default function BuildForm({
                     >
                         <div
                             className={`${styles.builderStatCard} ${styles.builderStatCol} ${splitLayout ? styles.statCell : 'col-auto'} text-center mx-2 my-1 py-1`}
-                            data-stat-card-key="misc"
-                            onPointerDown={(e) => startStatCardDrag('misc', e)}
-                            onDragStart={(e) => e.preventDefault()}
+                            draggable
+                            onDragStart={(e) => startStatCardDrag('misc', e)}
+                            onDragOver={(e) => statCardDragOver('misc', e)}
+                            onDragEnd={endStatCardDrag}
                             style={statCardOrderStyle('misc')}
                         >
                             <StatCardTitle
@@ -6030,9 +5924,10 @@ export default function BuildForm({
                         </div>
                         <div
                             className={`${styles.builderStatCard} ${styles.builderStatCol} ${splitLayout ? styles.statCell : 'col-auto'} text-center mx-2 my-1 py-2`}
-                            data-stat-card-key="health"
-                            onPointerDown={(e) => startStatCardDrag('health', e)}
-                            onDragStart={(e) => e.preventDefault()}
+                            draggable
+                            onDragStart={(e) => startStatCardDrag('health', e)}
+                            onDragOver={(e) => statCardDragOver('health', e)}
+                            onDragEnd={endStatCardDrag}
                             style={statCardOrderStyle('health')}
                         >
                             <StatCardTitle
@@ -6073,9 +5968,10 @@ export default function BuildForm({
                         </div>
                         <div
                             className={`${styles.builderStatCard} ${styles.builderStatCol} ${splitLayout ? styles.statCell : 'col-auto'} text-center mx-2 my-1 py-2`}
-                            data-stat-card-key="dr"
-                            onPointerDown={(e) => startStatCardDrag('dr', e)}
-                            onDragStart={(e) => e.preventDefault()}
+                            draggable
+                            onDragStart={(e) => startStatCardDrag('dr', e)}
+                            onDragOver={(e) => statCardDragOver('dr', e)}
+                            onDragEnd={endStatCardDrag}
                             style={statCardOrderStyle('dr')}
                         >
                             <StatCardTitle
@@ -6113,9 +6009,10 @@ export default function BuildForm({
                         </div>
                         <div
                             className={`${styles.builderStatCard} ${styles.builderStatCol} ${splitLayout ? styles.statCell : 'col-auto'} text-center mx-2 my-1 py-2`}
-                            data-stat-card-key="drhn"
-                            onPointerDown={(e) => startStatCardDrag('drhn', e)}
-                            onDragStart={(e) => e.preventDefault()}
+                            draggable
+                            onDragStart={(e) => startStatCardDrag('drhn', e)}
+                            onDragOver={(e) => statCardDragOver('drhn', e)}
+                            onDragEnd={endStatCardDrag}
                             style={statCardOrderStyle('drhn')}
                         >
                             <StatCardTitle
@@ -6153,9 +6050,10 @@ export default function BuildForm({
                         </div>
                         <div
                             className={`${styles.builderStatCard} ${styles.builderStatCol} ${splitLayout ? styles.statCell : 'col-auto'} text-center mx-2 my-1 py-2`}
-                            data-stat-card-key="ehp"
-                            onPointerDown={(e) => startStatCardDrag('ehp', e)}
-                            onDragStart={(e) => e.preventDefault()}
+                            draggable
+                            onDragStart={(e) => startStatCardDrag('ehp', e)}
+                            onDragOver={(e) => statCardDragOver('ehp', e)}
+                            onDragEnd={endStatCardDrag}
                             style={statCardOrderStyle('ehp')}
                         >
                             <StatCardTitle
@@ -6228,9 +6126,10 @@ export default function BuildForm({
                         </div>
                         <div
                             className={`${styles.builderStatCard} ${styles.builderStatCol} ${splitLayout ? styles.statCell : 'col-auto'} text-center mx-2 my-1 py-2`}
-                            data-stat-card-key="ehpr"
-                            onPointerDown={(e) => startStatCardDrag('ehpr', e)}
-                            onDragStart={(e) => e.preventDefault()}
+                            draggable
+                            onDragStart={(e) => startStatCardDrag('ehpr', e)}
+                            onDragOver={(e) => statCardDragOver('ehpr', e)}
+                            onDragEnd={endStatCardDrag}
                             style={statCardOrderStyle('ehpr')}
                         >
                             <StatCardTitle
@@ -6306,9 +6205,10 @@ export default function BuildForm({
                         </div>
                         <div
                             className={`${styles.builderStatCard} ${styles.builderStatCol} ${splitLayout ? styles.statCell : 'col-auto'} text-center mx-2 my-1 py-2`}
-                            data-stat-card-key="melee"
-                            onPointerDown={(e) => startStatCardDrag('melee', e)}
-                            onDragStart={(e) => e.preventDefault()}
+                            draggable
+                            onDragStart={(e) => startStatCardDrag('melee', e)}
+                            onDragOver={(e) => statCardDragOver('melee', e)}
+                            onDragEnd={endStatCardDrag}
                             style={statCardOrderStyle('melee')}
                         >
                             <StatCardTitle
@@ -6349,9 +6249,10 @@ export default function BuildForm({
                         </div>
                         <div
                             className={`${styles.builderStatCard} ${styles.builderStatCol} ${splitLayout ? styles.statCell : 'col-auto'} text-center mx-2 my-1 py-2`}
-                            data-stat-card-key="projectile"
-                            onPointerDown={(e) => startStatCardDrag('projectile', e)}
-                            onDragStart={(e) => e.preventDefault()}
+                            draggable
+                            onDragStart={(e) => startStatCardDrag('projectile', e)}
+                            onDragOver={(e) => statCardDragOver('projectile', e)}
+                            onDragEnd={endStatCardDrag}
                             style={statCardOrderStyle('projectile')}
                         >
                             <StatCardTitle
@@ -6392,9 +6293,10 @@ export default function BuildForm({
                         </div>
                         <div
                             className={`${styles.builderStatCard} ${styles.builderStatCol} ${splitLayout ? styles.statCell : 'col-auto'} text-center mx-2 my-1 py-2`}
-                            data-stat-card-key="magic"
-                            onPointerDown={(e) => startStatCardDrag('magic', e)}
-                            onDragStart={(e) => e.preventDefault()}
+                            draggable
+                            onDragStart={(e) => startStatCardDrag('magic', e)}
+                            onDragOver={(e) => statCardDragOver('magic', e)}
+                            onDragEnd={endStatCardDrag}
                             style={statCardOrderStyle('magic')}
                         >
                             <StatCardTitle

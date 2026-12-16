@@ -2,7 +2,6 @@
 
 import React from 'react';
 import Select from 'react-select';
-import { Button, ErrorText, Input, Muted, Page, SuccessText, Title, selectStyles, selectTheme } from '../ui';
 import styles from '../../styles/CustomItems.module.css';
 import dbStyles from '../../styles/Database.module.css';
 import sf from '../../styles/SearchForm.module.css';
@@ -11,8 +10,6 @@ import CustomItemCard from './customItemCard';
 import CustomItemHeart from './customItemHeart';
 import SpookyArt from '../spookyArt';
 import itemsStyles from '../../styles/Items.module.css';
-import { startPointerDrag } from '../../utils/pointerDrag';
-import { getSpriteStyle } from '../../utils/items/spritePositions';
 import { useItemSpriteMap } from '../useItemSpriteMap';
 import { getStsBase } from '../../utils/base';
 import { useSessionState } from '../header';
@@ -76,6 +73,49 @@ function clearCustomItemsDraft(userId) {
         // storage unavailable; nothing to do
     }
 }
+
+const selectTheme = (theme) => ({
+    ...theme,
+    borderRadius: 0,
+    colors: {
+        ...theme.colors,
+        primary: 'var(--text-1)',
+        primary25: 'var(--surface-2)',
+        neutral0: 'var(--glass-menu)',
+        neutral5: 'var(--glass-2)',
+        neutral10: 'var(--glass-2)',
+        neutral20: 'var(--control-border)',
+        neutral30: 'var(--control-border-hover)',
+        neutral60: 'var(--text-2)',
+        neutral80: 'var(--text-1)',
+    },
+});
+
+const selectStyles = {
+    container: (base) => ({ ...base, width: '100%' }),
+    menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+    menu: (base) => ({ ...base, zIndex: 9999 }),
+    menuList: (base) => ({ ...base, maxHeight: 320 }),
+    option: (base) => ({ ...base, padding: '10px 12px' }),
+    groupHeading: (base) => ({
+        ...base,
+        padding: '8px 12px',
+        textTransform: 'none',
+        fontSize: '0.95em',
+        fontWeight: 700,
+    }),
+    // Same sizing as the app's other dropdowns (items page filters):
+    // control 42px tall with matching value/indicator containers.
+    control: (base) => ({ ...base, minHeight: 42, height: 42 }),
+    valueContainer: (base) => ({
+        ...base,
+        height: 42,
+        paddingTop: 0,
+        paddingBottom: 0,
+        alignContent: 'center',
+    }),
+    indicatorsContainer: (base) => ({ ...base, height: 42 }),
+};
 
 function humanizeStat(stat) {
     return stat
@@ -161,6 +201,11 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
     const [statSetName, setStatSetName] = React.useState('');
     const [confirmDelSet, setConfirmDelSet] = React.useState(null); // set id awaiting 2nd click
     const confirmDelTimerRef = React.useRef(null);
+    // Database item picker in the stat sets dialog: search the Monumenta item
+    // dump and copy an existing item's stats into the form.
+    const [lookupQuery, setLookupQuery] = React.useState('');
+    const [lookupResults, setLookupResults] = React.useState(null); // null = nothing searched yet
+    const [lookupBusy, setLookupBusy] = React.useState(false);
     const spriteMap = useItemSpriteMap();
 
     const [name, setName] = React.useState('');
@@ -172,8 +217,11 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
     const [textureOpen, setTextureOpen] = React.useState(false);
     const [statRows, setStatRows] = React.useState([]);
     const [editingId, setEditingId] = React.useState(null);
-    // Drag-to-reorder stats: pointer events work with mouse, pen and touch.
-    // A ref keeps the dragged row id readable while the list reorders live.
+    // Drag-to-reorder stats: the whole row is draggable and the list is
+    // reordered live on dragOver (same system as the builder's charm cards -
+    // a ref keeps the dragged row id readable inside the drag handlers across
+    // re-renders). Touch devices have no HTML5 drag, so the up/down arrows in
+    // each row are only shown there.
     const statDragRef = React.useRef(null);
     const [statDragging, setStatDragging] = React.useState(null);
     // Reset works like the builder's: first click arms it ("Confirm"),
@@ -314,19 +362,41 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
         });
     }
 
-    // The grip starts a pointer drag; hovering another row swaps the two
-    // live. Functional state updates keep this correct across re-renders.
-    function startStatDrag(row, event) {
-        const rowEl = event.currentTarget.closest('[data-stat-row]');
-        startPointerDrag(event, {
-            source: rowEl || event.currentTarget,
-            onStart: () => {
-                statDragRef.current = row.id;
-                setStatDragging(row.id);
-            },
-            onMove: ({ clientX, clientY }) => statPointerMove(row.id, clientX, clientY),
-            onEnd: endStatDrag,
-        });
+    function statRowIndex(rowId) {
+        return statRows.findIndex((row) => row.id === rowId);
+    }
+
+    // Drag-to-reorder stats, same system as the builder's charm cards: the
+    // grip button starts the drag, the dragged row id lives in a ref (so
+    // dragOver always sees it, even mid-reorder), and hovering another row
+    // swaps the two live - no drop event needed.
+    function startStatDrag(row, e) {
+        if (e.dataTransfer) {
+            e.dataTransfer.setData('text/plain', row.id);
+            e.dataTransfer.effectAllowed = 'move';
+            // Ghost the whole row (not just the grip) so the user sees
+            // exactly what is being moved. The clone is appended to <body>,
+            // where the row's "width: 100%" would resolve against the whole
+            // window instead of the form - pin it to the row's real size
+            // first so the drag image never balloons past the viewport.
+            const rowEl = e.currentTarget.closest('[data-stat-row]');
+            if (rowEl) {
+                const rect = rowEl.getBoundingClientRect();
+                const ghost = rowEl.cloneNode(true);
+                ghost.style.position = 'fixed';
+                ghost.style.left = '-9999px';
+                ghost.style.top = '-9999px';
+                ghost.style.pointerEvents = 'none';
+                ghost.style.opacity = '0.85';
+                ghost.style.width = rect.width + 'px';
+                ghost.style.boxSizing = 'border-box';
+                document.body.appendChild(ghost);
+                e.dataTransfer.setDragImage(ghost, 30, 30);
+                requestAnimationFrame(() => ghost.remove());
+            }
+        }
+        statDragRef.current = row.id;
+        setStatDragging(row.id);
     }
 
     function endStatDrag() {
@@ -334,21 +404,18 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
         setStatDragging(null);
     }
 
-    function statPointerMove(draggedId, clientX, clientY) {
-        if (!draggedId) return;
-        const element = document.elementFromPoint(clientX, clientY);
-        const rowEl = element && element.closest('[data-stat-row]');
-        const targetId = rowEl && rowEl.dataset.statRow;
-        if (!targetId || String(targetId) === String(draggedId)) return;
-        setStatRows((rows) => {
-            const from = rows.findIndex((row) => row.id === draggedId);
-            const to = rows.findIndex((row) => row.id === targetId);
-            if (from === -1 || to === -1 || from === to) return rows;
-            const next = rows.slice();
-            const [moved] = next.splice(from, 1);
-            next.splice(to, 0, moved);
-            return next;
-        });
+    function statDragOver(row, e) {
+        const dragged = statDragRef.current;
+        if (!dragged || dragged === row.id) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        const from = statRowIndex(dragged);
+        const to = statRowIndex(row.id);
+        if (from === -1 || to === -1) return;
+        const next = [...statRows];
+        const [moved] = next.splice(from, 1);
+        next.splice(to, 0, moved);
+        setStatRows(next);
     }
 
     function refreshItems() {
@@ -548,6 +615,19 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
         say(true, `${t('customItems.feedback.statsFrom')} "${item.name}" ${t('customItems.feedback.statsIntoForm')}.`);
     }
 
+    // Copies a picked database item's stats into the form (the stat sets
+    // dialog's "copy from an existing item" picker). Like the own-item copy
+    // above, the dialog stays open so its feedback line stays visible.
+    function copyStatsFromLookup(item) {
+        const rows = Object.entries(item.stats || {}).map(([key, value]) => ({ key, value: String(value) }));
+        if (rows.length === 0) {
+            say(false, `"${item.name}" ${t('customItems.itemLookup.hasNoStats')}`);
+            return;
+        }
+        applyStatRows(rows);
+        say(true, `${t('customItems.feedback.statsFrom')} "${item.name}" ${t('customItems.feedback.statsIntoForm')}.`);
+    }
+
     function say(ok, text) {
         setFeedback({ ok, text });
         window.clearTimeout(feedbackTimerRef.current);
@@ -579,6 +659,39 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
         refreshStatSets();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [statSetsOpen]);
+
+    // Debounced search of the Monumenta item database for the stat sets
+    // dialog's item picker (stats included, so picking one can copy them).
+    React.useEffect(() => {
+        if (!statSetsOpen) return undefined;
+        const query = lookupQuery.trim();
+        if (!query) {
+            setLookupResults(null);
+            setLookupBusy(false);
+            return undefined;
+        }
+        let active = true;
+        setLookupBusy(true);
+        const timer = window.setTimeout(() => {
+            fetch(`${base}/api/v2/items/search?stats=1&limit=25&q=${encodeURIComponent(query)}`)
+                .then((response) =>
+                    response.ok ? response.json() : Promise.reject(new Error('HTTP ' + response.status))
+                )
+                .then((data) => {
+                    if (active) setLookupResults(data.results || []);
+                })
+                .catch(() => {
+                    if (active) setLookupResults([]);
+                })
+                .finally(() => {
+                    if (active) setLookupBusy(false);
+                });
+        }, 300);
+        return () => {
+            active = false;
+            window.clearTimeout(timer);
+        };
+    }, [lookupQuery, statSetsOpen, base]);
 
     // The current form's stats, as rows without ids - the shape that gets
     // stored in a set and re-applied later.
@@ -694,33 +807,33 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
 
     if (!user) {
         return (
-            <Page as="div" className={styles.page}>
-                <Title center>{t('customItems.title')}</Title>
+            <div className={styles.page}>
+                <h1 className={styles.title}>{t('customItems.title')}</h1>
                 <div className={styles.loginPrompt}>
                     <p>{t('customItems.loginRequired')}</p>
-                    <Button as="a" className={styles.loginBtn} href="/api/auth/discord/login?next=/custom-items">
+                    <a className={styles.loginBtn} href="/api/auth/discord/login?next=/custom-items">
                         {t('auth.loginWithDiscord')}
-                    </Button>
+                    </a>
                 </div>
-            </Page>
+            </div>
         );
     }
 
     return (
-        <Page as="div" className={styles.page}>
+        <div className={styles.page}>
             <main className={styles.main}>
-                <Title center>{t('customItems.title')}</Title>
+                <h1 className={styles.title}>{t('customItems.title')}</h1>
                 <MyPagesTabs active="custom-items" className={styles.myTabs} />
 
                 <form className={styles.form} onSubmit={saveItem}>
-                    <Title as="h2" className={styles.formTitle}>
+                    <h2 className={styles.formTitle}>
                         {editingId ? t('customItems.form.editTitle') : t('customItems.form.newTitle')}
-                    </Title>
+                    </h2>
 
                     <div className={styles.fieldRow}>
                         <label className={styles.field}>
                             <span className={styles.fieldLabel}>{t('common.name')}</span>
-                            <Input
+                            <input
                                 type="text"
                                 value={name}
                                 onChange={(event) => setName(event.target.value)}
@@ -734,7 +847,7 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                             <span className={styles.fieldLabel}>{t('customItems.form.texture')}</span>
                             <div className={styles.texturePicker}>
                                 <div className={styles.textureRow}>
-                                    <Input
+                                    <input
                                         type="text"
                                         value={textureQuery}
                                         onChange={(event) => {
@@ -751,7 +864,6 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                     />
                                     <div
                                         className={`monumenta-items monumenta-${textureToken || ''} ${styles.texturePreview}`}
-                                        style={getSpriteStyle(`monumenta-${textureToken || ''}`)}
                                     ></div>
                                 </div>
                                 {textureOpen && (
@@ -773,7 +885,6 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                                 >
                                                     <span
                                                         className={`monumenta-items monumenta-${spriteMap[key]} ${styles.textureMini}`}
-                                                        style={getSpriteStyle(`monumenta-${spriteMap[key]}`)}
                                                     ></span>
                                                     <span className={styles.textureName}>{key}</span>
                                                 </button>
@@ -788,7 +899,7 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                     <div className={styles.fieldRow}>
                         <label className={styles.field}>
                             <span className={styles.fieldLabel}>{t('common.type')}</span>
-                            <Select classNamePrefix="sts-select"
+                            <Select
                                 instanceId="custom-item-type"
                                 name="custom-item-type"
                                 options={typeOptions}
@@ -802,7 +913,6 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                 onChange={(option) => setType(option ? option.value : 'Offhand')}
                                 isOptionDisabled={(option) => Boolean(option && option.isDisabled)}
                                 menuPosition="absolute"
-                                        menuPlacement="auto"
                                 theme={selectTheme}
                                 styles={selectStyles}
                             />
@@ -810,7 +920,7 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
 
                         <label className={styles.field}>
                             <span className={styles.fieldLabel}>{t('customItems.form.baseItem')}</span>
-                            <Select classNamePrefix="sts-select"
+                            <Select
                                 instanceId="custom-item-base-item"
                                 name="custom-item-base-item"
                                 options={baseItemOptions}
@@ -823,7 +933,6 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                 isClearable
                                 placeholder={t('customItems.form.baseItemPlaceholder')}
                                 menuPosition="absolute"
-                                        menuPlacement="auto"
                                 theme={selectTheme}
                                 styles={selectStyles}
                             />
@@ -832,7 +941,7 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
 
                     <div className={styles.field}>
                         <span className={styles.fieldLabel}>{t('customItems.form.stats')}</span>
-                        {statRows.length === 0 && <Muted>{t('customItems.form.noStats')}</Muted>}
+                        {statRows.length === 0 && <p className={styles.muted}>{t('customItems.form.noStats')}</p>}
                         {statRows.map((row, index) => (
                             <div
                                 key={row.id || index}
@@ -840,11 +949,14 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                 className={`${styles.statRow}${
                                     statDragging === row.id ? ' ' + styles.statRowDragging : ''
                                 }`}
+                                onDragOver={(e) => statDragOver(row, e)}
                             >
                                 <button
                                     type="button"
                                     className={styles.statHandle}
-                                    onPointerDown={(e) => startStatDrag(row, e)}
+                                    draggable
+                                    onDragStart={(e) => startStatDrag(row, e)}
+                                    onDragEnd={endStatDrag}
                                     aria-label={t('customItems.form.dragStat')}
                                     title={t('customItems.form.dragToReorder')}
                                 >
@@ -863,7 +975,7 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                         <circle cx="11" cy="12.5" r="1.4" />
                                     </svg>
                                 </button>
-                                <Select classNamePrefix="sts-select"
+                                <Select
                                     instanceId={`custom-item-stat-${index}`}
                                     name={`custom-item-stat-${index}`}
                                     options={statOptions}
@@ -877,11 +989,10 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                     onChange={(option) => updateStatRow(index, 'key', option ? option.value : '')}
                                     placeholder={t('customItems.form.chooseStat')}
                                     menuPosition="absolute"
-                                        menuPlacement="auto"
                                     theme={selectTheme}
                                     styles={selectStyles}
                                 />
-                                <Input
+                                <input
                                     type="number"
                                     step="any"
                                     value={row.value ?? ''}
@@ -920,24 +1031,24 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                 </button>
                             </div>
                         ))}
-                        <Button
+                        <button
                             type="button"
                             className={styles.addBtn}
                             onClick={() => setStatRows((rows) => [...rows, { id: makeRowId(), key: '', value: '' }])}
                         >
                             {'+ ' + t('customItems.form.addStat')}
-                        </Button>
+                        </button>
                     </div>
 
                     {error === 'duplicate' && (
-                        <ErrorText>
+                        <p className={styles.errorText}>
                             {t('customItems.form.duplicateName')} "{name.trim()}". {t('customItems.form.duplicateHint')}
-                        </ErrorText>
+                        </p>
                     )}
-                    {error === 'save' && <ErrorText>{t('customItems.form.saveError')}</ErrorText>}
+                    {error === 'save' && <p className={styles.errorText}>{t('customItems.form.saveError')}</p>}
                     <div className={styles.formActions}>
                         <span className={styles.formActionWrap}>
-                            <Button
+                            <button
                                 type="submit"
                                 className={itemsStyles.shareButton}
                                 disabled={!name.trim() || !textureToken || saving}
@@ -947,10 +1058,10 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                     : editingId
                                       ? t('customItems.form.saveChanges')
                                       : t('customItems.form.saveItem')}
-                            </Button>
+                            </button>
                         </span>
                         <span className={styles.formActionWrap}>
-                            <Button
+                            <button
                                 type="button"
                                 className={itemsStyles.resetButton}
                                 onClick={handleResetClick}
@@ -958,24 +1069,24 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                 aria-label={t('customItems.form.resetAria')}
                             >
                                 {resetConfirm ? t('common.confirm') : t('common.reset')}
-                            </Button>
+                            </button>
                         </span>
                         <span className={styles.formActionWrap}>
-                            <Button
+                            <button
                                 type="button"
                                 className={styles.statSetsButton}
                                 onClick={() => setStatSetsOpen(true)}
                                 aria-haspopup="dialog"
                             >
                                 {t('customItems.statSets.title')}
-                            </Button>
+                            </button>
                         </span>
                     </div>
                 </form>
 
-                {error === 'load' && <ErrorText>{t('customItems.loadError')}</ErrorText>}
-                {error === 'delete' && <ErrorText>{t('customItems.deleteError')}</ErrorText>}
-                {error === 'visibility' && <ErrorText>{t('customItems.visibilityError')}</ErrorText>}
+                {error === 'load' && <p className={styles.errorText}>{t('customItems.loadError')}</p>}
+                {error === 'delete' && <p className={styles.errorText}>{t('customItems.deleteError')}</p>}
+                {error === 'visibility' && <p className={styles.errorText}>{t('customItems.visibilityError')}</p>}
 
                 {statSetsOpen && (
                     <div className={itemsStyles.setsModalBackdrop} onClick={() => setStatSetsOpen(false)}>
@@ -988,27 +1099,69 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                         >
                             <div className={itemsStyles.setsModalHead}>
                                 <span className={itemsStyles.setsModalTitle}>{t('customItems.statSets.title')}</span>
-                                <Button
+                                <button
                                     type="button"
-                                    size="sm"
                                     className={itemsStyles.setsModalClose}
                                     onClick={() => setStatSetsOpen(false)}
                                     aria-label={t('common.close')}
                                 >
                                     ✕
-                                </Button>
+                                </button>
                             </div>
+                            <section className={`${itemsStyles.setsGroup} ${styles.itemLookupGroup}`}>
+                                <h3 className={itemsStyles.setsGroupTitle}>{t('customItems.itemLookup.title')}</h3>
+                                <input
+                                    type="text"
+                                    className={`${itemsStyles.setsInput} ${styles.itemLookupInput}`}
+                                    placeholder={t('customItems.itemLookup.placeholder')}
+                                    value={lookupQuery}
+                                    onChange={(e) => setLookupQuery(e.target.value)}
+                                    aria-label={t('customItems.itemLookup.title')}
+                                />
+                                {lookupBusy ? (
+                                    <p className={itemsStyles.setsEmpty}>{t('common.loading')}</p>
+                                ) : lookupResults === null ? (
+                                    <p className={itemsStyles.setsEmpty}>{t('customItems.itemLookup.hint')}</p>
+                                ) : lookupResults.length === 0 ? (
+                                    <p className={itemsStyles.setsEmpty}>{t('customItems.itemLookup.noResults')}</p>
+                                ) : (
+                                    <ul className={`${itemsStyles.setsList} ${styles.itemLookupList}`}>
+                                        {lookupResults.map((entry) => {
+                                            const statCount = Object.keys(entry.stats || {}).length;
+                                            return (
+                                                <li key={entry.name} className={itemsStyles.setsRow}>
+                                                    <span className={itemsStyles.setsRowName}>
+                                                        {entry.name}
+                                                        <span className={itemsStyles.setsMeta}>
+                                                            {[entry.type, entry.tier].filter(Boolean).join(' · ')}
+                                                            {statCount > 0
+                                                                ? ` · ${statCount} ${t('customItems.statSets.stats')}`
+                                                                : ` · ${t('customItems.statSets.noStats')}`}
+                                                        </span>
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        className={itemsStyles.setsBtn}
+                                                        disabled={statCount === 0}
+                                                        onClick={() => copyStatsFromLookup(entry)}
+                                                    >
+                                                        {t('customItems.statSets.copyStats')}
+                                                    </button>
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
+                                )}
+                            </section>
                             <div className={`${itemsStyles.setsColumns} ${styles.statSetsColumns}`}>
                                 <section className={itemsStyles.setsGroup}>
                                     <h3 className={itemsStyles.setsGroupTitle}>
                                         {t('customItems.statSets.copyFromItems')}
                                     </h3>
                                     {items === null ? (
-                                        <Muted className={itemsStyles.setsEmpty}>{t('common.loading')}</Muted>
+                                        <p className={itemsStyles.setsEmpty}>{t('common.loading')}</p>
                                     ) : items.length === 0 ? (
-                                        <Muted className={itemsStyles.setsEmpty}>
-                                            {t('customItems.statSets.noItems')}
-                                        </Muted>
+                                        <p className={itemsStyles.setsEmpty}>{t('customItems.statSets.noItems')}</p>
                                     ) : (
                                         <ul className={itemsStyles.setsList}>
                                             {items.map((item) => (
@@ -1027,15 +1180,14 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                                                 : ''}
                                                         </span>
                                                     </span>
-                                                    <Button
+                                                    <button
                                                         type="button"
-                                                        size="sm"
                                                         className={itemsStyles.setsBtn}
                                                         disabled={busy}
                                                         onClick={() => copyStatsFromItem(item)}
                                                     >
                                                         {t('customItems.statSets.copyStats')}
-                                                    </Button>
+                                                    </button>
                                                 </li>
                                             ))}
                                         </ul>
@@ -1045,29 +1197,26 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                 <section className={itemsStyles.setsGroup}>
                                     <h3 className={itemsStyles.setsGroupTitle}>{t('customItems.statSets.title')}</h3>
                                     <form className={itemsStyles.setsSaveRow} onSubmit={saveStatSet}>
-                                        <Input
-                                            className={`${itemsStyles.setsInput} ${styles.statSetsInput}`}
+                                        <input
+                                            className={itemsStyles.setsInput}
                                             placeholder={t('customItems.statSets.namePlaceholder')}
                                             maxLength={40}
                                             value={statSetName}
                                             onChange={(e) => setStatSetName(e.target.value)}
                                         />
-                                        <Button
+                                        <button
                                             type="submit"
-                                            size="sm"
                                             className={itemsStyles.setsBtn}
                                             disabled={busy}
                                             title={t('customItems.statSets.saveTitle')}
                                         >
                                             {t('customItems.statSets.saveCurrent')}
-                                        </Button>
+                                        </button>
                                     </form>
                                     {statSets === null ? (
-                                        <Muted className={itemsStyles.setsEmpty}>{t('common.loading')}</Muted>
+                                        <p className={itemsStyles.setsEmpty}>{t('common.loading')}</p>
                                     ) : statSets.length === 0 ? (
-                                        <Muted className={itemsStyles.setsEmpty}>
-                                            {t('customItems.statSets.empty')}
-                                        </Muted>
+                                        <p className={itemsStyles.setsEmpty}>{t('customItems.statSets.empty')}</p>
                                     ) : (
                                         <ul className={itemsStyles.setsList}>
                                             {statSets.map((entry) => (
@@ -1083,18 +1232,16 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                                         )}
                                                     </span>
                                                     <span className={itemsStyles.setsRowActions}>
-                                                        <Button
+                                                        <button
                                                             type="button"
-                                                            size="sm"
                                                             className={itemsStyles.setsBtn}
                                                             disabled={busy}
                                                             onClick={() => applyStatSet(entry)}
                                                         >
                                                             {t('common.apply')}
-                                                        </Button>
-                                                        <Button
+                                                        </button>
+                                                        <button
                                                             type="button"
-                                                            size="sm"
                                                             className={`${itemsStyles.setsBtn} ${itemsStyles.setsBtnDanger}`}
                                                             disabled={busy}
                                                             onClick={() => requestDeleteStatSet(entry.id)}
@@ -1102,7 +1249,7 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                                             {confirmDelSet === entry.id
                                                                 ? t('customItems.confirm')
                                                                 : '✕'}
-                                                        </Button>
+                                                        </button>
                                                     </span>
                                                 </li>
                                             ))}
@@ -1110,21 +1257,20 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                     )}
                                 </section>
                             </div>
-                            {feedback &&
-                                (feedback.ok ? (
-                                    <SuccessText className={itemsStyles.setsFeedbackOk}>{feedback.text}</SuccessText>
-                                ) : (
-                                    <ErrorText className={itemsStyles.setsFeedbackErr}>{feedback.text}</ErrorText>
-                                ))}
+                            {feedback && (
+                                <p className={feedback.ok ? itemsStyles.setsFeedbackOk : itemsStyles.setsFeedbackErr}>
+                                    {feedback.text}
+                                </p>
+                            )}
                         </div>
                     </div>
                 )}
 
                 <div className={styles.listHeader}>
-                    <Title as="h2" className={styles.formTitle}>
+                    <h2 className={styles.formTitle}>
                         {t('customItems.myItems.title')} ({visibleItems ? visibleItems.length : 0}
                         {searchName.trim() && items ? ` ${t('customItems.myItems.of')} ${items.length}` : ''})
-                    </Title>
+                    </h2>
                 </div>
 
                 {items === null ? (
@@ -1134,18 +1280,17 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                         ))}
                     </div>
                 ) : items.length === 0 ? (
-                    <Muted>
+                    <p className={styles.muted}>
                         <SpookyArt
                             name="spooky_assets_0006"
                             width={128}
                             style={{ display: 'block', margin: '0 auto 10px' }}
                         />
                         {t('customItems.myItems.empty')}
-                    </Muted>
+                    </p>
                 ) : (
                     <>
-                        <Input
-                            variant="search"
+                        <input
                             type="text"
                             className={dbStyles.searchName}
                             value={searchName}
@@ -1154,26 +1299,29 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                             aria-label={t('customItems.myItems.searchAria')}
                         />
                         <div className={sf.filterActions}>
-                            <Button className={sf.submitButton} onClick={() => {}}>
-                                {t('common.search')}
-                            </Button>
-                            <Button
+                            <input
+                                type="button"
+                                className={sf.submitButton}
+                                value={t('common.search')}
+                                onClick={() => {}}
+                            />
+                            <input
+                                type="button"
                                 className={sf.warningButton}
+                                value={t('common.reset')}
                                 onClick={() => setSearchName('')}
                                 aria-label={t('customItems.search.resetAria')}
-                            >
-                                {t('common.reset')}
-                            </Button>
+                            />
                         </div>
                         {visibleItems.length === 0 ? (
-                            <Muted>
+                            <p className={styles.muted}>
                                 <SpookyArt
                                     name="spooky_assets_0011"
                                     width={128}
                                     style={{ display: 'block', margin: '0 auto 10px' }}
                                 />
                                 {t('customItems.myItems.noResults')}
-                            </Muted>
+                            </p>
                         ) : (
                             <div className={`${styles.itemGrid} ${styles.searchResults}`}>
                                 {visibleItems.map((item) => (
@@ -1190,56 +1338,20 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                             />
                                         }
                                         topRight={
-                                            <>
-                                                <button
-                                                    type="button"
-                                                    className={`${styles.copyLinkIconBtn}${
-                                                        copiedId === item.id ? ` ${styles.copyLinkIconBtnDone}` : ''
-                                                    }`}
-                                                    onClick={stop(() => copyShareLink(item))}
-                                                    aria-label={
-                                                        copiedId === item.id ? t('common.copied') : t('common.copyLink')
-                                                    }
-                                                    title={copiedId === item.id ? t('common.copied') : t('common.copyLink')}
-                                                >
-                                                    <svg
-                                                        viewBox="0 0 24 24"
-                                                        width="15"
-                                                        height="15"
-                                                        fill="none"
-                                                        stroke="currentColor"
-                                                        strokeWidth="2"
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                        aria-hidden="true"
-                                                    >
-                                                        {copiedId === item.id ? (
-                                                            <path d="M4 12.5l5 5L20 6.5" />
-                                                        ) : (
-                                                            <>
-                                                                <rect x="9" y="9" width="11" height="11" rx="1.5" />
-                                                                <path d="M5 15V5.5A1.5 1.5 0 0 1 6.5 4H16" />
-                                                            </>
-                                                        )}
-                                                    </svg>
-                                                </button>
-                                                <Button
-                                                    type="button"
-                                                    size="sm"
-                                                    className={styles.editIconBtn}
-                                                    onClick={stop(() => startEdit(item))}
-                                                    aria-label={`${t('common.edit')} ${item.name}`}
-                                                    title={t('common.edit')}
-                                                >
-                                                    <EditIcon />
-                                                </Button>
-                                            </>
+                                            <button
+                                                type="button"
+                                                className={styles.editIconBtn}
+                                                onClick={stop(() => startEdit(item))}
+                                                aria-label={`${t('common.edit')} ${item.name}`}
+                                                title={t('common.edit')}
+                                            >
+                                                <EditIcon />
+                                            </button>
                                         }
                                         actions={
                                             <div className={styles.cardActions}>
-                                                <Button
+                                                <button
                                                     type="button"
-                                                    size="sm"
                                                     className={`${styles.rowBtn}${
                                                         item.isPublic ? ` ${styles.rowBtnPublic}` : ''
                                                     }`}
@@ -1254,27 +1366,32 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                                                     {item.isPublic
                                                         ? t('database.publicBadge')
                                                         : t('database.publicise')}
-                                                </Button>
-                                                <Button
+                                                </button>
+                                                <button
                                                     type="button"
-                                                    size="sm"
                                                     className={styles.rowBtn}
                                                     onClick={stop(() => addToBuild(item))}
                                                 >
                                                     {addedId === item.id
                                                         ? t('customItems.myItems.added')
                                                         : t('customItems.myItems.addToBuild')}
-                                                </Button>
-                                                <Button
+                                                </button>
+                                                <button
                                                     type="button"
-                                                    size="sm"
+                                                    className={styles.rowBtn}
+                                                    onClick={stop(() => copyShareLink(item))}
+                                                >
+                                                    {copiedId === item.id ? t('common.copied') : t('common.copyLink')}
+                                                </button>
+                                                <button
+                                                    type="button"
                                                     className={`${styles.rowBtn} ${styles.rowBtnDanger}`}
                                                     onClick={stop(() => requestDeleteItem(item))}
                                                 >
                                                     {confirmDeleteId === item.id
                                                         ? t('customItems.confirm')
                                                         : t('common.delete')}
-                                                </Button>
+                                                </button>
                                             </div>
                                         }
                                     />
@@ -1284,6 +1401,6 @@ export default function CustomItemsPage({ statCategories, baseItemOptions = [] }
                     </>
                 )}
             </main>
-        </Page>
+        </div>
     );
 }

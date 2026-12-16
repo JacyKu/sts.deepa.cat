@@ -1,6 +1,5 @@
 'use client';
 
-import { Page, Title } from '../ui';
 import styles from '../../styles/CustomItems.module.css';
 import { CustomItemCardSkeleton } from './customItemsSkeleton';
 import { useTranslation } from '../useTranslation';
@@ -11,11 +10,11 @@ import { useTranslation } from '../useTranslation';
 export default function CustomItemSkeleton() {
     const t = useTranslation();
     return (
-        <Page as="div" className={styles.page}>
+        <div className={styles.page}>
             <main className={styles.main}>
-                <Title center>{t('customItems.view.title')}</Title>
+                <h1 className={styles.title}>{t('customItems.view.title')}</h1>
                 <CustomItemCardSkeleton pencil={false} />
             </main>
-        </Page>
+        </div>
     );
 }
