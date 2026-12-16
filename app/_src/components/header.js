@@ -546,11 +546,7 @@ export function HeaderNav() {
             href: base + '/cards',
             links: [
                 { href: base + '/cards', label: t('header.cards') },
-                {
-                    label: t('header.deckBuilder'),
-                    comingSoon: true,
-                    comingSoonLabel: t('header.comingSoon'),
-                },
+                { href: base + '/cards/deck', label: t('header.deckBuilder') },
             ],
         },
     ];
