@@ -929,18 +929,18 @@ async function deckCardResponse(shownRow) {
                                             style={{
                                                 display: 'flex',
                                                 alignItems: 'center',
-                                                gap: 6,
-                                                paddingLeft: index === 0 ? 0 : 8,
-                                                marginLeft: index === 0 ? 0 : 8,
+                                                gap: 5,
+                                                paddingLeft: index === 0 ? 0 : 6,
+                                                marginLeft: index === 0 ? 0 : 6,
                                                 borderLeft: index === 0 ? 'none' : '1px solid rgba(255,255,255,0.12)',
                                             }}
                                         >
                                             {entry.icon ? (
                                                 <img
                                                     src={entry.icon}
-                                                    width={24}
-                                                    height={24}
-                                                    style={{ width: 24, height: 24, objectFit: 'contain' }}
+                                                    width={30}
+                                                    height={30}
+                                                    style={{ width: 30, height: 30, objectFit: 'contain' }}
                                                 />
                                             ) : null}
                                             <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -1025,6 +1025,8 @@ async function deckCardResponse(shownRow) {
                                         width: 300,
                                         height: '100%',
                                         borderRadius: 10,
+                boxSizing: 'border-box',
+                border: '2px solid ' + bossAccent,
                                         overflow: 'hidden',
                                         background: '#171720',
                                     }}
@@ -1069,10 +1071,10 @@ async function deckCardResponse(shownRow) {
                                     {bossArt ? (
                                         <img
                                             src={bossArt}
-                                            width={300}
+                                            width={296}
                                             height={220}
                                             style={{
-                                                width: 300,
+                                                width: 296,
                                                 height: 220,
                                                 objectFit: 'contain',
                                                 background: '#111118',
@@ -1084,7 +1086,7 @@ async function deckCardResponse(shownRow) {
                                                 display: 'flex',
                                                 alignItems: 'center',
                                                 justifyContent: 'center',
-                                                width: 300,
+                                                width: 296,
                                                 height: 220,
                                                 background: '#111118',
                                                 color: DIM,
