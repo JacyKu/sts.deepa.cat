@@ -60,7 +60,7 @@ function formatCardDescription(description) {
 }
 
 function cardHeaderClass(card) {
-    if (card.tier === 'Elite' && card.type === 'Artifact') return cardStyles.headerArtifact;
+    if (card.type === 'Artifact') return cardStyles.headerArtifact;
     if (card.tier === 'Normal' && card.type === 'Spell') return cardStyles.headerSpell;
     return '';
 }
@@ -378,14 +378,10 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
         const result = { normal: 0, elite: 0, artifact: 0, spell: 0, total: 0 };
         for (const { card, copies } of entries) {
             result.total += copies;
-            if (card.type === 'Mob') {
-                if (card.tier === 'Normal') result.normal += copies;
-                else result.elite += copies;
-            } else if (card.type === 'Artifact') {
-                result.artifact += copies;
-            } else if (card.type === 'Spell') {
-                result.spell += copies;
-            }
+            if (card.tier === 'Normal') result.normal += copies;
+            else if (card.tier === 'Elite' || card.tier === 'Boss') result.elite += copies;
+            if (card.type === 'Artifact') result.artifact += copies;
+            else if (card.type === 'Spell') result.spell += copies;
         }
         return result;
     }, [entries]);
@@ -466,6 +462,7 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
             }
         }
         setDeck((previous) => ({ ...previous, [card.id]: Math.min(limit, (previous[card.id] || 0) + 1) }));
+        if (card.tier === 'Boss' && tierFilter === 'Boss') setTierFilter('all');
         markDirty();
     }
 
@@ -742,7 +739,6 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
         const bossColors = bossEntry
             ? new Set(MANA_COLORS.filter((color) => (parseCost(bossEntry.card.cost)[color] || 0) > 0))
             : null;
-        const maxElites = Math.floor(Math.max(validation.total, DECK_MIN) / 3);
         const filtered = cards.filter((card) => {
             if (card.tier === 'Token') return false;
             if (typeFilter !== 'all' && card.type !== typeFilter) return false;
@@ -777,14 +773,6 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
                     if (isCorrupted(card) && entries.some((entry) => entry.card.id !== card.id && isCorrupted(entry.card))) {
                         return false;
                     }
-                    if (
-                        card.tier === 'Elite' &&
-                        validation.eliteCount >= maxElites &&
-                        !entries.some((entry) => entry.card.id === card.id)
-                    ) {
-                        return false;
-                    }
-                    if (card.tier === 'Elite' && entries.some((entry) => entry.card.id === card.id)) return false;
                 }
             }
             return true;
@@ -1020,7 +1008,7 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
                                 );
                             }
                             const headerBackground =
-                                card.tier === 'Elite' && card.type === 'Artifact'
+                                card.type === 'Artifact'
                                     ? '#ae4c3e'
                                     : card.tier === 'Normal' && card.type === 'Spell'
                                       ? '#508ca8'

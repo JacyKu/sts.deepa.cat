@@ -272,7 +272,7 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
     const nameColor = nameColorFor(card);
     const typeColor = TYPE_COLORS[card.type] || 'inherit';
     const headerClass =
-        card.tier === 'Elite' && card.type === 'Artifact'
+        card.type === 'Artifact'
             ? styles.headerArtifact
             : card.tier === 'Normal' && card.type === 'Spell'
               ? styles.headerSpell
