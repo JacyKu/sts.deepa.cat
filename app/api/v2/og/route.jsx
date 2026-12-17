@@ -828,28 +828,45 @@ async function deckCardResponse(shownRow) {
                         height: '100%',
                         display: 'flex',
                         flexDirection: 'column',
-                        background: '#0e0e14',
+                        background: '#0d0d13',
                         color: TEXT,
-                        padding: '28px 40px',
+                        padding: '34px 44px',
                         boxSizing: 'border-box',
                         fontFamily: 'sans-serif',
                     }}
                 >
-                    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 20, marginBottom: 18 }}>
+                    <div
+                        style={{
+                            display: 'flex',
+                            alignItems: 'flex-start',
+                            justifyContent: 'space-between',
+                            gap: 20,
+                            marginBottom: 22,
+                        }}
+                    >
                         <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>
-                            <div style={{ display: 'flex', fontSize: 13, letterSpacing: 2.4, color: ACCENT, fontWeight: 700, marginBottom: 6 }}>
+                            <div
+                                style={{
+                                    display: 'flex',
+                                    fontSize: 12,
+                                    letterSpacing: 2.4,
+                                    color: ACCENT,
+                                    fontWeight: 700,
+                                    marginBottom: 7,
+                                }}
+                            >
                                 RUNESTONE DECK
                             </div>
                             <div
                                 style={{
                                     display: 'flex',
-                                    fontSize: 44,
+                                    fontSize: 42,
                                     fontWeight: 800,
                                     lineHeight: 1.08,
                                     overflow: 'hidden',
                                     textOverflow: 'ellipsis',
                                     whiteSpace: 'nowrap',
-                                    maxWidth: 800,
+                                    maxWidth: 820,
                                 }}
                             >
                                 {title}
@@ -860,66 +877,62 @@ async function deckCardResponse(shownRow) {
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: 10,
-                                padding: '9px 14px',
-                                border: `1px solid ${BORDER}`,
-                                background: PANEL,
-                                borderRadius: 5,
+                                paddingTop: 6,
                                 fontSize: 13,
                                 fontWeight: 700,
-                                letterSpacing: 1.2,
+                                letterSpacing: 1.1,
                                 color: MUTED,
                                 flexShrink: 0,
                             }}
                         >
                             <span>{counts.total} CARDS</span>
-                            <span style={{ color: DIM }}>·</span>
-                            <span style={{ color: boss ? ACCENT : DIM }}>{boss ? 'BOSS INCLUDED' : 'NO BOSS'}</span>
                         </div>
                     </div>
 
-                    <div style={{ display: 'flex', flex: 1, gap: 24, minHeight: 0 }}>
+                    <div style={{ display: 'flex', flex: 1, gap: 22, minHeight: 0 }}>
                         <div style={{ display: 'flex', flexDirection: 'column', flex: 1, gap: 14, minWidth: 0 }}>
                             <div
                                 style={{
                                     display: 'flex',
                                     flexDirection: 'column',
-                                    padding: '16px 18px',
-                                    background: PANEL,
-                                    border: `1px solid ${BORDER}`,
-                                    borderRadius: 6,
+                                    background: 'rgba(255,255,255,0.04)',
+                                    borderRadius: 10,
+                                    padding: '18px 22px',
                                 }}
                             >
-                                <div style={{ display: 'flex', fontSize: 12, letterSpacing: 1.8, color: ACCENT, fontWeight: 700, marginBottom: 10 }}>
+                                <div
+                                    style={{
+                                        display: 'flex',
+                                        fontSize: 11,
+                                        letterSpacing: 1.8,
+                                        color: ACCENT,
+                                        fontWeight: 700,
+                                        marginBottom: 14,
+                                    }}
+                                >
                                     AVERAGE MANA PER ELEMENT
                                 </div>
-                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                                    <div
-                                        style={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            gap: 8,
-                                            padding: '7px 12px',
-                                            background: 'rgba(255,255,255,0.04)',
-                                            border: `1px solid ${BORDER}`,
-                                            borderRadius: 4,
-                                        }}
-                                    >
+                                <div style={{ display: 'flex', alignItems: 'flex-start', flexWrap: 'wrap', gap: '14px 0' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                                         <div style={{ display: 'flex', flexDirection: 'column' }}>
-                                            <div style={{ display: 'flex', fontSize: 10, letterSpacing: 1.1, color: DIM, fontWeight: 700 }}>TOTAL</div>
-                                            <div style={{ display: 'flex', fontSize: 23, fontWeight: 800, lineHeight: 1.1 }}>{average.toFixed(1)}</div>
+                                            <div style={{ display: 'flex', fontSize: 10, letterSpacing: 1.1, color: DIM, fontWeight: 700 }}>
+                                                TOTAL
+                                            </div>
+                                            <div style={{ display: 'flex', fontSize: 26, fontWeight: 800, lineHeight: 1.05 }}>
+                                                {average.toFixed(1)}
+                                            </div>
                                         </div>
                                     </div>
-                                    {manaEntries.map((entry) => (
+                                    {manaEntries.map((entry, index) => (
                                         <div
                                             key={entry.key}
                                             style={{
                                                 display: 'flex',
                                                 alignItems: 'center',
-                                                gap: 7,
-                                                padding: '7px 11px',
-                                                background: 'rgba(255,255,255,0.04)',
-                                                border: `1px solid ${BORDER}`,
-                                                borderRadius: 4,
+                                                gap: 6,
+                                                paddingLeft: index === 0 ? 0 : 8,
+                                                marginLeft: index === 0 ? 0 : 8,
+                                                borderLeft: index === 0 ? 'none' : '1px solid rgba(255,255,255,0.12)',
                                             }}
                                         >
                                             {entry.icon ? (
@@ -934,7 +947,7 @@ async function deckCardResponse(shownRow) {
                                                 <div style={{ display: 'flex', fontSize: 10, letterSpacing: 0.8, color: MUTED, fontWeight: 700 }}>
                                                     {entry.label.toUpperCase()}
                                                 </div>
-                                                <div style={{ display: 'flex', fontSize: 20, fontWeight: 800, lineHeight: 1.1 }}>
+                                                <div style={{ display: 'flex', fontSize: 22, fontWeight: 800, lineHeight: 1.05 }}>
                                                     {entry.value.toFixed(1)}
                                                 </div>
                                             </div>
@@ -948,35 +961,48 @@ async function deckCardResponse(shownRow) {
                                     display: 'flex',
                                     flexDirection: 'column',
                                     flex: 1,
-                                    padding: '16px 18px',
-                                    background: PANEL,
-                                    border: `1px solid ${BORDER}`,
-                                    borderRadius: 6,
+                                    background: 'rgba(255,255,255,0.04)',
+                                    borderRadius: 10,
+                                    padding: '18px 22px',
                                 }}
                             >
-                                <div style={{ display: 'flex', fontSize: 12, letterSpacing: 1.8, color: ACCENT, fontWeight: 700, marginBottom: 12 }}>
+                                <div
+                                    style={{
+                                        display: 'flex',
+                                        fontSize: 11,
+                                        letterSpacing: 1.8,
+                                        color: ACCENT,
+                                        fontWeight: 700,
+                                        marginBottom: 14,
+                                    }}
+                                >
                                     DECK SUMMARY
                                 </div>
-                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                                    {summaryItems.map((item) => (
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px 0' }}>
+                                    {summaryItems.map((item, index) => (
                                         <div
                                             key={item.label}
                                             style={{
                                                 display: 'flex',
                                                 flexDirection: 'column',
-                                                justifyContent: 'center',
-                                                flex: '1 1 110px',
-                                                minWidth: 105,
-                                                padding: '12px 14px',
-                                                background: item.highlight ? 'rgba(156,89,209,0.12)' : 'rgba(255,255,255,0.04)',
-                                                border: `1px solid ${item.highlight ? ACCENT : BORDER}`,
-                                                borderRadius: 4,
+                                                gap: 4,
+                                                paddingLeft: index === 0 ? 0 : 20,
+                                                marginLeft: index === 0 ? 0 : 20,
+                                                borderLeft: index === 0 ? 'none' : '1px solid rgba(255,255,255,0.12)',
                                             }}
                                         >
-                                            <div style={{ display: 'flex', fontSize: 30, fontWeight: 800, lineHeight: 1 }}>
+                                            <div
+                                                style={{
+                                                    display: 'flex',
+                                                    fontSize: 30,
+                                                    fontWeight: 800,
+                                                    lineHeight: 1,
+                                                    color: item.highlight ? ACCENT : TEXT,
+                                                }}
+                                            >
                                                 {item.value}
                                             </div>
-                                            <div style={{ display: 'flex', fontSize: 11, letterSpacing: 0.8, color: MUTED, fontWeight: 700, marginTop: 6 }}>
+                                            <div style={{ display: 'flex', fontSize: 10, letterSpacing: 0.8, color: MUTED, fontWeight: 700 }}>
                                                 {item.label.toUpperCase()}
                                             </div>
                                         </div>
@@ -990,19 +1016,17 @@ async function deckCardResponse(shownRow) {
                             </div>
                         </div>
 
-                        <div style={{ display: 'flex', width: 300, flexShrink: 0 }}>
+                        <div style={{ display: 'flex', width: 300, flexShrink: 0, alignItems: 'stretch' }}>
                             {boss ? (
                                 <div
                                     style={{
                                         display: 'flex',
                                         flexDirection: 'column',
                                         width: 300,
-                                        height: 100,
-                                        flex: 1,
-                                        border: `2px solid ${bossAccent}`,
-                                        borderRadius: 5,
+                                        height: '100%',
+                                        borderRadius: 10,
                                         overflow: 'hidden',
-                                        background: '#14141c',
+                                        background: '#171720',
                                     }}
                                 >
                                     <div
@@ -1011,9 +1035,8 @@ async function deckCardResponse(shownRow) {
                                             flexDirection: 'column',
                                             alignItems: 'center',
                                             justifyContent: 'center',
-                                            padding: '10px 12px 12px',
-                                            background: 'rgba(255,255,255,0.07)',
-                                            borderBottom: `1px solid ${BORDER}`,
+                                            padding: '11px 14px 13px',
+                                            background: 'rgba(255,255,255,0.06)',
                                             minHeight: 52,
                                         }}
                                     >
@@ -1029,7 +1052,7 @@ async function deckCardResponse(shownRow) {
                                         >
                                             {boss.name}
                                         </div>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 6 }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 7 }}>
                                             {bossCostIcons.map((token, index) =>
                                                 token.icon ? (
                                                     <img
@@ -1046,13 +1069,13 @@ async function deckCardResponse(shownRow) {
                                     {bossArt ? (
                                         <img
                                             src={bossArt}
-                                            width={296}
-                                            height={230}
+                                            width={300}
+                                            height={220}
                                             style={{
-                                                width: 296,
-                                                height: 230,
+                                                width: 300,
+                                                height: 220,
                                                 objectFit: 'contain',
-                                                background: '#111117',
+                                                background: '#111118',
                                             }}
                                         />
                                     ) : (
@@ -1061,9 +1084,9 @@ async function deckCardResponse(shownRow) {
                                                 display: 'flex',
                                                 alignItems: 'center',
                                                 justifyContent: 'center',
-                                                width: 296,
-                                                height: 230,
-                                                background: '#111117',
+                                                width: 300,
+                                                height: 220,
+                                                background: '#111118',
                                                 color: DIM,
                                                 fontSize: 14,
                                             }}
@@ -1076,26 +1099,41 @@ async function deckCardResponse(shownRow) {
                                             display: 'flex',
                                             flexDirection: 'column',
                                             gap: 7,
-                                            padding: '10px 12px 12px',
-                                            borderTop: `1px solid ${BORDER}`,
+                                            padding: '11px 14px 13px',
                                             minHeight: 0,
                                         }}
                                     >
                                         {boss.power !== undefined || boss.health !== undefined ? (
-                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                            <div
+                                                style={{
+                                                    display: 'flex',
+                                                    justifyContent: 'space-between',
+                                                    alignItems: 'center',
+                                                }}
+                                            >
                                                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-                                                    <span style={{ fontSize: 9, letterSpacing: 1, color: DIM, fontWeight: 700 }}>POWER</span>
-                                                    <span style={{ fontSize: 20, fontWeight: 800, color: '#f7cc3d' }}>{boss.power ?? '-'}</span>
+                                                    <span style={{ fontSize: 9, letterSpacing: 1, color: DIM, fontWeight: 700 }}>
+                                                        POWER
+                                                    </span>
+                                                    <span style={{ fontSize: 20, fontWeight: 800, color: '#f7cc3d' }}>
+                                                        {boss.power ?? '-'}
+                                                    </span>
                                                 </div>
                                                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-                                                    <span style={{ fontSize: 9, letterSpacing: 1, color: DIM, fontWeight: 700 }}>HEALTH</span>
-                                                    <span style={{ fontSize: 20, fontWeight: 800, color: '#e22727' }}>{boss.health ?? '-'}</span>
+                                                    <span style={{ fontSize: 9, letterSpacing: 1, color: DIM, fontWeight: 700 }}>
+                                                        HEALTH
+                                                    </span>
+                                                    <span style={{ fontSize: 20, fontWeight: 800, color: '#e22727' }}>
+                                                        {boss.health ?? '-'}
+                                                    </span>
                                                 </div>
                                             </div>
                                         ) : null}
                                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
                                             <div style={{ display: 'flex', fontSize: 10, letterSpacing: 1.1, color: MUTED, fontWeight: 700 }}>
-                                                {String(boss.tierRaw || `${boss.tier || ''} ${boss.type || ''}`).trim().toUpperCase()}
+                                                {String(boss.tierRaw || `${boss.tier || ''} ${boss.type || ''}`)
+                                                    .trim()
+                                                    .toUpperCase()}
                                             </div>
                                             {boss.species?.length ? (
                                                 <div style={{ display: 'flex', fontSize: 10, color: DIM }}>
@@ -1111,7 +1149,7 @@ async function deckCardResponse(shownRow) {
                                                     lineHeight: 1.35,
                                                     color: MUTED,
                                                     overflow: 'hidden',
-                                                    maxHeight: 60,
+                                                    maxHeight: 56,
                                                     whiteSpace: 'pre-line',
                                                 }}
                                             >
@@ -1128,10 +1166,9 @@ async function deckCardResponse(shownRow) {
                                         alignItems: 'center',
                                         justifyContent: 'center',
                                         width: 300,
-                                        flex: 1,
-                                        border: `1px dashed ${BORDER}`,
-                                        borderRadius: 5,
-                                        background: PANEL,
+                                        height: '100%',
+                                        borderRadius: 10,
+                                        background: 'rgba(255,255,255,0.04)',
                                         color: DIM,
                                         fontSize: 14,
                                         textAlign: 'center',
