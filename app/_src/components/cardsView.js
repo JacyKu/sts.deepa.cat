@@ -4,6 +4,7 @@ import React from 'react';
 import styles from '../styles/Cards.module.css';
 import { useTranslation } from './useTranslation';
 import SelectInput from './items/selectInput';
+import KeywordTooltipLayer from './keywordTooltip';
 
 const TIER_ORDER = ['Normal', 'Elite', 'Boss', 'Token'];
 const TYPE_ORDER = ['Mob', 'Artifact', 'Spell'];
@@ -174,7 +175,7 @@ function pushKeywordText(nodes, text) {
             continue;
         }
         nodes.push(
-            <span key={nodes.length} className={styles.keyword} style={{ color }}>
+            <span key={nodes.length} className={styles.keyword} style={{ color }} data-keyword={piece}>
                 {piece}
             </span>
         );
@@ -315,6 +316,7 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
     return (
         <article
             ref={cardRef}
+            data-keyword-scope=""
             className={`${styles.card} ${headerClass} ${
                 flipped ? styles.cardFlipped : ''
             } ${card.rainbow ? styles.cardRainbow : ''}`}
@@ -693,6 +695,7 @@ export default function CardsView({ cards, error = false }) {
                     {error ? t('cards.apiError') : t('cards.noResults')}
                 </p>
             )}
+            <KeywordTooltipLayer />
         </main>
     );
 }

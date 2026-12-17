@@ -218,6 +218,13 @@ export function AccountChip({ session }) {
                                     </Link>
                                     <Link
                                         className={styles.navButton}
+                                        href={base + '/decks'}
+                                        onClick={() => setOpen(false)}
+                                    >
+                                        <TranslatableText identifier="auth.myDecks" />
+                                    </Link>
+                                    <Link
+                                        className={styles.navButton}
                                         href={base + '/custom-items'}
                                         onClick={() => setOpen(false)}
                                     >
