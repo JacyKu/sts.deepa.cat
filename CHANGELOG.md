@@ -1,3 +1,15 @@
+# Spare the Sympathy - v1.6.1
+
+Please report issues or feature requests on [Github](https://github.com/JacyKu/sts.deepa.cat/issues).
+
+## Changelog
+
+### Fixed
+
+- **Runestone deck cards** - Artifact cards use the artifact header style regardless of tier, and deck card counts include Boss cards as elite cards.
+- **Deck builder filters** - Boss and Elite cards are no longer hidden by the old selection limits, and the tier filter resets after adding a Boss.
+- **Deck embeds** - removed the duplicate card count label from deck preview embeds.
+
 # Spare the Sympathy - v1.6.0
 
 Please report issues or feature requests on [Github](https://github.com/JacyKu/sts.deepa.cat/issues).
