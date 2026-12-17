@@ -872,21 +872,6 @@ async function deckCardResponse(shownRow) {
                                 {title}
                             </div>
                         </div>
-                        <div
-                            style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 10,
-                                paddingTop: 6,
-                                fontSize: 13,
-                                fontWeight: 700,
-                                letterSpacing: 1.1,
-                                color: MUTED,
-                                flexShrink: 0,
-                            }}
-                        >
-                            <span>{counts.total} CARDS</span>
-                        </div>
                     </div>
 
                     <div style={{ display: 'flex', flex: 1, gap: 22, minHeight: 0 }}>
