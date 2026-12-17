@@ -8,7 +8,6 @@ import { MyPagesTabs } from './databaseTabs';
 import { getStsBase } from '../utils/base';
 import { useTranslation } from './useTranslation';
 import { formatDateString } from '../utils/dateFormat';
-import { Button, ErrorText, Muted, Page, Title } from './ui';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -71,10 +70,10 @@ export default function DeletedBuildsPage() {
     }
 
     return (
-        <Page>
-            <Title>
+        <main className={styles.page}>
+            <h1 className={styles.title}>
                 <TranslatableText identifier="builds.deletedTitle" />
-            </Title>
+            </h1>
             <div className={styles.subNav}>
                 <MyPagesTabs
                     active="deleted"
@@ -88,15 +87,17 @@ export default function DeletedBuildsPage() {
                     ]}
                 />
             </div>
-            <Muted className={styles.deletedDescription}>
+            <p className={`${styles.muted} ${styles.deletedDescription}`}>
                 <TranslatableText identifier="builds.deletedDescription" />
-            </Muted>
+            </p>
 
-            {restored != null && <Muted>{t('builds.deletedRestored').replace('{name}', restored)}</Muted>}
+            {restored != null && (
+                <p className={styles.muted}>{t('builds.deletedRestored').replace('{name}', restored)}</p>
+            )}
             {restoreError && (
-                <ErrorText>
+                <p className={styles.error}>
                     <TranslatableText identifier="builds.deletedRestoreError" />
-                </ErrorText>
+                </p>
             )}
 
             {!authChecked ? (
@@ -106,20 +107,20 @@ export default function DeletedBuildsPage() {
                     <p>
                         <TranslatableText identifier="builds.deletedLogin" />
                     </p>
-                    <Button as="a" href="/api/auth/discord/login?next=/builds/deleted">
+                    <a className={styles.loginBtn} href="/api/auth/discord/login?next=/builds/deleted">
                         <TranslatableText identifier="auth.loginWithDiscord" />
-                    </Button>
+                    </a>
                 </div>
             ) : error ? (
-                <ErrorText>
+                <p className={styles.error}>
                     <TranslatableText identifier="builds.deletedLoadError" />
-                </ErrorText>
+                </p>
             ) : !loaded ? (
                 <DatabaseSkeleton />
             ) : builds.length === 0 ? (
-                <Muted>
+                <p className={styles.muted}>
                     <TranslatableText identifier="builds.deletedEmpty" />
-                </Muted>
+                </p>
             ) : (
                 <div className={styles.list}>
                     {builds.map((build) => {
@@ -144,9 +145,14 @@ export default function DeletedBuildsPage() {
                                           ? t('builds.deletedNoDays')
                                           : t('builds.deletedDaysLeft').replace('{days}', String(days))}
                                 </span>
-                                <Button size="sm" disabled={busyId === build.id} onClick={() => restore(build)}>
+                                <button
+                                    type="button"
+                                    className={styles.rowBtn}
+                                    disabled={busyId === build.id}
+                                    onClick={() => restore(build)}
+                                >
                                     <TranslatableText identifier="builds.deletedRestore" />
-                                </Button>
+                                </button>
                             </div>
                         );
                     })}
@@ -158,6 +164,6 @@ export default function DeletedBuildsPage() {
                     <TranslatableText identifier="builds.backToBuilds" />
                 </a>
             </p>
-        </Page>
+        </main>
     );
 }

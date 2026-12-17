@@ -11,7 +11,11 @@
     backdrop-filter: blur(10px);
 }
 
-.modal[class] {
+.modal {
+    background: var(--glass-1);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-elevated);
     max-width: 360px;
     width: 100%;
     padding: 24px;
@@ -22,15 +26,30 @@
     text-align: center;
 }
 
-.title[class] {
+.title {
     margin: 0;
     font-size: 22px;
     font-weight: 700;
+    color: var(--text-1);
 }
 
-.confirm[class] {
+.confirm {
     padding: 8px 28px;
+    border: 2px solid var(--glass-border);
+    background: var(--glass-2);
+    color: var(--text-1);
     font-weight: bold;
+    cursor: pointer;
+}
+
+.confirm:hover {
+    border-color: var(--control-border-hover);
+    filter: brightness(115%);
+}
+
+.confirm:focus-visible {
+    outline: 2px solid var(--accent, #9c59d1);
+    outline-offset: 2px;
 }
 
 /* One explosion per piece of art, positioned over where the art was. */

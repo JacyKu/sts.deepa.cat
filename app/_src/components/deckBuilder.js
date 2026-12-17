@@ -4,7 +4,6 @@ import React from 'react';
 import styles from '../styles/DeckBuilder.module.css';
 import cardStyles from '../styles/Cards.module.css';
 import KeywordTooltipLayer from './keywordTooltip';
-import { Button, ErrorText, Input, Muted, Page } from './ui';
 import {
     DECK_MAX,
     DECK_MIN,
@@ -61,7 +60,7 @@ function formatCardDescription(description) {
 }
 
 function cardHeaderClass(card) {
-    if (card.type === 'Artifact') return cardStyles.headerArtifact;
+    if (card.tier === 'Elite' && card.type === 'Artifact') return cardStyles.headerArtifact;
     if (card.tier === 'Normal' && card.type === 'Spell') return cardStyles.headerSpell;
     return '';
 }
@@ -379,10 +378,14 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
         const result = { normal: 0, elite: 0, artifact: 0, spell: 0, total: 0 };
         for (const { card, copies } of entries) {
             result.total += copies;
-            if (card.tier === 'Normal') result.normal += copies;
-            else if (card.tier === 'Elite' || card.tier === 'Boss') result.elite += copies;
-            if (card.type === 'Artifact') result.artifact += copies;
-            else if (card.type === 'Spell') result.spell += copies;
+            if (card.type === 'Mob') {
+                if (card.tier === 'Normal') result.normal += copies;
+                else result.elite += copies;
+            } else if (card.type === 'Artifact') {
+                result.artifact += copies;
+            } else if (card.type === 'Spell') {
+                result.spell += copies;
+            }
         }
         return result;
     }, [entries]);
@@ -463,7 +466,6 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
             }
         }
         setDeck((previous) => ({ ...previous, [card.id]: Math.min(limit, (previous[card.id] || 0) + 1) }));
-        if (card.tier === 'Boss' && tierFilter === 'Boss') setTierFilter('all');
         markDirty();
     }
 
@@ -740,6 +742,7 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
         const bossColors = bossEntry
             ? new Set(MANA_COLORS.filter((color) => (parseCost(bossEntry.card.cost)[color] || 0) > 0))
             : null;
+        const maxElites = Math.floor(Math.max(validation.total, DECK_MIN) / 3);
         const filtered = cards.filter((card) => {
             if (card.tier === 'Token') return false;
             if (typeFilter !== 'all' && card.type !== typeFilter) return false;
@@ -774,6 +777,14 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
                     if (isCorrupted(card) && entries.some((entry) => entry.card.id !== card.id && isCorrupted(entry.card))) {
                         return false;
                     }
+                    if (
+                        card.tier === 'Elite' &&
+                        validation.eliteCount >= maxElites &&
+                        !entries.some((entry) => entry.card.id === card.id)
+                    ) {
+                        return false;
+                    }
+                    if (card.tier === 'Elite' && entries.some((entry) => entry.card.id === card.id)) return false;
                 }
             }
             return true;
@@ -826,10 +837,11 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
     const standardIssues = standardRules ? validation.issues : [];
 
     return (
-        <Page className={styles.page}>
+        <main className={styles.page}>
             <div className={styles.headerLayout}>
             <div className={styles.titleRow}>
-                <Input
+                <input
+                    type="text"
                     className={styles.pageTitleInput}
                     value={deckName}
                     onChange={(event) => {
@@ -883,7 +895,8 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
                 </aside>
                 <div className={styles.importBox}>
                     <div className={styles.importRow}>
-                        <Input
+                        <input
+                            type="text"
                             className={styles.input}
                             value={importText}
                             onChange={(event) => setImportText(event.target.value)}
@@ -893,12 +906,13 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
                             placeholder="/runestonebag import [1,2] or deck link"
                             aria-label="Import deck command or deck link"
                         />
-                        <Button
+                        <button
+                            type="button"
                             className={`${styles.button} ${styles.importButton}`}
                             onClick={importDeck}
                         >
                             Import
-                        </Button>
+                        </button>
                     </div>
                     <div className={styles.importActions}>
                         <label className={styles.rulesToggle}>
@@ -912,36 +926,37 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
                             />
                             Standard deck rules
                         </label>
-                        <Button className={`${styles.button} ${styles.resetButton}`} onClick={clearDeck}>
+                        <button type="button" className={`${styles.button} ${styles.resetButton}`} onClick={clearDeck}>
                             Reset
-                        </Button>
+                        </button>
                     </div>
                 </div>
             </div>
             <div className={styles.topActions}>
-                    <Button
+                    <button
+                        type="button"
                         className={`${styles.button}${!saved ? ` ${styles.unsavedButton}` : ''}`}
                         onClick={saveDeck}
                         disabled={saved || saving}
                     >
                         {saving ? 'Saving...' : saved ? 'Saved' : 'Save deck'}
-                    </Button>
-                    <Button className={styles.button} onClick={copyBuildLink}>
+                    </button>
+                    <button type="button" className={styles.button} onClick={copyBuildLink}>
                         Copy deck link
-                    </Button>
-                    <Button className={styles.button} onClick={copyDiscordLink}>
+                    </button>
+                    <button type="button" className={styles.button} onClick={copyDiscordLink}>
                         Copy link for Discord
-                    </Button>
-                    <Button className={styles.button} onClick={exportInGameCommand}>
+                    </button>
+                    <button type="button" className={styles.button} onClick={exportInGameCommand}>
                         Export in-game cmd
-                    </Button>
+                    </button>
                 </div>
 
-            {error ? <ErrorText className={styles.error}>Could not load Runestone cards.</ErrorText> : null}
+            {error ? <p className={styles.error}>Could not load Runestone cards.</p> : null}
             {notice ? (
-                <Muted as="div" className={styles.notice} role="status">
+                <div className={styles.notice} role="status">
                     {notice}
-                </Muted>
+                </div>
             ) : null}
 
             {savedAnonymously ? (
@@ -1005,7 +1020,7 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
                                 );
                             }
                             const headerBackground =
-                                card.type === 'Artifact'
+                                card.tier === 'Elite' && card.type === 'Artifact'
                                     ? '#ae4c3e'
                                     : card.tier === 'Normal' && card.type === 'Spell'
                                       ? '#508ca8'
@@ -1302,11 +1317,14 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
                             return (
                                 <article key={card.id} className={styles.poolCard} data-keyword-scope="">
                                     <div
-                                        className={`${cardStyles.card} ${styles.poolCardFlat}${headerClass ? ` ${headerClass}` : ''}`}
+                                        className={`${cardStyles.card}${headerClass ? ` ${headerClass}` : ''}${
+                                            frontVisible ? ` ${cardStyles.cardFlipped}` : ''
+                                        }`}
                                         style={{ '--card-accent': card.accent || '#b7a47e' }}
                                     >
-                                        {frontVisible ? (
-                                            <div className={`${cardStyles.cardFront} ${styles.poolCardFlatFace}`}>
+                                        <div className={cardStyles.cardTilt}>
+                                            <div className={cardStyles.cardInner}>
+                                                <div className={cardStyles.cardFront}>
                                                     <header className={cardStyles.cardHeader}>
                                                         <h2
                                                             className={`${cardStyles.cardName}${nameSizeClass ? ` ${nameSizeClass}` : ''}`}
@@ -1367,12 +1385,11 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
                                                             </span>
                                                         </footer>
                                                     </div>
-                                                    
-                                                <span className={`${cardStyles.cardFlatEdge} ${styles.poolCardFlatEdge}`} aria-hidden="true" />
-                                            </div>
-                                        ) : (
-                                            <div className={`${cardStyles.cardBack} ${styles.poolCardFlatFace}`}>
-                                                <img
+                                                    <span className={cardStyles.cardGloss} aria-hidden="true" />
+                                                    <span className={cardStyles.cardFlatEdge} aria-hidden="true" />
+                                                </div>
+                                                <div className={cardStyles.cardBack}>
+                                                    <img
                                                         className={cardStyles.cardBackImage}
                                                         src={BACK_IMAGE}
                                                         alt=""
@@ -1381,9 +1398,10 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
                                                         draggable={false}
                                                         loading="lazy"
                                                     />
-                                                <span className={`${cardStyles.cardFlatEdge} ${styles.poolCardFlatEdge}`} aria-hidden="true" />
+                                                    <span className={cardStyles.cardGloss} aria-hidden="true" />
+                                                </div>
                                             </div>
-                                        )}
+                                        </div>
                                     </div>
                                     <button
                                         type="button"
@@ -1409,6 +1427,6 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
                 )}
             </section>
             <KeywordTooltipLayer />
-        </Page>
+        </main>
     );
 }

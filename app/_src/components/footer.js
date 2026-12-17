@@ -3,70 +3,20 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import styles from '../styles/Footer.module.css';
 import { useSpookyTheme } from './spookyThemeContext';
 import { useTranslation } from './useTranslation';
 import pkg from '../../../package.json';
 
-// The language selector pulls in react-select. Only import it once the footer
-// is near the viewport (and then during idle time) so pages with the footer
-// below the fold do not load that library just to render the page. Importing
-// it manually (instead of next/dynamic at module scope) also keeps the chunk
-// out of the initial preload list.
-function DeferredLanguageSelector() {
-    const ref = React.useRef(null);
-    const [Selector, setSelector] = React.useState(null);
-
-    React.useEffect(() => {
-        const node = ref.current;
-        if (!node) return undefined;
-        let cancelled = false;
-        let idleId;
-        let timeoutId;
-        let observer;
-        const load = () => {
-            import('./languageSelector')
-                .then((mod) => {
-                    if (!cancelled) setSelector(() => mod.default);
-                })
-                .catch(() => {});
-        };
-        const schedule = () => {
-            if (typeof window.requestIdleCallback === 'function') {
-                idleId = window.requestIdleCallback(load, { timeout: 1500 });
-            } else {
-                timeoutId = window.setTimeout(load, 0);
-            }
-        };
-        if (typeof IntersectionObserver === 'undefined') {
-            schedule();
-        } else {
-            observer = new IntersectionObserver(
-                (entries) => {
-                    if (!entries.some((entry) => entry.isIntersecting)) return;
-                    observer.disconnect();
-                    schedule();
-                },
-                { rootMargin: '150px 0px' }
-            );
-            observer.observe(node);
-        }
-        return () => {
-            cancelled = true;
-            if (observer) observer.disconnect();
-            if (idleId !== undefined && typeof window.cancelIdleCallback === 'function') {
-                window.cancelIdleCallback(idleId);
-            }
-            if (timeoutId !== undefined) window.clearTimeout(timeoutId);
-        };
-    }, []);
-
-    return (
-        <span ref={ref} className={styles.languageSelect} style={{ display: 'inline-block', height: 36 }}>
-            {Selector && <Selector compact />}
-        </span>
-    );
-}
+// The language selector pulls in react-select; lazy-load it (ssr:false) so
+// that library stays out of the first-load JS on every route -- the footer is
+// rendered globally. It sits below the fold, so loading after hydration is
+// invisible; the placeholder keeps the footer's layout stable.
+const LanguageSelector = dynamic(() => import('./languageSelector'), {
+    ssr: false,
+    loading: () => <span className={styles.languageSelect} style={{ display: 'inline-block', height: 36 }} />,
+});
 
 function GitHubIcon() {
     return (
@@ -106,7 +56,6 @@ export default function Footer() {
     const [inviteOpen, setInviteOpen] = useState(false);
     const [inviteUrls, setInviteUrls] = useState(null);
     const [inviteFailed, setInviteFailed] = useState(false);
-    const [kofiMugRequested, setKofiMugRequested] = useState(false);
 
     function openInvite() {
         if (!inviteUrls && !inviteFailed) {
@@ -137,7 +86,7 @@ export default function Footer() {
                         )}
                     </div>
                     <div className={styles.links}>
-                        <DeferredLanguageSelector />
+                        <LanguageSelector className={styles.languageSelect} compact />
                         <Link className={styles.textLink} href="/privacy">
                             {t('footer.privacyPolicy')}
                         </Link>
@@ -179,8 +128,6 @@ export default function Footer() {
                             rel="noopener noreferrer"
                             aria-label="Ko-fi"
                             title="Ko-fi"
-                            onMouseEnter={() => setKofiMugRequested(true)}
-                            onFocus={() => setKofiMugRequested(true)}
                         >
                             <span className={styles.kofiIcon}>
                                 <img
@@ -190,16 +137,13 @@ export default function Footer() {
                                     width="27"
                                     height="22"
                                 />
-                                {kofiMugRequested && (
-                                    <img
-                                        className={styles.kofiMug}
-                                        src="/images/mug.webp"
-                                        alt=""
-                                        width="128"
-                                        height="128"
-                                        decoding="async"
-                                    />
-                                )}
+                                <img
+                                    className={styles.kofiMug}
+                                    src="/images/mug.gif"
+                                    alt=""
+                                    fetchPriority="low"
+                                    decoding="async"
+                                />
                             </span>
                         </a>
                         <a

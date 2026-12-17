@@ -1,9 +1,63 @@
+.page {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 0 1rem 3rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    color: var(--text-1);
+}
+
+.title {
+    font-size: 40px;
+    font-weight: 500;
+    line-height: 48px;
+    text-align: start;
+    color: var(--text-1);
+}
+
 /* "Experimental" chip next to the page title (matches the compare page). */
 .experimentalBadge {
+    display: inline-block;
     vertical-align: middle;
     margin-left: 12px;
+    padding: 3px 10px;
+    border: 1px solid var(--accent, #9c59d1);
+    background: var(--surface-2);
+    color: var(--accent, #9c59d1);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
     letter-spacing: 0.5px;
     text-transform: uppercase;
+}
+
+.tabs {
+    display: flex;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+}
+
+.tab {
+    padding: 0.4rem 0.9rem;
+    color: var(--text-2);
+    border: 1px solid var(--glass-border);
+    background: var(--surface-2);
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.tab:hover {
+    color: var(--text-1);
+    border-color: var(--text-2);
+}
+
+.tabActive,
+.tabActive:hover {
+    color: var(--text-1);
+    border-color: var(--accent, #9c59d1);
+    box-shadow: 0 0 0 1px var(--accent, #9c59d1) inset;
+    cursor: default;
 }
 
 .searchRow {
@@ -11,9 +65,57 @@
     gap: 0.5rem;
 }
 
-/* Text inputs stretch to fill their flex row. */
 .input {
     flex: 1;
+    min-width: 0;
+    background: var(--glass-1);
+    border: 2px solid var(--glass-border);
+    color: var(--text-1);
+    padding: 10px 12px;
+    font: inherit;
+    border-radius: 0;
+}
+
+.input:focus {
+    outline: none;
+    border-color: var(--accent-line, var(--control-border-hover));
+}
+
+.textarea {
+    min-height: 70px;
+    resize: vertical;
+}
+
+.button {
+    padding: 7px 14px;
+    border: 2px solid var(--control-border);
+    background: var(--glass-1);
+    color: var(--text-1);
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+        border-color 150ms ease,
+        background-color 150ms ease;
+}
+
+.button:hover:not(:disabled) {
+    border-color: var(--accent-line, var(--control-border-hover));
+    background: var(--glass-2);
+}
+
+.button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.buttonDanger {
+    color: #ff8080;
+    border-color: rgba(239, 68, 68, 0.5);
+}
+
+.buttonDanger:hover:not(:disabled) {
+    background: rgba(239, 68, 68, 0.15);
 }
 
 .list {
@@ -129,13 +231,45 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* Badges stay anchored to the start of their row/column. */
-.rowBadge {
+.badge {
+    display: inline-block;
     align-self: flex-start;
+    vertical-align: middle;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.6;
+    padding: 0 9px;
+    border: 1px solid var(--glass-border);
+    border-radius: 999px;
+    background: var(--glass-1);
+    color: var(--text-2);
+    white-space: nowrap;
+}
+
+.badgeOk {
+    color: #61b86f;
+    border-color: rgba(97, 184, 111, 0.5);
+}
+
+.badgeBan {
+    color: #ff8080;
+    border-color: rgba(239, 68, 68, 0.55);
+}
+
+.badgeSuspend {
+    color: #e8b34b;
+    border-color: rgba(232, 179, 75, 0.55);
+}
+
+.badgePublic {
+    color: #61b86f;
+    border-color: rgba(97, 184, 111, 0.5);
 }
 
 .badgeMod {
     align-self: center;
+    color: var(--accent, #9c59d1);
+    border-color: var(--accent, #9c59d1);
 }
 
 .actionPanel {
@@ -151,6 +285,26 @@
 /* Divider, not a surface: square ends under Round corners. */
 :global(html[data-round='true']) .actionPanel {
     border-radius: 0 !important;
+}
+
+.actionTabs {
+    display: flex;
+    gap: 0.35rem;
+}
+
+.chip {
+    padding: 3px 12px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-1);
+    color: var(--text-2);
+    cursor: pointer;
+    font-size: 0.85rem;
+}
+
+.chipActive {
+    color: var(--text-1);
+    border-color: var(--accent, #9c59d1);
+    box-shadow: 0 0 0 1px var(--accent, #9c59d1) inset;
 }
 
 .field {
@@ -178,6 +332,15 @@
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
+}
+
+.error {
+    color: #ff6b6b;
+    margin: 0;
+}
+
+.muted {
+    color: var(--text-2);
 }
 
 /* Site theme toggle: a labelled checkbox on its own row. */

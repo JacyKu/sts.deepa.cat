@@ -6,15 +6,14 @@ import styles from '../styles/Builds.module.css';
 import DatabaseSkeleton from './databaseSkeleton';
 import { getStsBase } from '../utils/base';
 import { formatDateString } from '../utils/dateFormat';
-import { Button, ErrorText, Muted, Page, Title } from './ui';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function daysLeft(restoreUntil) {
     if (!restoreUntil) return null;
-    const until = new Date(String(restoreUntil).replace(' ', 'T') + 'Z').getTime();
-    if (Number.isNaN(until)) return null;
-    return Math.max(0, Math.ceil((until - Date.now()) / DAY_MS));
+    const until = new Date(String(restoreUntil).replace(' ', 'T') + 'Z');
+    if (Number.isNaN(until.getTime())) return null;
+    return Math.max(0, Math.ceil((until.getTime() - Date.now()) / DAY_MS));
 }
 
 export default function DeletedDecksPage() {
@@ -29,45 +28,24 @@ export default function DeletedDecksPage() {
     const [restoreError, setRestoreError] = React.useState(false);
 
     React.useEffect(() => {
-        let cancelled = false;
-        fetch('/api/auth/session', { credentials: 'same-origin' })
+        fetch('/api/auth/session')
             .then((response) => (response.ok ? response.json() : null))
             .then((data) => {
-                if (cancelled) return;
-                setUser(data?.user || null);
+                setUser(data && data.user ? data.user : null);
+                setAuthChecked(true);
             })
-            .catch(() => {
-                if (!cancelled) setUser(null);
-            })
-            .finally(() => {
-                if (!cancelled) setAuthChecked(true);
-            });
-        return () => {
-            cancelled = true;
-        };
+            .catch(() => setAuthChecked(true));
     }, []);
 
     React.useEffect(() => {
         if (!authChecked || !user) return;
-        let cancelled = false;
-        async function loadDecks() {
-            setLoaded(false);
-            setError(false);
-            try {
-                const response = await fetch('/api/v2/decks/deleted', { credentials: 'same-origin' });
-                if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                const data = await response.json();
-                if (!cancelled) setDecks(Array.isArray(data.decks) ? data.decks : []);
-            } catch {
-                if (!cancelled) setError(true);
-            } finally {
-                if (!cancelled) setLoaded(true);
-            }
-        }
-        loadDecks();
-        return () => {
-            cancelled = true;
-        };
+        setLoaded(false);
+        setError(false);
+        fetch('/api/v2/decks/deleted', { credentials: 'same-origin' })
+            .then((response) => (response.ok ? response.json() : Promise.reject(new Error('HTTP ' + response.status))))
+            .then((data) => setDecks(Array.isArray(data.decks) ? data.decks : []))
+            .catch(() => setError(true))
+            .finally(() => setLoaded(true));
     }, [authChecked, user]);
 
     async function restore(deck) {
@@ -96,8 +74,8 @@ export default function DeletedDecksPage() {
     }
 
     return (
-        <Page>
-            <Title>Recently deleted decks</Title>
+        <main className={styles.page}>
+            <h1 className={styles.title}>Recently deleted decks</h1>
             <div className={styles.subNav}>
                 <Link className={styles.subNavBtn} href={`${base}/decks`}>
                     My Decks
@@ -106,28 +84,28 @@ export default function DeletedDecksPage() {
                     Recently deleted
                 </Link>
             </div>
-
-            <Muted className={styles.deletedDescription}>
+            <p className={`${styles.muted} ${styles.deletedDescription}`}>
                 Deleted decks are kept for 30 days before they are permanently removed.
-            </Muted>
-            {restored ? <Muted>Restored {restored}.</Muted> : null}
-            {restoreError ? <ErrorText>Could not restore that deck.</ErrorText> : null}
+            </p>
+
+            {restored ? <p className={styles.muted}>Restored {restored}.</p> : null}
+            {restoreError ? <p className={styles.error}>Could not restore that deck.</p> : null}
 
             {!authChecked ? (
                 <DatabaseSkeleton />
             ) : !user ? (
                 <div className={styles.loginPrompt}>
                     <p>Log in with Discord to see and restore your deleted decks.</p>
-                    <Button as="a" href="/api/auth/discord/login?next=/decks/deleted">
+                    <a className={styles.loginBtn} href="/api/auth/discord/login?next=/decks/deleted">
                         Log in with Discord
-                    </Button>
+                    </a>
                 </div>
             ) : error ? (
-                <ErrorText>Could not load your deleted decks.</ErrorText>
+                <p className={styles.error}>Could not load your deleted decks.</p>
             ) : !loaded ? (
                 <DatabaseSkeleton />
             ) : decks.length === 0 ? (
-                <Muted>You have no recently deleted decks.</Muted>
+                <p className={styles.muted}>You have no recently deleted decks.</p>
             ) : (
                 <div className={styles.list}>
                     {decks.map((deck) => {
@@ -146,14 +124,14 @@ export default function DeletedDecksPage() {
                                 <span className={styles.date}>
                                     {days == null ? '' : days <= 0 ? 'No days left' : `${days} days left`}
                                 </span>
-                                <Button
+                                <button
                                     type="button"
-                                    size="sm"
+                                    className={styles.rowBtn}
                                     disabled={busyId === deck.id}
                                     onClick={() => restore(deck)}
                                 >
                                     Restore
-                                </Button>
+                                </button>
                             </div>
                         );
                     })}
@@ -165,6 +143,6 @@ export default function DeletedDecksPage() {
                     Back to My Decks
                 </Link>
             </p>
-        </Page>
+        </main>
     );
 }

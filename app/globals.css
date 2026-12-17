@@ -179,81 +179,14 @@ html[data-theme='glass-light'] body {
 
 .glass-blob {
     position: fixed;
-    left: calc(var(--x, 50%) - var(--s, 600px) / 2);
-    top: calc(var(--y, 50%) - var(--s, 600px) / 2);
-    width: var(--s, 600px);
-    height: var(--s, 600px);
     border-radius: 50%;
-    background: radial-gradient(circle at 50% 50%, var(--c, transparent), transparent 70%);
     filter: blur(70px);
     will-change: transform;
     transform: translateZ(0);
 }
 
-/* Each server-rendered blob reads its randomized position/size/duration and
-   scheme colour from the root variables set by the pre-paint boot script. */
-.glass-backdrop .glass-blob:nth-child(1) {
-    --x: var(--glass-blob-0-x, 50%);
-    --y: var(--glass-blob-0-y, 50%);
-    --s: var(--glass-blob-0-size, 600px);
-    --c: var(--glass-blob-0-color, transparent);
-    --d: var(--glass-blob-0-dur, 30s);
-    --dl: var(--glass-blob-0-delay, 0s);
-}
-.glass-backdrop .glass-blob:nth-child(2) {
-    --x: var(--glass-blob-1-x, 50%);
-    --y: var(--glass-blob-1-y, 50%);
-    --s: var(--glass-blob-1-size, 600px);
-    --c: var(--glass-blob-1-color, transparent);
-    --d: var(--glass-blob-1-dur, 30s);
-    --dl: var(--glass-blob-1-delay, 0s);
-}
-.glass-backdrop .glass-blob:nth-child(3) {
-    --x: var(--glass-blob-2-x, 50%);
-    --y: var(--glass-blob-2-y, 50%);
-    --s: var(--glass-blob-2-size, 600px);
-    --c: var(--glass-blob-2-color, transparent);
-    --d: var(--glass-blob-2-dur, 30s);
-    --dl: var(--glass-blob-2-delay, 0s);
-}
-.glass-backdrop .glass-blob:nth-child(4) {
-    --x: var(--glass-blob-3-x, 50%);
-    --y: var(--glass-blob-3-y, 50%);
-    --s: var(--glass-blob-3-size, 600px);
-    --c: var(--glass-blob-3-color, transparent);
-    --d: var(--glass-blob-3-dur, 30s);
-    --dl: var(--glass-blob-3-delay, 0s);
-}
-.glass-backdrop .glass-blob:nth-child(5) {
-    --x: var(--glass-blob-4-x, 50%);
-    --y: var(--glass-blob-4-y, 50%);
-    --s: var(--glass-blob-4-size, 600px);
-    --c: var(--glass-blob-4-color, transparent);
-    --d: var(--glass-blob-4-dur, 30s);
-    --dl: var(--glass-blob-4-delay, 0s);
-}
-.glass-backdrop .glass-blob:nth-child(6) {
-    --x: var(--glass-blob-5-x, 50%);
-    --y: var(--glass-blob-5-y, 50%);
-    --s: var(--glass-blob-5-size, 600px);
-    --c: var(--glass-blob-5-color, transparent);
-    --d: var(--glass-blob-5-dur, 30s);
-    --dl: var(--glass-blob-5-delay, 0s);
-}
-
-/* The blobs only show for glass themes in the normal backdrop modes (flag,
-   matrix, wawa and photo backdrops replace them). */
-html:not([data-theme='glass']):not([data-theme='glass-light']) .glass-backdrop,
-html[data-glass-flag='true'] .glass-backdrop,
-html[data-glass-scheme='matrix'] .glass-backdrop,
-html[data-glass-scheme='wawa'] .glass-backdrop,
-html[data-glass-scheme='customimg'] .glass-backdrop {
-    display: none;
-}
-
-html[data-glass-anim='true'] .glass-backdrop .glass-blob {
-    animation: glassBlobDrift var(--d, 30s) ease-in-out infinite alternate;
-    animation-delay: var(--dl, 0s);
+.glass-blob-anim {
+    animation: glassBlobDrift 30s ease-in-out infinite alternate;
 }
 
 /* Item cards (item/charm/consumable/masterwork tiles) sit on the hardcoded
@@ -554,9 +487,9 @@ html input[role='combobox'] {
 
 /* No square corners: every element gets the same radius. The exact radius is
    user-adjustable (Settings -> Round corners -> Corner radius) via
-   --round-radius, defaulting to 2px. */
+   --round-radius, defaulting to the 8px the rounded look shipped with. */
 html[data-round='true'] * {
-    border-radius: var(--round-radius, 2px) !important;
+    border-radius: var(--round-radius, 8px) !important;
 }
 
 /* ...but not icon artwork: an <svg> has overflow: hidden by default, so a
@@ -1170,191 +1103,4 @@ html[data-contrast='high'] [class*='modal'],
 html[data-contrast='high'] [class*='betaDialog'],
 html[data-contrast='high'] [class*='skeleton'] {
     backdrop-filter: none !important;
-}
-
-/* Shared react-select skin. Every dropdown uses classNamePrefix="sts-select"
-   so they all match the site controls and clearly show the open state, the
-   highlighted row and which option is currently selected. */
-.sts-select__control {
-    background: var(--glass-1) !important;
-    border: 2px solid var(--control-border) !important;
-    border-radius: 2px !important;
-    box-shadow: none !important;
-    color: var(--text-1) !important;
-    cursor: pointer;
-    transition:
-        border-color 140ms ease,
-        background-color 140ms ease;
-}
-
-.sts-select__control:hover {
-    border-color: var(--control-border-hover) !important;
-    background: var(--glass-2) !important;
-}
-
-.sts-select__control--is-focused,
-.sts-select__control--menu-is-open {
-    border-color: var(--accent-line, var(--accent, #9c59d1)) !important;
-    background: var(--glass-2) !important;
-    box-shadow: none !important;
-}
-
-.sts-select__control--is-disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-}
-
-.sts-select__value-container {
-    padding-left: 10px;
-    padding-right: 6px;
-}
-
-.sts-select__single-value,
-.sts-select__single-value--is-disabled {
-    color: var(--text-1) !important;
-    margin: 0;
-}
-
-.sts-select__placeholder {
-    color: var(--text-2) !important;
-    margin: 0;
-}
-
-.sts-select__multi-value {
-    background: var(--surface-2) !important;
-    border: 1px solid var(--glass-border);
-    border-radius: 2px !important;
-    color: var(--text-1);
-}
-
-.sts-select__multi-value__label,
-.sts-select__multi-value__remove {
-    color: var(--text-1) !important;
-}
-
-.sts-select__multi-value__remove:hover {
-    background: var(--negative, #ce2d27) !important;
-    color: #fff !important;
-}
-
-.sts-select__indicators {
-    color: var(--text-2);
-}
-
-.sts-select__indicator-separator {
-    display: none;
-}
-
-.sts-select__dropdown-indicator {
-    color: var(--text-2) !important;
-    padding: 6px !important;
-    transition:
-        transform 140ms ease,
-        color 140ms ease;
-}
-
-.sts-select__dropdown-indicator:hover {
-    color: var(--text-1) !important;
-}
-
-.sts-select__control--menu-is-open .sts-select__dropdown-indicator {
-    color: var(--accent, #9c59d1) !important;
-    transform: rotate(180deg);
-}
-
-.sts-select__clear-indicator {
-    color: var(--text-2) !important;
-    padding: 6px !important;
-}
-
-.sts-select__clear-indicator:hover {
-    color: var(--negative, #ce2d27) !important;
-}
-
-.sts-select__loading-indicator {
-    color: var(--text-2) !important;
-}
-
-.sts-select__menu {
-    background: var(--glass-menu) !important;
-    border: 2px solid var(--glass-border) !important;
-    border-radius: 2px !important;
-    box-shadow: var(--shadow-elevated) !important;
-    margin-top: 4px !important;
-    overflow: hidden;
-    z-index: 9999 !important;
-    animation: stsSelectMenuIn 120ms ease-out;
-}
-
-@keyframes stsSelectMenuIn {
-    from {
-        opacity: 0;
-        transform: translateY(-4px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.sts-select__menu-list {
-    padding: 4px !important;
-}
-
-.sts-select__option {
-    position: relative;
-    background: transparent !important;
-    border-radius: 2px !important;
-    color: var(--text-1) !important;
-    cursor: pointer;
-    padding: 7px 10px !important;
-    transition: background-color 100ms ease;
-}
-
-.sts-select__option--is-focused {
-    background: var(--surface-2) !important;
-    color: var(--text-1) !important;
-}
-
-.sts-select__option--is-selected {
-    background: var(--accent-soft, color-mix(in srgb, var(--accent, #9c59d1) 18%, transparent)) !important;
-    color: var(--text-1) !important;
-    font-weight: 600;
-}
-
-.sts-select__option--is-disabled {
-    color: var(--text-2) !important;
-    cursor: not-allowed;
-    opacity: 0.6;
-}
-
-.sts-select__group-heading {
-    color: var(--text-2) !important;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    padding: 8px 10px 4px !important;
-    text-transform: uppercase;
-}
-
-.sts-select__menu-notice {
-    color: var(--text-2) !important;
-    padding: 10px !important;
-    text-align: center;
-}
-
-.sts-select__input,
-.sts-select__input-container {
-    color: var(--text-1) !important;
-    margin: 0;
-    padding: 0;
-}
-
-/* Compact variant (footer language selector). */
-.sts-select-compact .sts-select__value-container {
-    padding-left: 8px;
-}
-
-.sts-select-compact .sts-select__dropdown-indicator {
-    padding: 4px !important;
 }

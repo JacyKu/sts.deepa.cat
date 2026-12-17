@@ -81,16 +81,21 @@ function dashedKey(filePath) {
     return path.basename(filePath, '.png').replaceAll('_', '-').toLowerCase();
 }
 
-async function main() {
-    const positionsPath = path.join(OUT_DIR, 'minecraft-positions.json');
-    const sheetPath = path.join(OUT_DIR, 'minecraft.webp');
-    let positions = {};
-    try {
-        positions = JSON.parse(await fs.readFile(positionsPath, 'utf8'));
-    } catch (error) {
-        // first run
+function parseExistingCss(css) {
+    const keys = new Set();
+    const re = /\.minecraft-([\w-]+)\s*\{\s*background-position:\s*(-?\d+)px\s+(-?\d+);/g;
+    let m;
+    while ((m = re.exec(css))) {
+        keys.add(m[1]);
     }
-    const existingKeys = new Set(Object.keys(positions));
+    return keys;
+}
+
+async function main() {
+    const cssPath = path.join(OUT_DIR, '_minecraft.css');
+    const sheetPath = path.join(OUT_DIR, 'minecraft.webp');
+    const existingCss = await fs.readFile(cssPath, 'utf8');
+    const existingKeys = parseExistingCss(existingCss);
     const existingMeta = await sharp(sheetPath).metadata();
     const sheetWidth = Math.floor(existingMeta.width / TILE) * TILE;
     const startY = existingMeta.height;
@@ -136,12 +141,13 @@ async function main() {
     );
 
     const tilesPerRow = Math.floor(sheetWidth / TILE);
+    const newRules = [];
     const composites = [];
     additions.forEach(({ key, buf }, i) => {
         const x = (i % tilesPerRow) * TILE;
         const y = startY + Math.floor(i / tilesPerRow) * TILE;
         composites.push({ input: buf, left: x, top: y });
-        positions[key] = [x !== 0 ? -x : 0, y !== 0 ? -y : 0];
+        newRules.push(`.minecraft-${key} {\n\tbackground-position: -${x}px -${y}px;\n}`);
     });
 
     const baseImg = await sharp(sheetPath).toBuffer();
@@ -159,11 +165,11 @@ async function main() {
 
     await Promise.all([
         fs.writeFile(sheetPath, newSheet),
-        fs.writeFile(positionsPath, JSON.stringify(positions)),
+        fs.writeFile(cssPath, existingCss.replace(/\s*$/, '\n') + newRules.join('\n') + '\n'),
     ]);
 
     console.log(
-        `[minecraft-sheet] wrote minecraft.webp (${(newSheet.length / 1024) | 0} KB) and minecraft-positions.json (+${additions.length} entries)`
+        `[minecraft-sheet] wrote minecraft.webp (${(newSheet.length / 1024) | 0} KB) and _minecraft.css (+${newRules.length} rules)`
     );
 }
 

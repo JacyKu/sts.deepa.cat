@@ -33,6 +33,23 @@ export async function register() {
         console.error('[sts-builds] failed to start deleted-build purge:', error);
     }
 
+    // Purge saved decks whose 30-day restore window has expired.
+    try {
+        const { purgeExpiredDeletedDecks } = await import('./lib/sts-decks.js');
+        const purge = () => {
+            try {
+                purgeExpiredDeletedDecks();
+            } catch (error) {
+                console.error('[sts-decks] failed to purge deleted decks:', error);
+            }
+        };
+        purge();
+        const timer = setInterval(purge, 6 * 60 * 60 * 1000);
+        timer.unref?.();
+    } catch (error) {
+        console.error('[sts-decks] failed to start deleted-deck purge:', error);
+    }
+
     // Keep the player-leaderboard snapshot fresh (daily; env override).
     try {
         const { ensureLeaderboardCache } = await import('./lib/leaderboard-cache.js');

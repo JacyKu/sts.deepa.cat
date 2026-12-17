@@ -1,6 +1,4 @@
-.page.page {
-    align-items: stretch;
-    box-sizing: border-box;
+.page {
     width: 100%;
     margin: 0 auto;
     padding: 16px 16px 48px;
@@ -18,10 +16,7 @@
     min-width: 0;
 }
 
-.pageTitleInput.pageTitleInput {
-    height: auto;
-    min-height: 0;
-    border-radius: 0;
+.pageTitleInput {
     width: min(100%, 560px);
     padding: 4px 12px 6px;
     border: 2px solid transparent;
@@ -38,16 +33,16 @@
         background-color 150ms ease;
 }
 
-.pageTitleInput.pageTitleInput::placeholder {
+.pageTitleInput::placeholder {
     color: var(--text-2);
     opacity: 0.75;
 }
 
-.pageTitleInput.pageTitleInput:hover {
+.pageTitleInput:hover {
     border-color: var(--glass-border);
 }
 
-.pageTitleInput.pageTitleInput:focus {
+.pageTitleInput:focus {
     border-color: var(--control-border-focus);
     background: var(--glass-1);
 }
@@ -253,14 +248,14 @@
     border-color: var(--accent-line, var(--control-border-focus));
 }
 
-.notice.notice {
+.notice {
     margin: 0 auto 10px;
     color: var(--text-1);
     font-size: 14px;
     text-align: center;
 }
 
-.error.error {
+.error {
     margin: 0 auto 10px;
     color: #e0526b;
     text-align: center;
@@ -879,7 +874,7 @@
         padding-right: 10px;
     }
 
-    .pageTitleInput.pageTitleInput {
+    .pageTitleInput {
         font-size: 24px;
     }
 
@@ -899,30 +894,4 @@
     .slotCard[data-hover-edge='right'] {
         --slot-hover-shift-x: -4px;
     }
-}
-
-/* Deck cards stay square even when the app-wide round-corners setting is on. */
-html[data-round='true'] .slotCard,
-html[data-round='true'] .slotCard * {
-    border-radius: 0 !important;
-}
-
-/* Deck-page card pool stays flat for performance (no tilt/reflection). */
-.poolCardFlat {
-    perspective: none !important;
-    cursor: default;
-}
-
-.poolCardFlatFace {
-    box-sizing: border-box;
-    transform: none !important;
-    -webkit-backface-visibility: visible !important;
-    backface-visibility: visible !important;
-}
-
-.poolCardFlatEdge {
-    opacity: 1 !important;
-    backface-visibility: visible !important;
-    -webkit-backface-visibility: visible !important;
-    transition: none !important;
 }

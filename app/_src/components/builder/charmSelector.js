@@ -1,9 +1,7 @@
-import dynamic from 'next/dynamic';
 import styles from '../../styles/CharmSelector.module.css';
 import TranslatableText from '../translatableText';
+import CharmTile from '../items/charmTile';
 import SelectInput from '../items/selectInput';
-
-const CharmTile = dynamic(() => import('../items/charmTile'));
 import { useItemFavourites } from '../items/itemFavouritesContext';
 import { useTranslation } from '../useTranslation';
 import React from 'react';

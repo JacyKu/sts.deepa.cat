@@ -2,7 +2,6 @@
 
 import itemsStyles from '../styles/Items.module.css';
 import styles from '../styles/Compare.module.css';
-import { Badge, Card, Page, Title } from './ui';
 import { useTranslation } from './useTranslation';
 
 // Loading placeholder for /compare: same container, title and two picker
@@ -10,25 +9,22 @@ import { useTranslation } from './useTranslation';
 export default function CompareSkeleton() {
     const t = useTranslation();
     return (
-        <Page>
-            <Title>
-                {t('compare.title')}{' '}
-                <Badge variant="accent" className={styles.experimentalBadge}>
-                    {t('compare.experimental')}
-                </Badge>
-            </Title>
+        <div className={styles.container}>
+            <h1 className={styles.pageTitle}>
+                {t('compare.title')} <span className={styles.experimentalBadge}>{t('compare.experimental')}</span>
+            </h1>
             <div className={styles.pickers}>
                 {['Build A', 'Build B'].map((label) => (
-                    <Card key={label} className={styles.picker}>
+                    <div key={label} className={styles.picker}>
                         <span className={`${itemsStyles.skeleton} ${styles.skeletonPickerTitle}`} />
                         <div className={styles.pickerRow}>
                             <div className={`${itemsStyles.skeleton} ${styles.skeletonInput}`} />
                             <div className={`${itemsStyles.skeleton} ${styles.skeletonButton}`} />
                         </div>
-                    </Card>
+                    </div>
                 ))}
             </div>
             <div className={`${itemsStyles.skeleton} ${styles.skeletonHint}`} />
-        </Page>
+        </div>
     );
 }
