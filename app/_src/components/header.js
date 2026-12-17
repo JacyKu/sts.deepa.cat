@@ -552,8 +552,8 @@ export function HeaderNav() {
             label: t('header.navRunestones'),
             href: base + '/cards',
             links: [
-                { href: base + '/cards', label: t('header.cards') },
-                { href: base + '/cards/deck', label: t('header.deckBuilder') },
+                { href: base + '/cards', label: t('header.cards'), tag: t('header.new') },
+                { href: base + '/cards/deck', label: t('header.deckBuilder'), tag: t('header.new') },
             ],
         },
     ];
