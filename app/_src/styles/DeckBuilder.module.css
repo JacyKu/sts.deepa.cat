@@ -900,3 +900,29 @@
         --slot-hover-shift-x: -4px;
     }
 }
+
+/* Deck cards stay square even when the app-wide round-corners setting is on. */
+html[data-round='true'] .slotCard,
+html[data-round='true'] .slotCard * {
+    border-radius: 0 !important;
+}
+
+/* Deck-page card pool stays flat for performance (no tilt/reflection). */
+.poolCardFlat {
+    perspective: none !important;
+    cursor: default;
+}
+
+.poolCardFlatFace {
+    box-sizing: border-box;
+    transform: none !important;
+    -webkit-backface-visibility: visible !important;
+    backface-visibility: visible !important;
+}
+
+.poolCardFlatEdge {
+    opacity: 1 !important;
+    backface-visibility: visible !important;
+    -webkit-backface-visibility: visible !important;
+    transition: none !important;
+}

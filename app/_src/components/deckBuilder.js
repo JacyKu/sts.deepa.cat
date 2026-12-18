@@ -1302,14 +1302,11 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
                             return (
                                 <article key={card.id} className={styles.poolCard} data-keyword-scope="">
                                     <div
-                                        className={`${cardStyles.card}${headerClass ? ` ${headerClass}` : ''}${
-                                            frontVisible ? ` ${cardStyles.cardFlipped}` : ''
-                                        }`}
+                                        className={`${cardStyles.card} ${styles.poolCardFlat}${headerClass ? ` ${headerClass}` : ''}`}
                                         style={{ '--card-accent': card.accent || '#b7a47e' }}
                                     >
-                                        <div className={cardStyles.cardTilt}>
-                                            <div className={cardStyles.cardInner}>
-                                                <div className={cardStyles.cardFront}>
+                                        {frontVisible ? (
+                                            <div className={`${cardStyles.cardFront} ${styles.poolCardFlatFace}`}>
                                                     <header className={cardStyles.cardHeader}>
                                                         <h2
                                                             className={`${cardStyles.cardName}${nameSizeClass ? ` ${nameSizeClass}` : ''}`}
@@ -1370,11 +1367,12 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
                                                             </span>
                                                         </footer>
                                                     </div>
-                                                    <span className={cardStyles.cardGloss} aria-hidden="true" />
-                                                    <span className={cardStyles.cardFlatEdge} aria-hidden="true" />
-                                                </div>
-                                                <div className={cardStyles.cardBack}>
-                                                    <img
+                                                    
+                                                <span className={`${cardStyles.cardFlatEdge} ${styles.poolCardFlatEdge}`} aria-hidden="true" />
+                                            </div>
+                                        ) : (
+                                            <div className={`${cardStyles.cardBack} ${styles.poolCardFlatFace}`}>
+                                                <img
                                                         className={cardStyles.cardBackImage}
                                                         src={BACK_IMAGE}
                                                         alt=""
@@ -1383,10 +1381,9 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
                                                         draggable={false}
                                                         loading="lazy"
                                                     />
-                                                    <span className={cardStyles.cardGloss} aria-hidden="true" />
-                                                </div>
+                                                <span className={`${cardStyles.cardFlatEdge} ${styles.poolCardFlatEdge}`} aria-hidden="true" />
                                             </div>
-                                        </div>
+                                        )}
                                     </div>
                                     <button
                                         type="button"

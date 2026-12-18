@@ -231,6 +231,8 @@ function ManaText({ text }) {
                 src={`${COST_IMAGE_BASE}/${token.file}.png`}
                 alt={token.label}
                 title={token.label}
+                loading="lazy"
+                decoding="async"
             />
         );
     }
@@ -276,6 +278,19 @@ function useCardInView() {
     return [ref, inView];
 }
 
+let reducedMotionQuery = null;
+
+function prefersReducedMotion() {
+    if (typeof window === 'undefined') return false;
+    if (!reducedMotionQuery && typeof window.matchMedia === 'function') {
+        reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    }
+    return (
+        Boolean(reducedMotionQuery?.matches) ||
+        (typeof document !== 'undefined' && document.documentElement.dataset.motion === 'off')
+    );
+}
+
 const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
     const t = useTranslation();
     const [cardRef, inView] = useCardInView();
@@ -302,9 +317,17 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
                 : '';
 
     // Coalesce pointer moves into one style update per frame, and skip the
-    // tilt entirely for touch input or when motion is reduced.
+    // tilt entirely for touch input or when motion is reduced. Write only to
+    // the elements that change instead of the whole card subtree so low-end
+    // devices do not have to restyle every child on each frame.
     const tiltFrameRef = React.useRef(0);
     const pendingTiltRef = React.useRef(null);
+    const tiltRef = React.useRef(null);
+    const edgeRef = React.useRef(null);
+    const frontGlossRef = React.useRef(null);
+    const backGlossRef = React.useRef(null);
+    const flippedRef = React.useRef(flipped);
+    flippedRef.current = flipped;
 
     React.useEffect(
         () => () => {
@@ -315,12 +338,7 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
 
     function handlePointerMove(event) {
         if (event.pointerType === 'touch') return;
-        if (
-            window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
-            document.documentElement.dataset.motion === 'off'
-        ) {
-            return;
-        }
+        if (prefersReducedMotion()) return;
         pendingTiltRef.current = {
             target: event.currentTarget,
             clientX: event.clientX,
@@ -336,25 +354,37 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
             if (!rect.width || !rect.height) return;
             const x = ((pending.clientX - rect.left) / rect.width) * 100;
             const y = ((pending.clientY - rect.top) / rect.height) * 100;
-            pending.target.style.setProperty('--tilt-x', `${(0.5 - y / 100) * 24}deg`);
-            pending.target.style.setProperty('--tilt-y', `${(x / 100 - 0.5) * 24}deg`);
-            pending.target.style.setProperty('--edge-angle', `${45 + (x - 50) * 0.35 - (y - 50) * 0.25}deg`);
-            pending.target.style.setProperty('--edge-shift', `${30 + x * 0.4}% ${30 + y * 0.4}%`);
-            pending.target.style.setProperty('--gloss-x', `${x}%`);
-            pending.target.style.setProperty('--gloss-y', `${y}%`);
+            const tilt = tiltRef.current;
+            if (tilt) {
+                tilt.style.transform = `rotateX(${(0.5 - y / 100) * 24}deg) rotateY(${(
+                    x / 100 -
+                    0.5
+                ) * 24}deg)`;
+            }
+            const edge = edgeRef.current;
+            if (edge) {
+                edge.style.setProperty('--edge-angle', `${45 + (x - 50) * 0.35 - (y - 50) * 0.25}deg`);
+                edge.style.setProperty('--edge-shift', `${30 + x * 0.4}% ${30 + y * 0.4}%`);
+            }
+            const gloss = flippedRef.current ? frontGlossRef.current : backGlossRef.current;
+            if (gloss) {
+                gloss.style.setProperty('--gloss-x', `${x}%`);
+                gloss.style.setProperty('--gloss-y', `${y}%`);
+            }
         });
     }
 
-    function handlePointerLeave(event) {
+    function handlePointerLeave() {
         if (tiltFrameRef.current) {
             cancelAnimationFrame(tiltFrameRef.current);
             tiltFrameRef.current = 0;
         }
         pendingTiltRef.current = null;
-        event.currentTarget.style.setProperty('--tilt-x', '0deg');
-        event.currentTarget.style.setProperty('--tilt-y', '0deg');
-        event.currentTarget.style.setProperty('--edge-angle', '45deg');
-        event.currentTarget.style.setProperty('--edge-shift', '50% 50%');
+        if (tiltRef.current) tiltRef.current.style.transform = '';
+        if (edgeRef.current) {
+            edgeRef.current.style.setProperty('--edge-angle', '45deg');
+            edgeRef.current.style.setProperty('--edge-shift', '50% 50%');
+        }
     }
 
     // The accent comes from the card's API rarity; the flat frame uses it so
@@ -374,6 +404,7 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
             onClick={() => onToggle(card.id)}
             onPointerMove={handlePointerMove}
             onPointerLeave={handlePointerLeave}
+            onPointerCancel={handlePointerLeave}
             onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault();
@@ -383,7 +414,7 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
         >
             {inView ? (
                 <>
-                    <div className={styles.cardTilt}>
+                    <div ref={tiltRef} className={styles.cardTilt}>
                         <div className={styles.cardInner}>
                             <div className={styles.cardFront}>
                                 <header className={styles.cardHeader}>
@@ -402,6 +433,8 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
                                                 src={`${COST_IMAGE_BASE}/${token.file}.png`}
                                                 alt=""
                                                 aria-hidden="true"
+                                                loading="lazy"
+                                                decoding="async"
                                             />
                                         ))}
                                     </span>
@@ -451,8 +484,8 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
                                             ) : null}
                                         </span>
                                     </footer>
-                                    <span className={styles.cardGloss} aria-hidden="true" />
-                                    <span className={styles.cardFlatEdge} aria-hidden="true" />
+                                    <span ref={frontGlossRef} className={styles.cardGloss} aria-hidden="true" />
+                                    <span ref={edgeRef} className={styles.cardFlatEdge} aria-hidden="true" />
                                 </div>
                             </div>
                             <div className={styles.cardBack} aria-hidden="true">
@@ -463,8 +496,10 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
                                     width={320}
                                     height={480}
                                     draggable={false}
+                                    loading="lazy"
+                                    decoding="async"
                                 />
-                                <span className={styles.cardGloss} aria-hidden="true" />
+                                <span ref={backGlossRef} className={styles.cardGloss} aria-hidden="true" />
                             </div>
                         </div>
                     </div>

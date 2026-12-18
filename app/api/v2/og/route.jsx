@@ -718,6 +718,52 @@ async function setCardResponse(setId, origin) {
     );
 }
 
+const MANA_BADGES = {
+    N: { color: '#c8c8c8', foreground: '#0d0d13' },
+    A: { color: '#87c3f5', foreground: '#0d0d13' },
+    D: { color: '#b07acc', foreground: '#0d0d13' },
+    E: { color: '#96dc96', foreground: '#0d0d13' },
+    F: { color: '#ff8a65', foreground: '#0d0d13' },
+    L: { color: '#ffd24a', foreground: '#0d0d13' },
+    W: { color: '#5aa9e6', foreground: '#0d0d13' },
+};
+
+const MANA_BADGE_FILE_LETTERS = {
+    air: 'A',
+    darkness: 'D',
+    earth: 'E',
+    fire: 'F',
+    light: 'L',
+    water: 'W',
+};
+
+function manaBadge(letter) {
+    const upper = String(letter || '').toUpperCase();
+    const fallback = { color: '#b7a47e', foreground: '#0d0d13' };
+    return { letter: upper || 'N', ...(MANA_BADGES[upper] || fallback) };
+}
+
+function costTokenBadge(token) {
+    if (String(token?.file || '').startsWith('cost_')) return manaBadge('N');
+    const fromFile = MANA_BADGE_FILE_LETTERS[token?.file];
+    if (fromFile) return manaBadge(fromFile);
+    return manaBadge(String(token?.label || '').trim().charAt(0));
+}
+
+function formatEmbedDescription(text) {
+    return String(text || '')
+        .replace(/\r\n/g, '\n')
+        .replace(/\{([^}]+)\}/g, (_, raw) => {
+            const token = String(raw || '').trim();
+            if (/^\d+$/.test(token)) return 'N';
+            const upper = token.toUpperCase();
+            if (MANA_INFO[upper]) return upper;
+            return token;
+        })
+        .replace(/\n{2,}/g, '\n')
+        .trim();
+}
+
 const deckImageCache = new Map();
 
 async function getDeckImageDataUrl(relativePath, width = 160) {
@@ -783,8 +829,8 @@ async function deckCardResponse(shownRow) {
             manaEntries.push({
                 key: 'nihilo',
                 label: 'Nihilo',
+                letter: 'N',
                 value: sums.nihilo / counts.total,
-                icon: await getDeckImageDataUrl('runestone-cards/cost/cost_1.png', 64),
             });
         }
         for (const color of MANA_COLORS) {
@@ -793,23 +839,20 @@ async function deckCardResponse(shownRow) {
             manaEntries.push({
                 key: color,
                 label: info.name,
+                letter: color,
                 value: sums[color] / counts.total,
-                icon: await getDeckImageDataUrl(`runestone-cards/cost/${info.file}.png`, 64),
             });
         }
         const boss = entries.find((entry) => entry.card.tier === 'Boss')?.card || null;
         let bossArt = null;
-        let bossCostIcons = [];
+        let bossCostBadges = [];
         if (boss) {
             bossArt = await getDeckImageDataUrl(`runestone-cards/art/${boss.id}.webp`, 440);
-            const costTokens = costTokensList(boss.cost);
-            bossCostIcons = await Promise.all(
-                costTokens.map(async (token) => ({
-                    file: token.file,
-                    label: token.label,
-                    icon: await getDeckImageDataUrl(`runestone-cards/cost/${token.file}.png`, 64),
-                }))
-            );
+            bossCostBadges = costTokensList(boss.cost).map((token) => ({
+                file: token.file,
+                label: token.label,
+                ...costTokenBadge(token),
+            }));
         }
         const summaryItems = [
             { label: 'Normal', value: counts.normal },
@@ -819,7 +862,7 @@ async function deckCardResponse(shownRow) {
             { label: 'Total', value: counts.total, highlight: true },
         ];
         const bossAccent = boss?.accent || '#b7a47e';
-        const description = boss ? String(boss.description || '').replace(/\r\n/g, '\n').trim() : '';
+        const description = boss ? formatEmbedDescription(boss.description) : '';
         return new ImageResponse(
             (
                 <div
@@ -920,14 +963,24 @@ async function deckCardResponse(shownRow) {
                                                 borderLeft: index === 0 ? 'none' : '1px solid rgba(255,255,255,0.12)',
                                             }}
                                         >
-                                            {entry.icon ? (
-                                                <img
-                                                    src={entry.icon}
-                                                    width={30}
-                                                    height={30}
-                                                    style={{ width: 30, height: 30, objectFit: 'contain' }}
-                                                />
-                                            ) : null}
+                                            <div
+                                                style={{
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                    width: 30,
+                                                    height: 30,
+                                                    flexShrink: 0,
+                                                    borderRadius: 7,
+                                                    background: manaBadge(entry.letter).color,
+                                                    color: manaBadge(entry.letter).foreground,
+                                                    fontSize: 16,
+                                                    fontWeight: 800,
+                                                    lineHeight: 1,
+                                                }}
+                                            >
+                                                {entry.letter}
+                                            </div>
                                             <div style={{ display: 'flex', flexDirection: 'column' }}>
                                                 <div style={{ display: 'flex', fontSize: 10, letterSpacing: 0.8, color: MUTED, fontWeight: 700 }}>
                                                     {entry.label.toUpperCase()}
@@ -1040,17 +1093,26 @@ async function deckCardResponse(shownRow) {
                                             {boss.name}
                                         </div>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 7 }}>
-                                            {bossCostIcons.map((token, index) =>
-                                                token.icon ? (
-                                                    <img
-                                                        key={`${token.file}-${index}`}
-                                                        src={token.icon}
-                                                        width={19}
-                                                        height={19}
-                                                        style={{ width: 19, height: 19, objectFit: 'contain' }}
-                                                    />
-                                                ) : null
-                                            )}
+                                            {bossCostBadges.map((token, index) => (
+                                                <div
+                                                    key={`${token.file}-${index}`}
+                                                    style={{
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        width: 19,
+                                                        height: 19,
+                                                        borderRadius: 4,
+                                                        background: token.color,
+                                                        color: token.foreground,
+                                                        fontSize: 11,
+                                                        fontWeight: 800,
+                                                        lineHeight: 1,
+                                                    }}
+                                                >
+                                                    {token.letter}
+                                                </div>
+                                            ))}
                                         </div>
                                     </div>
                                     {bossArt ? (

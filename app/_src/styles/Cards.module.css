@@ -134,11 +134,6 @@ html[data-round='true'] .card * {
     transition: transform 120ms ease-out;
 }
 
-.card:hover .cardTilt,
-.card:focus-within .cardTilt {
-    transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-}
-
 .cardInner {
     position: relative;
     display: flex;
@@ -240,8 +235,6 @@ html[data-round='true'] .card * {
     background-size:
         220% 220%,
         220% 220%;
-    filter: saturate(1.35);
-    mix-blend-mode: screen;
     transition: opacity 180ms ease;
 }
 
@@ -261,8 +254,6 @@ html[data-round='true'] .card * {
     );
     background-position: var(--gloss-x, 50%) var(--gloss-y, 50%);
     background-size: 220% 220%;
-    filter: none;
-    mix-blend-mode: soft-light;
 }
 
 .cardFlipped:hover .cardFront .cardGloss {
