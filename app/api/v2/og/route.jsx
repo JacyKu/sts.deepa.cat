@@ -35,7 +35,8 @@ const STAR = '#FFD24A';
 const SKILL_BASE = '#C084FC';
 const SKILL_SPEC = '#7CC4FF';
 const SKILL_ENH = '#7EE787';
-const PANEL = 'rgba(255,255,255,0.05)';
+const EMBED_BG = 'linear-gradient(135deg, #151515 0%, #0c0c0c 45%, #000 100%)';
+const PANEL = 'rgba(17, 17, 17, 0.9)';
 const BORDER = 'rgba(255,255,255,0.12)';
 const CZ_COLOR = '#703663'; // CZ/Depths abilities are always Twisted.
 
@@ -575,7 +576,7 @@ async function baseCardResponse() {
                 flexDirection: 'column',
                 alignItems: 'center',
                 justifyContent: 'center',
-                background: '#0e0e14',
+                background: EMBED_BG,
                 color: TEXT,
                 fontFamily: 'sans-serif',
             }}
@@ -613,7 +614,7 @@ async function setCardResponse(setId, origin) {
                 height: '100%',
                 display: 'flex',
                 flexDirection: 'column',
-                background: '#0e0e14',
+                background: EMBED_BG,
                 color: TEXT,
                 padding: '28px 40px',
                 boxSizing: 'border-box',
@@ -876,6 +877,7 @@ async function deckCardResponse(shownRow) {
         ];
         const bossAccent = boss?.accent || '#b7a47e';
         const description = boss ? formatEmbedDescription(boss.description) : '';
+        const seahorse = /:seahorse:/i.test(title) ? await getSeahorseDataUrl() : null;
         return new ImageResponse(
             (
                 <div
@@ -884,9 +886,9 @@ async function deckCardResponse(shownRow) {
                         height: '100%',
                         display: 'flex',
                         flexDirection: 'column',
-                        background: '#0d0d13',
+                        background: EMBED_BG,
                         color: TEXT,
-                        padding: '34px 44px',
+                        padding: '28px 40px',
                         boxSizing: 'border-box',
                         fontFamily: 'sans-serif',
                     }}
@@ -894,61 +896,38 @@ async function deckCardResponse(shownRow) {
                     <div
                         style={{
                             display: 'flex',
-                            alignItems: 'flex-start',
-                            justifyContent: 'space-between',
-                            gap: 20,
-                            marginBottom: 22,
+                            alignItems: 'baseline',
+                            gap: 12,
+                            flexWrap: 'wrap',
+                            marginBottom: 18,
                         }}
                     >
-                        <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>
-                            <div
-                                style={{
-                                    display: 'flex',
-                                    fontSize: 12,
-                                    letterSpacing: 2.4,
-                                    color: ACCENT,
-                                    fontWeight: 700,
-                                    marginBottom: 7,
-                                }}
-                            >
-                                RUNESTONE DECK
-                            </div>
-                            <div
-                                style={{
-                                    display: 'flex',
-                                    fontSize: 42,
-                                    fontWeight: 800,
-                                    lineHeight: 1.08,
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis',
-                                    whiteSpace: 'nowrap',
-                                    maxWidth: 820,
-                                }}
-                            >
-                                {title}
-                            </div>
+                        <EmojiTitle text={title} seahorse={seahorse} />
+                        <div style={{ fontSize: 12, letterSpacing: 2, color: DIM, fontWeight: 700 }}>
+                            RUNESTONE DECK
                         </div>
                     </div>
 
-                    <div style={{ display: 'flex', flex: 1, gap: 22, minHeight: 0 }}>
+                    <div style={{ display: 'flex', flex: 1, gap: 18, minHeight: 0 }}>
                         <div style={{ display: 'flex', flexDirection: 'column', flex: 1, gap: 14, minWidth: 0 }}>
                             <div
                                 style={{
                                     display: 'flex',
                                     flexDirection: 'column',
-                                    background: 'rgba(255,255,255,0.04)',
-                                    borderRadius: 10,
-                                    padding: '18px 22px',
+                                    background: PANEL,
+                                    border: `2px solid ${BORDER}`,
+                                    borderRadius: 8,
+                                    padding: 14,
                                 }}
                             >
                                 <div
                                     style={{
                                         display: 'flex',
-                                        fontSize: 11,
-                                        letterSpacing: 1.8,
-                                        color: ACCENT,
+                                        fontSize: 13,
+                                        letterSpacing: 2,
+                                        color: DIM,
                                         fontWeight: 700,
-                                        marginBottom: 14,
+                                        marginBottom: 10,
                                     }}
                                 >
                                     AVERAGE MANA PER ELEMENT
@@ -1012,19 +991,20 @@ async function deckCardResponse(shownRow) {
                                     display: 'flex',
                                     flexDirection: 'column',
                                     flex: 1,
-                                    background: 'rgba(255,255,255,0.04)',
-                                    borderRadius: 10,
-                                    padding: '18px 22px',
+                                    background: PANEL,
+                                    border: `2px solid ${BORDER}`,
+                                    borderRadius: 8,
+                                    padding: 14,
                                 }}
                             >
                                 <div
                                     style={{
                                         display: 'flex',
-                                        fontSize: 11,
-                                        letterSpacing: 1.8,
-                                        color: ACCENT,
+                                        fontSize: 13,
+                                        letterSpacing: 2,
+                                        color: DIM,
                                         fontWeight: 700,
-                                        marginBottom: 14,
+                                        marginBottom: 10,
                                     }}
                                 >
                                     DECK SUMMARY
@@ -1075,11 +1055,11 @@ async function deckCardResponse(shownRow) {
                                         flexDirection: 'column',
                                         width: 300,
                                         height: '100%',
-                                        borderRadius: 10,
-                boxSizing: 'border-box',
-                border: '2px solid ' + bossAccent,
+                                        borderRadius: 8,
+                                        boxSizing: 'border-box',
+                                        border: '2px solid ' + bossAccent,
                                         overflow: 'hidden',
-                                        background: '#171720',
+                                        background: PANEL,
                                     }}
                                 >
                                     <div
@@ -1137,7 +1117,7 @@ async function deckCardResponse(shownRow) {
                                                 width: 296,
                                                 height: 220,
                                                 objectFit: 'contain',
-                                                background: '#111118',
+                                                background: '#0b0b0b',
                                             }}
                                         />
                                     ) : (
@@ -1148,7 +1128,7 @@ async function deckCardResponse(shownRow) {
                                                 justifyContent: 'center',
                                                 width: 296,
                                                 height: 220,
-                                                background: '#111118',
+                                                background: '#0b0b0b',
                                                 color: DIM,
                                                 fontSize: 14,
                                             }}
@@ -1229,8 +1209,9 @@ async function deckCardResponse(shownRow) {
                                         justifyContent: 'center',
                                         width: 300,
                                         height: '100%',
-                                        borderRadius: 10,
-                                        background: 'rgba(255,255,255,0.04)',
+                                        borderRadius: 8,
+                                        border: `2px solid ${BORDER}`,
+                                        background: PANEL,
                                         color: DIM,
                                         fontSize: 14,
                                         textAlign: 'center',
@@ -1407,17 +1388,21 @@ export async function GET(request) {
         const charmNames = region > 2 ? data?.charms.items || [] : [];
         const hasCharms = charmNames.length > 0;
         const hasAnyItem = (itemLines || []).some((l) => l.name);
-        const hasAnyExtra =
-            hasBuildInfo ||
-            data.ascension > 0 ||
-            hasCz ||
+        const hasSkillsOrSpecs =
             (data.skills || []).length > 0 ||
             (data.specSkills || []).length > 0 ||
+            Boolean(spec) ||
+            totalSkillPoints > 0 ||
+            totalSpecPoints > 0;
+        const hasAnyExtra =
+            data.ascension > 0 ||
+            hasCz ||
+            hasSkillsOrSpecs ||
             hasInfusions;
         // Scale the item textures up when the card would otherwise have empty
-        // space: no charms panel -> 72px, and when nothing else is on the card
-        // (no skills/infusions/cz/info) -> 96px.
-        const textureSize = !hasCharms && hasAnyItem ? (hasAnyExtra ? 72 : 96) : 56;
+        // space: no charms panel -> 80px, and equipment-only cards (no
+        // charms/skills/specs/other panels) -> 120px.
+        const textureSize = !hasCharms && hasAnyItem ? (hasAnyExtra ? 80 : 120) : 56;
 
         return new ImageResponse(
             <div
@@ -1426,7 +1411,7 @@ export async function GET(request) {
                     height: '100%',
                     display: 'flex',
                     flexDirection: 'column',
-                    background: '#0e0e14',
+                    background: EMBED_BG,
                     color: TEXT,
                     padding: '28px 40px',
                     boxSizing: 'border-box',

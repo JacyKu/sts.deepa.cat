@@ -993,6 +993,11 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                     </div>
                 </div>
             </div>
+            {standardIssues.length > 0 ? (
+                <div className={styles.errorBanner} role="alert">
+                    {standardIssues.join(' ')}
+                </div>
+            ) : null}
             <div className={styles.topActions}>
                     <Button
                         className={`${styles.button}${!saved ? ` ${styles.unsavedButton}` : ''}`}
@@ -1036,12 +1041,6 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                             to save it to your account.
                         </>
                     )}
-                </div>
-            ) : null}
-
-            {standardIssues.length > 0 ? (
-                <div className={styles.errorBanner} role="alert">
-                    {standardIssues.join(' ')}
                 </div>
             ) : null}
 
