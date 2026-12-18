@@ -1,10 +1,11 @@
 'use client';
 
 import React from 'react';
+import Select from 'react-select';
 import styles from '../styles/DeckBuilder.module.css';
 import cardStyles from '../styles/Cards.module.css';
 import KeywordTooltipLayer from './keywordTooltip';
-import { Button, ErrorText, Input, Muted, Page } from './ui';
+import { Button, ErrorText, Input, Muted, Page, selectStyles, selectTheme } from './ui';
 import { RunestoneAssetVersionProvider, useRunestoneAssetUrl } from './runestoneAssetVersion';
 import {
     DECK_MAX,
@@ -221,6 +222,48 @@ export default function DeckBuilder(props) {
     );
 }
 
+const SORT_OPTIONS = [
+    { value: 'name', label: 'Name' },
+    { value: 'cost', label: 'Mana cost (low to high)' },
+    { value: 'costDesc', label: 'Mana cost (high to low)' },
+    { value: 'manaType', label: 'Mana type' },
+    { value: 'species', label: 'Species' },
+    { value: 'keyword', label: 'Keyword' },
+    { value: 'type', label: 'Card type' },
+    { value: 'tier', label: 'Tier' },
+    { value: 'rarity', label: 'Rarity' },
+    { value: 'power', label: 'Power' },
+    { value: 'health', label: 'Health' },
+];
+
+function filterOptions(values, allLabel) {
+    return [{ value: 'all', label: allLabel }, ...values.map((value) => ({ value, label: value }))];
+}
+
+function FilterSelect({ id, label, value, onChange, options }) {
+    return (
+        <div className={styles.selectField}>
+            <label className={styles.fieldLabel} htmlFor={id}>
+                {label}
+            </label>
+            <Select
+                classNamePrefix="sts-select"
+                inputId={id}
+                instanceId={id}
+                value={options.find((option) => option.value === value) || options[0] || null}
+                options={options}
+                onChange={(option) => onChange(option ? option.value : 'all')}
+                isSearchable={false}
+                isClearable={false}
+                menuPosition="absolute"
+                menuPlacement="auto"
+                theme={selectTheme}
+                styles={selectStyles}
+            />
+        </div>
+    );
+}
+
 function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
     const assetUrl = useRunestoneAssetUrl();
     const [deck, setDeck] = React.useState({});
@@ -229,6 +272,8 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
     const [saved, setSaved] = React.useState(true);
     const [loaded, setLoaded] = React.useState(false);
     const [notice, setNotice] = React.useState('');
+    const [addedNotice, setAddedNotice] = React.useState(null);
+    const [resetConfirm, setResetConfirm] = React.useState(false);
     const [importText, setImportText] = React.useState('');
     const [activeDeckId, setActiveDeckId] = React.useState(savedDeck?.id || null);
     const [deckRevision, setDeckRevision] = React.useState(savedDeck?.revision || null);
@@ -250,6 +295,8 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
     const [onlyUsable, setOnlyUsable] = React.useState(true);
     const loadedRef = React.useRef(false);
     const noticeTimer = React.useRef(null);
+    const addedNoticeTimer = React.useRef(null);
+    const resetTimerRef = React.useRef(null);
     const searchRef = React.useRef(null);
 
     const cardById = React.useMemo(() => new Map(cards.map((card) => [card.id, card])), [cards]);
@@ -269,6 +316,12 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
         setNotice(text);
         if (noticeTimer.current) window.clearTimeout(noticeTimer.current);
         noticeTimer.current = window.setTimeout(() => setNotice(''), 3500);
+    }
+
+    function showAddedNotice(card, copies, limit) {
+        setAddedNotice({ id: card.id, name: card.name, copies, limit });
+        if (addedNoticeTimer.current) window.clearTimeout(addedNoticeTimer.current);
+        addedNoticeTimer.current = window.setTimeout(() => setAddedNotice(null), 1600);
     }
 
     function applyStoredPayload(payload) {
@@ -474,7 +527,9 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                 return;
             }
         }
+        const nextCopies = Math.min(limit, current + 1);
         setDeck((previous) => ({ ...previous, [card.id]: Math.min(limit, (previous[card.id] || 0) + 1) }));
+        showAddedNotice(card, nextCopies, limit);
         if (card.tier === 'Boss' && tierFilter === 'Boss') setTierFilter('all');
         markDirty();
     }
@@ -504,9 +559,17 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
 
     function clearDeck() {
         if (Object.keys(deck).length === 0 && !deckName) {
+            setResetConfirm(false);
             return;
         }
-        if (typeof window !== 'undefined' && !window.confirm('Reset this deck?')) return;
+        if (!resetConfirm) {
+            setResetConfirm(true);
+            if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
+            resetTimerRef.current = window.setTimeout(() => setResetConfirm(false), 2500);
+            return;
+        }
+        if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
+        setResetConfirm(false);
         setDeck({});
         setDeckName('');
         setActiveDeckId(null);
@@ -925,7 +988,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                             Standard deck rules
                         </label>
                         <Button className={`${styles.button} ${styles.resetButton}`} onClick={clearDeck}>
-                            Reset
+                            {resetConfirm ? 'Confirm' : 'Reset'}
                         </Button>
                     </div>
                 </div>
@@ -1032,15 +1095,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                                     style={{ '--slot-accent': card.accent || '#b7a47e' }}
                                     tabIndex={0}
                                     onMouseEnter={handleSlotHover}
-                                    onMouseLeave={(event) => {
-                                        delete event.currentTarget.dataset.hoverEdge;
-                                    }}
                                     onFocus={handleSlotHover}
-                                    onBlur={(event) => {
-                                        if (!event.currentTarget.contains(event.relatedTarget)) {
-                                            delete event.currentTarget.dataset.hoverEdge;
-                                        }
-                                    }}
                                 >
                                     <div className={styles.slotActions}>
                                         {canDuplicate ? (
@@ -1172,89 +1227,48 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                             placeholder="Name, text, ID, or species"
                         />
                     </label>
-                    <label className={styles.selectField}>
-                        <span className={styles.fieldLabel}>Type</span>
-                        <select className={styles.select} value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
-                            <option value="all">All types</option>
-                            {typeOptions.map((option) => (
-                                <option key={option} value={option}>
-                                    {option}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-                    <label className={styles.selectField}>
-                        <span className={styles.fieldLabel}>Tier</span>
-                        <select className={styles.select} value={tierFilter} onChange={(e) => setTierFilter(e.target.value)}>
-                            <option value="all">All tiers</option>
-                            {tierOptions.map((option) => (
-                                <option key={option} value={option}>
-                                    {option}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-                    <label className={styles.selectField}>
-                        <span className={styles.fieldLabel}>Rarity</span>
-                        <select
-                            className={styles.select}
-                            value={rarityFilter}
-                            onChange={(e) => setRarityFilter(e.target.value)}
-                        >
-                            <option value="all">All rarities</option>
-                            {rarityOptions.map((option) => (
-                                <option key={option} value={option}>
-                                    {option}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-                    <label className={styles.selectField}>
-                        <span className={styles.fieldLabel}>Species</span>
-                        <select
-                            className={styles.select}
-                            value={speciesFilter}
-                            onChange={(e) => setSpeciesFilter(e.target.value)}
-                        >
-                            <option value="all">All species</option>
-                            {allSpecies.map((option) => (
-                                <option key={option} value={option}>
-                                    {option}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-                    <label className={styles.selectField}>
-                        <span className={styles.fieldLabel}>Keyword</span>
-                        <select
-                            className={styles.select}
-                            value={keywordFilter}
-                            onChange={(e) => setKeywordFilter(e.target.value)}
-                        >
-                            <option value="all">All keywords</option>
-                            {allKeywords.map((option) => (
-                                <option key={option} value={option}>
-                                    {option}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-                    <label className={styles.selectField}>
-                        <span className={styles.fieldLabel}>Sort by</span>
-                        <select className={styles.select} value={sort} onChange={(e) => setSort(e.target.value)}>
-                            <option value="name">Name</option>
-                            <option value="cost">Mana cost (low to high)</option>
-                            <option value="costDesc">Mana cost (high to low)</option>
-                            <option value="manaType">Mana type</option>
-                            <option value="species">Species</option>
-                            <option value="keyword">Keyword</option>
-                            <option value="type">Card type</option>
-                            <option value="tier">Tier</option>
-                            <option value="rarity">Rarity</option>
-                            <option value="power">Power</option>
-                            <option value="health">Health</option>
-                        </select>
-                    </label>
+                    <FilterSelect
+                        id="deck-type-filter"
+                        label="Type"
+                        value={typeFilter}
+                        onChange={setTypeFilter}
+                        options={filterOptions(typeOptions, 'All types')}
+                    />
+                    <FilterSelect
+                        id="deck-tier-filter"
+                        label="Tier"
+                        value={tierFilter}
+                        onChange={setTierFilter}
+                        options={filterOptions(tierOptions, 'All tiers')}
+                    />
+                    <FilterSelect
+                        id="deck-rarity-filter"
+                        label="Rarity"
+                        value={rarityFilter}
+                        onChange={setRarityFilter}
+                        options={filterOptions(rarityOptions, 'All rarities')}
+                    />
+                    <FilterSelect
+                        id="deck-species-filter"
+                        label="Species"
+                        value={speciesFilter}
+                        onChange={setSpeciesFilter}
+                        options={filterOptions(allSpecies, 'All species')}
+                    />
+                    <FilterSelect
+                        id="deck-keyword-filter"
+                        label="Keyword"
+                        value={keywordFilter}
+                        onChange={setKeywordFilter}
+                        options={filterOptions(allKeywords, 'All keywords')}
+                    />
+                    <FilterSelect
+                        id="deck-sort-filter"
+                        label="Sort by"
+                        value={sort}
+                        onChange={setSort}
+                        options={SORT_OPTIONS}
+                    />
                     <button
                         type="button"
                         className={styles.button}
@@ -1311,12 +1325,39 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                             const nameSizeClass = cardNameSizeClass(card.name);
                             const textSizeClass = cardTextSizeClass(description);
                             const frontVisible = !spoilers;
+                            const addTitle = atLimit
+                                ? `Limit ${limit} reached`
+                                : bossConflict
+                                  ? 'Only one Boss allowed'
+                                  : corruptedConflict
+                                    ? 'Only one Corrupted card allowed'
+                                    : copies > 0
+                                      ? `Add ${card.name} (${copies}/${limit})`
+                                      : `Add ${card.name}`;
                             return (
                                 <article key={card.id} className={styles.poolCard} data-keyword-scope="">
-                                    <div
-                                        className={`${cardStyles.card} ${styles.poolCardFlat}${headerClass ? ` ${headerClass}` : ''}`}
-                                        style={{ '--card-accent': card.accent || '#b7a47e' }}
+                                    <button
+                                        type="button"
+                                        className={styles.poolCardClick}
+                                        onClick={() => addCard(card)}
+                                        disabled={!canAdd}
+                                        title={addTitle}
+                                        aria-label={addTitle}
                                     >
+                                        {canAdd ? (
+                                            <span className={styles.poolCardPlus} aria-hidden="true">
+                                                +
+                                            </span>
+                                        ) : null}
+                                        {copies > 0 ? (
+                                            <span key={copies} className={styles.poolCardCount} aria-hidden="true">
+                                                {copies}/{limit}
+                                            </span>
+                                        ) : null}
+                                        <div
+                                            className={`${cardStyles.card} ${styles.poolCardFlat}${headerClass ? ` ${headerClass}` : ''}`}
+                                            style={{ '--card-accent': card.accent || '#b7a47e' }}
+                                        >
                                         {frontVisible ? (
                                             <div className={`${cardStyles.cardFront} ${styles.poolCardFlatFace}`}>
                                                     <header className={cardStyles.cardHeader}>
@@ -1396,23 +1437,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                                                 <span className={`${cardStyles.cardFlatEdge} ${styles.poolCardFlatEdge}`} aria-hidden="true" />
                                             </div>
                                         )}
-                                    </div>
-                                    <button
-                                        type="button"
-                                        className={styles.addButton}
-                                        onClick={() => addCard(card)}
-                                        disabled={!canAdd}
-                                        title={
-                                            atLimit
-                                                ? `Limit ${limit} reached`
-                                                : bossConflict
-                                                  ? 'Only one Boss allowed'
-                                                  : corruptedConflict
-                                                    ? 'Only one Corrupted card allowed'
-                                                    : `Add ${card.name}`
-                                        }
-                                    >
-                                        {copies > 0 ? `Add (${copies}/${limit})` : 'Add'}
+                                        </div>
                                     </button>
                                 </article>
                             );
@@ -1420,6 +1445,11 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                     </div>
                 )}
             </section>
+            {addedNotice ? (
+                <div className={styles.poolAddedToast} role="status" aria-live="polite">
+                    + {addedNotice.name} added to deck ({addedNotice.copies}/{addedNotice.limit})
+                </div>
+            ) : null}
             <KeywordTooltipLayer />
         </Page>
     );

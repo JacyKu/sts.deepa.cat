@@ -461,8 +461,9 @@
     transition:
         background-color 160ms ease-out,
         border-color 160ms ease-out,
-        box-shadow 220ms ease-out,
-        transform 220ms cubic-bezier(0.22, 0.61, 0.36, 1);
+        box-shadow 240ms ease-out,
+        transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        z-index 0s linear 260ms;
 }
 
 .slotCard[data-hover-edge='left'] {
@@ -484,12 +485,18 @@
         0 18px 42px rgba(0, 0, 0, 0.55),
         var(--shadow-elevated);
     transform: translate(var(--slot-hover-shift-x), var(--slot-hover-lift)) scale(var(--slot-hover-scale));
+    transition:
+        background-color 160ms ease-out,
+        border-color 160ms ease-out,
+        box-shadow 240ms ease-out,
+        transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        z-index 0s linear 0s;
 }
 
 .slotActions {
     position: absolute;
-    top: 2px;
-    right: 2px;
+    top: -6px;
+    right: -6px;
     z-index: 4;
     display: flex;
     gap: 3px;
@@ -498,6 +505,7 @@
     transition:
         opacity 160ms ease,
         transform 180ms ease;
+    pointer-events: none;
 }
 
 .slotCard:hover .slotActions,
@@ -505,6 +513,7 @@
 .slotActions:focus-within {
     opacity: 1;
     transform: translateY(0);
+    pointer-events: auto;
 }
 
 .slotDuplicate,
@@ -513,7 +522,7 @@
     height: 20px;
     padding: 0;
     border: 1px solid var(--glass-border);
-    background: var(--glass-1);
+    background: color-mix(in srgb, var(--text-1, #fff) 8%, var(--bg-0, #000));
     color: var(--text-2);
     font-size: 13px;
     line-height: 1;
@@ -522,11 +531,13 @@
 
 .slotDuplicate:hover {
     border-color: var(--accent-line, var(--accent, #9c59d1));
+    background: color-mix(in srgb, var(--accent, #9c59d1) 18%, var(--bg-0, #000));
     color: var(--text-1);
 }
 
 .slotRemove:hover {
     border-color: #e0526b;
+    background: color-mix(in srgb, #e0526b 16%, var(--bg-0, #000));
     color: #e0526b;
 }
 
@@ -612,13 +623,15 @@
     line-height: 1.45;
     opacity: 0;
     visibility: hidden;
-    transform: translateY(-10px) scaleY(0.96);
+    transform: translateY(-8px);
+    clip-path: inset(0 0 100% 0);
     transform-origin: top center;
     pointer-events: none;
     transition:
-        opacity 180ms ease-out,
-        transform 240ms cubic-bezier(0.22, 0.61, 0.36, 1),
-        visibility 180ms ease-out;
+        opacity 160ms ease-out,
+        transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        clip-path 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 160ms ease-out;
 }
 
 .slotCard:hover .slotDetails,
@@ -627,7 +640,31 @@
     opacity: 1;
     visibility: visible;
     transform: translateY(0);
+    clip-path: inset(0 0 0 0);
     pointer-events: auto;
+}
+
+.slotDescription,
+.slotFooter {
+    transform: translateY(-6px);
+    opacity: 0;
+    transition:
+        transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 180ms ease-out;
+}
+
+.slotFooter {
+    transition-delay: 35ms;
+}
+
+.slotCard:hover .slotDescription,
+.slotCard:hover .slotFooter,
+.slotCard:focus-within .slotDescription,
+.slotCard:focus-within .slotFooter,
+.slotCard:focus-visible .slotDescription,
+.slotCard:focus-visible .slotFooter {
+    transform: translateY(0);
+    opacity: 1;
 }
 
 .slotDescription {
@@ -815,6 +852,119 @@
     min-width: 0;
 }
 
+.poolCardClick {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+    cursor: pointer;
+}
+
+.poolCardPlus {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border: 1px solid var(--glass-border);
+    background: color-mix(in srgb, var(--text-1, #fff) 8%, var(--bg-0, #000));
+    color: var(--text-2);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
+    pointer-events: none;
+    transition:
+        border-color 140ms ease,
+        background-color 140ms ease,
+        color 140ms ease;
+}
+
+.poolCardClick:hover:not(:disabled) .poolCardPlus,
+.poolCardClick:focus-visible .poolCardPlus {
+    border-color: var(--accent-line, var(--accent, #9c59d1));
+    background: color-mix(in srgb, var(--accent, #9c59d1) 18%, var(--bg-0, #000));
+    color: var(--text-1);
+}
+
+.poolCardCount {
+    position: absolute;
+    right: -6px;
+    bottom: -6px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    height: 20px;
+    padding: 0 6px;
+    border: 1px solid var(--accent-line, var(--accent, #9c59d1));
+    background: color-mix(in srgb, var(--accent, #9c59d1) 22%, var(--bg-0, #000));
+    color: var(--text-1);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    pointer-events: none;
+    animation: poolCountPop 220ms ease-out;
+}
+
+@keyframes poolCountPop {
+    0% {
+        transform: scale(1.35);
+        opacity: 0.55;
+    }
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+.poolAddedToast {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 120;
+    padding: 9px 13px;
+    border: 1px solid var(--accent-line, var(--accent, #9c59d1));
+    background: color-mix(in srgb, var(--text-1, #fff) 6%, var(--bg-0, #000));
+    color: var(--text-1);
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: var(--shadow-elevated);
+    pointer-events: none;
+    animation: poolToastIn 160ms ease-out;
+}
+
+@keyframes poolToastIn {
+    from {
+        transform: translateY(6px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.poolCardClick:hover:not(:disabled),
+.poolCardClick:focus-visible {
+    outline: 2px solid var(--accent-line, var(--accent, #9c59d1));
+    outline-offset: 2px;
+}
+
+.poolCardClick:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+
 .poolCard .addButton {
     width: 100%;
 }
@@ -908,14 +1058,16 @@
 
 /* Deck cards stay square even when the app-wide round-corners setting is on. */
 html[data-round='true'] .slotCard,
-html[data-round='true'] .slotCard * {
+html[data-round='true'] .slotCard *,
+html[data-round='true'] .poolCardPlus,
+html[data-round='true'] .poolCardCount {
     border-radius: 0 !important;
 }
 
 /* Deck-page card pool stays flat for performance (no tilt/reflection). */
 .poolCardFlat {
     perspective: none !important;
-    cursor: default;
+    cursor: inherit;
 }
 
 .poolCardFlatFace {
