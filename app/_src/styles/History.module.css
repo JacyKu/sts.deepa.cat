@@ -493,6 +493,35 @@
     background: rgba(252, 84, 84, 0.12);
 }
 
+.runestoneChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 9px 4px 4px;
+}
+
+.runestoneChipText {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    text-align: left;
+}
+
+.runestoneThumb {
+    display: block;
+    width: 72px;
+    height: 56px;
+    border: 1px solid var(--glass-border, #444);
+    object-fit: cover;
+    image-rendering: pixelated;
+    flex: 0 0 auto;
+}
+
+.runestoneThumbSmall {
+    width: 48px;
+    height: 37px;
+}
+
 .itemChip a {
     color: var(--text-1, #eee);
     text-decoration: none;

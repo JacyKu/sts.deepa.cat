@@ -86,6 +86,37 @@ export function loadClassHistory(version) {
     return loadJson(`/api/v2/classes/history?v=${encodeURIComponent(version)}`).then((data) => data.history);
 }
 
+export function loadRunestoneHistory(version) {
+    if (!version || version === 'none') return Promise.resolve(null);
+    return loadJson(`/api/v2/runestones/history?v=${encodeURIComponent(version)}`).then((data) => data.history);
+}
+
+// Runestone changes page data: the recorded history archive includes the
+// complete before/after cards for each run, so no live card fetch is needed.
+export function useRunestoneChangesData({ runestoneHistoryVersion }) {
+    const [state, setState] = React.useState({ history: null, error: null, loaded: false });
+    React.useEffect(() => {
+        let active = true;
+        loadRunestoneHistory(runestoneHistoryVersion)
+            .then((history) => {
+                if (active) setState({ history, error: null, loaded: true });
+            })
+            .catch((error) => {
+                if (active) {
+                    setState({
+                        history: null,
+                        error: String(error && error.message ? error.message : error),
+                        loaded: true,
+                    });
+                }
+            });
+        return () => {
+            active = false;
+        };
+    }, [runestoneHistoryVersion]);
+    return state;
+}
+
 export function loadSkills() {
     return loadJson(versionedUrl('/api/v2/skills', versions.skills));
 }

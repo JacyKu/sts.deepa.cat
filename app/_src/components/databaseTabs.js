@@ -2,8 +2,8 @@
 
 // Four tab switchers for the site's paired pages: Builds / Custom items on the
 // public database pages, My Builds / My Favourites / My Items on the account
-// pages, API / Class changes on the changes pages, and Boards / Players on the
-// leaderboards pages. All share the same tab styling.
+// pages, API / Class / Runestone changes on the changes pages, and Boards /
+// Players on the leaderboards pages. All share the same tab styling.
 import React from 'react';
 import Link from 'next/link';
 import { Tabs } from './ui';
@@ -64,6 +64,11 @@ export function ChangesTabs({ active, className }) {
             tabs={[
                 { key: 'api', label: t('items.changes.title'), href: `${base}/items/changes` },
                 { key: 'classes', label: t('classes.changes.title'), href: `${base}/classes/changes` },
+                {
+                    key: 'runestones',
+                    label: t('runestones.changes.title'),
+                    href: `${base}/runestones/changes`,
+                },
             ]}
         />
     );

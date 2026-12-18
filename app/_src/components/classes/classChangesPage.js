@@ -1,10 +1,9 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
 import itemsStyles from '../../styles/Items.module.css';
 import styles from '../../styles/History.module.css';
-import { Badge, Card, Muted, Page, Title } from '../ui';
+import { Card, Muted, Page, Title } from '../ui';
 import { formatDateString, formatMonthString } from '../../utils/dateFormat';
 import { buildClassRunGroups, classDiffLines } from '../../utils/classes/classDiff';
 import { useTranslation } from '../useTranslation';
@@ -251,18 +250,10 @@ export default function ClassChangesPage({ classData, history }) {
 
     return (
         <Page>
-            <Title>
-                {t('classes.changes.title')}{' '}
-                <Badge variant="accent" className={styles.experimentalBadge}>
-                    {t('items.changes.experimental')}
-                </Badge>
-            </Title>
+            <Title>{t('classes.changes.title')}</Title>
             <ChangesTabs active="classes" />
-            <Muted as="div" className={styles.summaryLine}>
-                <Link href="/items" className={styles.backLink}>
-                    ← {t('items.changes.backToItems')}
-                </Link>
-                {runs.length > 0 && (
+            {runs.length > 0 && (
+                <Muted as="div" className={styles.summaryLine}>
                     <span>
                         {runs.length} {runs.length === 1 ? t('classes.changes.update') : t('classes.changes.updates')}
                         {updatedAt ? (
@@ -273,8 +264,8 @@ export default function ClassChangesPage({ classData, history }) {
                             </span>
                         ) : null}
                     </span>
-                )}
-            </Muted>
+                </Muted>
+            )}
             {runs.length === 0 ? (
                 <div className={itemsStyles.emptyState}>
                     <b>{t('classes.changes.empty')}</b>

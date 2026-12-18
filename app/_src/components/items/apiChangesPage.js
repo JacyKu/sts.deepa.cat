@@ -5,7 +5,7 @@ import Link from 'next/link';
 import itemsStyles from '../../styles/Items.module.css';
 import styles from '../../styles/History.module.css';
 import sf from '../../styles/SearchForm.module.css';
-import { Badge, Card, Input, Muted, Page, Title } from '../ui';
+import { Card, Input, Muted, Page, Title } from '../ui';
 import InfiniteScroll from '../infiniteScroll';
 import SpookyArt from '../spookyArt';
 import HistoryIcon from './historyIcon';
@@ -303,18 +303,10 @@ export default function ApiChangesPage({ itemData, history }) {
 
     return (
         <Page>
-            <Title>
-                {t('items.changes.title')}{' '}
-                <Badge variant="accent" className={styles.experimentalBadge}>
-                    {t('items.changes.experimental')}
-                </Badge>
-            </Title>
+            <Title>{t('items.changes.title')}</Title>
             <ChangesTabs active="api" />
-            <Muted as="div" className={styles.summaryLine}>
-                <Link href="/items" className={styles.backLink}>
-                    ← {t('items.changes.backToItems')}
-                </Link>
-                {runs.length > 0 && (
+            {runs.length > 0 && (
+                <Muted as="div" className={styles.summaryLine}>
                     <span>
                         {runs.length} {runs.length === 1 ? t('items.changes.update') : t('items.changes.updates')}
                         {updatedAt ? (
@@ -325,8 +317,8 @@ export default function ApiChangesPage({ itemData, history }) {
                             </span>
                         ) : null}
                     </span>
-                )}
-            </Muted>
+                </Muted>
+            )}
             <Input
                 variant="search"
                 className={styles.searchInput}

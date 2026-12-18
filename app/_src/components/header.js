@@ -558,7 +558,11 @@ export function HeaderNav() {
             links: [
                 { href: base + '/items', label: t('header.itemBrowser') },
                 { href: base + '/database/custom-items', label: t('header.publicItems') },
-                { href: base + '/items/changes', label: t('header.apiChangesFull') },
+                {
+                    href: base + '/items/changes',
+                    label: t('header.apiChangesFull'),
+                    tag: t('header.new'),
+                },
             ],
         },
         {

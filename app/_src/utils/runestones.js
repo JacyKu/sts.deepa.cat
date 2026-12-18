@@ -1,4 +1,4 @@
-const RUNESTONE_API_URL =
+export const RUNESTONE_API_URL =
     process.env.RUNESTONE_API_URL || 'https://api.playmonumenta.com/runestones';
 // Cards change infrequently, so reuse the server-side API response briefly
 // instead of hitting the public API on every request.
@@ -101,7 +101,7 @@ function accentFor(raw, tier) {
     );
 }
 
-function normalizeCard(raw) {
+export function normalizeRunestoneCard(raw) {
     if (!raw || raw.id == null) return null;
 
     const tier = normalizedName(raw.tier, TIER_NAMES);
@@ -134,6 +134,10 @@ function extractCards(payload) {
     return [];
 }
 
+export function normalizeRunestoneCards(payload) {
+    return extractCards(payload).map(normalizeRunestoneCard).filter(Boolean);
+}
+
 export async function fetchRunestoneCards() {
     try {
         const response = await fetch(RUNESTONE_API_URL, {
@@ -147,7 +151,7 @@ export async function fetchRunestoneCards() {
         }
 
         const payload = await response.json();
-        const cards = extractCards(payload).map(normalizeCard).filter(Boolean);
+        const cards = normalizeRunestoneCards(payload);
 
         return { cards, error: false };
     } catch (error) {

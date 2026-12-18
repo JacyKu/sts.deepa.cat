@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mergeHistory } from './item-history.mjs';
 import { updateClassData } from './class-history.mjs';
+import { updateRunestoneData } from './runestone-history.mjs';
 import {
     extractStatColors,
     extractLocationColor,
@@ -239,6 +240,13 @@ async function main() {
         await updateClassData({ log: console });
     } catch (err) {
         console.warn(`  class update failed (items still updated): ${err.message}`);
+    }
+
+    console.log('\nFetching Runestone data...');
+    try {
+        await updateRunestoneData({ log: console });
+    } catch (err) {
+        console.warn(`  Runestone update failed (items still updated): ${err.message}`);
     }
 
     console.log('Restart the dev server (or wait for a reload) for the change to take effect.');
