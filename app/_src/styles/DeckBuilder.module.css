@@ -748,6 +748,11 @@
     font-weight: 600;
 }
 
+/* Section rules and summary dividers stay square under Round corners. */
+:global(html[data-round='true']) :is(.sectionHeading, .summaryTotal) {
+    border-radius: 0 !important;
+}
+
 .poolSection {
     margin-top: 28px;
 }

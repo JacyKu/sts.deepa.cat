@@ -42,6 +42,11 @@
     border-bottom: 3px solid color-mix(in srgb, var(--accent, #9c59d1) 40%, var(--glass-border));
 }
 
+/* Heading rule is a divider: keep its ends square under Round corners. */
+:global(html[data-round='true']) .settingsPage .cardTitle {
+    border-radius: 0 !important;
+}
+
 /* Keep the heading rule as the only divider inside each section. */
 .settingsPage .siteOptions,
 .settingsPage .glassColours,

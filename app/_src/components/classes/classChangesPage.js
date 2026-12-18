@@ -52,53 +52,39 @@ function LineChange({ kind, text }) {
 }
 
 function DiffRow({ line }) {
-    // Long text (descriptions): a git-style unified text diff in a bordered
-    // panel. The whole text stays visible - unchanged lines dimmed, removed
-    // lines red-tinted, added lines green-tinted (see textLineDiff).
-    if (line.multiline) {
-        return (
-            <div className={styles.fieldDiff}>
-                <span className={styles.fieldName}>{line.label}</span>
-                <div className={styles.textDiff}>
-                    {(line.rows || []).map((row, index) => (
-                        <div
-                            key={`${line.key}-${index}`}
-                            className={`${styles.textDiffRow} ${
-                                row.kind === 'added'
-                                    ? styles.textDiffAdd
-                                    : row.kind === 'removed'
-                                      ? styles.textDiffDel
-                                      : styles.textDiffSame
-                            }`}
-                        >
-                            <span className={styles.textDiffSign} aria-hidden="true">
-                                {row.kind === 'added' ? '+' : row.kind === 'removed' ? '−' : ''}
-                            </span>
-                            <span className={styles.textDiffText}>{row.text || '\u00a0'}</span>
-                        </div>
-                    ))}
-                </div>
-            </div>
-        );
-    }
-    if (line.kind === 'added') {
-        return <LineChange kind="added" text={`${line.label}: ${line.fresh}`} />;
-    }
-    if (line.kind === 'removed') {
-        return <LineChange kind="removed" text={`${line.label}: ${line.old}`} />;
-    }
+    const marker = line.kind === 'added' ? '+' : line.kind === 'removed' ? '−' : '';
     return (
-        <div className={styles.diffLine}>
-            <span className={styles.fieldName}>{line.label}:</span>
-            <span className={styles.oldValue}>{line.old}</span>
-            <span className={styles.arrow} aria-hidden="true">
-                →
+        <div className={styles.sideBySide}>
+            <span className={styles.sideBySideLabel}>
+                {marker ? (
+                    <span
+                        className={`${styles.changeMark} ${
+                            line.kind === 'added' ? styles.deltaUp : styles.deltaDown
+                        }`}
+                        aria-hidden="true"
+                    >
+                        {marker}
+                    </span>
+                ) : null}
+                {line.label}
             </span>
-            <span>{line.fresh}</span>
+            <div
+                className={`${styles.sideBySideCell} ${styles.sideBySideOld}${
+                    line.old ? '' : ` ${styles.sideBySideEmpty}`
+                }`}
+            >
+                {line.old || '\u00a0'}
+            </div>
+            <div
+                className={`${styles.sideBySideCell} ${styles.sideBySideNew}${
+                    line.fresh ? '' : ` ${styles.sideBySideEmpty}`
+                }`}
+            >
+                {line.fresh || '\u00a0'}
+            </div>
         </div>
     );
 }
-
 function entryMeta(entry, entity, t) {
     if (entity === 'class') return t('classes.changes.kind.classPassive');
     if (entity === 'spec') return `${entry.class || ''} · ${t('classes.changes.kind.spec')}`;
@@ -154,17 +140,16 @@ function RunCard({ run, defaultOpen, runName }) {
     const [open, setOpen] = React.useState(defaultOpen);
     const skills = mergeAbilities(run.skills, run.specs);
     const counts = [
-        run.addedCount ? `${run.addedCount} ${t('items.changes.added')}` : null,
-        run.changedCount ? `${run.changedCount} ${t('items.changes.changed')}` : null,
-        run.removedCount ? `${run.removedCount} ${t('items.changes.removed')}` : null,
-    ]
-        .filter(Boolean)
-        .join(' · ');
+        run.addedCount ? { kind: 'added', text: `${run.addedCount} ${t('items.changes.added')}` } : null,
+        run.changedCount ? { kind: 'changed', text: `${run.changedCount} ${t('items.changes.changed')}` } : null,
+        run.removedCount ? { kind: 'removed', text: `${run.removedCount} ${t('items.changes.removed')}` } : null,
+    ].filter(Boolean);
 
     const sections = [
-        { key: 'newClasses', title: t('classes.changes.newClasses'), entries: run.classes.added, entity: 'class' },
+        { key: 'newClasses', kind: 'added', title: t('classes.changes.newClasses'), entries: run.classes.added, entity: 'class' },
         {
             key: 'changedClasses',
+            kind: 'changed',
             title: t('classes.changes.changedClasses'),
             entries: run.classes.changed,
             entity: 'class',
@@ -172,20 +157,23 @@ function RunCard({ run, defaultOpen, runName }) {
         },
         {
             key: 'removedClasses',
+            kind: 'removed',
             title: t('classes.changes.removedClasses'),
             entries: run.classes.removed,
             entity: 'class',
             removed: true,
         },
-        { key: 'newSkills', title: t('classes.changes.newSkills'), entries: skills.added, entity: null },
+        { key: 'newSkills', kind: 'added', title: t('classes.changes.newSkills'), entries: skills.added, entity: null },
         {
             key: 'changedSkills',
+            kind: 'changed',
             title: t('classes.changes.changedSkills'),
             entries: skills.changed,
             changed: true,
         },
         {
             key: 'removedSkills',
+            kind: 'removed',
             title: t('classes.changes.removedSkills'),
             entries: skills.removed,
             removed: true,
@@ -204,7 +192,13 @@ function RunCard({ run, defaultOpen, runName }) {
                     {formatDateString(run.at, { includeTime: true, utc: true })}{' '}
                     <span className={styles.runTimeZone}>UTC</span>
                 </span>
-                <span className={styles.runCounts}>{counts}</span>
+                <span className={styles.runCounts}>
+                    {counts.map((count) => (
+                        <span key={count.kind} className={styles.runCount} data-kind={count.kind}>
+                            {count.text}
+                        </span>
+                    ))}
+                </span>
                 {runName ? <span className={styles.runName}>{runName}</span> : null}
                 <span className={`${styles.chevron} ${open ? styles.chevronOpen : ''}`} aria-hidden="true">
                     ▸
@@ -213,10 +207,10 @@ function RunCard({ run, defaultOpen, runName }) {
             {open && (
                 <div className={styles.timeline}>
                     {sections.map((section) => (
-                        <section key={section.key} className={styles.runSection}>
+                        <section key={section.key} className={styles.runSection} data-kind={section.kind}>
                             <h3 className={styles.runSectionTitle}>
                                 {section.title}{' '}
-                                <span className={styles.runSectionCount}>({section.entries.length})</span>
+                                <span className={styles.runSectionCount}>{section.entries.length}</span>
                             </h3>
                             {section.changed ? (
                                 <div className={styles.changeList}>

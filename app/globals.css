@@ -563,6 +563,14 @@ html[data-round='true'] svg {
     border-radius: 0 !important;
 }
 
+/* Horizontal rules and divider-only elements stay square under Round corners. */
+html[data-round='true'] hr,
+html[data-round='true'] [role='separator'],
+html[data-round='true'] [class*='divider'],
+html[data-round='true'] [class*='Divider'] {
+    border-radius: 0 !important;
+}
+
 /* Native checkboxes ignore border-radius and the theme colours, so they are
    drawn from scratch in every mode: square when Round corners is off, picking
    up --round-radius from the rule above when it is on. */
@@ -768,6 +776,15 @@ html body {
     /* Containing block for the corner art layer, which spans the whole
        document (see .spooky-corners) so the decorations scroll with the page. */
     position: relative;
+}
+
+/* Default dark theme: a subtle fixed gradient from dark gray at the top-left
+   into black toward the bottom-right, without another animated/blurred layer. */
+html[data-theme='dark'] body,
+html:not([data-theme]) body {
+    background-color: #000;
+    background-image: linear-gradient(135deg, #151515 0%, #0c0c0c 45%, #000 100%);
+    background-attachment: fixed;
 }
 
 * {

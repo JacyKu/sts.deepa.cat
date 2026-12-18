@@ -2950,6 +2950,11 @@ div.builderStatCard {
     border-left: 1px solid var(--glass-border);
 }
 
+/* Column dividers, not surfaces: square ends under Round corners. */
+:global(html[data-round='true']) :is(.savedSetsColumns, .statSetsColumns) > .setsGroup {
+    border-radius: 0 !important;
+}
+
 .savedSetsColumns > .setsGroupWide {
     grid-column: 1 / -1;
 }
