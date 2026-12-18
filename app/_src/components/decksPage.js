@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import styles from '../styles/Builds.module.css';
 import DatabaseSkeleton from './databaseSkeleton';
+import { MyPagesTabs } from './databaseTabs';
 import { getStsBase } from '../utils/base';
 import { formatDateString } from '../utils/dateFormat';
 import { Button, ErrorText, Input, Muted, Page, Title } from './ui';
@@ -136,12 +137,7 @@ export default function DecksPage() {
         <Page>
             <Title>My Decks</Title>
             <div className={styles.subNav}>
-                <Link className={styles.subNavBtn} href={`${base}/decks`}>
-                    My Decks
-                </Link>
-                <Link className={styles.subNavBtn} href={`${base}/decks/deleted`}>
-                    Recently deleted
-                </Link>
+                <MyPagesTabs active="decks" className={styles.subNavTabs} />
             </div>
 
             {notice ? <Muted>{notice}</Muted> : null}

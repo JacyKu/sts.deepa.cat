@@ -50,6 +50,23 @@ export async function register() {
         console.error('[sts-decks] failed to start deleted-deck purge:', error);
     }
 
+    // Purge soft-deleted custom items whose 30-day restore window expired.
+    try {
+        const { purgeExpiredDeletedCustomItems } = await import('./lib/sts-builds.js');
+        const purge = () => {
+            try {
+                purgeExpiredDeletedCustomItems();
+            } catch (error) {
+                console.error('[sts-builds] failed to purge deleted custom items:', error);
+            }
+        };
+        purge();
+        const timer = setInterval(purge, 6 * 60 * 60 * 1000);
+        timer.unref?.();
+    } catch (error) {
+        console.error('[sts-builds] failed to start deleted-custom-item purge:', error);
+    }
+
     // Keep the player-leaderboard snapshot fresh (daily; env override).
     try {
         const { ensureLeaderboardCache } = await import('./lib/leaderboard-cache.js');

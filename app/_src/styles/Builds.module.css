@@ -8,6 +8,33 @@
     margin-top: 1.5rem;
 }
 
+.deletedSections {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+    width: 100%;
+}
+
+.deletedSection {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    max-width: 640px;
+}
+
+.deletedSectionTitle {
+    margin: 0;
+    color: var(--text-1);
+    font-size: 1.15rem;
+    font-weight: 600;
+}
+
+.deletedSectionEmpty[class] {
+    margin: 0;
+}
+
 .loginPrompt {
     display: flex;
     flex-direction: column;
@@ -180,6 +207,18 @@
 /* The My Builds / My Items switcher sits in the row next to Favourites;
    drop the standalone tab row's vertical margins there, and span the full
    page width so its buttons keep the same size as the other My pages. */
+@media (max-width: 700px) {
+    .subNavTabs[class][class] {
+        display: flex;
+        flex-wrap: wrap;
+    }
+
+    .subNavTabs[class][class] > [role='tab'] {
+        flex: 1 1 auto;
+        min-width: 96px;
+    }
+}
+
 .subNavTabs[class] {
     margin: 0;
     width: 100%;

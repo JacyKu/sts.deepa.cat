@@ -117,6 +117,29 @@ function useMenuPortal(open, { fullWidthOnMobile = false, align = 'right' } = {}
     };
 }
 
+// Keeps a portaled menu mounted through its open/close transition, matching
+// the main nav dropdown animation.
+function useMenuTransition(open) {
+    const [mounted, setMounted] = React.useState(open);
+    const [visible, setVisible] = React.useState(open);
+    React.useEffect(() => {
+        let frame = 0;
+        let timer = 0;
+        if (open) {
+            setMounted(true);
+            frame = window.requestAnimationFrame(() => setVisible(true));
+        } else {
+            setVisible(false);
+            timer = window.setTimeout(() => setMounted(false), 180);
+        }
+        return () => {
+            if (frame) window.cancelAnimationFrame(frame);
+            if (timer) window.clearTimeout(timer);
+        };
+    }, [open]);
+    return { mounted, visible };
+}
+
 // One shared session request/state for every component that needs it (header,
 // sanction banner, account/custom-item pages). Previously each caller fetched
 // /api/auth/session separately on every page.
@@ -194,8 +217,80 @@ export function AccountChip({ session }) {
     const checked = session?.checked ?? false;
     const setUser = session?.setUser;
     const base = getStsBase();
+    const pathname = usePathname();
+    const profileLinks = [
+        base + '/builds',
+        base + '/decks',
+        base + '/custom-items',
+        base + '/builds/favourites',
+        base + '/account',
+    ];
+    const activeProfileHref = activeHrefFor(
+        profileLinks.map((href) => ({ href })),
+        pathname
+    );
+    const profileItemClass = (href) =>
+        `${styles.navMenuItem}${activeProfileHref === href ? ` ${styles.navMenuItemActive}` : ''}`;
     const [open, setOpen] = React.useState(false);
-    const menuPortal = useMenuPortal(open);
+    const menuTransition = useMenuTransition(open);
+    const menuPortal = useMenuPortal(open || menuTransition.mounted);
+    const hoverOpenTimer = React.useRef(null);
+    const hoverCloseTimer = React.useRef(null);
+
+    React.useEffect(
+        () => () => {
+            if (hoverOpenTimer.current) window.clearTimeout(hoverOpenTimer.current);
+            if (hoverCloseTimer.current) window.clearTimeout(hoverCloseTimer.current);
+        },
+        []
+    );
+
+    const cancelHoverOpen = () => {
+        if (hoverOpenTimer.current) {
+            window.clearTimeout(hoverOpenTimer.current);
+            hoverOpenTimer.current = null;
+        }
+    };
+
+    const cancelHoverClose = () => {
+        if (hoverCloseTimer.current) {
+            window.clearTimeout(hoverCloseTimer.current);
+            hoverCloseTimer.current = null;
+        }
+    };
+
+    const handlePointerEnter = (event) => {
+        if (event.pointerType !== 'mouse') return;
+        cancelHoverClose();
+        if (open) return;
+        cancelHoverOpen();
+        hoverOpenTimer.current = window.setTimeout(() => {
+            hoverOpenTimer.current = null;
+            setOpen(true);
+        }, 50);
+    };
+
+    const handlePointerLeave = (event) => {
+        if (event.pointerType !== 'mouse') return;
+        cancelHoverOpen();
+        cancelHoverClose();
+        hoverCloseTimer.current = window.setTimeout(() => {
+            hoverCloseTimer.current = null;
+            setOpen(false);
+        }, 140);
+    };
+
+    const handleKeepOpen = (event) => {
+        if (event.pointerType !== 'mouse') return;
+        cancelHoverOpen();
+        cancelHoverClose();
+    };
+
+    const handleToggle = () => {
+        cancelHoverOpen();
+        cancelHoverClose();
+        setOpen((value) => !value);
+    };
 
     function logout() {
         fetch('/api/auth/logout', { method: 'POST' })
@@ -227,70 +322,106 @@ export function AccountChip({ session }) {
                     </svg>
                 </a>
             ) : (
-                <div className={styles.accountMenu}>
+                <div
+                    className={styles.accountMenu}
+                    onPointerEnter={handlePointerEnter}
+                    onPointerLeave={handlePointerLeave}
+                >
                     <button
                         ref={menuPortal.ref}
                         type="button"
                         className={styles.accountAvatar}
-                        onClick={() => setOpen((o) => !o)}
+                        onClick={handleToggle}
                         title={user.globalName || user.username}
                         aria-label={t('header.accountMenu')}
                         aria-expanded={open}
                     >
                         {user.avatarUrl && <img className={styles.avatar} src={user.avatarUrl} alt="" />}
+                        <svg
+                            className={`${styles.navChevron}${open ? ` ${styles.navChevronOpen}` : ''}`}
+                            viewBox="0 0 24 24"
+                            width="13"
+                            height="13"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            aria-hidden="true"
+                        >
+                            <path d="M6 9l6 6 6-6" />
+                        </svg>
                     </button>
-                    {open &&
+                    {(open || menuTransition.mounted) &&
                         typeof document !== 'undefined' &&
                         createPortal(
                             <>
-                                <div className={styles.menuBackdrop} onClick={() => setOpen(false)} />
-                                <div className={`${styles.menuPanel} ${styles.menuOpen}`} style={menuPortal.style}>
+                                <div className={styles.navBackdrop} onClick={() => setOpen(false)} />
+                                <div
+                                    className={`${styles.menuPanel} ${styles.menuOpen} ${styles.navMenu}${
+                                        menuTransition.visible ? ` ${styles.navMenuVisible}` : ''
+                                    }${menuPortal.scroll ? ` ${styles.menuScroll}` : ''}`}
+                                    style={menuPortal.style}
+                                    onPointerEnter={handleKeepOpen}
+                                    onPointerLeave={handlePointerLeave}
+                                >
                                     <Link
-                                        className={styles.navButton}
+                                        className={profileItemClass(base + '/builds')}
                                         href={base + '/builds'}
+                                        aria-current={activeProfileHref === base + '/builds' ? 'page' : undefined}
                                         onClick={() => setOpen(false)}
                                     >
                                         <TranslatableText identifier="auth.myBuilds" />
                                     </Link>
                                     <Link
-                                        className={styles.navButton}
+                                        className={profileItemClass(base + '/decks')}
                                         href={base + '/decks'}
+                                        aria-current={activeProfileHref === base + '/decks' ? 'page' : undefined}
                                         onClick={() => setOpen(false)}
                                     >
                                         <TranslatableText identifier="auth.myDecks" />
                                     </Link>
                                     <Link
-                                        className={styles.navButton}
+                                        className={profileItemClass(base + '/custom-items')}
                                         href={base + '/custom-items'}
+                                        aria-current={activeProfileHref === base + '/custom-items' ? 'page' : undefined}
                                         onClick={() => setOpen(false)}
                                     >
                                         <TranslatableText identifier="auth.myItems" />
                                     </Link>
                                     <Link
-                                        className={styles.navButton}
+                                        className={profileItemClass(base + '/builds/favourites')}
                                         href={base + '/builds/favourites'}
+                                        aria-current={
+                                            activeProfileHref === base + '/builds/favourites' ? 'page' : undefined
+                                        }
                                         onClick={() => setOpen(false)}
                                     >
                                         <TranslatableText identifier="auth.myFavourites" />
                                     </Link>
                                     <Link
-                                        className={styles.navButton}
+                                        className={profileItemClass(base + '/account')}
                                         href={base + '/account'}
+                                        aria-current={activeProfileHref === base + '/account' ? 'page' : undefined}
                                         onClick={() => setOpen(false)}
                                     >
                                         <TranslatableText identifier="auth.myAccount" />
                                     </Link>
-                                    <button type="button" className={styles.navButton} onClick={logout}>
-                                        <svg
-                                            viewBox="0 0 24 24"
-                                            width="16"
-                                            height="16"
-                                            fill="currentColor"
-                                            aria-hidden="true"
-                                        >
-                                            <path d="M10.09 15.59 11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3H5a2 2 0 0 0-2 2v4h2V5h14v14H5v-4H3v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z" />
-                                        </svg>
-                                        {t('header.signOut')}
+                                    <button
+                                        type="button"
+                                        className={`${styles.navMenuItem} ${styles.navMenuItemButton}`}
+                                        onClick={logout}
+                                    >
+                                        <span className={styles.navMenuItemContent}>
+                                            <svg
+                                                viewBox="0 0 24 24"
+                                                width="16"
+                                                height="16"
+                                                fill="currentColor"
+                                                aria-hidden="true"
+                                            >
+                                                <path d="M10.09 15.59 11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3H5a2 2 0 0 0-2 2v4h2V5h14v14H5v-4H3v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z" />
+                                            </svg>
+                                            {t('header.signOut')}
+                                        </span>
                                     </button>
                                 </div>
                             </>,
@@ -740,6 +871,11 @@ export default function Header() {
     const { lowRes, toggle: toggleLowRes } = useLowResource();
     const session = useSessionState();
     const t = useTranslation();
+    const pathname = usePathname();
+    const activeSettingsHref = activeHrefFor(
+        [{ href: '/moderation' }, { href: '/settings' }],
+        pathname
+    );
 
     function toggleAnonymize(event) {
         const next = Boolean(event.target.checked);
@@ -890,7 +1026,65 @@ export default function Header() {
 
     const [menuOpen, setMenuOpen] = React.useState(false);
     const closeMenu = () => setMenuOpen(false);
-    const gearMenuPortal = useMenuPortal(menuOpen);
+    const gearMenuTransition = useMenuTransition(menuOpen);
+    const gearMenuPortal = useMenuPortal(menuOpen || gearMenuTransition.mounted);
+    const gearHoverOpen = React.useRef(null);
+    const gearHoverClose = React.useRef(null);
+
+    React.useEffect(
+        () => () => {
+            if (gearHoverOpen.current) window.clearTimeout(gearHoverOpen.current);
+            if (gearHoverClose.current) window.clearTimeout(gearHoverClose.current);
+        },
+        []
+    );
+
+    const cancelGearOpen = () => {
+        if (gearHoverOpen.current) {
+            window.clearTimeout(gearHoverOpen.current);
+            gearHoverOpen.current = null;
+        }
+    };
+
+    const cancelGearClose = () => {
+        if (gearHoverClose.current) {
+            window.clearTimeout(gearHoverClose.current);
+            gearHoverClose.current = null;
+        }
+    };
+
+    const handleGearPointerEnter = (event) => {
+        if (event.pointerType !== 'mouse') return;
+        cancelGearClose();
+        if (menuOpen) return;
+        cancelGearOpen();
+        gearHoverOpen.current = window.setTimeout(() => {
+            gearHoverOpen.current = null;
+            setMenuOpen(true);
+        }, 50);
+    };
+
+    const handleGearPointerLeave = (event) => {
+        if (event.pointerType !== 'mouse') return;
+        cancelGearOpen();
+        cancelGearClose();
+        gearHoverClose.current = window.setTimeout(() => {
+            gearHoverClose.current = null;
+            setMenuOpen(false);
+        }, 140);
+    };
+
+    const handleGearKeepOpen = (event) => {
+        if (event.pointerType !== 'mouse') return;
+        cancelGearOpen();
+        cancelGearClose();
+    };
+
+    const handleGearToggle = () => {
+        cancelGearOpen();
+        cancelGearClose();
+        setMenuOpen((value) => !value);
+    };
 
     return (
         <>
@@ -925,25 +1119,41 @@ export default function Header() {
                     ref={gearMenuPortal.ref}
                     type="button"
                     className={styles.menuBtn}
-                    onClick={() => setMenuOpen((o) => !o)}
+                    onClick={handleGearToggle}
+                    onPointerEnter={handleGearPointerEnter}
+                    onPointerLeave={handleGearPointerLeave}
                     aria-label={t('header.settings')}
                     aria-expanded={menuOpen}
                 >
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
                         <path d="M19.14 12.94a7.07 7.07 0 0 0 0-1.88l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.2 7.2 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.58.24-1.12.56-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.65 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.07 7.07 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.4.31.61.22l2.39-.96c.5.38 1.04.7 1.62.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.58-.24 1.12-.56 1.62-.94l2.39.96c.21.09.48 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8a3.5 3.5 0 0 1 0 7.5z" />
                     </svg>
+                    <svg
+                        className={`${styles.navChevron}${menuOpen ? ` ${styles.navChevronOpen}` : ''}`}
+                        viewBox="0 0 24 24"
+                        width="13"
+                        height="13"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        aria-hidden="true"
+                    >
+                        <path d="M6 9l6 6 6-6" />
+                    </svg>
                 </button>
-                {menuOpen &&
+                {(menuOpen || gearMenuTransition.mounted) &&
                     typeof document !== 'undefined' &&
                     createPortal(
                         <>
-                            <div className={styles.menuBackdrop} onClick={closeMenu} />
+                            <div className={styles.navBackdrop} onClick={closeMenu} />
                             <div
                                 ref={gearMenuPortal.panelRef}
-                                className={`${styles.menuPanel} ${styles.menuOpen}${
-                                    gearMenuPortal.scroll ? ` ${styles.menuScroll}` : ''
-                                }`}
+                                className={`${styles.menuPanel} ${styles.menuOpen} ${styles.navMenu}${
+                                    gearMenuTransition.visible ? ` ${styles.navMenuVisible}` : ''
+                                }${gearMenuPortal.scroll ? ` ${styles.menuScroll}` : ''}`}
                                 style={gearMenuPortal.style}
+                                onPointerEnter={handleGearKeepOpen}
+                                onPointerLeave={handleGearPointerLeave}
                             >
                                 {session.user && (
                                     <label className={`${styles.toggle} ${styles.loreToggle}`}>
@@ -987,11 +1197,25 @@ export default function Header() {
                                 <LocationIdsToggle className={`${searchStyles.toggleLabel} ${styles.loreToggle}`} />
                                 <CharmTradersToggle className={`${searchStyles.toggleLabel} ${styles.loreToggle}`} />
                                 {session.user && session.user.isModerator && (
-                                    <Link className={styles.navButton} href="/moderation" onClick={closeMenu}>
+                                    <Link
+                                        className={`${styles.navMenuItem}${
+                                            activeSettingsHref === '/moderation' ? ` ${styles.navMenuItemActive}` : ''
+                                        }`}
+                                        href="/moderation"
+                                        aria-current={activeSettingsHref === '/moderation' ? 'page' : undefined}
+                                        onClick={closeMenu}
+                                    >
                                         {t('moderation.title')}
                                     </Link>
                                 )}
-                                <Link className={styles.navButton} href="/settings" onClick={closeMenu}>
+                                <Link
+                                    className={`${styles.navMenuItem}${
+                                        activeSettingsHref === '/settings' ? ` ${styles.navMenuItemActive}` : ''
+                                    }`}
+                                    href="/settings"
+                                    aria-current={activeSettingsHref === '/settings' ? 'page' : undefined}
+                                    onClick={closeMenu}
+                                >
                                     {t('header.siteSettings')}
                                 </Link>
                             </div>

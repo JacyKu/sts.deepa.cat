@@ -1,9 +1,10 @@
 'use client';
 
 // Four tab switchers for the site's paired pages: Builds / Custom items on the
-// public database pages, My Builds / My Favourites / My Items on the account
-// pages, API / Class / Runestone changes on the changes pages, and Boards /
-// Players on the leaderboards pages. All share the same tab styling.
+// public database pages, My Builds / My Decks / My Items / My Favourites /
+// Recently deleted on the account pages, API / Class / Runestone changes on the
+// changes pages, and Boards / Players on the leaderboards pages. All share the
+// same tab styling.
 import React from 'react';
 import Link from 'next/link';
 import { Tabs } from './ui';
@@ -44,8 +45,10 @@ export function MyPagesTabs({ active, className, extraTabs = [] }) {
             linkComponent={Link}
             tabs={[
                 { key: 'builds', label: t('builds.title'), href: `${base}/builds` },
-                { key: 'favourites', label: t('auth.myFavourites'), href: `${base}/builds/favourites` },
+                { key: 'decks', label: t('auth.myDecks'), href: `${base}/decks` },
                 { key: 'custom-items', label: t('auth.myItems'), href: `${base}/custom-items` },
+                { key: 'favourites', label: t('auth.myFavourites'), href: `${base}/builds/favourites` },
+                { key: 'deleted', label: t('builds.deletedLink'), href: `${base}/deleted` },
                 ...extraTabs,
             ]}
         />

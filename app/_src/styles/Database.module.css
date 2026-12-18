@@ -117,6 +117,18 @@
 /* My Builds / My Favourites / My Items switcher under the favourites title.
    No top margin: the h1 already leaves 16px below it, like the other
    account pages. */
+@media (max-width: 700px) {
+    .myTabs[class][class] {
+        display: flex;
+        flex-wrap: wrap;
+    }
+
+    .myTabs[class][class] > [role='tab'] {
+        flex: 1 1 auto;
+        min-width: 96px;
+    }
+}
+
 .myTabs[class] {
     margin: 0 0 8px;
 }
