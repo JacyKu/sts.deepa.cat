@@ -6,6 +6,7 @@ import styles from '../styles/Builds.module.css';
 import DatabaseSkeleton from './databaseSkeleton';
 import { getStsBase } from '../utils/base';
 import { formatDateString } from '../utils/dateFormat';
+import { Button, ErrorText, Input, Muted, Page, Title } from './ui';
 
 export default function DecksPage() {
     const base = getStsBase();
@@ -21,28 +22,45 @@ export default function DecksPage() {
     const [notice, setNotice] = React.useState('');
 
     React.useEffect(() => {
-        fetch('/api/auth/session')
+        let cancelled = false;
+        fetch('/api/auth/session', { credentials: 'same-origin' })
             .then((response) => (response.ok ? response.json() : null))
             .then((data) => {
-                setUser(data && data.user ? data.user : null);
-                setAuthChecked(true);
+                if (cancelled) return;
+                setUser(data?.user || null);
             })
-            .catch(() => setAuthChecked(true));
+            .catch(() => {
+                if (!cancelled) setUser(null);
+            })
+            .finally(() => {
+                if (!cancelled) setAuthChecked(true);
+            });
+        return () => {
+            cancelled = true;
+        };
     }, []);
-
-    function loadDecks() {
-        setLoaded(false);
-        setError('');
-        fetch('/api/v2/decks/mine', { credentials: 'same-origin' })
-            .then((response) => (response.ok ? response.json() : Promise.reject(new Error('HTTP ' + response.status))))
-            .then((data) => setDecks(Array.isArray(data.decks) ? data.decks : []))
-            .catch(() => setError('Could not load your decks.'))
-            .finally(() => setLoaded(true));
-    }
 
     React.useEffect(() => {
         if (!authChecked || !user) return;
+        let cancelled = false;
+        async function loadDecks() {
+            setLoaded(false);
+            setError('');
+            try {
+                const response = await fetch('/api/v2/decks/mine', { credentials: 'same-origin' });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+                if (!cancelled) setDecks(Array.isArray(data.decks) ? data.decks : []);
+            } catch {
+                if (!cancelled) setError('Could not load your decks.');
+            } finally {
+                if (!cancelled) setLoaded(true);
+            }
+        }
         loadDecks();
+        return () => {
+            cancelled = true;
+        };
     }, [authChecked, user]);
 
     function startRename(deck) {
@@ -62,8 +80,8 @@ export default function DecksPage() {
         try {
             const response = await fetch(`/api/v2/decks/${encodeURIComponent(deck.id)}`, {
                 method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
                 credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ name }),
             });
             const data = await response.json().catch(() => null);
@@ -115,8 +133,8 @@ export default function DecksPage() {
     }
 
     return (
-        <main className={styles.page}>
-            <h1 className={styles.title}>My Decks</h1>
+        <Page>
+            <Title>My Decks</Title>
             <div className={styles.subNav}>
                 <Link className={styles.subNavBtn} href={`${base}/decks`}>
                     My Decks
@@ -126,33 +144,33 @@ export default function DecksPage() {
                 </Link>
             </div>
 
-            {notice ? <p className={styles.muted}>{notice}</p> : null}
-            {error ? <p className={styles.error}>{error}</p> : null}
+            {notice ? <Muted>{notice}</Muted> : null}
+            {error ? <ErrorText>{error}</ErrorText> : null}
 
             {!authChecked ? (
                 <DatabaseSkeleton />
             ) : !user ? (
                 <div className={styles.loginPrompt}>
                     <p>Log in with Discord to see and manage your saved decks.</p>
-                    <a className={styles.loginBtn} href="/api/auth/discord/login?next=/decks">
+                    <Button as="a" href="/api/auth/discord/login?next=/decks">
                         Log in with Discord
-                    </a>
+                    </Button>
                 </div>
             ) : !loaded ? (
                 <DatabaseSkeleton />
             ) : error ? null : decks.length === 0 ? (
-                <p className={styles.muted}>You have no saved decks yet. Build one on the deck builder page.</p>
+                <Muted>You have no saved decks yet. Build one on the deck builder page.</Muted>
             ) : (
                 <div className={styles.list}>
                     {decks.map((deck) => {
-                        const naming = renamingId === deck.id;
+                        const renaming = renamingId === deck.id;
                         const confirming = confirmId === deck.id;
                         const busy = busyId === deck.id;
                         return (
                             <div className={styles.row} key={deck.id}>
-                                {naming ? (
+                                {renaming ? (
                                     <>
-                                        <input
+                                        <Input
                                             className={styles.nameInput}
                                             value={renameValue}
                                             onChange={(event) => setRenameValue(event.target.value.slice(0, 60))}
@@ -160,26 +178,31 @@ export default function DecksPage() {
                                             autoFocus
                                             aria-label="Deck name"
                                             onKeyDown={(event) => {
-                                                if (event.key === 'Enter') submitRename(deck);
-                                                if (event.key === 'Escape') setRenamingId(null);
+                                                if (event.key === 'Enter') {
+                                                    event.preventDefault();
+                                                    submitRename(deck);
+                                                } else if (event.key === 'Escape') {
+                                                    setRenamingId(null);
+                                                }
                                             }}
                                         />
-                                        <button
+                                        <Button
                                             type="button"
-                                            className={styles.rowBtn}
+                                            size="sm"
                                             disabled={busy}
                                             onClick={() => submitRename(deck)}
                                         >
                                             Save
-                                        </button>
-                                        <button
+                                        </Button>
+                                        <Button
                                             type="button"
-                                            className={styles.rowBtn}
+                                            size="sm"
+                                            variant="ghost"
                                             disabled={busy}
                                             onClick={() => setRenamingId(null)}
                                         >
                                             Cancel
-                                        </button>
+                                        </Button>
                                     </>
                                 ) : (
                                     <>
@@ -197,22 +220,23 @@ export default function DecksPage() {
                                                 utc: true,
                                             })}
                                         </span>
-                                        <button
+                                        <Button
                                             type="button"
-                                            className={styles.rowBtn}
+                                            size="sm"
                                             disabled={busy}
                                             onClick={() => startRename(deck)}
                                         >
                                             Rename
-                                        </button>
-                                        <button
+                                        </Button>
+                                        <Button
                                             type="button"
-                                            className={`${styles.rowBtn} ${styles.rowBtnDanger}`}
+                                            size="sm"
+                                            variant="danger"
                                             disabled={busy}
                                             onClick={() => removeDeck(deck)}
                                         >
                                             {confirming ? 'Confirm delete' : 'Delete'}
-                                        </button>
+                                        </Button>
                                     </>
                                 )}
                             </div>
@@ -220,6 +244,6 @@ export default function DecksPage() {
                     })}
                 </div>
             )}
-        </main>
+        </Page>
     );
 }

@@ -4,6 +4,7 @@ import React from 'react';
 import styles from '../styles/Cards.module.css';
 import { useTranslation } from './useTranslation';
 import SelectInput from './items/selectInput';
+import { Button, Input, Muted, Page, Title } from './ui';
 import KeywordTooltipLayer from './keywordTooltip';
 
 const TIER_ORDER = ['Normal', 'Elite', 'Boss', 'Token'];
@@ -236,8 +237,32 @@ function ManaText({ text }) {
     return nodes;
 }
 
-// Offscreen cards keep their grid-sized article shell but unmount the image,
-// text and 3D layers, which keeps long card lists cheap to scroll.
+// One shared observer for every card instead of hundreds of separate
+// IntersectionObservers. Offscreen cards keep their grid-sized article shell
+// but unmount the image, text and 3D layers, keeping long lists cheap.
+const cardVisibilityCallbacks = new WeakMap();
+let cardVisibilityObserver = null;
+
+function observeCardVisibility(node, callback) {
+    if (!cardVisibilityObserver) {
+        cardVisibilityObserver = new IntersectionObserver(
+            (entries) => {
+                for (const entry of entries) {
+                    const registered = cardVisibilityCallbacks.get(entry.target);
+                    if (registered) registered(entry.isIntersecting);
+                }
+            },
+            { rootMargin: '600px 0px', threshold: 0 }
+        );
+    }
+    cardVisibilityCallbacks.set(node, callback);
+    cardVisibilityObserver.observe(node);
+    return () => {
+        cardVisibilityCallbacks.delete(node);
+        cardVisibilityObserver.unobserve(node);
+    };
+}
+
 function useCardInView() {
     const ref = React.useRef(null);
     const [inView, setInView] = React.useState(true);
@@ -245,13 +270,7 @@ function useCardInView() {
     React.useEffect(() => {
         const node = ref.current;
         if (!node || typeof IntersectionObserver === 'undefined') return undefined;
-
-        const observer = new IntersectionObserver(
-            ([entry]) => setInView(entry.isIntersecting),
-            { rootMargin: '600px 0px', threshold: 0 }
-        );
-        observer.observe(node);
-        return () => observer.disconnect();
+        return observeCardVisibility(node, setInView);
     }, []);
 
     return [ref, inView];
@@ -264,11 +283,7 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
     const costLabel = tokens.map((token) => token.label).join(', ');
     const description = formatDescription(card.description || '');
     const textSizeClass =
-        description.length > 300
-            ? styles.cardTextVeryLong
-            : description.length > 200
-              ? styles.cardTextLong
-              : '';
+        description.length > 300 ? styles.cardTextVeryLong : description.length > 200 ? styles.cardTextLong : '';
     const nameColor = nameColorFor(card);
     const typeColor = TYPE_COLORS[card.type] || 'inherit';
     const headerClass =
@@ -286,25 +301,56 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
                 ? styles.cardNameCompact
                 : '';
 
+    // Coalesce pointer moves into one style update per frame, and skip the
+    // tilt entirely for touch input or when motion is reduced.
+    const tiltFrameRef = React.useRef(0);
+    const pendingTiltRef = React.useRef(null);
+
+    React.useEffect(
+        () => () => {
+            if (tiltFrameRef.current) cancelAnimationFrame(tiltFrameRef.current);
+        },
+        []
+    );
+
     function handlePointerMove(event) {
-        const rect = event.currentTarget.getBoundingClientRect();
-        const x = ((event.clientX - rect.left) / rect.width) * 100;
-        const y = ((event.clientY - rect.top) / rect.height) * 100;
-        event.currentTarget.style.setProperty('--tilt-x', `${(0.5 - y / 100) * 24}deg`);
-        event.currentTarget.style.setProperty('--tilt-y', `${(x / 100 - 0.5) * 24}deg`);
-        event.currentTarget.style.setProperty(
-            '--edge-angle',
-            `${45 + (x - 50) * 0.35 - (y - 50) * 0.25}deg`
-        );
-        event.currentTarget.style.setProperty(
-            '--edge-shift',
-            `${30 + x * 0.4}% ${30 + y * 0.4}%`
-        );
-        event.currentTarget.style.setProperty('--gloss-x', `${x}%`);
-        event.currentTarget.style.setProperty('--gloss-y', `${y}%`);
+        if (event.pointerType === 'touch') return;
+        if (
+            window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+            document.documentElement.dataset.motion === 'off'
+        ) {
+            return;
+        }
+        pendingTiltRef.current = {
+            target: event.currentTarget,
+            clientX: event.clientX,
+            clientY: event.clientY,
+        };
+        if (tiltFrameRef.current) return;
+        tiltFrameRef.current = requestAnimationFrame(() => {
+            tiltFrameRef.current = 0;
+            const pending = pendingTiltRef.current;
+            pendingTiltRef.current = null;
+            if (!pending) return;
+            const rect = pending.target.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const x = ((pending.clientX - rect.left) / rect.width) * 100;
+            const y = ((pending.clientY - rect.top) / rect.height) * 100;
+            pending.target.style.setProperty('--tilt-x', `${(0.5 - y / 100) * 24}deg`);
+            pending.target.style.setProperty('--tilt-y', `${(x / 100 - 0.5) * 24}deg`);
+            pending.target.style.setProperty('--edge-angle', `${45 + (x - 50) * 0.35 - (y - 50) * 0.25}deg`);
+            pending.target.style.setProperty('--edge-shift', `${30 + x * 0.4}% ${30 + y * 0.4}%`);
+            pending.target.style.setProperty('--gloss-x', `${x}%`);
+            pending.target.style.setProperty('--gloss-y', `${y}%`);
+        });
     }
 
     function handlePointerLeave(event) {
+        if (tiltFrameRef.current) {
+            cancelAnimationFrame(tiltFrameRef.current);
+            tiltFrameRef.current = 0;
+        }
+        pendingTiltRef.current = null;
         event.currentTarget.style.setProperty('--tilt-x', '0deg');
         event.currentTarget.style.setProperty('--tilt-y', '0deg');
         event.currentTarget.style.setProperty('--edge-angle', '45deg');
@@ -337,91 +383,91 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
         >
             {inView ? (
                 <>
-            <div className={styles.cardTilt}>
-                <div className={styles.cardInner}>
-                <div className={styles.cardFront}>
-            <header className={styles.cardHeader}>
-                <h2
-                    className={`${styles.cardName} ${nameClass}`}
-                    style={{ color: nameColor }}
-                    title={card.name}
-                >
-                    {card.name}
-                </h2>
-                <span className={styles.cardCost} role="img" aria-label={costLabel}>
-                    {tokens.map((token, index) => (
-                        <img
-                            key={`${token.file}-${index}`}
-                            className={styles.costIcon}
-                            src={`${COST_IMAGE_BASE}/${token.file}.png`}
-                            alt=""
-                            aria-hidden="true"
-                        />
-                    ))}
-                </span>
-            </header>
-            <img
-                className={styles.cardArt}
-                src={`${ART_IMAGE_BASE}/${card.id}.webp`}
-                alt=""
-                width={268}
-                height={208}
-                loading="lazy"
-                decoding="async"
-            />
-            <div className={styles.cardBody}>
-                {description ? (
-                    <p className={`${styles.cardText} ${textSizeClass}`}>
-                        <ManaText text={description} />
-                    </p>
-                ) : null}
-                <footer className={styles.cardFooter}>
-                    <span className={`${styles.footerStat} ${styles.footerPower}`}>
-                        {card.power !== null ? (
-                            <>
-                                <span className={styles.statLabel}>{t('cards.power')}</span>
-                                <span className={styles.statValue}>{card.power}</span>
-                            </>
-                        ) : null}
-                    </span>
-                    <div className={styles.cardMeta}>
-                        <span
-                            className={styles.cardType}
-                            style={{ color: typeColor }}
-                            title={`${TYPE_HELP[card.type] || ''} ${TIER_HELP[card.tier] || ''}`.trim()}
-                        >
-                            {card.tierRaw || `${card.tier} ${card.type}`}
-                        </span>
-                        {card.species.length ? (
-                            <span className={styles.species}>{card.species.join(' · ')}</span>
-                        ) : null}
+                    <div className={styles.cardTilt}>
+                        <div className={styles.cardInner}>
+                            <div className={styles.cardFront}>
+                                <header className={styles.cardHeader}>
+                                    <h2
+                                        className={`${styles.cardName} ${nameClass}`}
+                                        style={{ color: nameColor }}
+                                        title={card.name}
+                                    >
+                                        {card.name}
+                                    </h2>
+                                    <span className={styles.cardCost} role="img" aria-label={costLabel}>
+                                        {tokens.map((token, index) => (
+                                            <img
+                                                key={`${token.file}-${index}`}
+                                                className={styles.costIcon}
+                                                src={`${COST_IMAGE_BASE}/${token.file}.png`}
+                                                alt=""
+                                                aria-hidden="true"
+                                            />
+                                        ))}
+                                    </span>
+                                </header>
+                                <img
+                                    className={styles.cardArt}
+                                    src={`${ART_IMAGE_BASE}/${card.id}.webp`}
+                                    alt=""
+                                    width={268}
+                                    height={208}
+                                    loading="lazy"
+                                    decoding="async"
+                                />
+                                <div className={styles.cardBody}>
+                                    {description ? (
+                                        <p className={`${styles.cardText} ${textSizeClass}`}>
+                                            <ManaText text={description} />
+                                        </p>
+                                    ) : null}
+                                    <footer className={styles.cardFooter}>
+                                        <span className={`${styles.footerStat} ${styles.footerPower}`}>
+                                            {card.power !== null ? (
+                                                <>
+                                                    <span className={styles.statLabel}>{t('cards.power')}</span>
+                                                    <span className={styles.statValue}>{card.power}</span>
+                                                </>
+                                            ) : null}
+                                        </span>
+                                        <div className={styles.cardMeta}>
+                                            <span
+                                                className={styles.cardType}
+                                                style={{ color: typeColor }}
+                                                title={`${TYPE_HELP[card.type] || ''} ${TIER_HELP[card.tier] || ''}`.trim()}
+                                            >
+                                                {card.tierRaw || `${card.tier} ${card.type}`}
+                                            </span>
+                                            {card.species.length ? (
+                                                <span className={styles.species}>{card.species.join(' · ')}</span>
+                                            ) : null}
+                                        </div>
+                                        <span className={`${styles.footerStat} ${styles.footerHealth}`}>
+                                            {card.health !== null ? (
+                                                <>
+                                                    <span className={styles.statLabel}>{t('cards.health')}</span>
+                                                    <span className={styles.statValue}>{card.health}</span>
+                                                </>
+                                            ) : null}
+                                        </span>
+                                    </footer>
+                                    <span className={styles.cardGloss} aria-hidden="true" />
+                                    <span className={styles.cardFlatEdge} aria-hidden="true" />
+                                </div>
+                            </div>
+                            <div className={styles.cardBack} aria-hidden="true">
+                                <img
+                                    className={styles.cardBackImage}
+                                    src={BACK_IMAGE}
+                                    alt=""
+                                    width={320}
+                                    height={480}
+                                    draggable={false}
+                                />
+                                <span className={styles.cardGloss} aria-hidden="true" />
+                            </div>
+                        </div>
                     </div>
-                    <span className={`${styles.footerStat} ${styles.footerHealth}`}>
-                        {card.health !== null ? (
-                            <>
-                                <span className={styles.statLabel}>{t('cards.health')}</span>
-                                <span className={styles.statValue}>{card.health}</span>
-                            </>
-                        ) : null}
-                    </span>
-                </footer>
-                <span className={styles.cardGloss} aria-hidden="true" />
-                <span className={styles.cardFlatEdge} aria-hidden="true" />
-            </div>
-                </div>
-                <div className={styles.cardBack} aria-hidden="true">
-                    <img
-                        className={styles.cardBackImage}
-                        src={BACK_IMAGE}
-                        alt=""
-                        width={320}
-                        height={480}
-                        draggable={false}
-                    />
-                    <span className={styles.cardGloss} aria-hidden="true" />
-                </div>
-            </div>
-            </div>
                 </>
             ) : (
                 <span className={styles.cardPlaceholder} aria-hidden="true" />
@@ -558,9 +604,7 @@ export default function CardsView({ cards, error = false }) {
         const observer = new IntersectionObserver(
             (entries) => {
                 if (entries.some((entry) => entry.isIntersecting)) {
-                    setVisibleCount((current) =>
-                        Math.min(current + CARD_LOAD_STEP, visible.length)
-                    );
+                    setVisibleCount((current) => Math.min(current + CARD_LOAD_STEP, visible.length));
                 }
             },
             { rootMargin: '600px 0px' }
@@ -571,13 +615,16 @@ export default function CardsView({ cards, error = false }) {
 
     const displayed = visible.slice(0, visibleCount);
     const hasMore = visibleCount < visible.length;
-    const filtersActive =
-        query.trim() !== '' || type !== 'all' || tier !== 'all' || rarity !== 'all';
+    const filtersActive = query.trim() !== '' || type !== 'all' || tier !== 'all' || rarity !== 'all';
 
     return (
-        <main className={styles.page}>
-            <h1 className={styles.title}>{t('cards.title')}</h1>
-            <p className={styles.description}>{t('cards.description')}</p>
+        <Page>
+            <Title center className={styles.title}>
+                {t('cards.title')}
+            </Title>
+            <Muted center className={styles.description}>
+                {t('cards.description')}
+            </Muted>
             <p className={styles.count}>
                 {t('cards.showing')
                     .replace('{visible}', String(visible.length))
@@ -586,8 +633,7 @@ export default function CardsView({ cards, error = false }) {
 
             <div className={styles.filters}>
                 <label className={styles.searchField}>
-                    <input
-                        type="text"
+                    <Input
                         className={styles.input}
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}
@@ -640,8 +686,9 @@ export default function CardsView({ cards, error = false }) {
             </div>
 
             {filtersActive ? (
-                <button
-                    type="button"
+                <Button
+                    variant="ghost"
+                    size="sm"
                     className={styles.clear}
                     onClick={() => {
                         setQuery('');
@@ -651,21 +698,19 @@ export default function CardsView({ cards, error = false }) {
                     }}
                 >
                     {t('cards.clearFilters')}
-                </button>
+                </Button>
             ) : null}
 
             <div className={styles.viewRow}>
-                {!unspoiler ? (
-                    <span className={styles.spoilerHint}>{t('cards.spoilerHint')}</span>
-                ) : null}
-                <button
-                    type="button"
+                {!unspoiler ? <span className={styles.spoilerHint}>{t('cards.spoilerHint')}</span> : null}
+                <Button
+                    size="sm"
                     className={`${styles.unspoiler} ${unspoiler ? styles.unspoilerOn : ''}`}
                     aria-pressed={unspoiler}
                     onClick={toggleUnspoiler}
                 >
                     {unspoiler ? t('cards.spoiler') : t('cards.unspoiler')}
-                </button>
+                </Button>
             </div>
 
             {visible.length ? (
@@ -675,11 +720,7 @@ export default function CardsView({ cards, error = false }) {
                             <CardTile
                                 key={card.id}
                                 card={card}
-                                flipped={
-                                    unspoiler
-                                        ? !revealedCards.has(card.id)
-                                        : revealedCards.has(card.id)
-                                }
+                                flipped={unspoiler ? !revealedCards.has(card.id) : revealedCards.has(card.id)}
                                 onToggle={toggleCard}
                             />
                         ))}
@@ -691,11 +732,9 @@ export default function CardsView({ cards, error = false }) {
                     ) : null}
                 </>
             ) : (
-                <p className={styles.empty}>
-                    {error ? t('cards.apiError') : t('cards.noResults')}
-                </p>
+                <Muted className={styles.empty}>{error ? t('cards.apiError') : t('cards.noResults')}</Muted>
             )}
             <KeywordTooltipLayer />
-        </main>
+        </Page>
     );
 }

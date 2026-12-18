@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { Button, Card, ErrorText, Muted, Page, SuccessText, Title } from './ui';
 import styles from '../styles/Account.module.css';
 import { useTranslation } from './useTranslation';
 
@@ -45,25 +46,28 @@ export default function LinkConfirmPage({ code, pending, user, profile }) {
 
     if (!pending) {
         return (
-            <main className={styles.page}>
-                <h1 className={styles.title}>{t('auth.linkConfirm.title')}</h1>
-                <p className={styles.muted}>{t('auth.linkConfirm.invalid')}</p>
-            </main>
+            <Page variant="narrow">
+                <Title>{t('auth.linkConfirm.title')}</Title>
+                <Muted>{t('auth.linkConfirm.invalid')}</Muted>
+            </Page>
         );
     }
 
     const requestedAt = pending.created_at ? new Date(`${pending.created_at}Z`.replace(' ', 'T')) : null;
     const requestedLabel =
         pending.request_ip || requestedAt
-            ? [pending.request_ip, requestedAt && !Number.isNaN(requestedAt.getTime()) ? requestedAt.toLocaleString() : null]
+            ? [
+                  pending.request_ip,
+                  requestedAt && !Number.isNaN(requestedAt.getTime()) ? requestedAt.toLocaleString() : null,
+              ]
                   .filter(Boolean)
                   .join(' · ')
             : null;
 
     return (
-        <main className={styles.page}>
-            <h1 className={styles.title}>{t('auth.linkConfirm.title')}</h1>
-            <section className={styles.card}>
+        <Page variant="narrow">
+            <Title>{t('auth.linkConfirm.title')}</Title>
+            <Card as="section" className={styles.card}>
                 <div className={styles.row}>
                     <span className={styles.rowLabel}>{t('auth.linkConfirm.minecraftProfile')}</span>
                     {profile && profile.avatarUrl && (
@@ -86,14 +90,14 @@ export default function LinkConfirmPage({ code, pending, user, profile }) {
                 )}
 
                 {state === 'done' ? (
-                    <p className={styles.success}>
+                    <SuccessText>
                         {t('auth.linkConfirm.linked')}{' '}
                         <a className={styles.loginLink} href="/account">
                             {t('auth.linkConfirm.manageLinkedProfiles')}
                         </a>
-                    </p>
+                    </SuccessText>
                 ) : !user ? (
-                    <p className={styles.muted}>
+                    <Muted>
                         <a
                             className={styles.loginLink}
                             href={`/api/auth/discord/login?next=${encodeURIComponent(next)}`}
@@ -101,45 +105,47 @@ export default function LinkConfirmPage({ code, pending, user, profile }) {
                             {t('auth.loginWithDiscord')}
                         </a>{' '}
                         {t('auth.linkConfirm.confirmOwnership')}
-                    </p>
+                    </Muted>
                 ) : state === 'confirm-replace' ? (
                     <div>
-                        <p className={styles.error}>
+                        <ErrorText>
                             {t('auth.linkConfirm.replaceWarning')}
                             {replaceInfo?.requestedFrom ? ` (${replaceInfo.requestedFrom})` : ''}
-                        </p>
-                        <button
+                        </ErrorText>
+                        <Button
                             type="button"
+                            variant="primary"
                             className={styles.confirmButton}
                             onClick={() => confirm(true)}
                             disabled={state === 'working'}
                         >
                             {t('auth.linkConfirm.replaceDevice')}
-                        </button>
+                        </Button>
                     </div>
                 ) : (
                     <div>
                         {error && (
-                            <p className={styles.error}>
+                            <ErrorText>
                                 {t(error)}{' '}
                                 {error === 'auth.linkConfirm.alreadyLinked' && (
                                     <a className={styles.loginLink} href="/account">
                                         {t('auth.linkConfirm.manageProfiles')}
                                     </a>
                                 )}
-                            </p>
+                            </ErrorText>
                         )}
-                        <button
+                        <Button
                             type="button"
+                            variant="primary"
                             className={styles.confirmButton}
                             onClick={() => confirm(false)}
                             disabled={state === 'working'}
                         >
                             {state === 'working' ? t('auth.linkConfirm.linking') : t('auth.linkConfirm.confirm')}
-                        </button>
+                        </Button>
                     </div>
                 )}
-            </section>
-        </main>
+            </Card>
+        </Page>
     );
 }

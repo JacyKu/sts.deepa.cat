@@ -4,6 +4,7 @@
 // builds favourites page: My Builds / My Favourites / My Items, and the
 // Builds / Custom items section tabs (shown to logged-in users only).
 import React from 'react';
+import { Button, ErrorText, Input, Muted, Page, Title } from '../ui';
 import styles from '../../styles/CustomItems.module.css';
 import dbStyles from '../../styles/Database.module.css';
 import sf from '../../styles/SearchForm.module.css';
@@ -110,9 +111,9 @@ export default function CustomItemsFavouritesPage() {
     }
 
     return (
-        <div className={styles.page}>
+        <Page as="div" className={styles.page}>
             <main className={styles.main}>
-                <h1 className={styles.title}>{t('database.favTitle')}</h1>
+                <Title center>{t('database.favTitle')}</Title>
                 <MyPagesTabs active="favourites" className={styles.myTabs} />
                 {user && (
                     <DatabaseTabs
@@ -143,27 +144,31 @@ export default function CustomItemsFavouritesPage() {
                             style={{ display: 'block', margin: '0 auto 10px' }}
                         />
                         <p>{t('customItems.favourites.loginRequired')}</p>
-                        <a
+                        <Button
+                            as="a"
                             className={styles.loginBtn}
                             href={`/api/auth/discord/login?next=${encodeURIComponent('/custom-items/favourites')}`}
                         >
                             {t('auth.loginWithDiscord')}
-                        </a>
+                        </Button>
                     </div>
                 ) : error ? (
-                    <p className={`${styles.errorText} ${styles.favNote}`}>{t('customItems.favourites.loadError')}</p>
+                    <ErrorText center className={styles.favNote}>
+                        {t('customItems.favourites.loadError')}
+                    </ErrorText>
                 ) : items.length === 0 && !searchName.trim() ? (
-                    <p className={`${styles.muted} ${styles.favNote}`}>
+                    <Muted center className={styles.favNote}>
                         <SpookyArt
                             name="spooky_assets_0002"
                             width={128}
                             style={{ display: 'block', margin: '0 auto 10px' }}
                         />
                         {t('customItems.favourites.empty')}
-                    </p>
+                    </Muted>
                 ) : (
                     <>
-                        <input
+                        <Input
+                            variant="search"
                             type="text"
                             className={dbStyles.searchName}
                             value={searchName}
@@ -172,30 +177,27 @@ export default function CustomItemsFavouritesPage() {
                             aria-label={t('customItems.favourites.searchAria')}
                         />
                         <div className={sf.filterActions}>
-                            <input
-                                type="button"
-                                className={sf.submitButton}
-                                value={t('common.search')}
-                                onClick={searchNow}
-                            />
-                            <input
-                                type="button"
+                            <Button className={sf.submitButton} onClick={searchNow}>
+                                {t('common.search')}
+                            </Button>
+                            <Button
                                 className={sf.warningButton}
-                                value={t('common.reset')}
                                 onClick={resetSearch}
                                 aria-label={t('customItems.search.resetAria')}
-                            />
+                            >
+                                {t('common.reset')}
+                            </Button>
                         </div>
                         {items.length === 0 ? (
-                            <p className={`${styles.muted} ${styles.favNote}`}>
+                            <Muted center className={styles.favNote}>
                                 {t('customItems.favourites.noResults')}
-                            </p>
+                            </Muted>
                         ) : (
                             <InfiniteScroll
                                 className={`${styles.itemGrid} ${styles.searchResults}`}
                                 hasMore={hasMore}
                                 next={() => loadPage(pageRef.current + 1, false)}
-                                loader={<p className={styles.muted}>{t('customItems.favourites.end')}</p>}
+                                loader={<Muted>{t('customItems.favourites.end')}</Muted>}
                             >
                                 {items.map((item) => (
                                     <CustomItemCard
@@ -219,6 +221,6 @@ export default function CustomItemsFavouritesPage() {
                     </>
                 )}
             </main>
-        </div>
+        </Page>
     );
 }

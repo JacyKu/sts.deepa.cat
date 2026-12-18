@@ -22,7 +22,6 @@
 
 const fs = require('fs/promises');
 const path = require('path');
-const crypto = require('crypto');
 const sharp = require('sharp');
 
 const OUTPUT_DIR = path.join(__dirname, '..', '..', 'public', 'spritesheets');
@@ -60,8 +59,7 @@ function tokenForName(name) {
         // names (C.A.L.D.E.R., "(u)", "(bow)") would otherwise produce selectors
         // like .monumenta-b.o.n.k_... that browsers discard as invalid.
         .replace(/[^a-z0-9_]/g, '_');
-    const hash = crypto.createHash('sha1').update(String(name)).digest('hex').slice(0, 8);
-    return `${baseToken}_${hash}`;
+    return baseToken;
 }
 
 function isSpecialEntry(entry) {
@@ -469,6 +467,8 @@ async function main() {
         }
     }
 
+    const positionsFile = {};
+    let keyframesFile = '';
     let stylesFile =
         `.${CLASS_PREFIX}-items {\n` +
         `\tbackground-image: url("./${SHEET_NAME}.webp");\n` +
@@ -480,21 +480,23 @@ async function main() {
         '}\n\n';
     for (const [token, cell] of rulesByToken) {
         const { x, y, sheet } = cell;
-        stylesFile += `.${CLASS_PREFIX}-${token} {\n`;
-        stylesFile += `\tbackground-position: ${x !== 0 ? `-${x}px` : '0'} ${y !== 0 ? `-${y}px` : '0'};\n`;
-        // Cells on the animated sheet must sample itemsheet-anim.png even when
-        // the capture produced a single frame (the base .monumenta-items rule
-        // points at the main sheet).
+        positionsFile[token] = [x !== 0 ? -x : 0, y !== 0 ? -y : 0];
+        // Simple position rules live in itemsheet-positions.json and are
+        // applied inline by the site. Keep CSS rules only for cells that need
+        // the animated sheet (and later for special/animated/scale overrides).
         if (sheet === 'anim' && hasAnimSheet) {
+            stylesFile += `.${CLASS_PREFIX}-${token} {\n`;
+            stylesFile += `\tbackground-position: ${x !== 0 ? `-${x}px` : '0'} ${y !== 0 ? `-${y}px` : '0'};\n`;
             stylesFile += `\tbackground-image: url("./${SHEET_NAME}-anim.webp");\n`;
+            stylesFile += '}\n\n';
         }
-        stylesFile += '}\n\n';
     }
 
     // Special cells: the strip-start position, then explicit width/height for
     // oversize cells and a CSS animation for animated strips.
     const TICK_MS = 50;
     for (const [token, special] of specialByToken) {
+        positionsFile[token] = [special.x !== 0 ? -special.x : 0, special.y !== 0 ? -special.y : 0];
         const pitch = Number.isInteger(special.pitch) && special.pitch > 0 ? special.pitch : SPRITE_SIZE + 2;
         const position = positionPair(special.x, special.y);
 
@@ -519,11 +521,11 @@ async function main() {
             if (uniform) {
                 rule += `\tanimation: ${name} ${totalMs}ms steps(${special.frames.length}, end) infinite;\n`;
                 stylesFile += rule + '}\n\n';
-                stylesFile += uniformKeyframes(name, special.x, special.y, special.frames.length, pitch) + '\n\n';
+                keyframesFile += uniformKeyframes(name, special.x, special.y, special.frames.length, pitch) + '\n\n';
             } else {
                 rule += `\tanimation: ${name} ${totalMs}ms infinite;\n`;
                 stylesFile += rule + '}\n\n';
-                stylesFile += variableKeyframes(name, special.x, special.y, pitch, special.frames, totalTicks) + '\n\n';
+                keyframesFile += variableKeyframes(name, special.x, special.y, pitch, special.frames, totalTicks) + '\n\n';
             }
             stylesFile += reducedMotionRule(token) + '\n\n';
         } else {
@@ -544,7 +546,12 @@ async function main() {
     // Refuse to write a broken spritesheet revision: if any animated strip's
     // geometry or emitted keyframes are off (the "sliding sprites" bug), fail
     // loudly and leave the previous, working files in place.
-    const validationErrors = validateAnimations(manifest, sheets, stylesFile, hasAnimSheet);
+    const validationErrors = validateAnimations(
+        manifest,
+        sheets,
+        stylesFile + '\n' + keyframesFile,
+        hasAnimSheet
+    );
     if (validationErrors.length > 0) {
         console.error(`[spritesheet-import] Validation failed (${validationErrors.length} problem(s)) - nothing written:`);
         for (const error of validationErrors.slice(0, 25)) console.error(`  - ${error}`);
@@ -592,6 +599,11 @@ async function main() {
     }
 
     await fs.writeFile(path.join(OUTPUT_DIR, `_${SHEET_NAME}.css`), stylesFile);
+    await fs.writeFile(path.join(OUTPUT_DIR, `_${SHEET_NAME}-anim.css`), keyframesFile);
+    await fs.writeFile(
+        path.join(OUTPUT_DIR, `${SHEET_NAME}-positions.json`),
+        JSON.stringify(positionsFile)
+    );
 
     // Warn when tokens disappear: custom items store a chosen texture token,
     // so a dropped token means those items fall back to name/base textures
@@ -627,7 +639,7 @@ async function main() {
     console.log(`[spritesheet-import] Scaled up ${scaledByToken.size} under-filled cells`);
     console.log(`[spritesheet-import] Prerendered ${gifCount} animated GIFs into textures/`);
     console.log(
-        `[spritesheet-import] Wrote itemsheet.webp, _itemsheet.css, itemsheet-map.json${hasAnimSheet ? ', itemsheet-anim.webp' : ''}`
+        `[spritesheet-import] Wrote itemsheet.webp, _itemsheet.css, _itemsheet-anim.css, itemsheet-positions.json, itemsheet-map.json${hasAnimSheet ? ', itemsheet-anim.webp' : ''}`
     );
 }
 

@@ -2,10 +2,12 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { Badge, Card } from '../ui';
 import styles from '../../styles/CustomItems.module.css';
 import StatFormatter from '../../utils/items/statFormatter';
 import { formatDateString } from '../../utils/dateFormat';
-import { getMappedSpriteClass, isKnownSpriteToken } from '../../utils/items/spritesheetMap';
+import { getMappedSpriteClass, isKnownSpriteToken, normalizeSpriteToken } from '../../utils/items/spritesheetMap';
+import { getSpriteStyle } from '../../utils/items/spritePositions';
 import { useItemSpriteMap } from '../useItemSpriteMap';
 import { getMinecraftTextureKey } from '../../utils/items/minecraftFallback';
 import { useTranslation } from '../useTranslation';
@@ -21,7 +23,7 @@ function useIconClass(item) {
         return { base: 'monumenta-items', icon: null };
     }
     if (!spriteMap || isKnownSpriteToken(spriteMap, item.textureToken)) {
-        return { base: 'monumenta-items', icon: `monumenta-${item.textureToken}` };
+        return { base: 'monumenta-items', icon: `monumenta-${normalizeSpriteToken(item.textureToken)}` };
     }
     const mapped = getMappedSpriteClass(spriteMap, item.name);
     if (mapped) return { base: 'monumenta-items', icon: mapped };
@@ -74,14 +76,15 @@ export default function CustomItemCard({
                 )}
             </div>
             <div className={styles.cardTags}>
-                <span className={styles.tag}>{item.type}</span>
-                {!item.isPublic && (
-                    <span className={`${styles.tag} ${styles.tagPrivate}`}>{t('customItems.card.privateBadge')}</span>
-                )}
+                <Badge>{item.type}</Badge>
+                {!item.isPublic && <Badge variant="danger">{t('customItems.card.privateBadge')}</Badge>}
             </div>
             <div className={styles.cardBody}>
                 <div className={styles.imageIcon}>
-                    <div className={[icon.base, icon.icon].filter(Boolean).join(' ')}></div>
+                    <div
+                        className={[icon.base, icon.icon].filter(Boolean).join(' ')}
+                        style={getSpriteStyle(icon.icon)}
+                    ></div>
                 </div>
                 <div className={styles.stats}>{StatFormatter.formatStats(item.stats, item.statColors)}</div>
             </div>
@@ -107,12 +110,23 @@ export default function CustomItemCard({
     );
 
     const cls = `${styles.customItem}${className ? ' ' + className : ''}`;
+    function preventCardNavigation(event) {
+        const target = event.target;
+        const interactive =
+            target && typeof target.closest === 'function'
+                ? target.closest('button, input, select, textarea, label')
+                : null;
+        if (interactive) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+    }
     if (href) {
         return (
-            <Link href={href} className={cls}>
+            <Card as={Link} href={href} className={cls} onClick={preventCardNavigation}>
                 {content}
-            </Link>
+            </Card>
         );
     }
-    return <div className={cls}>{content}</div>;
+    return <Card className={cls}>{content}</Card>;
 }

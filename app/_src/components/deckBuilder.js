@@ -4,6 +4,7 @@ import React from 'react';
 import styles from '../styles/DeckBuilder.module.css';
 import cardStyles from '../styles/Cards.module.css';
 import KeywordTooltipLayer from './keywordTooltip';
+import { Button, ErrorText, Input, Muted, Page } from './ui';
 import {
     DECK_MAX,
     DECK_MIN,
@@ -825,11 +826,10 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
     const standardIssues = standardRules ? validation.issues : [];
 
     return (
-        <main className={styles.page}>
+        <Page className={styles.page}>
             <div className={styles.headerLayout}>
             <div className={styles.titleRow}>
-                <input
-                    type="text"
+                <Input
                     className={styles.pageTitleInput}
                     value={deckName}
                     onChange={(event) => {
@@ -883,8 +883,7 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
                 </aside>
                 <div className={styles.importBox}>
                     <div className={styles.importRow}>
-                        <input
-                            type="text"
+                        <Input
                             className={styles.input}
                             value={importText}
                             onChange={(event) => setImportText(event.target.value)}
@@ -894,13 +893,12 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
                             placeholder="/runestonebag import [1,2] or deck link"
                             aria-label="Import deck command or deck link"
                         />
-                        <button
-                            type="button"
+                        <Button
                             className={`${styles.button} ${styles.importButton}`}
                             onClick={importDeck}
                         >
                             Import
-                        </button>
+                        </Button>
                     </div>
                     <div className={styles.importActions}>
                         <label className={styles.rulesToggle}>
@@ -914,37 +912,36 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
                             />
                             Standard deck rules
                         </label>
-                        <button type="button" className={`${styles.button} ${styles.resetButton}`} onClick={clearDeck}>
+                        <Button className={`${styles.button} ${styles.resetButton}`} onClick={clearDeck}>
                             Reset
-                        </button>
+                        </Button>
                     </div>
                 </div>
             </div>
             <div className={styles.topActions}>
-                    <button
-                        type="button"
+                    <Button
                         className={`${styles.button}${!saved ? ` ${styles.unsavedButton}` : ''}`}
                         onClick={saveDeck}
                         disabled={saved || saving}
                     >
                         {saving ? 'Saving...' : saved ? 'Saved' : 'Save deck'}
-                    </button>
-                    <button type="button" className={styles.button} onClick={copyBuildLink}>
+                    </Button>
+                    <Button className={styles.button} onClick={copyBuildLink}>
                         Copy deck link
-                    </button>
-                    <button type="button" className={styles.button} onClick={copyDiscordLink}>
+                    </Button>
+                    <Button className={styles.button} onClick={copyDiscordLink}>
                         Copy link for Discord
-                    </button>
-                    <button type="button" className={styles.button} onClick={exportInGameCommand}>
+                    </Button>
+                    <Button className={styles.button} onClick={exportInGameCommand}>
                         Export in-game cmd
-                    </button>
+                    </Button>
                 </div>
 
-            {error ? <p className={styles.error}>Could not load Runestone cards.</p> : null}
+            {error ? <ErrorText className={styles.error}>Could not load Runestone cards.</ErrorText> : null}
             {notice ? (
-                <div className={styles.notice} role="status">
+                <Muted as="div" className={styles.notice} role="status">
                     {notice}
-                </div>
+                </Muted>
             ) : null}
 
             {savedAnonymously ? (
@@ -1415,6 +1412,6 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
                 )}
             </section>
             <KeywordTooltipLayer />
-        </main>
+        </Page>
     );
 }

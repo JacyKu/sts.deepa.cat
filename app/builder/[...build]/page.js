@@ -1,5 +1,12 @@
 import { Suspense } from 'react';
-import { getItemData, getItemDataVersion, getSkillsData, getSkillsVersion, getCzVersion } from '../../_src/utils/itemsData';
+import {
+    getItemData,
+    getItemDataVersion,
+    getSkillsData,
+    getSkillsVersion,
+    getCzVersion,
+    trimItemDataForBuilder,
+} from '../../_src/utils/itemsData';
 import { getLinkPreviewTitle, getLinkPreviewDescription } from '../../_src/utils/buildPreview';
 import { referencedCustomItemExtras } from '../../../lib/sts-builds';
 import { getBuildItemHashes } from '../../_src/utils/builder/buildUrlCodec';
@@ -76,7 +83,8 @@ export default async function Page({ params }) {
 async function BuilderView({ build }) {
     const user = await getDiscordUser();
     const hashes = getBuildItemHashes(build);
-    const [itemsVersion, skillsVersion, czVersion, extraItems] = await Promise.all([
+    const [itemData, itemsVersion, skillsVersion, czVersion, extraItems] = await Promise.all([
+        getItemData(),
         getItemDataVersion(),
         getSkillsVersion(),
         getCzVersion(),
@@ -88,6 +96,7 @@ async function BuilderView({ build }) {
             itemsVersion={itemsVersion}
             skillsVersion={skillsVersion}
             czVersion={czVersion}
+            initialItemData={trimItemDataForBuilder(itemData)}
             extraItems={extraItems}
         />
     );

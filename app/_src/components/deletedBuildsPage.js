@@ -8,6 +8,7 @@ import { MyPagesTabs } from './databaseTabs';
 import { getStsBase } from '../utils/base';
 import { useTranslation } from './useTranslation';
 import { formatDateString } from '../utils/dateFormat';
+import { Button, ErrorText, Muted, Page, Title } from './ui';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -70,10 +71,10 @@ export default function DeletedBuildsPage() {
     }
 
     return (
-        <main className={styles.page}>
-            <h1 className={styles.title}>
+        <Page>
+            <Title>
                 <TranslatableText identifier="builds.deletedTitle" />
-            </h1>
+            </Title>
             <div className={styles.subNav}>
                 <MyPagesTabs
                     active="deleted"
@@ -87,17 +88,15 @@ export default function DeletedBuildsPage() {
                     ]}
                 />
             </div>
-            <p className={`${styles.muted} ${styles.deletedDescription}`}>
+            <Muted className={styles.deletedDescription}>
                 <TranslatableText identifier="builds.deletedDescription" />
-            </p>
+            </Muted>
 
-            {restored != null && (
-                <p className={styles.muted}>{t('builds.deletedRestored').replace('{name}', restored)}</p>
-            )}
+            {restored != null && <Muted>{t('builds.deletedRestored').replace('{name}', restored)}</Muted>}
             {restoreError && (
-                <p className={styles.error}>
+                <ErrorText>
                     <TranslatableText identifier="builds.deletedRestoreError" />
-                </p>
+                </ErrorText>
             )}
 
             {!authChecked ? (
@@ -107,20 +106,20 @@ export default function DeletedBuildsPage() {
                     <p>
                         <TranslatableText identifier="builds.deletedLogin" />
                     </p>
-                    <a className={styles.loginBtn} href="/api/auth/discord/login?next=/builds/deleted">
+                    <Button as="a" href="/api/auth/discord/login?next=/builds/deleted">
                         <TranslatableText identifier="auth.loginWithDiscord" />
-                    </a>
+                    </Button>
                 </div>
             ) : error ? (
-                <p className={styles.error}>
+                <ErrorText>
                     <TranslatableText identifier="builds.deletedLoadError" />
-                </p>
+                </ErrorText>
             ) : !loaded ? (
                 <DatabaseSkeleton />
             ) : builds.length === 0 ? (
-                <p className={styles.muted}>
+                <Muted>
                     <TranslatableText identifier="builds.deletedEmpty" />
-                </p>
+                </Muted>
             ) : (
                 <div className={styles.list}>
                     {builds.map((build) => {
@@ -145,14 +144,9 @@ export default function DeletedBuildsPage() {
                                           ? t('builds.deletedNoDays')
                                           : t('builds.deletedDaysLeft').replace('{days}', String(days))}
                                 </span>
-                                <button
-                                    type="button"
-                                    className={styles.rowBtn}
-                                    disabled={busyId === build.id}
-                                    onClick={() => restore(build)}
-                                >
+                                <Button size="sm" disabled={busyId === build.id} onClick={() => restore(build)}>
                                     <TranslatableText identifier="builds.deletedRestore" />
-                                </button>
+                                </Button>
                             </div>
                         );
                     })}
@@ -164,6 +158,6 @@ export default function DeletedBuildsPage() {
                     <TranslatableText identifier="builds.backToBuilds" />
                 </a>
             </p>
-        </main>
+        </Page>
     );
 }

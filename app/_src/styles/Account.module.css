@@ -1,59 +1,58 @@
-.page {
-    max-width: 720px;
-    margin: 0 auto;
-    padding: 0 1rem 2rem;
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-}
-
-.title {
-    font-size: 1.75rem;
-    font-weight: 600;
-}
-
+/* Shared card layout for the link-confirm page; the Card primitive supplies
+   the skin. */
 .card {
-    background: var(--glass-1);
-    border: 1px solid var(--glass-border);
-    padding: 1.25rem;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
 }
 
-/* Danger zone: a slightly red outline to set it apart from the other cards. */
-.dangerCard {
-    border-color: color-mix(in srgb, var(--negative, #ce2d27) 45%, var(--glass-border));
-}
-
-/* Page tabs (e.g. between My Account and Site settings). */
-.tabs {
+/* Stacked account cards: layout only, the Card primitive supplies the skin. */
+.cardStack {
     display: flex;
-    gap: 0.35rem;
-    flex-wrap: wrap;
+    flex-direction: column;
+    gap: 0.75rem;
 }
 
-.tab {
-    padding: 0.4rem 0.9rem;
-    color: var(--text-2);
-    border: 1px solid var(--glass-border);
-    background: var(--surface-2);
-    font-size: 0.9rem;
-    cursor: pointer;
+/* Settings sections sit directly on the page, like the moderation tabs. */
+.settingsCard {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
 }
 
-.tab:hover {
-    color: var(--text-1);
-    border-color: var(--text-2);
-    text-decoration: none;
+.settingsPage .settingsCard {
+    position: relative;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    padding: 0;
 }
 
-.tabActive,
-.tabActive:hover {
-    color: var(--text-1);
-    border-color: var(--accent, #9c59d1);
-    box-shadow: 0 0 0 1px var(--accent, #9c59d1) inset;
-    cursor: default;
+/* The sections no longer have card outlines, so separate them with generous
+   spacing and a single ruled heading per section. */
+.settingsPage .settingsCard + .settingsCard {
+    margin-top: 1rem;
+}
+
+.settingsPage .cardTitle {
+    font-size: 1.18rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 3px solid color-mix(in srgb, var(--accent, #9c59d1) 40%, var(--glass-border));
+}
+
+/* Keep the heading rule as the only divider inside each section. */
+.settingsPage .siteOptions,
+.settingsPage .glassColours,
+.settingsPage .accentRow {
+    border-top: 0;
+    padding-top: 0;
+}
+
+/* Danger zone keeps the settings section style with a red heading rule. */
+.settingsPage .settingsCard.dangerCard .cardTitle {
+    border-bottom-color: color-mix(in srgb, var(--negative, #ce2d27) 45%, var(--glass-border));
 }
 
 .cardTitle {
@@ -82,21 +81,6 @@
     white-space: nowrap;
 }
 
-.muted {
-    color: var(--text-2);
-    margin: 0;
-}
-
-.error {
-    color: #ff6b6b;
-    margin: 0;
-}
-
-.success {
-    color: #6bcf7f;
-    margin: 0;
-}
-
 .uuid {
     font-family: monospace;
     color: var(--text-1);
@@ -119,26 +103,6 @@
     max-width: 100%;
 }
 
-.copyUuidButton {
-    padding: 0.15rem 0.5rem;
-    background: var(--glass-2);
-    border: 1px solid var(--glass-border);
-    color: var(--text-2);
-    cursor: pointer;
-    font-size: 0.75rem;
-    white-space: nowrap;
-    transition:
-        border-color 150ms ease,
-        background-color 150ms ease,
-        color 150ms ease;
-}
-
-.copyUuidButton:hover {
-    border-color: var(--control-border-hover);
-    background: var(--surface-2);
-    color: var(--text-1);
-}
-
 .mcAvatar {
     border-radius: 4px;
     border: 1px solid var(--glass-border);
@@ -159,8 +123,10 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0.75rem 1.25rem;
-    background: var(--glass-2);
+    background: var(--glass-1);
     border: 2px solid var(--glass-border);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
     color: var(--text-1);
     cursor: pointer;
     transition:
@@ -170,7 +136,7 @@
 
 .avatarChoice:hover:not(:disabled) {
     border-color: var(--control-border-hover);
-    background: var(--surface-2);
+    background: var(--glass-2);
 }
 
 .avatarChoice:disabled {
@@ -181,7 +147,7 @@
 .avatarChoiceActive,
 .avatarChoiceActive:hover:not(:disabled) {
     border-color: var(--accent, #9c59d1);
-    background: var(--surface-2);
+    background: var(--glass-2);
 }
 
 .avatarChoice img {
@@ -219,7 +185,7 @@
     height: 22px;
     padding: 0;
     border: 2px solid var(--glass-border);
-    background: var(--glass-2);
+    background: var(--glass-1);
     color: var(--negative, #ce2d27);
     font-size: 11px;
     line-height: 1;
@@ -276,8 +242,10 @@
     align-items: center;
     gap: 0.75rem;
     padding: 0.5rem 0.75rem;
-    background: var(--surface-2);
-    border: 1px solid var(--glass-border);
+    background: var(--glass-1);
+    border: 2px solid var(--glass-border);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
 }
 
 /* Name + UUID/date stack next to the avatar, so the row stays readable on
@@ -304,62 +272,17 @@
     white-space: nowrap;
 }
 
-.unlinkButton,
-.confirmButton {
-    background: var(--glass-2);
-    border: 1px solid var(--glass-border);
-    color: var(--text-1);
-    padding: 0.35rem 0.9rem;
-    cursor: pointer;
-    font-size: 0.9rem;
+.unlinkButton {
     flex-shrink: 0;
-}
-
-.unlinkButton:hover,
-.confirmButton:hover {
-    background: var(--glass-3, var(--glass-2));
-}
-
-/* Disconnecting is destructive: hover fills red like the other danger
-   buttons. */
-.unlinkButton:hover {
-    border-color: var(--negative, #ce2d27);
-    background: var(--negative, #ce2d27);
-    color: var(--text-on-accent, #fff);
-}
-
-.unlinkButton:disabled,
-.confirmButton:disabled {
-    opacity: 0.5;
-    cursor: default;
 }
 
 .confirmButton {
     align-self: flex-start;
-    background: var(--accent, #9c59d1);
-    border-color: var(--accent, #9c59d1);
-    color: #fff;
-    font-weight: 600;
-    padding: 0.55rem 1.5rem;
+    flex-shrink: 0;
 }
 
 .deleteButton {
     align-self: flex-start;
-    background: rgba(239, 68, 68, 0.15);
-    border: 1px solid rgba(239, 68, 68, 0.5);
-    color: #ff8080;
-    padding: 0.55rem 1.5rem;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.deleteButton:hover {
-    background: rgba(239, 68, 68, 0.28);
-}
-
-.deleteButton:disabled {
-    opacity: 0.5;
-    cursor: default;
 }
 
 /* Skeleton building blocks for the page loading state: flat slabs matching
@@ -425,19 +348,6 @@
     }
 }
 
-.cancelButton {
-    background: var(--glass-2);
-    border: 1px solid var(--glass-border);
-    color: var(--text-1);
-    padding: 0.55rem 1.5rem;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.cancelButton:hover {
-    background: var(--glass-3, var(--glass-2));
-}
-
 .confirmRow {
     display: flex;
     gap: 0.75rem;
@@ -457,17 +367,23 @@
     flex-direction: column;
     gap: 0.5rem;
     padding: 0.5rem;
-    background: var(--surface-2);
-    border: 1px solid var(--glass-border);
+    background: var(--glass-1);
+    border: 2px solid var(--glass-border);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
     cursor: pointer;
     color: var(--text-1);
     font-size: 0.9rem;
     font-weight: 600;
     text-align: left;
+    transition:
+        border-color 150ms ease,
+        background-color 150ms ease;
 }
 
 .themeCard:hover {
-    border-color: var(--text-2);
+    border-color: var(--control-border-hover);
+    background: var(--glass-2);
 }
 
 .themeCardActive {
@@ -575,15 +491,21 @@
     align-items: center;
     gap: 0.45rem;
     padding: 0.3rem 0.6rem 0.3rem 0.35rem;
-    background: var(--surface-2);
-    border: 1px solid var(--glass-border);
+    background: var(--glass-1);
+    border: 2px solid var(--glass-border);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
     cursor: pointer;
     color: var(--text-1);
     font-size: 0.85rem;
+    transition:
+        border-color 150ms ease,
+        background-color 150ms ease;
 }
 
 .colourChip:hover {
-    border-color: var(--text-2);
+    border-color: var(--control-border-hover);
+    background: var(--glass-2);
 }
 
 .colourChipActive {
@@ -615,8 +537,10 @@
     align-items: flex-start;
     gap: 0.5rem;
     padding: 0.5rem 0.65rem;
-    background: var(--surface-2);
-    border: 1px solid var(--glass-border);
+    background: var(--glass-1);
+    border: 2px solid var(--glass-border);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
 }
 
 .colourPickers {
@@ -652,22 +576,6 @@
 }
 
 .colourPicker input[type='color']:hover {
-    border-color: var(--text-2);
-}
-
-.colourRemove,
-.colourAdd {
-    background: var(--glass-2);
-    border: 1px solid var(--glass-border);
-    color: var(--text-1);
-    padding: 0.2rem 0.6rem;
-    font-size: 0.8rem;
-    cursor: pointer;
-}
-
-.colourRemove:hover,
-.colourAdd:hover {
-    background: var(--glass-3, var(--glass-2));
     border-color: var(--text-2);
 }
 
@@ -723,27 +631,11 @@
     flex-wrap: wrap;
 }
 
-.uploadButton {
-    background: var(--glass-2);
-    border: 1px solid var(--glass-border);
-    color: var(--text-1);
-    padding: 0.35rem 0.9rem;
-    font-size: 0.85rem;
-    cursor: pointer;
-    width: fit-content;
-}
-
-.uploadButton:hover {
-    background: var(--glass-3, var(--glass-2));
-    border-color: var(--text-2);
-}
-
 .uploadButton input {
     display: none;
 }
 
 .uploadNote {
-    color: var(--text-2);
     font-size: 0.8rem;
 }
 
@@ -782,20 +674,6 @@
 
 .headerTitleInput {
     width: 170px;
-    background: var(--surface-2);
-    border: 1px solid var(--glass-border);
-    color: var(--text-1);
-    padding: 0.3rem 0.5rem;
-    font-size: 0.85rem;
-}
-
-.headerTitleInput::placeholder {
-    color: var(--text-2);
-}
-
-.headerTitleInput:focus {
-    outline: none;
-    border-color: var(--accent-line, var(--control-border-hover));
 }
 
 .siteToggleRow {

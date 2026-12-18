@@ -6,27 +6,9 @@
 // leaderboards pages. All share the same tab styling.
 import React from 'react';
 import Link from 'next/link';
-import styles from '../styles/DatabaseTabs.module.css';
+import { Tabs } from './ui';
 import { getStsBase } from '../utils/base';
 import { useTranslation } from './useTranslation';
-
-function Tabs({ active, tabs, className = '', label }) {
-    return (
-        <div className={`${styles.dbTabs}${className ? ' ' + className : ''}`} role="tablist" aria-label={label}>
-            {tabs.map((tab) => (
-                <Link
-                    key={tab.key}
-                    href={tab.href}
-                    role="tab"
-                    aria-selected={active === tab.key}
-                    className={`${styles.dbTab}${active === tab.key ? ' ' + styles.dbTabActive : ''}`}
-                >
-                    {tab.label}
-                </Link>
-            ))}
-        </div>
-    );
-}
 
 export default function DatabaseTabs({ active, tabs, className }) {
     const t = useTranslation();
@@ -36,6 +18,7 @@ export default function DatabaseTabs({ active, tabs, className }) {
             active={active}
             className={className}
             label={t('database.tabs.sections')}
+            linkComponent={Link}
             tabs={
                 tabs || [
                     { key: 'builds', label: t('database.tabs.builds'), href: `${base}/database` },
@@ -58,6 +41,7 @@ export function MyPagesTabs({ active, className, extraTabs = [] }) {
             active={active}
             className={className}
             label={t('database.tabs.myPages')}
+            linkComponent={Link}
             tabs={[
                 { key: 'builds', label: t('builds.title'), href: `${base}/builds` },
                 { key: 'favourites', label: t('auth.myFavourites'), href: `${base}/builds/favourites` },
@@ -76,6 +60,7 @@ export function ChangesTabs({ active, className }) {
             active={active}
             className={className}
             label={t('changes.tabs.sections')}
+            linkComponent={Link}
             tabs={[
                 { key: 'api', label: t('items.changes.title'), href: `${base}/items/changes` },
                 { key: 'classes', label: t('classes.changes.title'), href: `${base}/classes/changes` },
@@ -92,6 +77,7 @@ export function LeaderboardTabs({ active, className }) {
             active={active}
             className={className}
             label={t('leaderboards.tabs.label')}
+            linkComponent={Link}
             tabs={[
                 { key: 'boards', label: t('leaderboards.tabs.boards'), href: `${base}/leaderboards` },
                 {

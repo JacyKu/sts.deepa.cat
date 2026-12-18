@@ -3,14 +3,14 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
-import TranslatableText from './translatableText';
 import BuildEmojiText from './buildEmojiText';
 import MarkdownText from './markdownText';
 import { stripSeahorseShortcode } from '../utils/buildEmoji';
 import styles from '../styles/Database.module.css';
 import { formatDateString } from '../utils/dateFormat';
 import itemsStyles from '../styles/Items.module.css';
-import { getMappedSpriteClass } from '../utils/items/spritesheetMap';
+import { getMappedSpriteClass, normalizeSpriteToken } from '../utils/items/spritesheetMap';
+import { getSpriteStyle, hasSpriteClass } from '../utils/items/spritePositions';
 import { displayTier } from '../utils/items/tierDisplay';
 import { locationText } from '../utils/items/locationDisplay';
 import { useLocationIds } from './items/locationIdsContext';
@@ -244,6 +244,19 @@ function BuildCard({ build, user, base, onToggleFavourite, onAddCompare, compare
     // navigating; once expanded, tapping the card's upper area follows the
     // link (item rows stop propagation in their own click handler).
     function onCardClick(event) {
+        // The card itself is a Link, so any interactive child (buttons, inputs,
+        // labels) must never fall through to opening the build page. Most
+        // children stop the event themselves; this is a final safety net.
+        const target = event.target;
+        const interactive =
+            target && typeof target.closest === 'function'
+                ? target.closest('button, input, select, textarea, label')
+                : null;
+        if (interactive) {
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+        }
         if (!isTouch || expanded) return;
         event.preventDefault();
         event.stopPropagation();
@@ -456,11 +469,11 @@ function BuildCard({ build, user, base, onToggleFavourite, onAddCompare, compare
         // Custom items render their own texture when the referenced token is
         // part of the spritesheet; otherwise they fall back like unknown items.
         const custom = customByName.get(item.n);
-        if (custom && custom.textureToken && doesStyleExist(`monumenta-${custom.textureToken}`)) {
-            return `monumenta-items monumenta-${custom.textureToken}`;
+        if (custom && custom.textureToken && hasSpriteClass(`monumenta-${custom.textureToken}`)) {
+            return `monumenta-items monumenta-${normalizeSpriteToken(custom.textureToken)}`;
         }
         const mapped = getMappedSpriteClass(spriteMap, item.n);
-        if (mapped && doesStyleExist(mapped)) return `monumenta-items ${mapped}`;
+        if (mapped && (hasSpriteClass(mapped) || doesStyleExist(mapped))) return `monumenta-items ${mapped}`;
         if (spriteMap) {
             if (item.c) {
                 const named = `monumenta-${item.n
@@ -508,7 +521,11 @@ function BuildCard({ build, user, base, onToggleFavourite, onAddCompare, compare
                         {lowRes ? (
                             <span className={styles.previewLowRes} aria-hidden="true" />
                         ) : cls ? (
-                            <span className={`${styles.previewSprite} ${cls}`} aria-hidden="true" />
+                            <span
+                        className={`${styles.previewSprite} ${cls}`}
+                        style={getSpriteStyle(cls)}
+                        aria-hidden="true"
+                    />
                         ) : null}
                     </span>
                     <span className={styles.previewInfo}>
@@ -575,7 +592,11 @@ function BuildCard({ build, user, base, onToggleFavourite, onAddCompare, compare
                         {lowRes ? (
                             <span className={styles.stripLowRes} aria-hidden="true" />
                         ) : cls ? (
-                            <span className={`${styles.previewSprite} ${cls}`} aria-hidden="true" />
+                            <span
+                        className={`${styles.previewSprite} ${cls}`}
+                        style={getSpriteStyle(cls)}
+                        aria-hidden="true"
+                    />
                         ) : null}
                     </span>
                     <span className={`${styles.itemStripLabel}${isCustom ? ` ${styles.customItem}` : ''}`}>
@@ -923,20 +944,22 @@ function BuildCard({ build, user, base, onToggleFavourite, onAddCompare, compare
             </div>
 
             <div className={styles.cardBottom}>
-                <span className={styles.author} title={build.authorName || t('database.anonymous')}>
-                    {avatar && (
-                        <img
-                            className={styles.avatar}
-                            src={avatar}
-                            alt=""
-                            width={24}
-                            height={24}
-                            loading="lazy"
-                            decoding="async"
-                        />
-                    )}
-                    {build.authorName || <TranslatableText identifier="database.anonymous" />}
-                </span>
+                {build.authorName && (
+                    <span className={styles.author} title={build.authorName}>
+                        {avatar && (
+                            <img
+                                className={styles.avatar}
+                                src={avatar}
+                                alt=""
+                                width={24}
+                                height={24}
+                                loading="lazy"
+                                decoding="async"
+                            />
+                        )}
+                        {build.authorName}
+                    </span>
+                )}
                 <span className={styles.date}>{formatDateString(build.updatedAt || build.createdAt)}</span>
             </div>
 

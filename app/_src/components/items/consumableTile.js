@@ -11,6 +11,7 @@ import { renderObfuscated } from './obfuscatedText';
 import TranslatableText from '../translatableText';
 import React from 'react';
 import { getMappedSpriteClass } from '../../utils/items/spritesheetMap';
+import { getSpriteStyle } from '../../utils/items/spritePositions';
 import { useItemSpriteMap } from '../useItemSpriteMap';
 import { locationStyle } from '../../utils/items/locationColor';
 import { useHideLore } from './hideLoreContext';
@@ -109,7 +110,10 @@ function ConsumableTile(data) {
                 </button>
             )}
             <div className={styles.imageIcon}>
-                <div className={[baseBackgroundClass, cssClass].join(' ')}></div>
+                <div
+                    className={[baseBackgroundClass, cssClass].join(' ')}
+                    style={getSpriteStyle(cssClass)}
+                ></div>
             </div>
             <span
                 style={locationStyle(item)}
@@ -159,7 +163,7 @@ function ConsumableTile(data) {
                     {item.extras?.notes ? <p className={`${styles.infoText} m-0`}>{item.extras.notes}</p> : ''}
                 </>
             )}
-            <ItemHistoryPanel records={data.history} currentItem={item} />
+            <ItemHistoryPanel summary={data.history} historyKey={data.historyKey} currentItem={item} />
             {data.authorName ? <TileAuthor name={data.authorName} avatar={data.authorAvatar} /> : null}
         </div>
     );

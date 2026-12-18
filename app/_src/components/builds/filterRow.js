@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Select from 'react-select';
+import { selectStyles, selectTheme } from '../../components/ui';
 import { WindowedMenuList } from '../items/selectInput';
 import sf from '../../styles/SearchForm.module.css';
 import styles from '../../styles/Database.module.css';
@@ -19,32 +20,7 @@ const REGION_LABEL_KEYS = {
     'Celestial Zenith': 'builder.regions.celestialZenith',
 };
 
-// The same react-select look the rest of the app uses (builder, database).
-export const selectTheme = (theme) => ({
-    ...theme,
-    borderRadius: 0,
-    colors: {
-        ...theme.colors,
-        primary: 'var(--text-1)',
-        primary25: 'var(--surface-2)',
-        neutral0: 'var(--glass-menu)',
-        neutral5: 'var(--glass-2)',
-        neutral10: 'var(--glass-2)',
-        neutral20: 'var(--control-border)',
-        neutral30: 'var(--control-border-hover)',
-        neutral60: 'var(--text-2)',
-        neutral80: 'var(--text-1)',
-    },
-});
-
-export const selectStyles = {
-    container: (base) => ({ ...base, width: '100%' }),
-    control: (base) => ({ ...base, minHeight: 42, height: 42 }),
-    valueContainer: (base) => ({ ...base, height: 42, paddingTop: 0, paddingBottom: 0 }),
-    indicatorsContainer: (base) => ({ ...base, height: 42 }),
-    menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-    menu: (base) => ({ ...base, zIndex: 9999 }),
-};
+export { selectStyles, selectTheme };
 
 // The build filter rows both the database and My Builds pages show.
 export function buildSlotOptions(t) {
@@ -150,37 +126,40 @@ export function FilterRow({
         <>
             <div className={sf.filterRow}>
                 <div className={sf.filterMain}>
-                    <Select
+                    <Select classNamePrefix="sts-select"
                         className={sf.categorySelect}
                         instanceId={`dbcat-${row.key}`}
                         options={categories.map((c) => ({ value: c.name, label: t(c.labelKey) }))}
                         value={cat ? { value: cat.name, label: t(cat.labelKey) } : null}
                         onChange={(opt) => onChangeCategory(row.key, opt ? opt.value : null)}
                         menuPosition="absolute"
+                                        menuPlacement="auto"
                         theme={selectTheme}
                         styles={selectStyles}
                         components={{ MenuList: WindowedMenuList }}
                     />
                     <div className={sf.selectorSelect}>
                         {cat && cat.type === 'select' && (
-                            <Select
+                            <Select classNamePrefix="sts-select"
                                 instanceId={`dbval-${row.key}`}
                                 options={optList}
                                 value={current}
                                 onChange={(opt) => onChangeValue(row.key, opt ? opt.value : null)}
                                 menuPosition="absolute"
+                                        menuPlacement="auto"
                                 theme={selectTheme}
                                 styles={selectStyles}
                                 components={{ MenuList: WindowedMenuList }}
                             />
                         )}
                         {cat && cat.type === 'cascade' && (
-                            <Select
+                            <Select classNamePrefix="sts-select"
                                 instanceId={`dbslot-${row.key}`}
                                 options={slotOptions}
                                 value={slot}
                                 onChange={(opt) => onChangeSlot(row.key, opt ? opt.value : null)}
                                 menuPosition="absolute"
+                                        menuPlacement="auto"
                                 theme={selectTheme}
                                 styles={selectStyles}
                                 components={{ MenuList: WindowedMenuList }}
@@ -207,12 +186,13 @@ export function FilterRow({
             </div>
             {cat && cat.type === 'cascade' && row.slot && (
                 <div className={styles.subRow}>
-                    <Select
+                    <Select classNamePrefix="sts-select"
                         instanceId={`dbitem-${row.key}`}
                         options={itemOpts}
                         value={currentItem}
                         onChange={(opt) => onChangeValue(row.key, opt ? opt.value : null)}
                         menuPosition="absolute"
+                                        menuPlacement="auto"
                         theme={selectTheme}
                         styles={selectStyles}
                         components={{ MenuList: WindowedMenuList }}
@@ -222,4 +202,3 @@ export function FilterRow({
         </>
     );
 }
-
