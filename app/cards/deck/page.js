@@ -1,3 +1,4 @@
+import { getRunestoneAssetVersion } from '../../../lib/runestone-assets';
 import DeckBuilder from '../../_src/components/deckBuilder';
 import { fetchRunestoneCards } from '../../_src/utils/runestones';
 
@@ -21,5 +22,5 @@ export const metadata = {
 
 export default async function DeckBuilderPage() {
     const { cards, error } = await fetchRunestoneCards();
-    return <DeckBuilder cards={cards} error={error} />;
+    return <DeckBuilder cards={cards} error={error} assetVersion={getRunestoneAssetVersion()} />;
 }

@@ -1,0 +1,472 @@
+'use client';
+
+import React from 'react';
+
+// Lightweight global layout motion: FLIP existing elements when a DOM
+// mutation displaces them and gently fade/scale in newly inserted elements.
+// Everything is driven by the Web Animations API on compositor-friendly
+// properties (translate/scale/opacity), so there are no per-frame React
+// renders and no permanent will-change layers.
+
+const MOVE_MS = 200;
+const ENTER_MS = 170;
+const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+const MAX_ANIMATED = 48;
+const MAX_TRACKED_ELEMENTS = 1400;
+const TYPING_QUIET_MS = 150;
+const SCROLL_QUIET_MS = 120;
+
+// Text/inline/icon elements never need their own FLIP transform; their
+// nearest layout box (card, row, section, list item) moves as a unit.
+const SKIP_TAGS = new Set([
+    'SPAN',
+    'P',
+    'H1',
+    'H2',
+    'H3',
+    'H4',
+    'H5',
+    'H6',
+    'B',
+    'STRONG',
+    'EM',
+    'I',
+    'SMALL',
+    'BR',
+    'HR',
+    'IMG',
+    'PICTURE',
+    'SOURCE',
+    'VIDEO',
+    'CANVAS',
+    'SVG',
+    'PATH',
+    'CIRCLE',
+    'ELLIPSE',
+    'RECT',
+    'LINE',
+    'POLYLINE',
+    'POLYGON',
+    'G',
+    'DEFS',
+    'USE',
+    'STYLE',
+    'SCRIPT',
+    'LINK',
+    'META',
+    'CODE',
+    'PRE',
+    'TD',
+    'TH',
+    'THEAD',
+]);
+
+function motionDisabled() {
+    return (
+        document.documentElement.dataset.motion === 'off' ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+}
+
+function intersectsViewport(rect, scrollX, scrollY, margin = 120) {
+    const left = rect.x - scrollX;
+    const top = rect.y - scrollY;
+    return (
+        left + rect.w > -margin &&
+        left < window.innerWidth + margin &&
+        top + rect.h > -margin &&
+        top < window.innerHeight + margin
+    );
+}
+
+function isSkippedElement(el) {
+    if (el.namespaceURI !== 'http://www.w3.org/1999/xhtml') return true;
+    return SKIP_TAGS.has(el.tagName.toUpperCase());
+}
+
+function isMotionExcluded(el) {
+    return Boolean(el.closest && el.closest('[data-page-motion="skip"]'));
+}
+
+function isMenuOverlayMutation(record) {
+    const overlaySelector =
+        '.sts-select__menu, [aria-live], [class*="a11yText"], .sr-only, [class*="srOnly"]';
+    const target = record.target;
+    if (target && target.nodeType === 1 && target.closest && target.closest(overlaySelector)) {
+        return true;
+    }
+    for (const node of [...record.addedNodes, ...record.removedNodes]) {
+        if (node.nodeType !== 1) continue;
+        if (node.matches && node.matches(overlaySelector)) return true;
+        if (node.closest && node.closest(overlaySelector)) return true;
+    }
+    return false;
+}
+
+function collectRects(root) {
+    const map = new Map();
+    const scrollX = window.scrollX;
+    const scrollY = window.scrollY;
+    const nodes = root.querySelectorAll('*');
+    for (let i = 0; i < nodes.length; i += 1) {
+        const el = nodes[i];
+        if (isSkippedElement(el)) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) continue;
+        map.set(el, {
+            x: rect.left + scrollX,
+            y: rect.top + scrollY,
+            w: rect.width,
+            h: rect.height,
+        });
+    }
+    return map;
+}
+
+export default function PageMotion() {
+    React.useEffect(() => {
+        const root = document.querySelector('.site-main');
+        if (!root || typeof Element === 'undefined' || typeof Element.prototype.animate !== 'function') {
+            return undefined;
+        }
+
+        let lastRects = new Map();
+        let pendingRecords = [];
+        let frame = 0;
+        let resizeTimer = 0;
+        let scrollTimer = 0;
+        let initialFrame = 0;
+        let disposed = false;
+        let scrolling = false;
+        let lastScrollAt = 0;
+        let lastTypingAt = -Infinity;
+        const runningAnimations = new Set();
+        const ghostElements = new Set();
+
+        function cancelRunning() {
+            for (const animation of runningAnimations) {
+                animation.cancel();
+            }
+            runningAnimations.clear();
+        }
+
+        function track(animation) {
+            runningAnimations.add(animation);
+            const remove = () => runningAnimations.delete(animation);
+            animation.addEventListener('finish', remove, { once: true });
+            animation.addEventListener('cancel', remove, { once: true });
+        }
+
+        function captureBaseline() {
+            if (root.getElementsByTagName('*').length > MAX_TRACKED_ELEMENTS) {
+                lastRects = new Map();
+                return;
+            }
+            lastRects = collectRects(root);
+        }
+
+        function animateMoves(moved) {
+            let count = 0;
+            for (const [el, delta] of moved) {
+                if (count >= MAX_ANIMATED) break;
+                if (isMotionExcluded(el)) continue;
+                // Skip descendants of another moved element so nested cards
+                // and their children don't receive compounding transforms.
+                let parent = el.parentElement;
+                let covered = false;
+                while (parent && parent !== root.parentElement) {
+                    if (moved.has(parent)) {
+                        covered = true;
+                        break;
+                    }
+                    parent = parent.parentElement;
+                }
+                if (covered) continue;
+                const animation = el.animate(
+                    [
+                        { translate: `${delta.dx}px ${delta.dy}px` },
+                        { translate: '0px 0px' },
+                    ],
+                    { duration: MOVE_MS, easing: EASE }
+                );
+                track(animation);
+                count += 1;
+            }
+        }
+
+        function animateAdditions(records, oldRects, newRects) {
+            const added = [];
+            const addedSet = new Set();
+            for (const record of records) {
+                if (record.type !== 'childList') continue;
+                for (const node of record.addedNodes) {
+                    if (node.nodeType !== 1 || !root.contains(node)) continue;
+                    if (addedSet.has(node)) continue;
+                    addedSet.add(node);
+                    added.push(node);
+                }
+            }
+            if (added.length === 0) return;
+            // Only animate the outermost newly-added element in each subtree.
+            for (const el of added) {
+                if (isSkippedElement(el) || oldRects.has(el) || isMotionExcluded(el)) continue;
+                let parent = el.parentElement;
+                let nested = false;
+                while (parent && parent !== root) {
+                    if (addedSet.has(parent)) {
+                        nested = true;
+                        break;
+                    }
+                    parent = parent.parentElement;
+                }
+                if (nested) continue;
+                const current = newRects.get(el);
+                if (!current) continue;
+                if (current.w < 24 || current.h < 16) continue;
+                if (!intersectsViewport(current, window.scrollX, window.scrollY, 40)) continue;
+                const style = window.getComputedStyle(el);
+                if (style.display === 'inline' || style.display === 'contents') continue;
+                if (style.position === 'fixed' || style.position === 'absolute') continue;
+                const hasOwnTransform = style.transform !== 'none';
+                const keyframes = hasOwnTransform
+                    ? [{ opacity: 0 }, { opacity: 1 }]
+                    : [
+                          { opacity: 0, translate: '0px 6px', scale: '0.985' },
+                          { opacity: 1, translate: '0px 0px', scale: '1' },
+                      ];
+                const animation = el.animate(keyframes, { duration: ENTER_MS, easing: EASE });
+                track(animation);
+            }
+        }
+
+        function animateRemovals(records, oldRects, scrollX, scrollY) {
+            const removed = [];
+            const seen = new Set();
+            for (const record of records) {
+                if (record.type !== 'childList') continue;
+                for (const node of record.removedNodes) {
+                    if (node.nodeType !== 1 || seen.has(node)) continue;
+                    seen.add(node);
+                    removed.push(node);
+                }
+            }
+            let count = 0;
+            for (const el of removed) {
+                if (count >= 24) break;
+                if (isSkippedElement(el) || isMotionExcluded(el)) continue;
+                const rect = oldRects.get(el);
+                if (!rect || rect.w < 24 || rect.h < 16) continue;
+                if (!intersectsViewport(rect, scrollX, scrollY, 40)) continue;
+                if (rect.w > window.innerWidth || rect.h > window.innerHeight * 0.9) continue;
+                let ghost;
+                try {
+                    ghost = el.cloneNode(true);
+                } catch (e) {
+                    continue;
+                }
+                ghost.removeAttribute('id');
+                for (const child of ghost.querySelectorAll('[id]')) child.removeAttribute('id');
+                ghost.setAttribute('aria-hidden', 'true');
+                ghost.inert = true;
+                ghost.style.cssText += `;position:fixed;left:${rect.x - scrollX}px;top:${rect.y - scrollY}px;width:${rect.w}px;height:${rect.h}px;margin:0;pointer-events:none;z-index:40;box-sizing:border-box;`;
+                document.body.appendChild(ghost);
+                ghostElements.add(ghost);
+                const animation = ghost.animate(
+                    [
+                        { opacity: 1, translate: '0px 0px', scale: '1' },
+                        { opacity: 0, translate: '0px 6px', scale: '0.985' },
+                    ],
+                    { duration: ENTER_MS, easing: EASE }
+                );
+                const clean = () => {
+                    ghostElements.delete(ghost);
+                    ghost.remove();
+                };
+                animation.addEventListener('finish', clean, { once: true });
+                animation.addEventListener('cancel', clean, { once: true });
+                count += 1;
+            }
+        }
+
+        function processMutations() {
+            frame = 0;
+            if (disposed) return;
+            // Never force a layout measurement while the user is scrolling;
+            // keep the mutation records and process them once scrolling settles.
+            if (scrolling) return;
+            const records = pendingRecords;
+            pendingRecords = [];
+            if (records.length === 0) return;
+
+            // Very large pages (hundreds of cards/chips) are interaction-heavy:
+            // skip FLIP tracking there so ordinary filtering/scrolling stays
+            // native-speed rather than re-measuring thousands of nodes.
+            if (root.getElementsByTagName('*').length > MAX_TRACKED_ELEMENTS) {
+                if (runningAnimations.size > 0) cancelRunning();
+                if (lastRects.size > 0) lastRects = new Map();
+                return;
+            }
+
+            // Cancel in-flight transforms before measuring so newer layout
+            // targets are read cleanly from the DOM. Skip a batch's animations
+            // if animations are already running: rapid interactions stay snappy
+            // instead of stacking layers every frame.
+            const hadRunning = runningAnimations.size > 0;
+            cancelRunning();
+            const oldRects = lastRects;
+            const newRects = collectRects(root);
+            lastRects = newRects;
+
+            if (motionDisabled()) return;
+            if (hadRunning) return;
+            if (performance.now() - lastTypingAt < TYPING_QUIET_MS) return;
+
+            const moved = new Map();
+            const scrollX = window.scrollX;
+            const scrollY = window.scrollY;
+            for (const [el, next] of newRects) {
+                const prev = oldRects.get(el);
+                if (!prev) continue;
+                const dx = prev.x - next.x;
+                const dy = prev.y - next.y;
+                if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+                if (
+                    !intersectsViewport(prev, scrollX, scrollY) &&
+                    !intersectsViewport(next, scrollX, scrollY)
+                ) {
+                    continue;
+                }
+                moved.set(el, { dx, dy });
+            }
+
+            animateAdditions(records, oldRects, newRects);
+            animateRemovals(records, oldRects, scrollX, scrollY);
+            if (moved.size > 0) animateMoves(moved);
+        }
+
+        function isLayoutNode(node) {
+            if (node.nodeType !== 1) return false;
+            return !isSkippedElement(node);
+        }
+
+        const observer = new MutationObserver((records) => {
+            const meaningful = records.filter((record) => {
+                if (record.type !== 'childList') return false;
+                if (isMenuOverlayMutation(record)) return false;
+                for (const node of record.addedNodes) if (isLayoutNode(node)) return true;
+                for (const node of record.removedNodes) if (isLayoutNode(node)) return true;
+                return false;
+            });
+            if (meaningful.length === 0) return;
+            pendingRecords.push(...meaningful);
+            if (!frame && !scrolling) frame = window.requestAnimationFrame(processMutations);
+        });
+        observer.observe(root, { childList: true, subtree: true });
+
+        // Capture the settled initial layout after hydration.
+        initialFrame = window.requestAnimationFrame(() => {
+            if (!disposed && !frame) captureBaseline();
+        });
+
+        function onResize() {
+            window.clearTimeout(resizeTimer);
+            resizeTimer = window.setTimeout(() => {
+                if (disposed || scrolling) return;
+                cancelRunning();
+                captureBaseline();
+            }, 150);
+        }
+        window.addEventListener('resize', onResize);
+
+        // While scrolling, fully detach the mutation observer and drop running
+        // transforms. This avoids callback/layout traffic for the whole scroll
+        // and reconnects fresh once scrolling has settled.
+        function scheduleScrollCheck() {
+            window.clearTimeout(scrollTimer);
+            scrollTimer = window.setTimeout(() => {
+                if (disposed) return;
+                const elapsed = performance.now() - lastScrollAt;
+                if (elapsed < SCROLL_QUIET_MS) {
+                    scrollTimer = window.setTimeout(scheduleScrollCheck, SCROLL_QUIET_MS - elapsed);
+                    return;
+                }
+                endScroll();
+            }, SCROLL_QUIET_MS);
+        }
+
+        function beginScroll() {
+            scrolling = true;
+            observer.disconnect();
+            pendingRecords = [];
+            if (frame) {
+                window.cancelAnimationFrame(frame);
+                frame = 0;
+            }
+            cancelRunning();
+        }
+
+        function endScroll() {
+            if (disposed || !scrolling) return;
+            scrolling = false;
+            window.clearTimeout(scrollTimer);
+            scrollTimer = 0;
+            captureBaseline();
+            observer.observe(root, { childList: true, subtree: true });
+        }
+
+        function onScroll() {
+            lastScrollAt = performance.now();
+            if (!scrolling) {
+                beginScroll();
+                scheduleScrollCheck();
+            }
+        }
+        window.addEventListener('scroll', onScroll, { passive: true });
+        window.addEventListener('scrollend', endScroll, { passive: true });
+
+        function markTyping(event) {
+            const el = event.target;
+            if (!el) return;
+            if (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable) {
+                lastTypingAt = performance.now();
+                return;
+            }
+            if (el.tagName !== 'INPUT') return;
+            // Checkbox/radio toggles are clicks, not typing; treating them as
+            // typing skips PageMotion for rows they reveal (e.g. infusions).
+            const type = el.type;
+            if (
+                type === 'checkbox' ||
+                type === 'radio' ||
+                type === 'button' ||
+                type === 'submit' ||
+                type === 'reset' ||
+                type === 'range' ||
+                type === 'color' ||
+                type === 'file'
+            ) {
+                return;
+            }
+            lastTypingAt = performance.now();
+        }
+        window.addEventListener('input', markTyping, { capture: true, passive: true });
+
+        return () => {
+            disposed = true;
+            observer.disconnect();
+            window.removeEventListener('resize', onResize);
+            window.removeEventListener('scroll', onScroll);
+            window.removeEventListener('scrollend', endScroll);
+            window.removeEventListener('input', markTyping, { capture: true });
+            window.cancelAnimationFrame(initialFrame);
+            if (frame) window.cancelAnimationFrame(frame);
+            window.clearTimeout(resizeTimer);
+            window.clearTimeout(scrollTimer);
+            cancelRunning();
+            for (const ghost of ghostElements) ghost.remove();
+            ghostElements.clear();
+        };
+    }, []);
+
+    return null;
+}

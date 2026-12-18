@@ -1,3 +1,4 @@
+import { getRunestoneAssetVersion } from '../../../../lib/runestone-assets';
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import DeckBuilder from '../../../_src/components/deckBuilder';
@@ -104,7 +105,8 @@ export default async function SavedDeckPage({ params, searchParams }) {
         <DeckBuilder
             cards={cardData.cards}
             error={cardData.error}
-            savedDeck={{
+            assetVersion={getRunestoneAssetVersion()}
+        savedDeck={{
                 id: row.id,
                 name,
                 state,

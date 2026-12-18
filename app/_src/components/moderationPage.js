@@ -4,12 +4,13 @@ import React from 'react';
 import { useRouter } from 'next/navigation';
 import Select from 'react-select';
 import styles from '../styles/Moderation.module.css';
+import RunestonesPanel from './runestonesPanel';
 import { useTranslation } from './useTranslation';
 import MarkdownToolbar from './markdownToolbar';
 import { formatDateString } from '../utils/dateFormat';
 import { Page, Title, Muted, ErrorText, Button, Input, Textarea, Badge, Tabs, selectTheme, selectStyles } from './ui';
 
-const TABS = ['users', 'builds', 'data', 'leaderboards', 'polls', 'notifications', 'theme'];
+const TABS = ['users', 'builds', 'data', 'runestones', 'leaderboards', 'polls', 'notifications', 'theme'];
 const NOTIFICATION_TYPES = ['info', 'warning', 'error'];
 
 function displayName(row) {
@@ -1337,6 +1338,7 @@ export default function ModerationPage({ moderatorId }) {
             {tab === 'users' && <UsersPanel t={t} moderatorId={moderatorId} />}
             {tab === 'builds' && <BuildsPanel t={t} />}
             {tab === 'data' && <DataPanel t={t} />}
+                        {tab === 'runestones' && <RunestonesPanel t={t} />}
             {tab === 'leaderboards' && <LeaderboardsPanel t={t} />}
             {tab === 'polls' && <PollsPanel t={t} />}
             {tab === 'notifications' && <NotificationsPanel t={t} />}

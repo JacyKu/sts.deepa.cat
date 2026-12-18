@@ -5,6 +5,7 @@ import styles from '../styles/DeckBuilder.module.css';
 import cardStyles from '../styles/Cards.module.css';
 import KeywordTooltipLayer from './keywordTooltip';
 import { Button, ErrorText, Input, Muted, Page } from './ui';
+import { RunestoneAssetVersionProvider, useRunestoneAssetUrl } from './runestoneAssetVersion';
 import {
     DECK_MAX,
     DECK_MIN,
@@ -112,6 +113,7 @@ function manaToken(symbol) {
 }
 
 function CardDescription({ text }) {
+    const assetUrl = useRunestoneAssetUrl();
     const parts = String(text || '').split(/(\{[^}]+\})/g);
     const nodes = [];
     for (const part of parts) {
@@ -126,7 +128,7 @@ function CardDescription({ text }) {
             <img
                 key={`mana-${nodes.length}`}
                 className={cardStyles.manaIcon}
-                src={`${COST_IMAGE_BASE}/${token.file}.png`}
+                src={assetUrl(`${COST_IMAGE_BASE}/${token.file}.png`)}
                 alt={token.label}
                 title={token.label}
             />
@@ -136,6 +138,7 @@ function CardDescription({ text }) {
 }
 
 function ManaCost({ cost, className = '' }) {
+    const assetUrl = useRunestoneAssetUrl();
     const tokens = costTokensList(cost);
     if (!tokens.length) return <span className={`${styles.cost} ${className}`}>0</span>;
     return (
@@ -144,7 +147,7 @@ function ManaCost({ cost, className = '' }) {
                 <img
                     key={`${token.file}-${index}`}
                     className={styles.costIcon}
-                    src={`${COST_IMAGE_BASE}/${token.file}.png`}
+                    src={assetUrl(`${COST_IMAGE_BASE}/${token.file}.png`)}
                     alt={token.label}
                 />
             ))}
@@ -210,7 +213,16 @@ function parseDeckReference(value) {
     return null;
 }
 
-export default function DeckBuilder({ cards, error = false, savedDeck = null }) {
+export default function DeckBuilder(props) {
+    return (
+        <RunestoneAssetVersionProvider value={props.assetVersion}>
+            <DeckBuilderContent {...props} />
+        </RunestoneAssetVersionProvider>
+    );
+}
+
+function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
+    const assetUrl = useRunestoneAssetUrl();
     const [deck, setDeck] = React.useState({});
     const [deckName, setDeckName] = React.useState('');
     const [standardRules, setStandardRules] = React.useState(true);
@@ -848,7 +860,7 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
                             <span key={entry.key} className={styles.averageItem}>
                                 <img
                                     className={styles.inlineMana}
-                                    src={`${COST_IMAGE_BASE}/${entry.file}.png`}
+                                    src={assetUrl(`${COST_IMAGE_BASE}/${entry.file}.png`)}
                                     alt={entry.label}
                                     title={entry.label}
                                 />
@@ -1078,7 +1090,7 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
                                         </div>
                                         <img
                                             className={styles.slotArt}
-                                            src={`${ART_IMAGE_BASE}/${card.id}.webp`}
+                                            src={assetUrl(`${ART_IMAGE_BASE}/${card.id}.webp`)}
                                             alt=""
                                             loading="lazy"
                                             decoding="async"
@@ -1320,7 +1332,7 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
                                                                 <img
                                                                     key={`${token.file}-${index}`}
                                                                     className={cardStyles.costIcon}
-                                                                    src={`${COST_IMAGE_BASE}/${token.file}.png`}
+                                                                    src={assetUrl(`${COST_IMAGE_BASE}/${token.file}.png`)}
                                                                     alt={token.label}
                                                                 />
                                                             ))}
@@ -1328,7 +1340,7 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
                                                     </header>
                                                     <img
                                                         className={cardStyles.cardArt}
-                                                        src={`${ART_IMAGE_BASE}/${card.id}.webp`}
+                                                        src={assetUrl(`${ART_IMAGE_BASE}/${card.id}.webp`)}
                                                         alt=""
                                                         width={268}
                                                         height={208}
@@ -1374,7 +1386,7 @@ export default function DeckBuilder({ cards, error = false, savedDeck = null }) 
                                             <div className={`${cardStyles.cardBack} ${styles.poolCardFlatFace}`}>
                                                 <img
                                                         className={cardStyles.cardBackImage}
-                                                        src={BACK_IMAGE}
+                                                        src={assetUrl(BACK_IMAGE)}
                                                         alt=""
                                                         width={320}
                                                         height={480}

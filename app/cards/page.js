@@ -1,3 +1,4 @@
+import { getRunestoneAssetVersion } from '../../lib/runestone-assets';
 import CardsView from '../_src/components/cardsView';
 import { fetchRunestoneCards } from '../_src/utils/runestones';
 
@@ -20,5 +21,5 @@ export const metadata = {
 
 export default async function Cards() {
     const { cards, error } = await fetchRunestoneCards();
-    return <CardsView cards={cards} error={error} />;
+    return <CardsView cards={cards} error={error} assetVersion={getRunestoneAssetVersion()} />;
 }

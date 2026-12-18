@@ -768,20 +768,33 @@ const deckImageCache = new Map();
 
 async function getDeckImageDataUrl(relativePath, width = 160) {
     const key = `${relativePath}:${width}`;
-    if (deckImageCache.has(key)) return deckImageCache.get(key);
-    let value = null;
+    let filePath = null;
+    let mtimeMs = 0;
     try {
-        const filePath = path.join(process.cwd(), 'public', ...relativePath.split('/'));
-        const source = await fs.readFile(filePath);
-        const buffer = await sharp(source)
-            .resize({ width, withoutEnlargement: true })
-            .png()
-            .toBuffer();
-        value = `data:image/png;base64,${buffer.toString('base64')}`;
+        filePath = path.join(process.cwd(), 'public', ...relativePath.split('/'));
+        mtimeMs = (await fs.stat(filePath)).mtimeMs;
     } catch {
-        value = null;
+        filePath = null;
     }
-    deckImageCache.set(key, value);
+    const cached = deckImageCache.get(key);
+    if (cached && cached.mtimeMs === mtimeMs) {
+        return cached.value;
+    }
+    let value = null;
+    if (filePath) {
+        try {
+            const source = await fs.readFile(filePath);
+            const buffer = await sharp(source)
+                .resize({ width, withoutEnlargement: true })
+                .png()
+                .toBuffer();
+            value = `data:image/png;base64,${buffer.toString('base64')}`;
+        } catch {
+            value = null;
+        }
+    }
+    deckImageCache.delete(key);
+    deckImageCache.set(key, { mtimeMs, value });
     if (deckImageCache.size > 240) {
         const oldest = deckImageCache.keys().next().value;
         deckImageCache.delete(oldest);

@@ -5,6 +5,7 @@ import styles from '../styles/Cards.module.css';
 import { useTranslation } from './useTranslation';
 import SelectInput from './items/selectInput';
 import { Button, Input, Muted, Page, Title } from './ui';
+import { RunestoneAssetVersionProvider, useRunestoneAssetUrl } from './runestoneAssetVersion';
 import KeywordTooltipLayer from './keywordTooltip';
 
 const TIER_ORDER = ['Normal', 'Elite', 'Boss', 'Token'];
@@ -209,6 +210,7 @@ function costTokens(cost) {
 }
 
 function ManaText({ text }) {
+    const assetUrl = useRunestoneAssetUrl();
     const parts = String(text || '').split(/(\{[^}]+\})/g);
     const nodes = [];
     for (const part of parts) {
@@ -228,7 +230,7 @@ function ManaText({ text }) {
             <img
                 key={nodes.length}
                 className={styles.manaIcon}
-                src={`${COST_IMAGE_BASE}/${token.file}.png`}
+                src={assetUrl(`${COST_IMAGE_BASE}/${token.file}.png`)}
                 alt={token.label}
                 title={token.label}
                 loading="lazy"
@@ -292,6 +294,7 @@ function prefersReducedMotion() {
 }
 
 const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
+    const assetUrl = useRunestoneAssetUrl();
     const t = useTranslation();
     const [cardRef, inView] = useCardInView();
     const tokens = costTokens(card.cost);
@@ -430,7 +433,7 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
                                             <img
                                                 key={`${token.file}-${index}`}
                                                 className={styles.costIcon}
-                                                src={`${COST_IMAGE_BASE}/${token.file}.png`}
+                                                src={assetUrl(`${COST_IMAGE_BASE}/${token.file}.png`)}
                                                 alt=""
                                                 aria-hidden="true"
                                                 loading="lazy"
@@ -441,7 +444,7 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
                                 </header>
                                 <img
                                     className={styles.cardArt}
-                                    src={`${ART_IMAGE_BASE}/${card.id}.webp`}
+                                    src={assetUrl(`${ART_IMAGE_BASE}/${card.id}.webp`)}
                                     alt=""
                                     width={268}
                                     height={208}
@@ -491,7 +494,7 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
                             <div className={styles.cardBack} aria-hidden="true">
                                 <img
                                     className={styles.cardBackImage}
-                                    src={BACK_IMAGE}
+                                    src={assetUrl(BACK_IMAGE)}
                                     alt=""
                                     width={320}
                                     height={480}
@@ -511,7 +514,15 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
     );
 });
 
-export default function CardsView({ cards, error = false }) {
+export default function CardsView(props) {
+    return (
+        <RunestoneAssetVersionProvider value={props.assetVersion}>
+            <CardsViewContent {...props} />
+        </RunestoneAssetVersionProvider>
+    );
+}
+
+function CardsViewContent({ cards, error = false }) {
     const t = useTranslation();
     const [query, setQuery] = React.useState('');
     const [type, setType] = React.useState('all');

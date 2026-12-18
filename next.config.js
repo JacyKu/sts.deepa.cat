@@ -3,6 +3,9 @@ const nextConfig = {
     poweredByHeader: false,
     serverExternalPackages: ['better-sqlite3', 'sharp'],
     transpilePackages: ['@deepa/shared'],
+    experimental: {
+        proxyClientMaxBodySize: 90 * 1024 * 1024,
+    },
     async headers() {
         return [
             {
