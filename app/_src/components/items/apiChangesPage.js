@@ -4,8 +4,8 @@ import React from 'react';
 import Link from 'next/link';
 import itemsStyles from '../../styles/Items.module.css';
 import styles from '../../styles/History.module.css';
-import dbStyles from '../../styles/Database.module.css';
 import sf from '../../styles/SearchForm.module.css';
+import { Badge, Card, Input, Muted, Page, Title } from '../ui';
 import InfiniteScroll from '../infiniteScroll';
 import SpookyArt from '../spookyArt';
 import HistoryIcon from './historyIcon';
@@ -164,7 +164,7 @@ function RunCard({ run, defaultOpen, showLoreOnly, showDataChanges }) {
     const hiddenChanged = run.changed.length - visibleChanged.length;
 
     return (
-        <div className={styles.card}>
+        <Card className={styles.card}>
             <button
                 type="button"
                 className={`${styles.groupHeader} ${styles.runHeader}`}
@@ -243,7 +243,7 @@ function RunCard({ run, defaultOpen, showLoreOnly, showDataChanges }) {
                     )}
                 </div>
             )}
-        </div>
+        </Card>
     );
 }
 
@@ -294,92 +294,92 @@ export default function ApiChangesPage({ itemData, history }) {
     );
 
     return (
-        <div className={itemsStyles.container}>
-            <main className={itemsStyles.main}>
-                <h1>
-                    {t('items.changes.title')}{' '}
-                    <span className={styles.experimentalBadge}>{t('items.changes.experimental')}</span>
-                </h1>
-                <ChangesTabs active="api" />
-                <div className={styles.summaryLine}>
-                    <Link href="/items" className={styles.backLink}>
-                        ← {t('items.changes.backToItems')}
-                    </Link>
-                    {runs.length > 0 && (
-                        <span className={styles.summaryText}>
-                            {runs.length} {runs.length === 1 ? t('items.changes.update') : t('items.changes.updates')}
-                            {updatedAt ? (
-                                <span>
-                                    {' '}
-                                    · {t('items.history.lastUpdated')}{' '}
-                                    {formatDateString(updatedAt, { includeTime: true, utc: true })} UTC
-                                </span>
-                            ) : null}
-                        </span>
-                    )}
-                </div>
-                <input
-                    type="text"
-                    className={dbStyles.searchName}
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder={t('items.changes.searchPlaceholder')}
-                    aria-label={t('items.changes.searchPlaceholder')}
-                />
-                <div className={styles.toggleRow}>
-                    {loreOnlyCount > 0 && (
-                        <label className={sf.toggleLabel}>
-                            <input
-                                type="checkbox"
-                                checked={showLoreOnly}
-                                onChange={(e) => setShowLoreOnly(e.target.checked)}
-                                aria-label={t('items.changes.showLoreOnly')}
-                            />
-                            {t('items.changes.showLoreOnly')} ({loreOnlyCount})
-                        </label>
-                    )}
+        <Page>
+            <Title>
+                {t('items.changes.title')}{' '}
+                <Badge variant="accent" className={styles.experimentalBadge}>
+                    {t('items.changes.experimental')}
+                </Badge>
+            </Title>
+            <ChangesTabs active="api" />
+            <Muted as="div" className={styles.summaryLine}>
+                <Link href="/items" className={styles.backLink}>
+                    ← {t('items.changes.backToItems')}
+                </Link>
+                {runs.length > 0 && (
+                    <span>
+                        {runs.length} {runs.length === 1 ? t('items.changes.update') : t('items.changes.updates')}
+                        {updatedAt ? (
+                            <span>
+                                {' '}
+                                · {t('items.history.lastUpdated')}{' '}
+                                {formatDateString(updatedAt, { includeTime: true, utc: true })} UTC
+                            </span>
+                        ) : null}
+                    </span>
+                )}
+            </Muted>
+            <Input
+                variant="search"
+                className={styles.searchInput}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t('items.changes.searchPlaceholder')}
+                aria-label={t('items.changes.searchPlaceholder')}
+            />
+            <div className={styles.toggleRow}>
+                {loreOnlyCount > 0 && (
                     <label className={sf.toggleLabel}>
                         <input
                             type="checkbox"
-                            checked={showDataChanges}
-                            onChange={(e) => toggleDataChanges(e.target.checked)}
-                            aria-label={t('items.changes.showDataChanges')}
+                            checked={showLoreOnly}
+                            onChange={(e) => setShowLoreOnly(e.target.checked)}
+                            aria-label={t('items.changes.showLoreOnly')}
                         />
-                        {t('items.changes.showDataChanges')}
+                        {t('items.changes.showLoreOnly')} ({loreOnlyCount})
                     </label>
-                </div>
-                {runs.length === 0 ? (
-                    <div className={itemsStyles.emptyState}>
-                        <SpookyArt
-                            name="spooky_assets_0011"
-                            width={128}
-                            style={{ display: 'block', margin: '0 auto 10px' }}
-                        />
-                        <b>{searching ? t('items.changes.searchEmpty') : t('items.changes.empty')}</b>
-                    </div>
-                ) : (
-                    <InfiniteScroll
-                        className={styles.groupList}
-                        next={() => setRunsToShow((n) => n + RUNS_PER_PAGE)}
-                        hasMore={!searching && runsToShow < allRuns.length}
-                    >
-                        {monthGroups.map((group) => (
-                            <section key={group.month} className={styles.dateGroup}>
-                                <h2 className={styles.dateHeading}>{formatMonthString(group.month)}</h2>
-                                {group.runs.map((run) => (
-                                    <RunCard
-                                        key={run.at}
-                                        run={run}
-                                        defaultOpen={run === runs[0]}
-                                        showLoreOnly={showLoreOnly}
-                                        showDataChanges={showDataChanges}
-                                    />
-                                ))}
-                            </section>
-                        ))}
-                    </InfiniteScroll>
                 )}
-            </main>
-        </div>
+                <label className={sf.toggleLabel}>
+                    <input
+                        type="checkbox"
+                        checked={showDataChanges}
+                        onChange={(e) => toggleDataChanges(e.target.checked)}
+                        aria-label={t('items.changes.showDataChanges')}
+                    />
+                    {t('items.changes.showDataChanges')}
+                </label>
+            </div>
+            {runs.length === 0 ? (
+                <div className={itemsStyles.emptyState}>
+                    <SpookyArt
+                        name="spooky_assets_0011"
+                        width={128}
+                        style={{ display: 'block', margin: '0 auto 10px' }}
+                    />
+                    <b>{searching ? t('items.changes.searchEmpty') : t('items.changes.empty')}</b>
+                </div>
+            ) : (
+                <InfiniteScroll
+                    className={styles.groupList}
+                    next={() => setRunsToShow((n) => n + RUNS_PER_PAGE)}
+                    hasMore={!searching && runsToShow < allRuns.length}
+                >
+                    {monthGroups.map((group) => (
+                        <section key={group.month} className={styles.dateGroup}>
+                            <h2 className={styles.dateHeading}>{formatMonthString(group.month)}</h2>
+                            {group.runs.map((run) => (
+                                <RunCard
+                                    key={run.at}
+                                    run={run}
+                                    defaultOpen={run === runs[0]}
+                                    showLoreOnly={showLoreOnly}
+                                    showDataChanges={showDataChanges}
+                                />
+                            ))}
+                        </section>
+                    ))}
+                </InfiniteScroll>
+            )}
+        </Page>
     );
 }

@@ -9,6 +9,9 @@ import { getLinkPreviewData, getEffectiveBuildName, getSetPreviewData } from '..
 import { getMinecraftTextureKey } from '../../../_src/utils/items/minecraftFallback';
 import { displayTier } from '../../../_src/utils/items/tierDisplay';
 import { getBuild, getBuildRevision, getPublicSkillSet } from '../../../../lib/sts-builds';
+import { getDeck, getDeckRevision } from '../../../../lib/sts-decks';
+import { fetchRunestoneCards } from '../../../_src/utils/runestones';
+import { parseCost, MANA_COLORS, MANA_INFO, costTokensList } from '../../../_src/utils/runestoneDeck';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -715,6 +718,530 @@ async function setCardResponse(setId, origin) {
     );
 }
 
+const MANA_BADGES = {
+    N: { color: '#c8c8c8', foreground: '#0d0d13' },
+    A: { color: '#87c3f5', foreground: '#0d0d13' },
+    D: { color: '#b07acc', foreground: '#0d0d13' },
+    E: { color: '#96dc96', foreground: '#0d0d13' },
+    F: { color: '#ff8a65', foreground: '#0d0d13' },
+    L: { color: '#ffd24a', foreground: '#0d0d13' },
+    W: { color: '#5aa9e6', foreground: '#0d0d13' },
+};
+
+const MANA_BADGE_FILE_LETTERS = {
+    air: 'A',
+    darkness: 'D',
+    earth: 'E',
+    fire: 'F',
+    light: 'L',
+    water: 'W',
+};
+
+function manaBadge(letter) {
+    const upper = String(letter || '').toUpperCase();
+    const fallback = { color: '#b7a47e', foreground: '#0d0d13' };
+    return { letter: upper || 'N', ...(MANA_BADGES[upper] || fallback) };
+}
+
+function costTokenBadge(token) {
+    if (String(token?.file || '').startsWith('cost_')) return manaBadge('N');
+    const fromFile = MANA_BADGE_FILE_LETTERS[token?.file];
+    if (fromFile) return manaBadge(fromFile);
+    return manaBadge(String(token?.label || '').trim().charAt(0));
+}
+
+function formatEmbedDescription(text) {
+    return String(text || '')
+        .replace(/\r\n/g, '\n')
+        .replace(/\{([^}]+)\}/g, (_, raw) => {
+            const token = String(raw || '').trim();
+            if (/^\d+$/.test(token)) return 'N';
+            const upper = token.toUpperCase();
+            if (MANA_INFO[upper]) return upper;
+            return token;
+        })
+        .replace(/\n{2,}/g, '\n')
+        .trim();
+}
+
+const deckImageCache = new Map();
+
+async function getDeckImageDataUrl(relativePath, width = 160) {
+    const key = `${relativePath}:${width}`;
+    if (deckImageCache.has(key)) return deckImageCache.get(key);
+    let value = null;
+    try {
+        const filePath = path.join(process.cwd(), 'public', ...relativePath.split('/'));
+        const source = await fs.readFile(filePath);
+        const buffer = await sharp(source)
+            .resize({ width, withoutEnlargement: true })
+            .png()
+            .toBuffer();
+        value = `data:image/png;base64,${buffer.toString('base64')}`;
+    } catch {
+        value = null;
+    }
+    deckImageCache.set(key, value);
+    if (deckImageCache.size > 240) {
+        const oldest = deckImageCache.keys().next().value;
+        deckImageCache.delete(oldest);
+    }
+    return value;
+}
+
+async function deckCardResponse(shownRow) {
+    try {
+        const title = shownRow.name || 'Runestone Deck';
+        let deckState = shownRow.parsedState;
+        if (!deckState) {
+            try {
+                deckState = JSON.parse(shownRow.state || '{}');
+            } catch {
+                deckState = {};
+            }
+        }
+        const rawDeck = deckState?.deck || {};
+        const { cards = [] } = await fetchRunestoneCards();
+        const cardById = new Map(cards.map((card) => [Number(card.id), card]));
+        const entries = Object.entries(rawDeck)
+            .map(([id, copies]) => ({ card: cardById.get(Number(id)), copies: Math.max(0, Number(copies) || 0) }))
+            .filter((entry) => entry.card && entry.copies > 0);
+        const counts = { normal: 0, elite: 0, artifact: 0, spell: 0, total: 0 };
+        const sums = { total: 0, nihilo: 0, A: 0, D: 0, E: 0, F: 0, L: 0, W: 0 };
+        for (const { card, copies } of entries) {
+            counts.total += copies;
+            if (card.type === 'Mob') {
+                if (card.tier === 'Normal') counts.normal += copies;
+                else counts.elite += copies;
+            } else if (card.type === 'Artifact') {
+                counts.artifact += copies;
+            } else if (card.type === 'Spell') {
+                counts.spell += copies;
+            }
+            const parsed = parseCost(card.cost);
+            sums.total += parsed.total * copies;
+            sums.nihilo += (parsed.nihilo || 0) * copies;
+            for (const color of MANA_COLORS) sums[color] += (parsed[color] || 0) * copies;
+        }
+        const average = counts.total > 0 ? sums.total / counts.total : 0;
+        const manaEntries = [];
+        if (counts.total > 0 && sums.nihilo > 0) {
+            manaEntries.push({
+                key: 'nihilo',
+                label: 'Nihilo',
+                letter: 'N',
+                value: sums.nihilo / counts.total,
+            });
+        }
+        for (const color of MANA_COLORS) {
+            if (!counts.total || sums[color] <= 0) continue;
+            const info = MANA_INFO[color];
+            manaEntries.push({
+                key: color,
+                label: info.name,
+                letter: color,
+                value: sums[color] / counts.total,
+            });
+        }
+        const boss = entries.find((entry) => entry.card.tier === 'Boss')?.card || null;
+        let bossArt = null;
+        let bossCostBadges = [];
+        if (boss) {
+            bossArt = await getDeckImageDataUrl(`runestone-cards/art/${boss.id}.webp`, 440);
+            bossCostBadges = costTokensList(boss.cost).map((token) => ({
+                file: token.file,
+                label: token.label,
+                ...costTokenBadge(token),
+            }));
+        }
+        const summaryItems = [
+            { label: 'Normal', value: counts.normal },
+            { label: 'Elites & Bosses', value: counts.elite },
+            { label: 'Artifacts', value: counts.artifact },
+            { label: 'Spells', value: counts.spell },
+            { label: 'Total', value: counts.total, highlight: true },
+        ];
+        const bossAccent = boss?.accent || '#b7a47e';
+        const description = boss ? formatEmbedDescription(boss.description) : '';
+        return new ImageResponse(
+            (
+                <div
+                    style={{
+                        width: '100%',
+                        height: '100%',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        background: '#0d0d13',
+                        color: TEXT,
+                        padding: '34px 44px',
+                        boxSizing: 'border-box',
+                        fontFamily: 'sans-serif',
+                    }}
+                >
+                    <div
+                        style={{
+                            display: 'flex',
+                            alignItems: 'flex-start',
+                            justifyContent: 'space-between',
+                            gap: 20,
+                            marginBottom: 22,
+                        }}
+                    >
+                        <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>
+                            <div
+                                style={{
+                                    display: 'flex',
+                                    fontSize: 12,
+                                    letterSpacing: 2.4,
+                                    color: ACCENT,
+                                    fontWeight: 700,
+                                    marginBottom: 7,
+                                }}
+                            >
+                                RUNESTONE DECK
+                            </div>
+                            <div
+                                style={{
+                                    display: 'flex',
+                                    fontSize: 42,
+                                    fontWeight: 800,
+                                    lineHeight: 1.08,
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                    maxWidth: 820,
+                                }}
+                            >
+                                {title}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style={{ display: 'flex', flex: 1, gap: 22, minHeight: 0 }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', flex: 1, gap: 14, minWidth: 0 }}>
+                            <div
+                                style={{
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    background: 'rgba(255,255,255,0.04)',
+                                    borderRadius: 10,
+                                    padding: '18px 22px',
+                                }}
+                            >
+                                <div
+                                    style={{
+                                        display: 'flex',
+                                        fontSize: 11,
+                                        letterSpacing: 1.8,
+                                        color: ACCENT,
+                                        fontWeight: 700,
+                                        marginBottom: 14,
+                                    }}
+                                >
+                                    AVERAGE MANA PER ELEMENT
+                                </div>
+                                <div style={{ display: 'flex', alignItems: 'flex-start', flexWrap: 'wrap', gap: '14px 0' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                        <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                            <div style={{ display: 'flex', fontSize: 10, letterSpacing: 1.1, color: DIM, fontWeight: 700 }}>
+                                                TOTAL
+                                            </div>
+                                            <div style={{ display: 'flex', fontSize: 26, fontWeight: 800, lineHeight: 1.05 }}>
+                                                {average.toFixed(1)}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {manaEntries.map((entry, index) => (
+                                        <div
+                                            key={entry.key}
+                                            style={{
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                gap: 5,
+                                                paddingLeft: index === 0 ? 0 : 6,
+                                                marginLeft: index === 0 ? 0 : 6,
+                                                borderLeft: index === 0 ? 'none' : '1px solid rgba(255,255,255,0.12)',
+                                            }}
+                                        >
+                                            <div
+                                                style={{
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                    width: 30,
+                                                    height: 30,
+                                                    flexShrink: 0,
+                                                    borderRadius: 7,
+                                                    background: manaBadge(entry.letter).color,
+                                                    color: manaBadge(entry.letter).foreground,
+                                                    fontSize: 16,
+                                                    fontWeight: 800,
+                                                    lineHeight: 1,
+                                                }}
+                                            >
+                                                {entry.letter}
+                                            </div>
+                                            <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                                <div style={{ display: 'flex', fontSize: 10, letterSpacing: 0.8, color: MUTED, fontWeight: 700 }}>
+                                                    {entry.label.toUpperCase()}
+                                                </div>
+                                                <div style={{ display: 'flex', fontSize: 22, fontWeight: 800, lineHeight: 1.05 }}>
+                                                    {entry.value.toFixed(1)}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div
+                                style={{
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    flex: 1,
+                                    background: 'rgba(255,255,255,0.04)',
+                                    borderRadius: 10,
+                                    padding: '18px 22px',
+                                }}
+                            >
+                                <div
+                                    style={{
+                                        display: 'flex',
+                                        fontSize: 11,
+                                        letterSpacing: 1.8,
+                                        color: ACCENT,
+                                        fontWeight: 700,
+                                        marginBottom: 14,
+                                    }}
+                                >
+                                    DECK SUMMARY
+                                </div>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px 0' }}>
+                                    {summaryItems.map((item, index) => (
+                                        <div
+                                            key={item.label}
+                                            style={{
+                                                display: 'flex',
+                                                flexDirection: 'column',
+                                                gap: 4,
+                                                paddingLeft: index === 0 ? 0 : 20,
+                                                marginLeft: index === 0 ? 0 : 20,
+                                                borderLeft: index === 0 ? 'none' : '1px solid rgba(255,255,255,0.12)',
+                                            }}
+                                        >
+                                            <div
+                                                style={{
+                                                    display: 'flex',
+                                                    fontSize: 30,
+                                                    fontWeight: 800,
+                                                    lineHeight: 1,
+                                                    color: item.highlight ? ACCENT : TEXT,
+                                                }}
+                                            >
+                                                {item.value}
+                                            </div>
+                                            <div style={{ display: 'flex', fontSize: 10, letterSpacing: 0.8, color: MUTED, fontWeight: 700 }}>
+                                                {item.label.toUpperCase()}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                                {counts.total === 0 ? (
+                                    <div style={{ display: 'flex', fontSize: 13, color: MUTED, marginTop: 12 }}>
+                                        This deck is currently empty.
+                                    </div>
+                                ) : null}
+                            </div>
+                        </div>
+
+                        <div style={{ display: 'flex', width: 300, flexShrink: 0, alignItems: 'stretch' }}>
+                            {boss ? (
+                                <div
+                                    style={{
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        width: 300,
+                                        height: '100%',
+                                        borderRadius: 10,
+                boxSizing: 'border-box',
+                border: '2px solid ' + bossAccent,
+                                        overflow: 'hidden',
+                                        background: '#171720',
+                                    }}
+                                >
+                                    <div
+                                        style={{
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            padding: '11px 14px 13px',
+                                            background: 'rgba(255,255,255,0.06)',
+                                            minHeight: 52,
+                                        }}
+                                    >
+                                        <div
+                                            style={{
+                                                display: 'flex',
+                                                fontSize: 17,
+                                                fontWeight: 800,
+                                                textAlign: 'center',
+                                                lineHeight: 1.15,
+                                                color: TEXT,
+                                            }}
+                                        >
+                                            {boss.name}
+                                        </div>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 7 }}>
+                                            {bossCostBadges.map((token, index) => (
+                                                <div
+                                                    key={`${token.file}-${index}`}
+                                                    style={{
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        width: 19,
+                                                        height: 19,
+                                                        borderRadius: 4,
+                                                        background: token.color,
+                                                        color: token.foreground,
+                                                        fontSize: 11,
+                                                        fontWeight: 800,
+                                                        lineHeight: 1,
+                                                    }}
+                                                >
+                                                    {token.letter}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                    {bossArt ? (
+                                        <img
+                                            src={bossArt}
+                                            width={296}
+                                            height={220}
+                                            style={{
+                                                width: 296,
+                                                height: 220,
+                                                objectFit: 'contain',
+                                                background: '#111118',
+                                            }}
+                                        />
+                                    ) : (
+                                        <div
+                                            style={{
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                width: 296,
+                                                height: 220,
+                                                background: '#111118',
+                                                color: DIM,
+                                                fontSize: 14,
+                                            }}
+                                        >
+                                            No artwork
+                                        </div>
+                                    )}
+                                    <div
+                                        style={{
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            gap: 7,
+                                            padding: '11px 14px 13px',
+                                            minHeight: 0,
+                                        }}
+                                    >
+                                        {boss.power !== undefined || boss.health !== undefined ? (
+                                            <div
+                                                style={{
+                                                    display: 'flex',
+                                                    justifyContent: 'space-between',
+                                                    alignItems: 'center',
+                                                }}
+                                            >
+                                                <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+                                                    <span style={{ fontSize: 9, letterSpacing: 1, color: DIM, fontWeight: 700 }}>
+                                                        POWER
+                                                    </span>
+                                                    <span style={{ fontSize: 20, fontWeight: 800, color: '#f7cc3d' }}>
+                                                        {boss.power ?? '-'}
+                                                    </span>
+                                                </div>
+                                                <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+                                                    <span style={{ fontSize: 9, letterSpacing: 1, color: DIM, fontWeight: 700 }}>
+                                                        HEALTH
+                                                    </span>
+                                                    <span style={{ fontSize: 20, fontWeight: 800, color: '#e22727' }}>
+                                                        {boss.health ?? '-'}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        ) : null}
+                                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+                                            <div style={{ display: 'flex', fontSize: 10, letterSpacing: 1.1, color: MUTED, fontWeight: 700 }}>
+                                                {String(boss.tierRaw || `${boss.tier || ''} ${boss.type || ''}`)
+                                                    .trim()
+                                                    .toUpperCase()}
+                                            </div>
+                                            {boss.species?.length ? (
+                                                <div style={{ display: 'flex', fontSize: 10, color: DIM }}>
+                                                    {boss.species.join(' / ')}
+                                                </div>
+                                            ) : null}
+                                        </div>
+                                        {description ? (
+                                            <div
+                                                style={{
+                                                    display: 'flex',
+                                                    fontSize: 10,
+                                                    lineHeight: 1.35,
+                                                    color: MUTED,
+                                                    overflow: 'hidden',
+                                                    maxHeight: 56,
+                                                    whiteSpace: 'pre-line',
+                                                }}
+                                            >
+                                                {description}
+                                            </div>
+                                        ) : null}
+                                    </div>
+                                </div>
+                            ) : (
+                                <div
+                                    style={{
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        width: 300,
+                                        height: '100%',
+                                        borderRadius: 10,
+                                        background: 'rgba(255,255,255,0.04)',
+                                        color: DIM,
+                                        fontSize: 14,
+                                        textAlign: 'center',
+                                    }}
+                                >
+                                    <div style={{ display: 'flex', fontSize: 13, letterSpacing: 1.4, fontWeight: 700 }}>
+                                        NO BOSS SELECTED
+                                    </div>
+                                    <div style={{ display: 'flex', fontSize: 12, color: MUTED, marginTop: 8 }}>
+                                        Add a Boss card to preview it here.
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            ),
+            { width: 1200, height: 630 }
+        );
+    } catch {
+        return baseCardResponse();
+    }
+}
+
 export async function GET(request) {
     const limited = limitRequest({
         request,
@@ -739,6 +1266,23 @@ export async function GET(request) {
         // Sets carry the data version in their embed URL (?v=) like builds do.
         const version = searchParams.get('v') || '0';
         return respondCached(`set:${setId}:${version}`, searchParams.has('v'), () => setCardResponse(setId, origin));
+    }
+
+    const deckId = searchParams.get('deck');
+    if (deckId) {
+        const row = getDeck(deckId, { includeDeleted: true });
+        if (!row) return respondCached('base', false, () => baseCardResponse());
+        const currentRevision = Number(row.revision) || 1;
+        const requestedRevision = Number(searchParams.get('v'));
+        let shownRow = row;
+        let shownRevision = currentRevision;
+        if (Number.isInteger(requestedRevision) && requestedRevision > 0 && requestedRevision !== currentRevision) {
+            const snapshot = getDeckRevision(row.id, requestedRevision);
+            if (!snapshot) return respondCached('base', false, () => baseCardResponse());
+            shownRow = snapshot;
+            shownRevision = requestedRevision;
+        }
+        return respondCached(`deck:${row.id}:${shownRevision}`, true, () => deckCardResponse(shownRow));
     }
 
     // Saved builds can be rendered by DB id: the token alone can't carry the

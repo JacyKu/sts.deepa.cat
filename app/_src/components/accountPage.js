@@ -5,6 +5,7 @@ import styles from '../styles/Account.module.css';
 import { useSessionState } from './header';
 import { useTranslation } from './useTranslation';
 import { formatDateString } from '../utils/dateFormat';
+import { Page, Title, Muted, ErrorText, Button, Card, Tabs } from './ui';
 
 // The signed-in user's account page: Discord identity plus the Minecraft
 // UUIDs linked to it. Linking itself happens in game (/sts link); this
@@ -170,7 +171,7 @@ export default function AccountPage() {
 
     if (!session.checked) {
         return (
-            <main className={styles.page}>
+            <Page variant="narrow" className={styles.settingsPage}>
                 <div className={`${styles.sk} ${styles.skTitle}`} />
                 <div className={styles.skTabRow}>
                     <div className={`${styles.sk} ${styles.skTab}`} />
@@ -178,23 +179,25 @@ export default function AccountPage() {
                 </div>
                 <div className={`${styles.sk} ${styles.skCard}`} />
                 <div className={`${styles.sk} ${styles.skCard}`} />
-            </main>
+            </Page>
         );
     }
 
     return (
-        <main className={styles.page}>
-            <h1 className={styles.title}>{t('auth.myAccount')}</h1>
-            <nav className={styles.tabs} aria-label={t('account.navigation')}>
-                <span className={`${styles.tab} ${styles.tabActive}`} aria-current="page">
-                    {t('auth.myAccount')}
-                </span>
-                <a className={styles.tab} href="/settings">
-                    {t('settings.siteSettings')}
-                </a>
-            </nav>
+        <Page variant="narrow" className={styles.settingsPage}>
+            <Title>{t('auth.myAccount')}</Title>
+            <Tabs
+                align="start"
+                compact
+                active="account"
+                label={t('account.navigation')}
+                tabs={[
+                    { key: 'account', label: t('auth.myAccount') },
+                    { key: 'settings', label: t('settings.siteSettings'), href: '/settings' },
+                ]}
+            />
             {session.user ? (
-                <section className={styles.card}>
+                <Card as="section" className={styles.settingsCard}>
                     <h2 className={styles.cardTitle}>{t('account.linkedAccounts')}</h2>
                     <ul className={styles.linkList}>
                         <li className={styles.linkRow}>
@@ -214,17 +217,16 @@ export default function AccountPage() {
                                 <span className={styles.linkMeta}>
                                     <span className={styles.linkDate}>
                                         {session.user.stsCreatedAt
-                                            ? `${t('account.created')} ${formatDateString(
-                                                  session.user.stsCreatedAt,
-                                                  { spaceToT: true }
-                                              )}`
+                                            ? `${t('account.created')} ${formatDateString(session.user.stsCreatedAt, {
+                                                  spaceToT: true,
+                                              })}`
                                             : ''}
                                     </span>
                                 </span>
                             </span>
                         </li>
                     </ul>
-                    {error && <p className={styles.error}>{error}</p>}
+                    {error && <ErrorText>{error}</ErrorText>}
                     {!loaded ? (
                         <ul className={styles.linkList}>
                             {Array.from({ length: 3 }).map((_, i) => (
@@ -236,10 +238,10 @@ export default function AccountPage() {
                             ))}
                         </ul>
                     ) : links.length === 0 ? (
-                        <p className={styles.muted}>
+                        <Muted>
                             {t('account.noLinkedProfiles.before')} <code>/sts link</code>{' '}
                             {t('account.noLinkedProfiles.after')}
-                        </p>
+                        </Muted>
                     ) : (
                         <ul className={styles.linkList}>
                             {links.map((link) => (
@@ -263,9 +265,8 @@ export default function AccountPage() {
                                                     <code className={styles.uuidMuted} title={link.uuid}>
                                                         {shortUuid(link.uuid)}
                                                     </code>
-                                                    <button
-                                                        type="button"
-                                                        className={styles.copyUuidButton}
+                                                    <Button
+                                                        size="sm"
                                                         onClick={() => copyUuid(link.uuid)}
                                                         aria-label={`${t('account.copyUuid')} ${link.uuid}`}
                                                         title={t('account.copyUuid')}
@@ -273,7 +274,7 @@ export default function AccountPage() {
                                                         {copiedUuid === link.uuid
                                                             ? t('common.copied')
                                                             : t('common.copy')}
-                                                    </button>
+                                                    </Button>
                                                 </span>
                                             )}
                                             <span className={styles.linkDate}>
@@ -284,23 +285,24 @@ export default function AccountPage() {
                                             </span>
                                         </span>
                                     </span>
-                                    <button
-                                        type="button"
+                                    <Button
+                                        variant="danger"
+                                        size="sm"
                                         className={styles.unlinkButton}
                                         onClick={() => unlink(link.uuid)}
                                         disabled={busy === link.uuid}
                                     >
                                         {busy === link.uuid ? t('account.disconnecting') : t('account.disconnect')}
-                                    </button>
+                                    </Button>
                                 </li>
                             ))}
                         </ul>
                     )}
-                </section>
+                </Card>
             ) : (
-                <section className={styles.card}>
+                <Card as="section" className={styles.settingsCard}>
                     <h2 className={styles.cardTitle}>{t('account.linkedAccounts')}</h2>
-                    <p className={styles.muted}>
+                    <Muted>
                         <a
                             href={`/api/auth/discord/login?next=${encodeURIComponent('/account')}`}
                             className={styles.loginLink}
@@ -308,14 +310,14 @@ export default function AccountPage() {
                             {t('auth.loginWithDiscord')}
                         </a>{' '}
                         {t('account.loginToManage')}
-                    </p>
-                </section>
+                    </Muted>
+                </Card>
             )}
 
             {session.user && (
-                <section className={styles.card}>
+                <Card as="section" className={styles.settingsCard}>
                     <h2 className={styles.cardTitle}>{t('account.profilePicture')}</h2>
-                    <p className={styles.muted}>{t('account.profilePictureHint')}</p>
+                    <Muted>{t('account.profilePictureHint')}</Muted>
                     <div className={styles.avatarChoices}>
                         <button
                             type="button"
@@ -401,48 +403,43 @@ export default function AccountPage() {
                             </label>
                         )}
                     </div>
-                    <p className={styles.muted}>{t('account.uploadAvatarHint')}</p>
-                    {!session.user.minecraftAvatarUrl && <p className={styles.muted}>{t('account.linkAvatarHint')}</p>}
-                    {avatarError && <p className={styles.error}>{avatarError}</p>}
-                </section>
+                    <Muted>{t('account.uploadAvatarHint')}</Muted>
+                    {!session.user.minecraftAvatarUrl && <Muted>{t('account.linkAvatarHint')}</Muted>}
+                    {avatarError && <ErrorText>{avatarError}</ErrorText>}
+                </Card>
             )}
 
             {session.user && (
-                <section className={`${styles.card} ${styles.dangerCard}`}>
+                <Card as="section" className={`${styles.settingsCard} ${styles.dangerCard}`}>
                     <h2 className={styles.cardTitle}>{t('account.dangerZone')}</h2>
-                    <p className={styles.muted}>{t('account.deleteDescription')}</p>
-                    {deleteError && <p className={styles.error}>{deleteError}</p>}
+                    <Muted>{t('account.deleteDescription')}</Muted>
+                    {deleteError && <ErrorText>{deleteError}</ErrorText>}
                     {!confirmDelete ? (
-                        <button
-                            type="button"
+                        <Button
+                            variant="danger"
                             className={styles.deleteButton}
                             onClick={() => setConfirmDelete(true)}
                             disabled={deleting}
                         >
                             {t('account.deleteProfile')}
-                        </button>
+                        </Button>
                     ) : (
                         <div className={styles.confirmRow}>
-                            <button
-                                type="button"
+                            <Button
+                                variant="danger"
                                 className={styles.deleteButton}
                                 onClick={deleteProfile}
                                 disabled={deleting}
                             >
                                 {deleting ? t('account.deleting') : t('account.confirmDeleteProfile')}
-                            </button>
-                            <button
-                                type="button"
-                                className={styles.cancelButton}
-                                onClick={() => setConfirmDelete(false)}
-                                disabled={deleting}
-                            >
+                            </Button>
+                            <Button onClick={() => setConfirmDelete(false)} disabled={deleting}>
                                 {t('common.cancel')}
-                            </button>
+                            </Button>
                         </div>
                     )}
-                </section>
+                </Card>
             )}
-        </main>
+        </Page>
     );
 }

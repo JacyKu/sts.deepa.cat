@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { deleteUserData } from '../../../../../lib/sts-builds';
+import { deleteDeckUserData } from '../../../../../lib/sts-decks';
 import { getDiscordUser, destroySession } from '../../../../../lib/session';
 import { limitRequest } from '../../../../../lib/rate-limit';
 
@@ -22,6 +23,7 @@ export async function POST(request) {
     });
     if (limited) return limited;
     deleteUserData(user.id);
+    deleteDeckUserData(user.id);
     await destroySession();
     return NextResponse.json({ ok: true });
 }

@@ -48,3 +48,8 @@
         transform: translate3d(var(--drift, 0px), 110vh, 0);
     }
 }
+
+:global(html.low-res) .snow,
+:global(html.anim-off) .snow {
+    display: none;
+}

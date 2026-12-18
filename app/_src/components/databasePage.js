@@ -11,6 +11,7 @@ import DatabaseTabs from './databaseTabs';
 import FloatingLabel from './items/floatingLabel';
 import SpookyArt from './spookyArt';
 import { useTranslation } from './useTranslation';
+import { Button, ErrorText, Input, Muted, Page, Title } from './ui';
 import sf from '../styles/SearchForm.module.css';
 import styles from '../styles/Database.module.css';
 import { getStsBase } from '../utils/base';
@@ -327,21 +328,22 @@ export default function DatabasePage({ classOptions, specMap, itemGroups, skillO
     }
 
     return (
-        <div className={styles.page}>
-            <h1 className={styles.title}>
+        <Page>
+            <Title>
                 <TranslatableText identifier="database.title" />
-            </h1>
+            </Title>
             <DatabaseTabs active="builds" />
 
             <div className={styles.sortControl}>
                 <FloatingLabel label={t('database.filters.sort')}>
-                    <Select
+                    <Select classNamePrefix="sts-select"
                         instanceId="db-sort"
                         options={sortOptions}
                         value={sortOptions.find((o) => o.value === sort) || null}
                         onChange={(opt) => setSort(opt ? opt.value : 'top')}
                         isSearchable={false}
                         menuPosition="absolute"
+                                        menuPlacement="auto"
                         theme={selectTheme}
                         styles={selectStyles}
                     />
@@ -369,17 +371,13 @@ export default function DatabasePage({ classOptions, specMap, itemGroups, skillO
             )}
 
             <div className={styles.toolbar}>
-                <input
-                    type="button"
-                    className={styles.addBtn}
-                    value={'+ ' + t('common.add')}
-                    aria-label={t('database.addFilter')}
-                    onClick={addFilterRow}
-                />
+                <Button className={styles.addBtn} aria-label={t('database.addFilter')} onClick={addFilterRow}>
+                    {t('database.addFilter')}
+                </Button>
             </div>
 
-            <input
-                type="text"
+            <Input
+                variant="search"
                 className={styles.searchName}
                 value={searchName}
                 onChange={(e) => setSearchName(e.target.value)}
@@ -393,20 +391,20 @@ export default function DatabasePage({ classOptions, specMap, itemGroups, skillO
             </div>
 
             {error ? (
-                <p className={styles.error}>
+                <ErrorText>
                     <TranslatableText identifier="database.loadError" />
-                </p>
+                </ErrorText>
             ) : builds.length === 0 && loading ? (
                 <DatabaseSkeleton />
             ) : builds.length === 0 ? (
-                <p className={styles.muted}>
+                <Muted center className={styles.muted}>
                     <SpookyArt
                         name="spooky_assets_0011"
                         width={128}
                         style={{ display: 'block', margin: '0 auto 10px' }}
                     />
                     <TranslatableText identifier="database.empty" />
-                </p>
+                </Muted>
             ) : (
                 <InfiniteScroll
                     className={styles.grid}
@@ -455,6 +453,6 @@ export default function DatabasePage({ classOptions, specMap, itemGroups, skillO
                     </div>
                 </div>
             )}
-        </div>
+        </Page>
     );
 }

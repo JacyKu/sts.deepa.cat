@@ -5,6 +5,7 @@ import Select from 'react-select';
 import styles from '../styles/Account.module.css';
 import { FONT_ORDER, FONT_STACKS } from './header';
 import { useTranslation } from './useTranslation';
+import { Page, Title, Muted, Button, Input, Card, Tabs } from './ui';
 import BuilderLayoutToggle from './builderLayoutToggle';
 import CardItemsFirstToggle from './cardItemsFirstToggle';
 import { CacheSearchToggle, CacheBuildsToggle, CacheCustomItemsToggle } from './cachingToggles';
@@ -428,18 +429,20 @@ export default function SettingsPage() {
     const extraActive = GLASS_EXTRA_SCHEMES.includes(glassScheme);
 
     return (
-        <main className={styles.page}>
-            <h1 className={styles.title}>{t('settings.title')}</h1>
-            <nav className={styles.tabs} aria-label={t('account.navigation')}>
-                <a className={styles.tab} href="/account">
-                    {t('auth.myAccount')}
-                </a>
-                <span className={`${styles.tab} ${styles.tabActive}`} aria-current="page">
-                    {t('settings.siteSettings')}
-                </span>
-            </nav>
+        <Page variant="narrow" className={styles.settingsPage}>
+            <Title>{t('settings.title')}</Title>
+            <Tabs
+                align="start"
+                compact
+                active="settings"
+                label={t('account.navigation')}
+                tabs={[
+                    { key: 'account', label: t('auth.myAccount'), href: '/account' },
+                    { key: 'settings', label: t('settings.siteSettings') },
+                ]}
+            />
 
-            <section className={styles.card}>
+            <Card as="section" className={styles.settingsCard}>
                 <h2 className={styles.cardTitle}>{t('settings.appearance')}</h2>
                 <div className={styles.themeGrid}>
                     {THEME_VALUES.map((value) => (
@@ -494,14 +497,14 @@ export default function SettingsPage() {
                         />
                     </label>
                     {themeState?.glassAccent && (
-                        <button
-                            type="button"
+                        <Button
+                            size="sm"
                             className={styles.colourRemove}
                             onClick={resetAccent}
                             aria-label={t('settings.resetAccentColour')}
                         >
                             {t('settings.followScheme')}
-                        </button>
+                        </Button>
                     )}
                 </div>
                 {glassActive && (
@@ -609,7 +612,7 @@ export default function SettingsPage() {
                         </div>
                         {glassScheme === 'customimg' && (
                             <div className={styles.uploadRow}>
-                                <label className={styles.uploadButton}>
+                                <Button as="label" size="sm" className={styles.uploadButton}>
                                     {glassCustomImage ? t('settings.replaceImage') : t('settings.chooseImage')}
                                     <input
                                         type="file"
@@ -617,21 +620,24 @@ export default function SettingsPage() {
                                         onChange={handleImageFile}
                                         aria-label={t('settings.chooseBackdropImage')}
                                     />
-                                </label>
+                                </Button>
                                 {glassCustomImage && (
-                                    <button
-                                        type="button"
-                                        className={styles.colourRemove}
+                                    <Button
+                                        size="sm"
                                         onClick={removeCustomImage}
                                         aria-label={t('settings.removeBackdropImage')}
                                     >
                                         {t('common.remove')}
-                                    </button>
+                                    </Button>
                                 )}
                                 {imgNote ? (
-                                    <span className={styles.uploadNote}>{imgNote}</span>
+                                    <Muted as="span" className={styles.uploadNote}>
+                                        {imgNote}
+                                    </Muted>
                                 ) : (
-                                    <span className={styles.uploadNote}>{t('settings.imageStoredLocally')}</span>
+                                    <Muted as="span" className={styles.uploadNote}>
+                                        {t('settings.imageStoredLocally')}
+                                    </Muted>
                                 )}
                             </div>
                         )}
@@ -650,22 +656,21 @@ export default function SettingsPage() {
                                                 />
                                             </label>
                                             {glassCustom.length > 1 && (
-                                                <button
-                                                    type="button"
-                                                    className={styles.colourRemove}
+                                                <Button
+                                                    size="sm"
                                                     onClick={() => removeCustomColor(i)}
                                                     aria-label={`${t('settings.removeColour')} ${i + 1}`}
                                                 >
                                                     {t('common.remove')}
-                                                </button>
+                                                </Button>
                                             )}
                                         </div>
                                     ))}
                                 </div>
                                 {glassCustom.length < MAX_GLASS_CUSTOM_COLORS && (
-                                    <button type="button" className={styles.colourAdd} onClick={addCustomColor}>
+                                    <Button size="sm" onClick={addCustomColor}>
                                         {t('settings.addColour')}
-                                    </button>
+                                    </Button>
                                 )}
                             </div>
                         )}
@@ -712,8 +717,8 @@ export default function SettingsPage() {
                     <label className={styles.fontRow}>
                         <span className={styles.fontLabel}>{t('settings.headerTitle')}</span>
                         <span className={styles.headerTitleControls}>
-                            <input
-                                type="text"
+                            <Input
+                                variant="compact"
                                 className={styles.headerTitleInput}
                                 value={headerTitle}
                                 maxLength={HEADER_TITLE_MAX}
@@ -722,14 +727,13 @@ export default function SettingsPage() {
                                 aria-label={t('settings.headerTitle')}
                             />
                             {headerTitle.trim() && (
-                                <button
-                                    type="button"
-                                    className={styles.colourRemove}
+                                <Button
+                                    size="sm"
                                     onClick={() => updateHeaderTitle('')}
                                     aria-label={t('settings.resetHeaderTitle')}
                                 >
                                     {t('common.reset')}
-                                </button>
+                                </Button>
                             )}
                         </span>
                     </label>
@@ -739,7 +743,7 @@ export default function SettingsPage() {
                             className={styles.fontSelect}
                             style={fontSelectWidth ? { width: `${fontSelectWidth}px` } : undefined}
                         >
-                            <Select
+                            <Select classNamePrefix="sts-select"
                                 instanceId="font"
                                 name="font"
                                 options={fontOptions}
@@ -765,6 +769,7 @@ export default function SettingsPage() {
                                 }
                                 isSearchable={false}
                                 menuPosition="absolute"
+                                        menuPlacement="auto"
                                 theme={fontSelectTheme}
                                 styles={fontSelectStyles}
                             />
@@ -772,17 +777,17 @@ export default function SettingsPage() {
                     </label>
                     <BuilderLayoutToggle className={styles.themeToggleRow} />
                 </div>
-            </section>
+            </Card>
 
-            <section className={styles.card}>
+            <Card as="section" className={styles.settingsCard}>
                 <h2 className={styles.cardTitle}>{t('settings.seasonal')}</h2>
                 <div className={styles.siteOptions}>
                     <SpookyDecorationsToggle className={styles.themeToggleRow} />
                     <SnowEffectsToggle className={styles.themeToggleRow} />
                 </div>
-            </section>
+            </Card>
 
-            <section className={styles.card}>
+            <Card as="section" className={styles.settingsCard}>
                 <h2 className={styles.cardTitle}>{t('settings.accessibility')}</h2>
                 <div className={styles.siteOptions}>
                     <label className={styles.themeToggleRow}>
@@ -806,7 +811,7 @@ export default function SettingsPage() {
                     <label className={styles.fontRow}>
                         <span className={styles.fontLabel}>{t('settings.colourBlindMode')}</span>
                         <div className={styles.fontSelect}>
-                            <Select
+                            <Select classNamePrefix="sts-select"
                                 instanceId="colorblind"
                                 name="colorblind"
                                 options={cbOptions}
@@ -814,6 +819,7 @@ export default function SettingsPage() {
                                 onChange={(option) => setColorblind(option ? option.value : '')}
                                 isSearchable={false}
                                 menuPosition="absolute"
+                                        menuPlacement="auto"
                                 theme={fontSelectTheme}
                                 styles={fontSelectStyles}
                             />
@@ -836,9 +842,9 @@ export default function SettingsPage() {
                         hintKey="settings.dateFormat.americanHint"
                     />
                 </div>
-            </section>
+            </Card>
 
-            <section className={styles.card}>
+            <Card as="section" className={styles.settingsCard}>
                 <h2 className={styles.cardTitle}>{t('settings.site')}</h2>
                 <div className={styles.siteOptions}>
                     <label className={styles.fontRow}>
@@ -846,7 +852,7 @@ export default function SettingsPage() {
                             {t('settings.infusionInputs.label')}
                         </span>
                         <div className={styles.fontSelect}>
-                            <Select
+                            <Select classNamePrefix="sts-select"
                                 instanceId="infusionInputs"
                                 name="infusionInputs"
                                 options={infusionOptions}
@@ -854,6 +860,7 @@ export default function SettingsPage() {
                                 onChange={(option) => setInfusionInputValue(option.value)}
                                 isSearchable={false}
                                 menuPosition="absolute"
+                                        menuPlacement="auto"
                                 theme={fontSelectTheme}
                                 styles={fontSelectStyles}
                             />
@@ -875,7 +882,7 @@ export default function SettingsPage() {
                         />
                     </div>
                 </div>
-            </section>
-        </main>
+            </Card>
+        </Page>
     );
 }

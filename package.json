@@ -1,7 +1,7 @@
 {
   "name": "sts",
-  "version": "1.5.1",
-  "sts_version": "1.5.1",
+  "version": "2-dev",
+  "sts_version": "2-dev",
   "private": true,
   "scripts": {
     "dev": "next dev -p 3001",

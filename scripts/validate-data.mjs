@@ -45,7 +45,7 @@ function imageSize(file) {
     return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
 }
 
-function readCss(css) {
+function readCss(css, positions) {
     const rules = new Map(); // token -> { x, y, anim, steps, sheet }
     // background-position uses bare "0" (no px) for zero offsets, and each
     // token can have two rules (base position + animated override) - merge
@@ -75,6 +75,20 @@ function readCss(css) {
         }
     }
 
+    // Simple token positions are stored in itemsheet-positions.json and
+    // applied inline; CSS only keeps animation/special overrides.
+    for (const [token, pos] of Object.entries(positions)) {
+        if (!rules.has(token)) {
+            rules.set(token, {
+                x: Math.abs(Number(pos[0])),
+                y: Math.abs(Number(pos[1])),
+                anim: false,
+                steps: null,
+                sheet: 'main',
+            });
+        }
+    }
+
     const keyframes = new Map(); // token -> [{x,y}]
     const kfRe = /@keyframes sts-anim-([\w-]+)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g;
     while ((m = kfRe.exec(css))) {
@@ -94,12 +108,16 @@ export function validateData(publicDir) {
     const add = (msg) => problems.push(msg);
 
     const map = JSON.parse(fs.readFileSync(path.join(sheetDir, 'itemsheet-map.json'), 'utf8'));
-    const css = fs.readFileSync(path.join(sheetDir, '_itemsheet.css'), 'utf8');
+    const positions = JSON.parse(fs.readFileSync(path.join(sheetDir, 'itemsheet-positions.json'), 'utf8'));
+    const css =
+        fs.readFileSync(path.join(sheetDir, '_itemsheet.css'), 'utf8') +
+        '\n' +
+        fs.readFileSync(path.join(sheetDir, '_itemsheet-anim.css'), 'utf8');
     const sheets = {
         main: imageSize(path.join(sheetDir, 'itemsheet.webp')),
         anim: imageSize(path.join(sheetDir, 'itemsheet-anim.webp')),
     };
-    const { rules, keyframes } = readCss(css);
+    const { rules, keyframes } = readCss(css, positions);
 
     const gifs = new Set(
         fs
@@ -111,7 +129,8 @@ export function validateData(publicDir) {
     const mapTokens = new Set(Object.values(map));
     if (Object.keys(map).length < 1000)
         add(`itemsheet-map.json only has ${Object.keys(map).length} keys (expected >1000)`);
-    if (rules.size < 1000) add(`_itemsheet.css only has ${rules.size} positioned rules (expected >1000)`);
+    if (rules.size < 1000)
+        add(`_itemsheet.css + itemsheet-positions.json only have ${rules.size} positioned tokens (expected >1000)`);
 
     // 1. every mapped token must resolve to a rule whose position fits its sheet
     for (const token of mapTokens) {

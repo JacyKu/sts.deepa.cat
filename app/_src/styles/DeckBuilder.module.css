@@ -1,0 +1,928 @@
+.page.page {
+    align-items: stretch;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0 auto;
+    padding: 16px 16px 48px;
+    color: var(--text-1);
+}
+
+.titleRow {
+    grid-area: title;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    margin: 0;
+    min-width: 0;
+}
+
+.pageTitleInput.pageTitleInput {
+    height: auto;
+    min-height: 0;
+    border-radius: 0;
+    width: min(100%, 560px);
+    padding: 4px 12px 6px;
+    border: 2px solid transparent;
+    background: transparent;
+    color: var(--text-1);
+    font: inherit;
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    outline: none;
+    transition:
+        border-color 150ms ease,
+        background-color 150ms ease;
+}
+
+.pageTitleInput.pageTitleInput::placeholder {
+    color: var(--text-2);
+    opacity: 0.75;
+}
+
+.pageTitleInput.pageTitleInput:hover {
+    border-color: var(--glass-border);
+}
+
+.pageTitleInput.pageTitleInput:focus {
+    border-color: var(--control-border-focus);
+    background: var(--glass-1);
+}
+
+.headerLayout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 560px) minmax(0, 1fr);
+    grid-template-areas: "summary title import";
+    gap: 16px;
+    align-items: start;
+    margin-bottom: 12px;
+}
+
+.importBox {
+    grid-area: import;
+    align-self: start;
+    justify-self: end;
+    width: 100%;
+    max-width: 480px;
+}
+
+.topActions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin: 0 0 14px;
+}
+
+.button,
+.addButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: 38px;
+    padding: 6px 14px;
+    border: 2px solid var(--control-border);
+    background: var(--glass-1);
+    color: var(--text-1);
+    font: inherit;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+        border-color 150ms ease,
+        background-color 150ms ease;
+}
+
+.button:hover:not(:disabled),
+.addButton:hover:not(:disabled) {
+    border-color: var(--accent-line, var(--control-border-hover));
+    background: var(--glass-2);
+}
+
+.button:disabled,
+.addButton:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.unsavedButton {
+    border-color: var(--accent-line, var(--accent, #9c59d1));
+}
+
+.activeButton {
+    border-color: var(--accent-line, var(--accent, #9c59d1));
+    background: var(--glass-2);
+}
+
+.addButton {
+    width: 100%;
+    min-height: 34px;
+    padding: 4px 12px;
+    font-size: 13px;
+}
+
+.importBox,
+.searchField,
+.selectField {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.fieldLabel {
+    color: var(--text-2);
+    font-size: 13px;
+}
+
+.importRow {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+}
+
+.importRow .input {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+}
+
+.importButton {
+    flex-shrink: 0;
+    padding: 6px 20px;
+    font-weight: 600;
+}
+
+.importButton:hover:not(:disabled) {
+    color: var(--accent, #9c59d1);
+}
+
+.importActions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+}
+
+/* Top actions use the same coloured action buttons as the Build page. */
+.topActions .button {
+    background: linear-gradient(to right, #3d3286, #2f4187, #3d3286);
+    background-size: 200%;
+    border-color: rgba(61, 50, 134, 0.95);
+    color: var(--text-on-accent, #fff);
+    font-weight: 600;
+    animation: deckBgPan 5s linear infinite;
+}
+
+.topActions .button:hover:not(:disabled) {
+    background: linear-gradient(to right, #3d3286, #2f4187, #3d3286);
+    border-color: rgba(61, 50, 134, 0.95);
+    filter: brightness(125%);
+}
+
+.topActions .unsavedButton {
+    border-color: var(--accent-line, #9c59d1);
+}
+
+.importActions .resetButton {
+    background: linear-gradient(to right, #8c0b25, #a82a2a, #8c0b25);
+    background-size: 200%;
+    border-color: rgba(140, 11, 37, 0.95);
+    color: var(--text-on-accent, #fff);
+    font-weight: 600;
+    animation: deckBgPan 5s linear infinite;
+}
+
+.importActions .resetButton:hover:not(:disabled) {
+    background: linear-gradient(to right, #8c0b25, #a82a2a, #8c0b25);
+    border-color: rgba(140, 11, 37, 0.95);
+    filter: brightness(125%);
+}
+
+@keyframes deckBgPan {
+    from {
+        background-position: 0% center;
+    }
+    to {
+        background-position: -200% center;
+    }
+}
+
+.rulesToggle,
+.usableToggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-1);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.rulesToggle input,
+.usableToggle input {
+    margin: 0;
+}
+
+.input,
+.select {
+    box-sizing: border-box;
+    width: 100%;
+    height: 42px;
+    padding: 0 10px;
+    border: 2px solid var(--glass-border);
+    background: var(--glass-1);
+    color: var(--text-1);
+    font: inherit;
+    font-size: 14px;
+}
+
+.input:hover,
+.select:hover {
+    border-color: var(--control-border-hover);
+}
+
+.input:focus,
+.select:focus {
+    outline: none;
+    border-color: var(--accent-line, var(--control-border-focus));
+}
+
+.notice.notice {
+    margin: 0 auto 10px;
+    color: var(--text-1);
+    font-size: 14px;
+    text-align: center;
+}
+
+.error.error {
+    margin: 0 auto 10px;
+    color: #e0526b;
+    text-align: center;
+}
+
+.errorBanner {
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto 12px;
+    padding: 9px 18px;
+    border: 2px solid rgba(224, 82, 107, 0.55);
+    color: #e0526b;
+    font-size: 14px;
+    line-height: 1.4;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.saveWarning {
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto 12px;
+    padding: 9px 18px;
+    border: 2px solid rgba(224, 165, 82, 0.55);
+    color: var(--text-1);
+    font-size: 14px;
+    line-height: 1.4;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.saveWarning a {
+    color: inherit;
+    text-decoration: underline;
+}
+
+.identityBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 24px;
+    box-sizing: border-box;
+    max-width: 100%;
+    padding: 8px 14px;
+    background: var(--glass-1);
+    border: 2px solid var(--glass-border);
+}
+
+.averageLine .fieldLabel {
+    color: var(--text-1);
+    font-weight: 600;
+}
+
+.averageLine {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.averageItem {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 13px;
+}
+
+.inlineMana {
+    width: 18px;
+    height: 18px;
+    image-rendering: pixelated;
+    vertical-align: middle;
+}
+
+.muted {
+    margin: 4px 0;
+    color: var(--text-2);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.sideSummary {
+    grid-area: summary;
+    position: static;
+    top: auto;
+    align-self: start;
+    justify-self: start;
+    width: 200px;
+    max-width: 100%;
+    min-width: 0;
+    padding: 14px;
+    background: var(--glass-1);
+    border: 2px solid var(--glass-border);
+}
+
+.overviewTitle {
+    margin: 0 0 8px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.summaryList {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.summaryList li {
+    padding: 6px 0;
+    font-size: 14px;
+}
+
+.summaryTotal {
+    margin-top: 4px;
+    padding-top: 8px !important;
+    border-top: 1px solid var(--glass-border);
+}
+
+.gridCount {
+    margin: 10px 0 0;
+    color: var(--text-2);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.deckMain {
+    min-width: 0;
+    margin-top: 14px;
+}
+
+.deckGrid {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.slot {
+    position: relative;
+    box-sizing: border-box;
+    min-height: 152px;
+    padding: 6px;
+    border: 2px solid var(--glass-border);
+    background: var(--glass-1);
+    color: var(--text-1);
+}
+
+.slotEmpty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border-style: dashed;
+    background: transparent;
+    color: var(--text-2);
+    cursor: pointer;
+}
+
+.slotEmpty:hover {
+    border-color: var(--control-border-hover);
+    background: var(--glass-1);
+    color: var(--text-1);
+}
+
+.slotEmptyExtra {
+    opacity: 0.55;
+}
+
+.slotBossRequired {
+    border-color: rgba(224, 82, 107, 0.65);
+    color: #e0526b;
+}
+
+.emptyPlus {
+    font-size: 18px;
+    line-height: 1;
+}
+
+.emptyLabel {
+    font-size: 9px;
+    line-height: 1.1;
+    text-align: center;
+}
+
+.slotCard {
+    --slot-hover-scale: 1.38;
+    --slot-hover-lift: -4px;
+    --slot-hover-shift-x: 0px;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    border-color: var(--slot-accent, var(--glass-border));
+    background: var(--glass-1);
+    transform-origin: top center;
+    will-change: transform;
+    transition:
+        background-color 160ms ease-out,
+        border-color 160ms ease-out,
+        box-shadow 220ms ease-out,
+        transform 220ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.slotCard[data-hover-edge='left'] {
+    --slot-hover-shift-x: 6px;
+    transform-origin: top left;
+}
+
+.slotCard[data-hover-edge='right'] {
+    --slot-hover-shift-x: -6px;
+    transform-origin: top right;
+}
+
+.slotCard:hover,
+.slotCard:focus-within,
+.slotCard:focus-visible {
+    z-index: 60;
+    box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.08),
+        0 18px 42px rgba(0, 0, 0, 0.55),
+        var(--shadow-elevated);
+    transform: translate(var(--slot-hover-shift-x), var(--slot-hover-lift)) scale(var(--slot-hover-scale));
+}
+
+.slotActions {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    z-index: 4;
+    display: flex;
+    gap: 3px;
+    opacity: 0;
+    transform: translateY(-4px);
+    transition:
+        opacity 160ms ease,
+        transform 180ms ease;
+}
+
+.slotCard:hover .slotActions,
+.slotCard:focus-within .slotActions,
+.slotActions:focus-within {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.slotDuplicate,
+.slotRemove {
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-1);
+    color: var(--text-2);
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.slotDuplicate:hover {
+    border-color: var(--accent-line, var(--accent, #9c59d1));
+    color: var(--text-1);
+}
+
+.slotRemove:hover {
+    border-color: #e0526b;
+    color: #e0526b;
+}
+
+.slotTop {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.slotHeader {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 36px;
+    height: 36px;
+    padding: 2px 7px 7px;
+    background: var(--glass-2);
+    border-bottom: 1px solid var(--glass-border);
+}
+
+.slotName {
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+    filter: var(--game-text-filter);
+}
+
+.slotCost {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    z-index: 2;
+    gap: 1px;
+    transform: translate(-50%, 50%);
+}
+
+.slotCost .costIcon {
+    width: 16px;
+    height: 16px;
+}
+
+.slotArt {
+    display: block;
+    width: 100%;
+    aspect-ratio: 268 / 208;
+    height: auto;
+    background: var(--surface-2);
+    object-fit: contain;
+    image-rendering: pixelated;
+    transition:
+        filter 200ms ease,
+        transform 200ms ease;
+}
+
+.slotCard:hover .slotArt,
+.slotCard:focus-within .slotArt,
+.slotCard:focus-visible .slotArt {
+    filter: brightness(1.08) saturate(1.06);
+}
+
+.slotDetails {
+    position: absolute;
+    top: calc(100% - 2px);
+    right: -1px;
+    left: -1px;
+    box-sizing: border-box;
+    z-index: 70;
+    padding: 9px 10px 10px;
+    border: 2px solid var(--slot-accent, var(--glass-border));
+    border-top: 1px solid var(--glass-border);
+    background: var(--glass-menu);
+    box-shadow: var(--shadow-elevated);
+    color: var(--text-1);
+    font-size: 12px;
+    line-height: 1.45;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-10px) scaleY(0.96);
+    transform-origin: top center;
+    pointer-events: none;
+    transition:
+        opacity 180ms ease-out,
+        transform 240ms cubic-bezier(0.22, 0.61, 0.36, 1),
+        visibility 180ms ease-out;
+}
+
+.slotCard:hover .slotDetails,
+.slotCard:focus-within .slotDetails,
+.slotCard:focus-visible .slotDetails {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+.slotDescription {
+    margin: 0;
+    color: var(--text-2);
+    white-space: pre-line;
+}
+
+.slotDescription img {
+    width: 14px;
+    height: 14px;
+    margin: 0 1px;
+    vertical-align: -2px;
+}
+
+.slotFooter {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 7px;
+    padding-top: 6px;
+    border-top: 1px solid var(--glass-border);
+}
+
+.slotStatsRow {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.slotStat {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.slotStatRight {
+    align-items: flex-end;
+    text-align: right;
+}
+
+.slotStatLabel {
+    color: var(--text-2);
+    font-size: 8px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.slotStatValue {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.slotPowerValue {
+    color: #f7cc3d;
+}
+
+.slotHealthValue {
+    color: #e22727;
+}
+
+.slotIdentity {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    text-align: center;
+}
+
+.slotCardType {
+    color: var(--text-2);
+    font-size: 9px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+.slotSpecies {
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--text-2);
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cost {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 2px;
+}
+
+.costIcon {
+    width: 20px;
+    height: 20px;
+    image-rendering: pixelated;
+    vertical-align: middle;
+}
+
+.helpText {
+    display: block;
+    margin-top: 8px;
+    color: var(--text-2);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.sectionHeading {
+    margin: 0 0 16px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid color-mix(in srgb, var(--accent, #9c59d1) 40%, var(--glass-border));
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.poolSection {
+    margin-top: 28px;
+}
+
+.poolHeader {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.poolCount {
+    color: var(--text-2);
+    font-size: 13px;
+}
+
+.filters {
+    display: grid;
+    grid-template-columns: minmax(210px, 1.5fr) repeat(6, minmax(110px, 1fr)) auto;
+    gap: 10px;
+    align-items: end;
+    margin-bottom: 8px;
+}
+
+.searchField {
+    min-width: 0;
+}
+
+.select {
+    width: 100%;
+}
+
+.filterActions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.filterButtons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.poolGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 20px;
+    align-items: start;
+}
+
+.poolCard {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.poolCard .addButton {
+    width: 100%;
+}
+
+@media (max-width: 1120px) {
+    .headerLayout {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 440px) minmax(0, 1fr);
+    }
+
+    .deckGrid {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+
+    .filters {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .searchField {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 900px) {
+    .headerLayout {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+            "title"
+            "import"
+            "summary";
+        gap: 12px;
+    }
+
+    .titleRow {
+        width: 100%;
+    }
+
+    .importBox {
+        max-width: none;
+        justify-self: stretch;
+    }
+
+    .sideSummary {
+        width: 100%;
+        max-width: none;
+    }
+
+    .summaryList {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 16px;
+    }
+
+    .summaryTotal {
+        margin-top: 0;
+        padding-top: 0 !important;
+        border-top: 0;
+    }
+
+    .deckGrid {
+        grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    .page {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+    .pageTitleInput.pageTitleInput {
+        font-size: 24px;
+    }
+
+    .filters {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .slotCard {
+        --slot-hover-scale: 1.16;
+        --slot-hover-lift: -2px;
+    }
+
+    .slotCard[data-hover-edge='left'] {
+        --slot-hover-shift-x: 4px;
+    }
+
+    .slotCard[data-hover-edge='right'] {
+        --slot-hover-shift-x: -4px;
+    }
+}
+
+/* Deck cards stay square even when the app-wide round-corners setting is on. */
+html[data-round='true'] .slotCard,
+html[data-round='true'] .slotCard * {
+    border-radius: 0 !important;
+}
+
+/* Deck-page card pool stays flat for performance (no tilt/reflection). */
+.poolCardFlat {
+    perspective: none !important;
+    cursor: default;
+}
+
+.poolCardFlatFace {
+    box-sizing: border-box;
+    transform: none !important;
+    -webkit-backface-visibility: visible !important;
+    backface-visibility: visible !important;
+}
+
+.poolCardFlatEdge {
+    opacity: 1 !important;
+    backface-visibility: visible !important;
+    -webkit-backface-visibility: visible !important;
+    transition: none !important;
+}

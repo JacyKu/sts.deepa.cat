@@ -27,37 +27,17 @@ import NotificationsBar from './_src/components/notificationsBar';
 import DevSiteBanner from './_src/components/devSiteBanner';
 import SanctionBanner from './_src/components/sanctionBanner';
 import SiteNav from './_src/components/headerTitle';
+import SiteSpriteStyles from './_src/components/siteSpriteStyles';
+import RouteLoadingBar from './_src/components/routeLoadingBar';
+import { buildColorblindBootScript, buildLookBootScript } from './_src/utils/themeBoot';
 
-// Runs before the first paint: mirrors the stored look (theme colours, round
-// corners, contrast, motion, font) onto <html> so a page never flashes the
-// default theme before the header's effect hydrates. Tiny and defensive -
-// localStorage can throw (private mode), in which case the CSS default wins.
-const LOOK_BOOT_SCRIPT = `
-(function () {
-    try {
-        var root = document.documentElement;
-        var stored = localStorage.getItem('theme');
-        var theme = stored;
-        if (stored === 'round') {
-            theme = 'dark';
-            root.setAttribute('data-round', 'true');
-        }
-        if (!theme) {
-            theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-        }
-        root.setAttribute('data-theme', theme);
-        if (localStorage.getItem('roundStyle') === '1') root.setAttribute('data-round', 'true');
-        var radius = parseInt(localStorage.getItem('roundRadius'), 10);
-        if (isFinite(radius)) root.style.setProperty('--round-radius', Math.max(0, Math.min(24, radius)) + 'px');
-        if (localStorage.getItem('contrast') === '1') root.setAttribute('data-contrast', 'high');
-        if (localStorage.getItem('reduceMotion') === '1') root.setAttribute('data-motion', 'off');
-        var font = localStorage.getItem('font');
-        if (font && ['ubuntu', 'dyslexia', 'minecraft', 'default', 'mono'].indexOf(font) !== -1) {
-            root.setAttribute('data-font', font);
-        }
-    } catch (e) {}
-})();
-`;
+// Runs before the first paint: mirrors the stored look (theme colours,
+// rounded corners, glass scheme/flag/accent, blob layout, contrast, motion,
+// font, colourblind filter) onto <html>/<body> so a page never flashes the
+// default look before the header's effect hydrates. Generated from the same
+// data the UI uses; defensive because localStorage can throw.
+const LOOK_BOOT_SCRIPT = buildLookBootScript();
+const COLORBLIND_BOOT_SCRIPT = buildColorblindBootScript();
 
 export const metadata = {
     title: {
@@ -127,23 +107,33 @@ export default async function StsLayout({ children }) {
                         __html: `try{var sc='${spooky ? '1' : '0'}';if(localStorage.getItem('sts.spookyGlobal')!==sc){localStorage.setItem('sts.spookyGlobal',sc);localStorage.setItem('sts.spookyDecorations',sc==='1'?'true':'false')}if(localStorage.getItem('sts.spookyDecorations')!=='true')document.documentElement.setAttribute('data-spooky-hidden','1')}catch(e){}`,
                     }}
                 />
-                <link rel="preconnect" href="https://fonts.googleapis.com" />
-                <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-                <link
-                    href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&family=Ubuntu+Mono:wght@400;700&display=swap"
-                    rel="stylesheet"
-                />
             </head>
             <body>
-                <link rel="stylesheet" href={base + '/spritesheets/_minecraft.css'} />
-                <link rel="stylesheet" href={base + '/spritesheets/_itemsheet.css'} />
-                <link rel="stylesheet" href={base + '/spritesheets/_charmsheet.css'} />
+                <svg
+                    id="sts-cb-filter-svg"
+                    width="0"
+                    height="0"
+                    style={{ position: 'absolute', display: 'none' }}
+                    aria-hidden="true"
+                    focusable="false"
+                >
+                    <filter id="sts-cb-filter">
+                        <feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0 1 0" />
+                    </filter>
+                </svg>
+                <script nonce={nonce} dangerouslySetInnerHTML={{ __html: COLORBLIND_BOOT_SCRIPT }} />
+                <SiteSpriteStyles />
                 <SpookyThemeProvider
                     enabled={spooky}
                     ending={spookyState.ending}
                     endedAt={spookyState.endedAt}
                     snow={snow}
                 >
+                    <div className="glass-backdrop" aria-hidden="true">
+                        {Array.from({ length: 6 }, (_, index) => (
+                            <span key={index} className="glass-blob" />
+                        ))}
+                    </div>
                     <SnowFall />
                     <SpookyCorners />
                     <div className="site-content" id="top">
@@ -170,6 +160,7 @@ export default async function StsLayout({ children }) {
                                                                                         >
                                                                                             <Header />
                                                                                         </SiteNav>
+                                                                                        <RouteLoadingBar />
                                                                                         <NotificationsBar />
                                                                                         <DevSiteBanner />
                                                                                         <SanctionBanner />
