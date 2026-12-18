@@ -1,25 +1,8 @@
 import React from 'react';
 import styles from '../../styles/BuilderHeader.module.css';
-import BuildEmojiText from '../buildEmojiText';
 import { stripSeahorseShortcode } from '../../utils/buildEmoji';
 import { decodeBuildName } from '../../utils/builder/buildUrlCodec';
 import { filterBadWords } from '../../utils/badWords';
-
-function EditIcon({ className, onClick }) {
-    return (
-        <svg
-            className={className}
-            viewBox="0 0 24 24"
-            width="35"
-            height="35"
-            fill="currentColor"
-            aria-hidden="true"
-            onClick={onClick}
-        >
-            <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
-        </svg>
-    );
-}
 
 function setDocumentTitle(name) {
     const text = stripSeahorseShortcode(name);
@@ -30,9 +13,6 @@ function setDocumentTitle(name) {
 // re-renders the (very large) BuildForm. This header keeps the displayed text
 // in local state while typing; only the commit writes the ref.
 export default function BuilderHeader(data) {
-    const [editing, setEditing] = React.useState(false);
-    const [loaded, setLoaded] = React.useState(false);
-    const [text, setText] = React.useState('Monumenta Builder');
     const [tempText, setTempText] = React.useState('Monumenta Builder');
     // The form only re-renders once per edit session, on the first keystroke.
     // Later keystrokes still update the ref so Save sees the latest name.
@@ -56,11 +36,9 @@ export default function BuilderHeader(data) {
                     tempName = name;
                 }
             }
-            setText(tempName);
             setTempText(tempName);
             data.buildNameRef.current = tempName;
             setDocumentTitle(tempName);
-            setLoaded(true);
         }
     }, [data.parentLoaded]);
 
@@ -69,46 +47,31 @@ export default function BuilderHeader(data) {
     React.useEffect(() => {
         if (!data.parentLoaded || !data.nameSignal) return;
         const name = data.buildNameRef.current || 'Monumenta Builder';
-        setText(name);
         setTempText(name);
         setDocumentTitle(name);
     }, [data.nameSignal]);
-
-    function editButtonClicked(e) {
-        setEditing(true);
-    }
-
-    function hasfocus(e) {
-        e.target.select();
-    }
 
     function keydown(e) {
         if (e.key === 'Enter') {
             e.preventDefault();
         }
         if (e.key === 'Enter' || e.key === 'Escape') {
-            stopEditing();
+            e.target.blur();
         }
     }
 
-    function lostfocus(e) {
-        stopEditing();
-    }
-
-    function stopEditing() {
+    function lostfocus() {
         // react state is async so i need... multiple layers of temporary text
         let reallyTempText = tempText;
         if (reallyTempText.trim() == '') {
             reallyTempText = 'Monumenta Builder';
         }
         setTempText(reallyTempText);
-        setText(reallyTempText);
         setDocumentTitle(reallyTempText);
         // Writes the ref (bad-word filtered) and notifies the form one final
         // time. Reset the typing flag for the next edit session.
         typingSignalSent.current = false;
         data.setBuildName(reallyTempText);
-        setEditing(false);
     }
 
     function textchanged(e) {
@@ -125,41 +88,25 @@ export default function BuilderHeader(data) {
         }
     }
 
-    function getPlaceholderBuildName() {
-        // temporarily puts the name until useState loads, everything else is populated, etc
-        try {
-            return decodeBuildName(data.build) || 'Monumenta Builder';
-        } catch (e) {
-            return 'Monumenta Builder';
-        }
-    }
-
     return (
         <span className={styles.builderHeader}>
-            {editing ? (
-                <span className={styles.nameEditWrap}>
-                    <input
-                        type="text"
-                        value={tempText}
-                        onChange={textchanged}
-                        onKeyDown={keydown}
-                        spellCheck="false"
-                        maxLength={NAME_LIMIT}
-                        className={styles.theTextbox}
-                        autoFocus
-                        onFocus={hasfocus}
-                        onBlur={lostfocus}
-                    />
-                    <span className={styles.nameCounter}>
-                        {tempText.length}/{NAME_LIMIT}
-                    </span>
+            <span className={styles.nameEditWrap}>
+                <input
+                    type="text"
+                    value={tempText}
+                    onChange={textchanged}
+                    onKeyDown={keydown}
+                    spellCheck="false"
+                    maxLength={NAME_LIMIT}
+                    className={styles.theTextbox}
+                    onBlur={lostfocus}
+                    aria-label="Build name"
+                    placeholder="Monumenta Builder"
+                />
+                <span className={styles.nameCounter} aria-hidden="true">
+                    {tempText.length}/{NAME_LIMIT}
                 </span>
-            ) : (
-                <h1 className={styles.builderHeaderText}>
-                    <BuildEmojiText text={loaded ? text : getPlaceholderBuildName()} />
-                </h1>
-            )}
-            <EditIcon className={styles.builderHeaderEditIcon} onClick={editButtonClicked} />
+            </span>
         </span>
     );
 }

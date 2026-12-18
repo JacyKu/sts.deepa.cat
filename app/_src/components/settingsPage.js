@@ -17,6 +17,12 @@ import { HEADER_TITLE_MAX, HEADER_TITLE_KEY, saveHeaderTitle } from './headerTit
 import { getInfusionInputMode, setInfusionInputMode, DEFAULT_INFUSION_INPUT_MODE } from '../utils/infusionPrefs';
 import { getDateFormat, setDateFormat } from '../utils/dateFormat';
 import {
+    DEFAULT_ITEM_CARD_COLORS,
+    applyItemCardStyle,
+    readItemCardStyle,
+    saveItemCardStyle,
+} from '../utils/itemCardStyle';
+import {
     applyThemeState,
     readThemeState,
     THEME_VALUES,
@@ -165,6 +171,7 @@ export default function SettingsPage() {
     const [headerTitle, setHeaderTitle] = React.useState('');
     const [infusionInput, setInfusionInput] = React.useState(DEFAULT_INFUSION_INPUT_MODE);
     const [dateFormat, setDateFormatState] = React.useState('');
+    const [itemCardStyle, setItemCardStyle] = React.useState({ background: '', border: '' });
 
     React.useEffect(() => {
         setThemeState(readThemeState());
@@ -185,6 +192,12 @@ export default function SettingsPage() {
 
     React.useEffect(() => {
         setDateFormatState(getDateFormat());
+    }, []);
+
+    React.useEffect(() => {
+        const style = readItemCardStyle();
+        applyItemCardStyle(style);
+        setItemCardStyle(style);
     }, []);
 
     React.useEffect(() => {
@@ -291,6 +304,14 @@ export default function SettingsPage() {
     function resetAccent() {
         if (!themeState.glassAccent) return;
         updateState({ glassAccent: '' });
+    }
+
+    function setItemCardColor(part, value) {
+        setItemCardStyle(saveItemCardStyle({ ...itemCardStyle, [part]: value }));
+    }
+
+    function resetItemCardColor(part) {
+        setItemCardStyle(saveItemCardStyle({ ...itemCardStyle, [part]: '' }));
     }
 
     function removeCustomColor(index) {
@@ -506,6 +527,49 @@ export default function SettingsPage() {
                             {t('settings.followScheme')}
                         </Button>
                     )}
+                </div>
+                <div className={styles.itemCardOptions}>
+                    <h4 className={styles.colourGroup}>{t('settings.itemCards.title')}</h4>
+                    <div className={styles.itemCardRow}>
+                        <label className={styles.colourPicker}>
+                            {t('settings.itemCards.background')}
+                            <input
+                                type="color"
+                                value={itemCardStyle.background || DEFAULT_ITEM_CARD_COLORS.background}
+                                onChange={(e) => setItemCardColor('background', e.target.value)}
+                                aria-label={t('settings.itemCards.background')}
+                            />
+                        </label>
+                        {itemCardStyle.background && (
+                            <Button
+                                size="sm"
+                                className={styles.colourRemove}
+                                onClick={() => resetItemCardColor('background')}
+                                aria-label={t('settings.itemCards.resetBackground')}
+                            >
+                                {t('common.reset')}
+                            </Button>
+                        )}
+                        <label className={styles.colourPicker}>
+                            {t('settings.itemCards.border')}
+                            <input
+                                type="color"
+                                value={itemCardStyle.border || DEFAULT_ITEM_CARD_COLORS.border}
+                                onChange={(e) => setItemCardColor('border', e.target.value)}
+                                aria-label={t('settings.itemCards.border')}
+                            />
+                        </label>
+                        {itemCardStyle.border && (
+                            <Button
+                                size="sm"
+                                className={styles.colourRemove}
+                                onClick={() => resetItemCardColor('border')}
+                                aria-label={t('settings.itemCards.resetBorder')}
+                            >
+                                {t('common.reset')}
+                            </Button>
+                        )}
+                    </div>
                 </div>
                 {glassActive && (
                     <div className={styles.glassColours}>

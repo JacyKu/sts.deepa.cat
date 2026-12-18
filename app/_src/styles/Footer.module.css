@@ -157,13 +157,18 @@
     background: var(--glass-1);
     backdrop-filter: blur(12px);
     border: 1px solid var(--glass-border);
-    box-shadow: var(--shadow-elevated);
+    box-shadow: none;
     max-width: 420px;
     width: 100%;
     padding: 24px;
     display: flex;
     flex-direction: column;
     gap: 12px;
+}
+
+.modal,
+.modal * {
+    box-shadow: none !important;
 }
 
 .modalTitle {

@@ -149,7 +149,6 @@
     padding: 0;
     height: 42px;
     flex: 1;
-    animation: background-pan 5s linear infinite;
     background: linear-gradient(to right, #3d3286, #2f4187, #3d3286);
     background-size: 200%;
     border: 2px solid rgba(61, 50, 134, 0.95);
@@ -174,7 +173,6 @@
     padding: 0;
     height: 42px;
     flex: 1;
-    animation: background-pan 5s linear infinite;
     background: linear-gradient(to right, #8c0b25, #a82a2a, #8c0b25);
     background-size: 200%;
     border: 2px solid rgba(140, 11, 37, 0.95);

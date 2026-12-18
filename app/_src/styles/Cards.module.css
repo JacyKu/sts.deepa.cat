@@ -104,6 +104,7 @@
     container-type: inline-size;
     aspect-ratio: 320 / 480;
     perspective: 1100px;
+    box-shadow: none;
     color: var(--text-1);
     cursor: pointer;
 }
@@ -340,7 +341,7 @@ html[data-round='true'] .card * {
 
 .headerArtifact .cardName,
 .headerSpell .cardName {
-    filter: none;
+    --game-color-mix: 100%;
     text-shadow:
         0 1px 2px rgba(0, 0, 0, 0.8),
         0 0 4px rgba(0, 0, 0, 0.45);
@@ -357,8 +358,8 @@ html[data-round='true'] .card * {
     text-overflow: ellipsis;
     white-space: nowrap;
     padding-bottom: 8px;
+    color: color-mix(in srgb, var(--game-color, currentColor) var(--game-color-mix, 100%), black);
     text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
-    filter: var(--game-text-filter);
 }
 
 .cardNameCompact {
@@ -461,11 +462,10 @@ html[data-round='true'] .card * {
 }
 
 .cardType {
-    color: var(--text-2);
+    color: color-mix(in srgb, var(--game-color, var(--text-2)) var(--game-color-mix, 100%), black);
     font-size: 12px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    filter: var(--game-text-filter);
 }
 
 .species {
@@ -509,17 +509,15 @@ html[data-round='true'] .card * {
 }
 
 .footerPower .statValue {
-    color: #f7cc3d;
-    filter: var(--game-text-filter);
+    color: color-mix(in srgb, #f7cc3d var(--game-color-mix, 100%), black);
 }
 
 .footerHealth .statValue {
-    color: #e22727;
-    filter: var(--game-text-filter);
+    color: color-mix(in srgb, #e22727 var(--game-color-mix, 100%), black);
 }
 
 .keyword {
-    filter: var(--game-text-filter);
+    color: color-mix(in srgb, var(--game-color, currentColor) var(--game-color-mix, 100%), black);
 }
 
 .manaIcon {

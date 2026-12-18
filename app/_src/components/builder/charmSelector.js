@@ -162,6 +162,16 @@ export default function CharmSelector({
     const { favouriteSet } = useItemFavourites();
     const charmName = (option) => (typeof option === 'object' ? option.label : itemData[option].name);
 
+    const equippedCharmKeys = React.useMemo(
+        () =>
+            new Set(
+                (charmNames || [])
+                    .map((name) => resolveCharmKey(itemData, name))
+                    .filter(Boolean)
+            ),
+        [charmNames, itemData]
+    );
+
     // Pin the user's favourited charms to the top of the selector. Favourites
     // are stored by display name, while options are keyed by full item keys
     // ("Event Horizon (orange_glazed_terracotta)"), so compare against the
@@ -169,14 +179,19 @@ export default function CharmSelector({
     // original order.
     const charmOptions = React.useMemo(() => {
         const options = Object.keys(itemData)
-            .filter((key) => itemData[key].type === 'Charm' && isCharmRelevant(key))
+            .filter(
+                (key) =>
+                    itemData[key].type === 'Charm' &&
+                    isCharmRelevant(key) &&
+                    !equippedCharmKeys.has(key)
+            )
             // Custom charms may be keyed by id (when the name collides with an
             // existing item); always show the charm's name in the selector.
             .map((key) => (itemData[key].isCustomItem ? { value: key, label: itemData[key].name } : key));
         options.sort((a, b) => Number(favouriteSet.has(charmName(b))) - Number(favouriteSet.has(charmName(a))));
         return options;
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [itemData, classSkillNames, specSkillNames, selectedClass, favouriteSet]);
+    }, [itemData, classSkillNames, specSkillNames, selectedClass, favouriteSet, equippedCharmKeys]);
 
     const maxPower = 12;
     const entries = charmNames || [];
@@ -277,10 +292,20 @@ export default function CharmSelector({
                     ></SelectInput>
                 </span>
             </div>
-            <div className={`${styles.powerStars} justify-content-center`}>
-                <span>{`${usedPower}/${maxPower} [`}</span>
-                <span className={styles.activeStars}>{'★'.repeat(usedPower)}</span>
-                <span>{`${'☆'.repeat(maxPower - usedPower)}]`}</span>
+            <div
+                className={`${styles.powerStars} justify-content-center`}
+                role="status"
+                aria-label={`${usedPower} of ${maxPower} charm points used, ${Math.max(maxPower - usedPower, 0)} unused`}
+            >
+                <span className={styles.powerCount}>
+                    <span className={styles.usedPowerCount}>{Math.min(usedPower, maxPower)}</span>
+                    <span className={styles.powerCountDivider}>/</span>
+                    <span>{maxPower}</span>
+                </span>
+                <span className={styles.powerStarRail} aria-hidden="true">
+                    <span className={styles.activeStars}>{'★'.repeat(Math.min(usedPower, maxPower))}</span>
+                    <span className={styles.unusedStars}>{'☆'.repeat(Math.max(maxPower - usedPower, 0))}</span>
+                </span>
             </div>
             {warn && (
                 <div className={`${styles.charmLockedWarn} mt-1`} role="alert">

@@ -13,6 +13,7 @@ const MasterworkableItemTile = dynamic(() => import('../items/masterworkableItem
 const CharmTile = dynamic(() => import('../items/charmTile'));
 const ConsumableTile = dynamic(() => import('../items/consumableTile'));
 import BuildImportBar from './buildImportBar';
+import { Button } from '../ui';
 import SavedSetsPanel from './savedSetsPanel';
 import BuilderHeader from '../items/builderHeader';
 import MarkdownText from '../markdownText';
@@ -67,9 +68,7 @@ import { getEnabledSkillCalcs, setEnabledSkillCalcs } from '../../utils/skillCal
 import {
     builderPotionsValue,
     getBuilderPotions,
-    isBuilderPotionsEnabled,
     setBuilderPotions,
-    setBuilderPotionsEnabled,
 } from '../../utils/builderPotionPrefs';
 import charmSelectorStyles from '../../styles/CharmSelector.module.css';
 
@@ -99,6 +98,43 @@ function StatCardTitle({ identifier, hint }) {
                 <span className={styles.enchantTooltipText}>{t(hint)}</span>
             </span>
         </h5>
+    );
+}
+
+const COLLAPSE_SECTION_MS = 300;
+
+function CollapsibleSection({ open, className = '', children }) {
+    const [rendered, setRendered] = React.useState(open);
+    const [expanded, setExpanded] = React.useState(open);
+
+    React.useEffect(() => {
+        let frame = 0;
+        let timer = 0;
+        if (open) {
+            setRendered(true);
+            frame = requestAnimationFrame(() => setExpanded(true));
+        } else {
+            setExpanded(false);
+            if (rendered) timer = window.setTimeout(() => setRendered(false), COLLAPSE_SECTION_MS);
+        }
+        return () => {
+            if (frame) cancelAnimationFrame(frame);
+            if (timer) window.clearTimeout(timer);
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [open]);
+
+    return (
+        <div
+            className={`${styles.collapseSection}${expanded ? ` ${styles.collapseSectionOpen}` : ''}${
+                className ? ` ${className}` : ''
+            }`}
+            data-page-motion="skip"
+            aria-hidden={!open}
+            inert={open ? undefined : ''}
+        >
+            <div className={styles.collapseSectionInner}>{rendered ? children : null}</div>
+        </div>
     );
 }
 
@@ -1369,14 +1405,13 @@ export default function BuildForm({
     // each add; the picks render as item cards below it. The toggle before the
     // title turns the preview off without clearing the picks.
     const [potions, setPotions] = React.useState([]);
-    const [potionsEnabled, setPotionsEnabledState] = React.useState(true);
+    const [potionsOpen, setPotionsOpen] = React.useState(false);
     React.useEffect(() => {
         // Loaded after mount so the server render has no selection; the list
-        // and the enabled flag are applied by the restore calculation (which
-        // reads the stored preferences).
+        // is applied by the restore calculation (which reads the stored
+        // preferences).
         const stored = getBuilderPotions();
         if (stored.length > 0) setPotions(stored);
-        setPotionsEnabledState(isBuilderPotionsEnabled());
     }, []);
 
     // Skill/spec calculation toggles: every calculation starts off and the row
@@ -4035,14 +4070,6 @@ export default function BuildForm({
         recalcBuildStats({ potions: JSON.stringify(next) });
     }
 
-    // Turn the preview on/off without touching the picks; remembered per
-    // browser like the selection itself.
-    function togglePotionsEnabled(enabled) {
-        setPotionsEnabledState(enabled);
-        setBuilderPotionsEnabled(enabled);
-        recalcBuildStats({ potions: enabled ? JSON.stringify(potions) : '[]' });
-    }
-
     // --- Experimental skill/spec calculations ---
     // Entries for the row below the stat toggles: calculations for skills that
     // have at least one point (and for the current spec's passives).
@@ -4179,6 +4206,9 @@ export default function BuildForm({
     // Hidden stat cards (per browser, all shown by default). Loaded after mount
     // so the server render matches.
     const [hiddenStatCards, setHiddenStatCards] = React.useState([]);
+    const [statCardTogglesOpen, setStatCardTogglesOpen] = React.useState(false);
+    const [skillsOpen, setSkillsOpen] = React.useState(true);
+    const [specSkillsOpen, setSpecSkillsOpen] = React.useState(true);
     React.useEffect(() => {
         setHiddenStatCards(getHiddenStatCardsPreference());
     }, []);
@@ -4627,24 +4657,35 @@ export default function BuildForm({
     // printed on the card, like the items page). The picker clears after each
     // add; the × on a card removes it.
     const potionsSection = (
-        <>
-            <div className="row mb-1">
-                <div className="col-12">
-                    <div className={`${charmSelectorStyles.listSelectorContainer} p-1`}>
-                        <p className={`${charmSelectorStyles.name} m-0 mb-1`}>
-                            <label className={styles.potionEnable}>
-                                <input
-                                    type="checkbox"
-                                    checked={potionsEnabled}
-                                    onChange={(e) => togglePotionsEnabled(e.target.checked)}
-                                    aria-label={t('builder.potions.enable')}
-                                />
-                            </label>
-                            <TranslatableText identifier="builder.potions.select"></TranslatableText>
-                            <span className={styles.experimentalBadge}>{t('items.changes.experimental')}</span>
-                        </p>
-                        <div className={`${charmSelectorStyles.listSelectorInputs} justify-content-center`}>
-                            {potionsEnabled && (
+        <div className={`${styles.toggleRow} ${styles.potionsToggleRow} row justify-content-center pt-1 mb-1 g-1`}>
+            <button
+                type="button"
+                className={styles.statCardsToggleButton}
+                onClick={() => setPotionsOpen((open) => !open)}
+                aria-expanded={potionsOpen}
+                aria-controls="potions-dropdown-body"
+            >
+                <span
+                    className={`${styles.statCardsToggleChevron}${
+                        potionsOpen ? ` ${styles.statCardsToggleChevronOpen}` : ''
+                    }`}
+                    aria-hidden="true"
+                >
+                    &#9656;
+                </span>
+                <TranslatableText identifier="builder.potions.select" />
+            </button>
+            <div
+                id="potions-dropdown-body"
+                className={`${styles.statCardsToggleBody}${
+                    potionsOpen ? ` ${styles.statCardsToggleBodyOpen}` : ''
+                }`}
+                inert={potionsOpen ? undefined : ''}
+            >
+                <div className={`${styles.statCardsToggleInner} ${styles.potionsDropdownInner}`}>
+                    <div className={styles.potionsDropdownContent}>
+                        <div className={`${charmSelectorStyles.listSelectorContainer} p-1`}>
+                            <div className={`${charmSelectorStyles.listSelectorInputs} justify-content-center`}>
                                 <span className={charmSelectorStyles.entryInput}>
                                     <SelectInput
                                         name="potionPicker"
@@ -4653,37 +4694,33 @@ export default function BuildForm({
                                         sortableStats={potionNames}
                                     />
                                 </span>
-                            )}
+                            </div>
+                        </div>
+                        <div className="row justify-content-center mb-1">
+                            {selectedPotionItems.map((item) => (
+                                <div className={`col-auto ${styles.builderCol}`} key={item.name}>
+                                    <div className={styles.charmCardWrap}>
+                                        <ConsumableTile item={item} />
+                                        <button
+                                            type="button"
+                                            className={styles.charmRemoveButton}
+                                            onClick={() => removePotion(item.name)}
+                                            aria-label={`${t('common.remove')} ${item.name}`}
+                                            title={t('builder.potions.remove')}
+                                        >
+                                            &times;
+                                        </button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                        <div className={`${styles.potionNote} mb-1`}>
+                            <TranslatableText identifier="builder.potions.notSaved"></TranslatableText>
                         </div>
                     </div>
                 </div>
             </div>
-            {potionsEnabled && (
-                <>
-                    <div className="row justify-content-center mb-1">
-                        {selectedPotionItems.map((item) => (
-                            <div className={`col-auto ${styles.builderCol}`} key={item.name}>
-                                <div className={styles.charmCardWrap}>
-                                    <ConsumableTile item={item} />
-                                    <button
-                                        type="button"
-                                        className={styles.charmRemoveButton}
-                                        onClick={() => removePotion(item.name)}
-                                        aria-label={`${t('common.remove')} ${item.name}`}
-                                        title={t('builder.potions.remove')}
-                                    >
-                                        ×
-                                    </button>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                    <p className={`${styles.potionNote} mb-1`}>
-                        <TranslatableText identifier="builder.potions.notSaved"></TranslatableText>
-                    </p>
-                </>
-            )}
-        </>
+        </div>
     );
 
     // Collapsible charm stat summary (stays with the charm section).
@@ -4732,7 +4769,7 @@ export default function BuildForm({
 
     const tailSections = (
         <>
-            <div className="row justify-content-center pt-1 mb-1 g-1">
+            <div className={`${styles.toggleRow} row justify-content-center pt-1 mb-1 g-1`}>
                 <TranslatableText
                     identifier="builder.misc.situationals"
                     className="text-center mb-1"
@@ -4746,7 +4783,7 @@ export default function BuildForm({
                     t
                 )}
             </div>
-            <div className="d-flex justify-content-center flex-wrap align-items-start mb-1">
+            <div className="d-flex justify-content-center flex-wrap align-items-start mb-0">
                 <HealthControls
                     value={statInputs.health}
                     onSchedule={scheduleStatsRecalc}
@@ -4803,80 +4840,94 @@ export default function BuildForm({
                 />
                 {/* Selected potion/food buffs; the stat calculation and its
                     cache signature read this like the other inputs. */}
-                <input type="hidden" name="potions" value={potionsEnabled ? JSON.stringify(potions) : '[]'} />
+                <input type="hidden" name="potions" value={JSON.stringify(potions)} />
             </div>
-            <div className="row pt-1">
-                <span className="text-center text-danger fs-2 fw-bold">
-                    {stats.corruption > 1 ? (
+            {stats.corruption > 1 && (
+                <div className="row pt-1">
+                    <span className="text-center text-danger fs-2 fw-bold">
                         <TranslatableText identifier="builder.errors.corruption"></TranslatableText>
-                    ) : (
-                        ''
-                    )}
-                </span>
-            </div>
-            <div className="row py-1">
-                <span className="text-center text-danger fs-2 fw-bold">
-                    {stats.twoHanded && !stats.weightless && stats.itemNames.offhand != 'None' ? (
+                    </span>
+                </div>
+            )}
+            {stats.twoHanded && !stats.weightless && stats.itemNames.offhand != 'None' && (
+                <div className="row py-1">
+                    <span className="text-center text-danger fs-2 fw-bold">
                         <TranslatableText identifier="builder.errors.twoHanded"></TranslatableText>
-                    ) : (
-                        ''
-                    )}
-                </span>
-            </div>
+                    </span>
+                </div>
+            )}
             {potionsSection}
-            <div className="row mb-1 justify-content-center">
-                <div className="col-auto">
-                    <label className={`${styles.delveToggle} ${multipliersOpen ? styles.delveToggleActive : ''}`}>
-                        <input
-                            type="checkbox"
-                            checked={multipliersOpen}
-                            onChange={(e) => setMultipliersOpen(e.target.checked)}
-                            aria-label={t('builder.misc.extraMultipliers')}
-                        />
-                        {t('builder.misc.multipliers')}
-                    </label>
-                </div>
-            </div>
-            <div className="row mb-1 justify-content-center" style={multipliersOpen ? undefined : { display: 'none' }}>
-                <div className="col-12 col-md-6 col-lg-2">
-                    <ListSelector
-                        key={`damage-${multiplierListKey}`}
-                        update={damageMultipliersChanged}
-                        translatableName="builder.multipliers.damage"
-                        description={t('builder.multipliers.damage.description')}
-                    ></ListSelector>
-                </div>
-                <div className="col-12 col-md-6 col-lg-2">
-                    <ListSelector
-                        key={`resistance-${multiplierListKey}`}
-                        update={resistanceMultipliersChanged}
-                        translatableName="builder.multipliers.resistance"
-                        description={t('builder.multipliers.resistance.description')}
-                    ></ListSelector>
-                </div>
-                <div className="col-12 col-md-6 col-lg-2">
-                    <ListSelector
-                        key={`health-${multiplierListKey}`}
-                        update={healthMultipliersChanged}
-                        translatableName="builder.multipliers.health"
-                        description={t('builder.multipliers.health.description')}
-                    ></ListSelector>
-                </div>
-                <div className="col-12 col-md-6 col-lg-2">
-                    <ListSelector
-                        key={`speed-${multiplierListKey}`}
-                        update={speedMultipliersChanged}
-                        translatableName="builder.multipliers.speed"
-                        description={t('builder.multipliers.speed.description')}
-                    ></ListSelector>
-                </div>
-                <div className="col-12 col-md-6 col-lg-2">
-                    <ListSelector
-                        key={`attackSpeed-${multiplierListKey}`}
-                        update={attackSpeedMultipliersChanged}
-                        translatableName="builder.multipliers.attackSpeed"
-                        description={t('builder.multipliers.attackSpeed.description')}
-                    ></ListSelector>
+            <div className={`${styles.toggleRow} ${styles.multipliersToggleRow} row justify-content-center pt-1 mb-1 g-1`}>
+                <button
+                    type="button"
+                    className={styles.statCardsToggleButton}
+                    onClick={() => setMultipliersOpen((open) => !open)}
+                    aria-expanded={multipliersOpen}
+                    aria-controls="multipliers-dropdown-body"
+                >
+                    <span
+                        className={`${styles.statCardsToggleChevron}${
+                            multipliersOpen ? ` ${styles.statCardsToggleChevronOpen}` : ''
+                        }`}
+                        aria-hidden="true"
+                    >
+                        &#9656;
+                    </span>
+                    {t('builder.misc.multipliers')}
+                </button>
+                <div
+                    id="multipliers-dropdown-body"
+                    className={`${styles.statCardsToggleBody}${
+                        multipliersOpen ? ` ${styles.statCardsToggleBodyOpen}` : ''
+                    }`}
+                    inert={multipliersOpen ? undefined : ''}
+                >
+                    <div className={`${styles.statCardsToggleInner} ${styles.multipliersDropdownInner}`}>
+                        <div className={styles.multipliersDropdownContent}>
+                            <div className="row mb-1 justify-content-center">
+                                <div className="col-12 col-md-6 col-lg-2">
+                                    <ListSelector
+                                        key={`damage-${multiplierListKey}`}
+                                        update={damageMultipliersChanged}
+                                        translatableName="builder.multipliers.damage"
+                                        description={t('builder.multipliers.damage.description')}
+                                    ></ListSelector>
+                                </div>
+                                <div className="col-12 col-md-6 col-lg-2">
+                                    <ListSelector
+                                        key={`resistance-${multiplierListKey}`}
+                                        update={resistanceMultipliersChanged}
+                                        translatableName="builder.multipliers.resistance"
+                                        description={t('builder.multipliers.resistance.description')}
+                                    ></ListSelector>
+                                </div>
+                                <div className="col-12 col-md-6 col-lg-2">
+                                    <ListSelector
+                                        key={`health-${multiplierListKey}`}
+                                        update={healthMultipliersChanged}
+                                        translatableName="builder.multipliers.health"
+                                        description={t('builder.multipliers.health.description')}
+                                    ></ListSelector>
+                                </div>
+                                <div className="col-12 col-md-6 col-lg-2">
+                                    <ListSelector
+                                        key={`speed-${multiplierListKey}`}
+                                        update={speedMultipliersChanged}
+                                        translatableName="builder.multipliers.speed"
+                                        description={t('builder.multipliers.speed.description')}
+                                    ></ListSelector>
+                                </div>
+                                <div className="col-12 col-md-6 col-lg-2">
+                                    <ListSelector
+                                        key={`attackSpeed-${multiplierListKey}`}
+                                        update={attackSpeedMultipliersChanged}
+                                        translatableName="builder.multipliers.attackSpeed"
+                                        description={t('builder.multipliers.attackSpeed.description')}
+                                    ></ListSelector>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -4911,8 +4962,8 @@ export default function BuildForm({
                                 <div className={styles.buildNotesActions}>
                                     {canEditNotes ? (
                                         <>
-                                            <button
-                                                type="button"
+                                            <Button
+                                                variant="action"
                                                 className={styles.shareButton}
                                                 onClick={saveNotes}
                                                 disabled={notesSaveState === 'saving'}
@@ -4922,7 +4973,7 @@ export default function BuildForm({
                                                     : notesSaveState === 'saved'
                                                       ? t('builder.notes.saved')
                                                       : t('builder.notes.saveNotes')}
-                                            </button>
+                                            </Button>
                                             {notesSaveState === 'saved' && (
                                                 <span className={styles.buildNotesSaved}>
                                                     {t('builder.notes.savedMessage')}
@@ -5198,14 +5249,14 @@ export default function BuildForm({
                                 </div>
                             )}
                             <div className="ms-3 d-flex align-items-center">
-                                <button
-                                    type="button"
+                                <Button
+                                    variant="action"
                                     className={styles.detectButton}
                                     onClick={detectFromGear}
                                     title={t('builder.misc.detectHint')}
                                 >
                                     {t('builder.misc.detect')}
-                                </button>
+                                </Button>
                             </div>
                         </div>
                     </div>
@@ -5278,14 +5329,13 @@ export default function BuildForm({
                     </button>
                     <div className={styles.builderImportBody} id="builder-import-sets">
                         <BuildImportBar embedded />
-                        <button
-                            type="button"
+                        <Button
                             className={styles.setsOpenButton}
                             onClick={() => setSetsOpen(true)}
                             aria-haspopup="dialog"
                         >
                             {t('builder.sets.skillSets')}
-                        </button>
+                        </Button>
                     </div>
                 </div>
             </div>
@@ -5322,12 +5372,29 @@ export default function BuildForm({
                 </div>
             )}
 
-            {!czOpen && gameClass != 'none' && (
+            <CollapsibleSection open={!czOpen && gameClass != 'none'} className={styles.skillsSelectionCollapse}>
                 <div className="row justify-content-center pt-1 mb-1">
                     <div className="col-12">
                         <div className={styles.skillsSection}>
+                            <div className={styles.skillsBlock} data-open={skillsOpen ? 'true' : 'false'}>
                             <div className={styles.skillsHeader}>
-                                <span className={styles.skillsTitle}>{t('builder.skills.title')}</span>{' '}
+                                <button
+                                    type="button"
+                                    className={styles.skillsHeadingButton}
+                                    onClick={() => setSkillsOpen((open) => !open)}
+                                    aria-expanded={skillsOpen}
+                                    aria-controls="class-skills-body"
+                                >
+                                    <span
+                                        className={`${styles.skillsToggleChevron}${
+                                            skillsOpen ? ` ${styles.skillsToggleChevronOpen}` : ''
+                                        }`}
+                                        aria-hidden="true"
+                                    >
+                                        &#9656;
+                                    </span>
+                                    <span className={styles.skillsTitle}>{t('builder.skills.title')}</span>
+                                </button>
                                 <span className={styles.skillTotal}>
                                     {Object.values(skillPoints).reduce((sum, pts) => sum + pts, 0)} / {MAX_SKILL_POINTS}{' '}
                                     {t('builder.skills.pointsSpent')}
@@ -5356,6 +5423,14 @@ export default function BuildForm({
                                     {t('builder.skills.clearAll')}
                                 </button>
                             </div>
+                            <div
+                                id="class-skills-body"
+                                className={`${styles.skillsCollapse}${
+                                    skillsOpen ? ` ${styles.skillsCollapseOpen}` : ''
+                                }`}
+                                inert={skillsOpen ? undefined : ''}
+                            >
+                                <div className={styles.skillsCollapseInner}>
                             {!skillsData ? (
                                 <div className={styles.skillsLoading}>{t('builder.skills.loading')}</div>
                             ) : (
@@ -5473,25 +5548,36 @@ export default function BuildForm({
                                     })}
                                 </div>
                             )}
-                        </div>
-                    </div>
-                </div>
-            )}
-            {(!czOpen && gameClass == 'none') || !spec || currentSpecSkills.length === 0 ? (
-                ''
-            ) : (
-                <div className="row justify-content-center mb-1">
-                    <div className="col-12">
-                        <div className={styles.skillsSection}>
+                                </div>
+                            </div>
+                            </div>
+                            <CollapsibleSection open={Boolean(spec && currentSpecSkills.length > 0)} className={styles.specSkillsCollapse}>
+                                <div className={`${styles.skillsBlock} ${styles.specSkillsBlock}`} data-open={specSkillsOpen ? 'true' : 'false'}>
                             <div className={styles.skillsHeader}>
-                                <span className={styles.skillsTitle}>
-                                    <span className={styles.enchantTooltip}>
-                                        {spec} {t('database.filters.spec')}
-                                        {specPassiveTooltip && (
-                                            <span className={styles.enchantTooltipText}>{specPassiveTooltip}</span>
-                                        )}
+                                <button
+                                    type="button"
+                                    className={styles.skillsHeadingButton}
+                                    onClick={() => setSpecSkillsOpen((open) => !open)}
+                                    aria-expanded={specSkillsOpen}
+                                    aria-controls="spec-skills-body"
+                                >
+                                    <span
+                                        className={`${styles.skillsToggleChevron}${
+                                            specSkillsOpen ? ` ${styles.skillsToggleChevronOpen}` : ''
+                                        }`}
+                                        aria-hidden="true"
+                                    >
+                                        &#9656;
                                     </span>
-                                </span>
+                                    <span className={styles.skillsTitle}>
+                                        <span className={styles.enchantTooltip}>
+                                            {spec} {t('database.filters.spec')}
+                                            {specPassiveTooltip && (
+                                                <span className={styles.enchantTooltipText}>{specPassiveTooltip}</span>
+                                            )}
+                                        </span>
+                                    </span>
+                                </button>
                                 <span className={styles.skillTotal}>
                                     {Object.values(specSkillPoints).reduce((sum, pts) => sum + pts, 0)} /{' '}
                                     {MAX_SPEC_POINTS} {t('builder.skills.specPointsSpent')}
@@ -5501,6 +5587,14 @@ export default function BuildForm({
                                     <span className="text-danger fw-bold">{t('builder.skills.tooManySpecPoints')}</span>
                                 )}
                             </div>
+                            <div
+                                id="spec-skills-body"
+                                className={`${styles.skillsCollapse}${
+                                    specSkillsOpen ? ` ${styles.skillsCollapseOpen}` : ''
+                                }`}
+                                inert={specSkillsOpen ? undefined : ''}
+                            >
+                                <div className={styles.skillsCollapseInner}>
                             <div className={styles.skillsGrid}>
                                 {specSkillList.map((skill) => {
                                     const maxPoints = skillLevelCount(skill);
@@ -5586,10 +5680,14 @@ export default function BuildForm({
                                     );
                                 })}
                             </div>
+                                </div>
+                            </div>
+                                </div>
+                            </CollapsibleSection>
                         </div>
                     </div>
                 </div>
-            )}
+            </CollapsibleSection>
             {czOpen && (
                 <div className="row justify-content-center pt-1 mb-1">
                     <div className="col-12">
@@ -5722,10 +5820,10 @@ export default function BuildForm({
                     </div>
                 </div>
             )}
-            <div className="row justify-content-center mb-1">
-                <div className="col-4 col-md-3 col-lg-2 text-center">
-                    <button
-                        type="button"
+            <div className={styles.builderActionRow}>
+                <div className={styles.builderActionCol}>
+                    <Button
+                        variant="action"
                         className={styles.shareButton}
                         id="copyLinkForDiscord"
                         onClick={copyBuildDiscord}
@@ -5737,11 +5835,11 @@ export default function BuildForm({
                             : hasUnsavedEdits()
                               ? t('builder.buttons.copyNewLinkForDiscord')
                               : t('builder.buttons.copyLinkForDiscord')}
-                    </button>
+                    </Button>
                 </div>
-                <div className="col-4 col-md-3 col-lg-2 text-center">
-                    <button
-                        type="button"
+                <div className={styles.builderActionCol}>
+                    <Button
+                        variant="action"
                         className={styles.shareButton}
                         id="copyLink"
                         onClick={copyShareLink}
@@ -5753,11 +5851,11 @@ export default function BuildForm({
                             : hasUnsavedEdits()
                               ? t('builder.buttons.copyNewLink')
                               : t('builder.buttons.copyLink')}
-                    </button>
+                    </Button>
                 </div>
-                <div className="col-4 col-md-3 col-lg-2 text-center">
-                    <button
-                        type="button"
+                <div className={styles.builderActionCol}>
+                    <Button
+                        variant="action"
                         className={styles.shareButton}
                         id="saveBuild"
                         onClick={() => saveBuildToServer(false, replica)}
@@ -5775,12 +5873,12 @@ export default function BuildForm({
                             : hasUnsavedEdits()
                               ? t('builder.buttons.unsaved')
                               : t('builder.buttons.saved')}
-                    </button>
+                    </Button>
                 </div>
                 {activeBuildId && (
-                    <div className="col-4 col-md-3 col-lg-2 text-center">
-                        <button
-                            type="button"
+                    <div className={styles.builderActionCol}>
+                        <Button
+                            variant="action"
                             className={styles.shareButton}
                             id="copyToNewBuild"
                             onClick={copyToNewBuild}
@@ -5788,18 +5886,19 @@ export default function BuildForm({
                             title={t('builder.buttons.copyToNewBuildTitle')}
                         >
                             {t('builder.buttons.copyToNewBuild')}
-                        </button>
+                        </Button>
                     </div>
                 )}
-                <div className="col-4 col-md-3 col-lg-2 text-center">
-                    <input
-                        type="button"
+                <div className={styles.builderActionCol}>
+                    <Button
+                        variant="reset"
                         className={styles.resetButton}
-                        value={resetConfirm ? t('common.confirm') : t('common.reset')}
                         onClick={handleResetClick}
                         aria-label={t('builder.buttons.resetBuild')}
                         title={t('builder.buttons.resetHint')}
-                    />
+                    >
+                        {resetConfirm ? t('common.confirm') : t('common.reset')}
+                    </Button>
                 </div>
             </div>
             <p className={styles.saveStatus} role="status">
@@ -5904,34 +6003,59 @@ export default function BuildForm({
                             {regionValue >= 3 && Object.keys(charmTotals).length > 0 && charmStatsSection}
                         </>
                     )}
-                    <div className="row justify-content-center pt-1 mb-1 g-1">
-                        <TranslatableText
-                            identifier="builder.misc.statCards"
-                            className="text-center mb-1"
-                        ></TranslatableText>
-                        {STAT_CARD_KEYS.map((key) => {
-                            const visible = !hiddenStatCards.includes(key);
-                            return (
-                                <div className="col-auto" key={`${key}-${visible ? 'on' : 'off'}`}>
-                                    <CheckboxWithLabel
-                                        inputName={key}
-                                        name={
-                                            key === 'drhn'
-                                                ? `${t(STAT_CARD_LABELS[key])} ${t(STAT_CARD_LABELS[key] + '.sub')}`
-                                                : t(STAT_CARD_LABELS[key])
-                                        }
-                                        checked={visible}
-                                        onChange={() => toggleStatCardVisibility(key)}
-                                    />
-                                </div>
-                            );
-                        })}
+                    <div className={`${styles.toggleRow} ${styles.statCardsToggleRow} row justify-content-center pt-1 mb-1 g-1`}>
+                        <button
+                            type="button"
+                            className={styles.statCardsToggleButton}
+                            onClick={() => setStatCardTogglesOpen((open) => !open)}
+                            aria-expanded={statCardTogglesOpen}
+                            aria-controls="stat-card-toggles"
+                        >
+                            <span
+                                className={`${styles.statCardsToggleChevron}${
+                                    statCardTogglesOpen ? ` ${styles.statCardsToggleChevronOpen}` : ''
+                                }`}
+                                aria-hidden="true"
+                            >
+                                &#9656;
+                            </span>
+                            <TranslatableText identifier="builder.misc.statCards" />
+                        </button>
+                        <div
+                            id="stat-card-toggles"
+                            className={`${styles.statCardsToggleBody}${
+                                statCardTogglesOpen ? ` ${styles.statCardsToggleBodyOpen}` : ''
+                            }`}
+                            inert={statCardTogglesOpen ? undefined : ''}
+                        >
+                            <div className={styles.statCardsToggleInner}>
+                                {STAT_CARD_KEYS.map((key) => {
+                                    const visible = !hiddenStatCards.includes(key);
+                                    return (
+                                        <div
+                                            className={styles.statCardsToggleItem}
+                                            key={`${key}-${visible ? 'on' : 'off'}`}
+                                        >
+                                            <CheckboxWithLabel
+                                                inputName={key}
+                                                name={
+                                                    key === 'drhn'
+                                                        ? `${t(STAT_CARD_LABELS[key])} ${t(STAT_CARD_LABELS[key] + '.sub')}`
+                                                        : t(STAT_CARD_LABELS[key])
+                                                }
+                                                checked={visible}
+                                                onChange={() => toggleStatCardVisibility(key)}
+                                            />
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
                     </div>
-                    {(skillCalcRow.length > 0 || specPassiveInfo) && (
-                        <div className="row justify-content-center pt-1 mb-1 g-1">
+                    <CollapsibleSection open={Boolean(skillCalcRow.length > 0 || specPassiveInfo)}>
+                        <div className={`${styles.toggleRow} row justify-content-center pt-1 mb-1 g-1`}>
                             <span className="text-center mb-1">
-                                <TranslatableText identifier="builder.skillCalcs.title"></TranslatableText>{' '}
-                                <span className={styles.experimentalBadge}>{t('items.changes.experimental')}</span>
+                                <TranslatableText identifier="builder.skillCalcs.title"></TranslatableText>
                             </span>
                             {skillCalcRow.map(({ entry }) => {
                                 const enabled = enabledSkillCalcs.includes(entry.id);
@@ -5982,7 +6106,7 @@ export default function BuildForm({
                             })}
                             {specPassiveChip}
                         </div>
-                    )}
+                    </CollapsibleSection>
                     <div
                         className={
                             splitLayout

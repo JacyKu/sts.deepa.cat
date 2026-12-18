@@ -177,7 +177,12 @@ function pushKeywordText(nodes, text) {
             continue;
         }
         nodes.push(
-            <span key={nodes.length} className={styles.keyword} style={{ color }} data-keyword={piece}>
+            <span
+                key={nodes.length}
+                className={styles.keyword}
+                style={{ '--game-color': color }}
+                data-keyword={piece}
+            >
                 {piece}
             </span>
         );
@@ -423,7 +428,7 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
                                 <header className={styles.cardHeader}>
                                     <h2
                                         className={`${styles.cardName} ${nameClass}`}
-                                        style={{ color: nameColor }}
+                                        style={nameColor && nameColor !== 'inherit' ? { '--game-color': nameColor } : undefined}
                                         title={card.name}
                                     >
                                         {card.name}
@@ -469,7 +474,11 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
                                         <div className={styles.cardMeta}>
                                             <span
                                                 className={styles.cardType}
-                                                style={{ color: typeColor }}
+                                                style={
+                                                    typeColor && typeColor !== 'inherit'
+                                                        ? { '--game-color': typeColor }
+                                                        : undefined
+                                                }
                                                 title={`${TYPE_HELP[card.type] || ''} ${TIER_HELP[card.tier] || ''}`.trim()}
                                             >
                                                 {card.tierRaw || `${card.tier} ${card.type}`}

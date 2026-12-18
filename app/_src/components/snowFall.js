@@ -8,7 +8,7 @@ import { useSnowTheme } from './spookyThemeContext';
 // decorative: the overlay ignores pointer events, is hidden from assistive
 // tech, and respects the site's reduced-motion preference. Flakes are
 // generated after mount so the server and client never disagree.
-const FLAKE_COUNT = 55;
+const FLAKE_COUNT = 28;
 
 function makeFlakes(count) {
     return Array.from({ length: count }, (_, index) => ({

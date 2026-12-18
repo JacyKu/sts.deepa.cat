@@ -153,6 +153,10 @@ export function buildLookBootScript() {
             }
         }
         if (accent) root.style.setProperty('--accent', accent);
+        var itemCardBg = (get('itemCardBackground') || '').trim();
+        if (HEX.test(itemCardBg)) root.style.setProperty('--item-card-background', itemCardBg.toLowerCase());
+        var itemCardBorder = (get('itemCardBorder') || '').trim();
+        if (HEX.test(itemCardBorder)) root.style.setProperty('--item-card-border', itemCardBorder.toLowerCase());
         if (glass) root.style.setProperty('--glass-angle', Math.round(115 + Math.random() * 40) + 'deg');
 
         var i;

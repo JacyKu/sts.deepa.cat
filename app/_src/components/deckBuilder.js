@@ -96,7 +96,7 @@ function pushKeywordText(nodes, text) {
             <span
                 key={`keyword-${nodes.length}`}
                 className={cardStyles.keyword}
-                style={{ color }}
+                style={{ '--game-color': color }}
                 data-keyword={word}
             >
                 {word}
@@ -335,7 +335,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
             if (count > 0) nextDeck[card.id] = count;
         }
         setDeck(nextDeck);
-        setDeckName(String(payload.name ?? payload.n ?? '').slice(0, 60));
+        setDeckName(String(payload.name ?? payload.n ?? '').slice(0, 50));
         setStandardRules(payload.standardRules !== false && payload.s !== 0 && payload.s !== false);
         return true;
     }
@@ -904,17 +904,22 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
         <Page className={styles.page}>
             <div className={styles.headerLayout}>
             <div className={styles.titleRow}>
-                <Input
-                    className={styles.pageTitleInput}
-                    value={deckName}
-                    onChange={(event) => {
-                        setDeckName(event.target.value.slice(0, 60));
-                        markDirty();
-                    }}
-                    placeholder="Deck name"
-                    maxLength={60}
-                    aria-label="Deck name"
-                />
+                <div className={styles.pageTitleWrap}>
+                    <Input
+                        className={styles.pageTitleInput}
+                        value={deckName}
+                        onChange={(event) => {
+                            setDeckName(event.target.value.slice(0, 50));
+                            markDirty();
+                        }}
+                        placeholder="Deck name"
+                        maxLength={50}
+                        aria-label="Deck name"
+                    />
+                    <span className={styles.pageTitleCounter} aria-hidden="true">
+                        {deckName.length}/50
+                    </span>
+                </div>
                 <div className={styles.identityBar}>
                     <div className={styles.averageLine}>
                         <span className={styles.fieldLabel}>Average mana cost:</span>
@@ -969,7 +974,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                             aria-label="Import deck command or deck link"
                         />
                         <Button
-                            className={`${styles.button} ${styles.importButton}`}
+                            className={styles.importButton}
                             onClick={importDeck}
                         >
                             Import
@@ -987,9 +992,6 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                             />
                             Standard deck rules
                         </label>
-                        <Button className={`${styles.button} ${styles.resetButton}`} onClick={clearDeck}>
-                            {resetConfirm ? 'Confirm' : 'Reset'}
-                        </Button>
                     </div>
                 </div>
             </div>
@@ -1000,20 +1002,23 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
             ) : null}
             <div className={styles.topActions}>
                     <Button
-                        className={`${styles.button}${!saved ? ` ${styles.unsavedButton}` : ''}`}
+                        variant="action"
                         onClick={saveDeck}
                         disabled={saved || saving}
                     >
                         {saving ? 'Saving...' : saved ? 'Saved' : 'Save deck'}
                     </Button>
-                    <Button className={styles.button} onClick={copyBuildLink}>
+                    <Button variant="action" onClick={copyBuildLink}>
                         Copy deck link
                     </Button>
-                    <Button className={styles.button} onClick={copyDiscordLink}>
+                    <Button variant="action" onClick={copyDiscordLink}>
                         Copy link for Discord
                     </Button>
-                    <Button className={styles.button} onClick={exportInGameCommand}>
+                    <Button variant="action" onClick={exportInGameCommand}>
                         Export in-game cmd
+                    </Button>
+                    <Button variant="reset" onClick={clearDeck}>
+                        {resetConfirm ? 'Confirm' : 'Reset'}
                     </Button>
                 </div>
 
@@ -1135,7 +1140,12 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                                         >
                                             <span
                                                 className={styles.slotName}
-                                                style={{ color: cardNameColor(card) }}
+                                                style={{
+                                                    ...(cardNameColor(card) && cardNameColor(card) !== 'inherit'
+                                                        ? { '--game-color': cardNameColor(card) }
+                                                        : {}),
+                                                    ...(headerBackground ? { '--game-color-mix': '100%' } : {}),
+                                                }}
                                                 title={card.name}
                                             >
                                                 {card.name}
@@ -1268,14 +1278,12 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                         onChange={setSort}
                         options={SORT_OPTIONS}
                     />
-                    <button
-                        type="button"
-                        className={styles.button}
+                    <Button
                         onClick={() => setDirection((value) => (value === 'asc' ? 'desc' : 'asc'))}
                         title="Toggle sort direction"
                     >
                         {direction === 'asc' ? 'Ascending' : 'Descending'}
-                    </button>
+                    </Button>
                 </div>
                 <div className={styles.filterActions}>
                     <label className={styles.usableToggle}>
@@ -1287,17 +1295,14 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                         Match Boss colours &amp; hide unusable
                     </label>
                     <div className={styles.filterButtons}>
-                        <button
-                            type="button"
-                            className={`${styles.button}${spoilers ? ` ${styles.activeButton}` : ''}`}
+                        <Button
+                            className={spoilers ? styles.activeButton : undefined}
                             onClick={() => setSpoilers((value) => !value)}
                             aria-pressed={spoilers}
                         >
                             {spoilers ? 'Unspoiler cards' : 'Spoiler cards'}
-                        </button>
-                        <button type="button" className={styles.button} onClick={resetFilters}>
-                            Reset filters
-                        </button>
+                        </Button>
+                        <Button onClick={resetFilters}>Reset filters</Button>
                     </div>
                 </div>
 
@@ -1362,7 +1367,11 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                                                     <header className={cardStyles.cardHeader}>
                                                         <h2
                                                             className={`${cardStyles.cardName}${nameSizeClass ? ` ${nameSizeClass}` : ''}`}
-                                                            style={{ color: nameColor }}
+                                                            style={
+                                                                nameColor && nameColor !== 'inherit'
+                                                                    ? { '--game-color': nameColor }
+                                                                    : undefined
+                                                            }
                                                             title={card.name}
                                                         >
                                                             {card.name}
@@ -1401,7 +1410,14 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                                                                 <span className={cardStyles.statValue}>{card.power ?? 0}</span>
                                                             </span>
                                                             <div className={cardStyles.cardMeta}>
-                                                                <span className={cardStyles.cardType} style={{ color: typeColor }}>
+                                                                <span
+                                                                    className={cardStyles.cardType}
+                                                                    style={
+                                                                        typeColor && typeColor !== 'inherit'
+                                                                            ? { '--game-color': typeColor }
+                                                                            : undefined
+                                                                    }
+                                                                >
                                                                     {card.tierRaw || `${card.tier} ${card.type}`}
                                                                 </span>
                                                                 {card.species?.length ? (

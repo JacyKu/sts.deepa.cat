@@ -17,7 +17,8 @@
     --glass-2: rgba(34, 34, 34, 0.85);
     --glass-border: rgba(255, 255, 255, 0.12);
 
-    --shadow-elevated: 0 10px 24px rgba(0, 0, 0, 0.45);
+    --shadow-elevated: 0 4px 12px rgba(0, 0, 0, 0.38);
+    --shadow-small: 0 2px 6px rgba(0, 0, 0, 0.5);
 
     /* Controls */
     --control-border: rgba(255, 255, 255, 0.14);
@@ -26,7 +27,7 @@
     --control-focus-ring: rgba(255, 255, 255, 0.12);
 
     /* Dropdown menus: near-opaque so list text stays readable over glass. */
-    --glass-menu: rgba(17, 17, 17, 0.97);
+    --glass-menu: rgba(17, 17, 17, 0.99);
 
     --text-on-accent: #fff;
 
@@ -45,6 +46,7 @@
     /* Filter for game-coloured text (item names, tiers, locations, stat
        lines): none on dark themes, darkened on light ones. */
     --game-text-filter: none;
+    --game-color-mix: 100%;
 }
 
 :root[data-theme='light'],
@@ -54,6 +56,7 @@
     --delta-up: #15803d;
     --delta-down: #b91c1c;
     --game-text-filter: brightness(0.62) saturate(1.35);
+    --game-color-mix: 62%;
 }
 
 /* Accent touches sprinkled across the app. */
@@ -82,9 +85,10 @@
     --glass-border: rgba(0, 0, 0, 0.16);
 
     /* Dropdown menus: near-opaque so list text stays readable over glass. */
-    --glass-menu: rgba(255, 255, 255, 0.97);
+    --glass-menu: rgba(255, 255, 255, 0.99);
 
-    --shadow-elevated: 0 10px 24px rgba(0, 0, 0, 0.14);
+    --shadow-elevated: 0 4px 12px rgba(0, 0, 0, 0.14);
+    --shadow-small: 0 2px 6px rgba(0, 0, 0, 0.18);
 
     --control-border: rgba(0, 0, 0, 0.14);
     --control-border-hover: rgba(0, 0, 0, 0.22);
@@ -111,9 +115,10 @@
     --glass-border: rgba(0, 0, 0, 0.1);
 
     /* Dropdown menus: near-opaque so list text stays readable over glass. */
-    --glass-menu: rgba(248, 249, 253, 0.97);
+    --glass-menu: rgba(248, 249, 253, 0.99);
 
-    --shadow-elevated: 0 12px 28px rgba(40, 52, 110, 0.22);
+    --shadow-elevated: 0 4px 12px rgba(40, 52, 110, 0.18);
+    --shadow-small: 0 2px 6px rgba(40, 52, 110, 0.2);
 
     --control-border: rgba(0, 0, 0, 0.16);
     --control-border-hover: rgba(0, 0, 0, 0.26);
@@ -141,9 +146,10 @@
     --glass-border: rgba(255, 255, 255, 0.16);
 
     /* Dropdown menus: near-opaque so list text stays readable over glass. */
-    --glass-menu: rgba(14, 19, 32, 0.96);
+    --glass-menu: rgba(14, 19, 32, 0.99);
 
-    --shadow-elevated: 0 10px 30px rgba(0, 0, 0, 0.55);
+    --shadow-elevated: 0 4px 12px rgba(0, 0, 0, 0.45);
+    --shadow-small: 0 2px 8px rgba(0, 0, 0, 0.55);
 
     --control-border: rgba(255, 255, 255, 0.2);
     --control-border-hover: rgba(255, 255, 255, 0.32);
@@ -155,12 +161,10 @@
 
 html[data-theme='glass'] body {
     background-color: #070a12;
-    background-attachment: fixed;
 }
 
 html[data-theme='glass-light'] body {
     background-color: #e8ecf6;
-    background-attachment: fixed;
 }
 
 /* Glass glow blobs: soft colored spots rendered as fixed elements behind
@@ -784,7 +788,6 @@ html[data-theme='dark'] body,
 html:not([data-theme]) body {
     background-color: #000;
     background-image: linear-gradient(135deg, #151515 0%, #0c0c0c 45%, #000 100%);
-    background-attachment: fixed;
 }
 
 * {
@@ -1082,6 +1085,41 @@ button:disabled {
     opacity: 0.6;
 }
 
+/* General site-wide elevation: controls, tabs, buttons, cards, and shared
+   surfaces get the same drop shadow treatment as the Builder. Transparent
+   full-width header toggles and special inset/focus shadows opt out. */
+:where(
+    button:not([class*='navButtonChevron']):not([class*='itemHistoryToggle']):not(
+            [class*='charmTraderCoordsButton']
+        ):not([class*='groupHeader']):not([class*='masterworkStar']):not([class*='poolCardClick']):not(
+            [class*='skillsHeadingButton']
+        ):not([class*='statCardsToggleButton']):not([class*='charmTotalsHeader']),
+    input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+    select,
+    textarea,
+    [class*='_button'],
+    [class$='_tab'],
+    [class*='_tab '],
+    [class$='_card'],
+    [class*='_card '],
+    [class$='_badge'],
+    [class*='_badge '],
+    [class*='_itemTile'],
+    [class*='_builderStatCard'],
+    [class*='_checkboxWithLabel'],
+    [class*='_delveToggle'],
+    [class*='_toggleLabel'],
+    [class*='_skillRow'],
+    [class*='_czTreeHeader'],
+    [class*='_czTreeSkills'],
+    [class$='_charmTotals'],
+    [class*='_charmTotals '],
+    [class*='_noSituationals'],
+    [class*='_experimentalBadge']
+) {
+    box-shadow: var(--shadow-small);
+}
+
 /* Bootstrap's reboot - loaded only on the builder pages - turns on smooth
    scrolling through html:focus-within. Dropdown menus are portaled to <body>
    and positioned from viewport coordinates by JS, so any animated scroll
@@ -1139,7 +1177,7 @@ html
         [class*='themeCard']
     ):not([class*='danger']):not([class*='negative']):not([class*='logout']):not([class*='unlink']):not(
         [class*='cardExpanded']
-    ):not([class*='navButton']):hover,
+    ):not([class*='navButton']):not([class*='_button']):hover,
 html
     :is(
         a,
@@ -1163,7 +1201,7 @@ html
         [class*='themeCard']
     ):not([class*='danger']):not([class*='negative']):not([class*='logout']):not([class*='unlink']):not(
         [class*='cardExpanded']
-    ):not([class*='navButton']):focus {
+    ):not([class*='navButton']):not([class*='_button']):focus {
     border-color: var(--accent-line, var(--control-border-hover)) !important;
 }
 
@@ -1199,6 +1237,7 @@ html[data-motion='off'] *::after {
     --control-border-focus: #ffffff;
     --control-focus-ring: rgba(255, 255, 255, 0.5);
     --shadow-elevated: none;
+    --shadow-small: none;
 }
 
 :root[data-contrast='high'][data-theme='light'],
@@ -1218,6 +1257,7 @@ html[data-motion='off'] *::after {
     --control-border-focus: #000000;
     --control-focus-ring: rgba(0, 0, 0, 0.5);
     --shadow-elevated: none;
+    --shadow-small: none;
 }
 
 /* Solid surfaces under cards/panels so text never fights a busy backdrop. */
@@ -1237,7 +1277,7 @@ html[data-contrast='high'] [class*='skeleton'] {
     background: var(--glass-1) !important;
     border: 2px solid var(--control-border) !important;
     border-radius: 2px !important;
-    box-shadow: none !important;
+    box-shadow: var(--shadow-small) !important;
     color: var(--text-1) !important;
     cursor: pointer;
     transition:
@@ -1254,7 +1294,7 @@ html[data-contrast='high'] [class*='skeleton'] {
 .sts-select__control--menu-is-open {
     border-color: var(--accent-line, var(--accent, #9c59d1)) !important;
     background: var(--glass-2) !important;
-    box-shadow: none !important;
+    box-shadow: var(--shadow-small) !important;
 }
 
 .sts-select__control--is-disabled {
@@ -1341,13 +1381,13 @@ html[data-contrast='high'] [class*='skeleton'] {
     margin-top: 4px !important;
     overflow: hidden;
     z-index: 9999 !important;
-    animation: stsSelectMenuIn 120ms ease-out;
+    animation: stsSelectMenuIn 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes stsSelectMenuIn {
     from {
         opacity: 0;
-        transform: translateY(-4px);
+        transform: translateY(-5px);
     }
     to {
         opacity: 1;
@@ -1415,6 +1455,28 @@ html[data-contrast='high'] [class*='skeleton'] {
 
 .sts-select-compact .sts-select__dropdown-indicator {
     padding: 4px !important;
+}
+
+.sts-select-compact .sts-select__control,
+.sts-select-compact .sts-select__menu {
+    box-shadow: none !important;
+}
+
+/* Modal dialogs and their contents stay flat: no drop shadows inside modals. */
+html [role='dialog'],
+html [aria-modal='true'],
+html [role='dialog'] *,
+html [aria-modal='true'] * {
+    box-shadow: none !important;
+}
+
+/* Backdrop blur is a major scroll cost and is barely visible over the opaque
+   light/dark themes; keep it only for the glass themes that depend on it. */
+html:not([data-theme='glass']):not([data-theme='glass-light']) *,
+html:not([data-theme='glass']):not([data-theme='glass-light']) *::before,
+html:not([data-theme='glass']):not([data-theme='glass-light']) *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
 }
 
 /* Site-wide performance modes: skip costly filters and decorative animations. */

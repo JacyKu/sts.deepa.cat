@@ -62,19 +62,66 @@
 }
 
 .powerStars {
-    text-align: center;
-    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: fit-content;
+    max-width: 100%;
+    margin: 10px auto;
+    padding: 2px 4px;
+    border: 0;
+    background: transparent;
+    color: var(--text-2);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.powerCount {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 2px;
+    color: var(--text-2);
+    font-size: 16px;
+    font-weight: 500;
+}
+
+.usedPowerCount {
+    color: #fcb23d;
+    font-weight: 700;
+}
+
+.powerCountDivider {
+    opacity: 0.55;
+}
+
+.powerStarRail {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    font-size: 19px;
+    letter-spacing: 0;
 }
 
 .activeStars {
     color: #fcb23d;
+    text-shadow: 0 0 8px rgba(252, 178, 61, 0.35);
+}
+
+.unusedStars {
+    color: var(--text-2);
+    opacity: 0.45;
 }
 
 .charmLockedWarn {
-    color: #ff6b6b;
-    font-size: 13px;
+    width: fit-content;
+    max-width: min(560px, 100%);
+    margin: 0 auto 12px;
+    padding: 9px 18px;
+    border: 2px solid rgba(224, 82, 107, 0.55);
+    color: #e0526b;
+    font-size: 14px;
+    line-height: 1.4;
     text-align: center;
-    border: 2px solid rgba(255, 107, 107, 0.35);
-    background: rgba(255, 107, 107, 0.08);
-    padding: 6px 10px;
+    box-sizing: border-box;
 }

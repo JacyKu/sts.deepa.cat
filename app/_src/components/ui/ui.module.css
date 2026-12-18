@@ -84,7 +84,7 @@
         filter 150ms ease;
 }
 
-.button:hover {
+.button:hover:not(:disabled) {
     border-color: var(--accent-line, var(--control-border-hover, rgba(255, 255, 255, 0.22)));
     background: var(--glass-2, rgba(34, 34, 34, 0.85));
 }
@@ -111,7 +111,7 @@
     color: var(--text-on-accent, #fff);
 }
 
-.buttonPrimary:hover {
+.buttonPrimary:hover:not(:disabled) {
     border-color: var(--accent, #9c59d1);
     background: var(--accent, #9c59d1);
     filter: brightness(110%);
@@ -122,7 +122,7 @@
     color: #ff8080;
 }
 
-.buttonDanger:hover {
+.buttonDanger:hover:not(:disabled) {
     border-color: #ff8080;
     background: rgba(239, 68, 68, 0.16);
     color: #ff9999;
@@ -133,9 +133,40 @@
     background: transparent;
 }
 
-.buttonGhost:hover {
+.buttonGhost:hover:not(:disabled) {
     border-color: var(--glass-border, rgba(255, 255, 255, 0.12));
     background: var(--glass-1, rgba(17, 17, 17, 0.9));
+}
+
+.buttonAction,
+.buttonReset {
+    padding-inline: 10px;
+    color: var(--text-on-accent, #fff);
+    font-size: 15px;
+    font-weight: 600;
+    background-size: 200%;
+}
+
+.buttonAction {
+    background: linear-gradient(to right, #3d3286, #2f4187, #3d3286);
+    border-color: rgba(61, 50, 134, 0.95);
+}
+
+.buttonAction:hover:not(:disabled) {
+    background: linear-gradient(to right, #3d3286, #2f4187, #3d3286);
+    border-color: rgba(61, 50, 134, 0.95);
+    filter: brightness(125%);
+}
+
+.buttonReset {
+    background: linear-gradient(to right, #8c0b25, #a82a2a, #8c0b25);
+    border-color: rgba(140, 11, 37, 0.95);
+}
+
+.buttonReset:hover:not(:disabled) {
+    background: linear-gradient(to right, #8c0b25, #a82a2a, #8c0b25);
+    border-color: rgba(140, 11, 37, 0.95);
+    filter: brightness(125%);
 }
 
 .input {

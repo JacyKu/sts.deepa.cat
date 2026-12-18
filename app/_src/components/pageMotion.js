@@ -426,28 +426,15 @@ export default function PageMotion() {
 
         function markTyping(event) {
             const el = event.target;
-            if (!el) return;
-            if (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable) {
-                lastTypingAt = performance.now();
-                return;
-            }
-            if (el.tagName !== 'INPUT') return;
-            // Checkbox/radio toggles are clicks, not typing; treating them as
-            // typing skips PageMotion for rows they reveal (e.g. infusions).
-            const type = el.type;
             if (
-                type === 'checkbox' ||
-                type === 'radio' ||
-                type === 'button' ||
-                type === 'submit' ||
-                type === 'reset' ||
-                type === 'range' ||
-                type === 'color' ||
-                type === 'file'
+                el &&
+                (el.tagName === 'INPUT' ||
+                    el.tagName === 'TEXTAREA' ||
+                    el.tagName === 'SELECT' ||
+                    el.isContentEditable)
             ) {
-                return;
+                lastTypingAt = performance.now();
             }
-            lastTypingAt = performance.now();
         }
         window.addEventListener('input', markTyping, { capture: true, passive: true });
 

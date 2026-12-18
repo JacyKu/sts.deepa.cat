@@ -19,8 +19,8 @@
     width: 260px;
     box-sizing: border-box;
     margin: 4px 8px;
-    background: #110110;
-    border: 3px solid #2c0860;
+    background: var(--item-card-background, #110110);
+    border: 3px solid var(--item-card-border, #2c0860);
     border-radius: 0;
     box-shadow: var(--shadow-elevated);
     backdrop-filter: blur(10px);
@@ -42,7 +42,7 @@
 
 :global(html[data-theme='light']) .itemTile,
 :global(html[data-theme='glass-light']) .itemTile {
-    background: #6639622d;
+    background: var(--item-card-background, #6639622d);
 }
 
 .noSituationals {
@@ -136,7 +136,7 @@
     padding: 0 !important;
 }
 
-/* Equipped charm card: the x button overlays the tile's top-right corner. */
+/* Equipped charm card: the x button sits just outside the tile's top-right corner. */
 .charmCardWrap {
     position: relative;
     display: inline-block;
@@ -154,8 +154,8 @@
 
 .charmRemoveButton {
     position: absolute;
-    top: 10px;
-    left: 14px;
+    top: -3px;
+    right: -3px;
     width: 24px;
     height: 24px;
     display: flex;
@@ -512,8 +512,7 @@
    so the default colouring stays readable whichever theme is active. */
 .name,
 .gameText,
-.enchants,
-.checkboxWithLabel {
+.enchants {
     filter: var(--game-text-filter, none);
 }
 
@@ -1092,24 +1091,36 @@
     }
 }
 
-.shareButton {
-    margin-block: 0.5vh;
-    margin-inline: 0.25vw;
-    padding: 0.5vh;
-    width: 100%;
-    animation: background-pan 5s linear infinite;
-    background: linear-gradient(to right, #3d3286, #2f4187, #3d3286);
-    background-size: 200%;
-    border: 2px solid rgba(61, 50, 134, 0.95);
-    backdrop-filter: blur(10px);
-    transition:
-        filter 150ms ease,
-        transform 75ms ease;
-    color: var(--text-on-accent);
+.builderActionRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 16px;
+    margin-bottom: 0.25rem;
 }
 
-.shareButton:hover {
-    filter: brightness(125%);
+.builderActionCol {
+    display: flex;
+    justify-content: center;
+    width: min(210px, 100%);
+    max-width: 100%;
+}
+
+@media (max-width: 768px) {
+    .builderActionRow {
+        gap: 6px;
+    }
+
+    .builderActionCol {
+        width: calc(33.333% - 4px);
+    }
+}
+
+.shareButton {
+    margin-block: 0.5vh;
+    width: min(210px, 100%);
 }
 
 .shareButton:active {
@@ -1118,36 +1129,17 @@
 
 .resetButton {
     margin-block: 0.5vh;
-    margin-inline: 0.25vw;
-    padding: 0.5vh;
-    width: 100%;
-    animation: background-pan 5s linear infinite;
-    background: linear-gradient(to right, #8c0b25, #a82a2a, #8c0b25);
-    background-size: 200%;
-    border: 2px solid rgba(140, 11, 37, 0.95);
-    backdrop-filter: blur(10px);
-    transition:
-        filter 150ms ease,
-        transform 75ms ease;
-    color: var(--text-on-accent);
+    width: min(210px, 100%);
 }
 
-/* The builder's "Detect" button: the copy/save buttons' blue (.shareButton),
-   with the same box as the infusion toggles beside it (42px tall, 8px/12px
-   padding) so the row lines up. Its spacing comes from the wrapper's ms-3,
-   exactly like the other controls in the group. */
+.resetButton:active {
+    transform: translateY(1px);
+}
+
+/* The builder's "Detect" button shares the UI-kit action styling and keeps
+   the same 42px box as the infusion toggles beside it. */
 .detectButton {
     height: 42px;
-    padding: 8px 12px;
-    animation: background-pan 5s linear infinite;
-    background: linear-gradient(to right, #3d3286, #2f4187, #3d3286);
-    background-size: 200%;
-    border: 2px solid rgba(61, 50, 134, 0.95);
-    backdrop-filter: blur(10px);
-    transition:
-        filter 150ms ease,
-        transform 75ms ease;
-    color: var(--text-on-accent);
 }
 
 .publiciseRow {
@@ -1237,43 +1229,157 @@
     color: var(--text-1);
 }
 
+.collapseSection {
+    display: grid;
+    grid-template-rows: 0fr;
+    width: 100%;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        grid-template-rows 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 200ms ease,
+        margin-top 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        margin-bottom 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.skillsSelectionCollapse.collapseSectionOpen {
+    margin-bottom: 18px;
+}
+
+.specSkillsCollapse.collapseSectionOpen {
+    margin-top: 16px;
+}
+
+.collapseSectionOpen {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.collapseSectionInner {
+    min-height: 0;
+    overflow: hidden;
+}
+
+.collapseSectionOpen .collapseSectionInner {
+    overflow: visible;
+}
+
 .skillsSection {
-    border: 2px solid var(--glass-border);
-    background: var(--glass-1);
-    padding: 8px;
-    backdrop-filter: blur(10px);
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    backdrop-filter: none;
+}
+
+.skillsBlock {
+    position: relative;
+    min-width: 0;
+}
+
+.skillsBlock:hover,
+.skillsBlock:focus-within {
+    z-index: 5;
 }
 
 .skillsHeader {
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 12px;
+    justify-content: flex-start;
+    gap: 8px 10px;
     flex-wrap: wrap;
-    margin-bottom: 6px;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid color-mix(in srgb, var(--accent, #9c59d1) 25%, var(--glass-border));
+}
+
+.skillsHeadingButton {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.skillsHeadingButton:hover .skillsTitle {
+    color: var(--accent, #9c59d1);
+}
+
+.skillsToggleChevron {
+    display: inline-block;
+    font-size: 14px;
+    line-height: 1;
+    color: var(--text-2);
+    transition: transform 180ms ease;
+}
+
+.skillsToggleChevronOpen {
+    transform: rotate(90deg);
+}
+
+.skillsCollapse {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 160ms ease;
+}
+
+.skillsCollapseOpen {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.skillsCollapseInner {
+    min-height: 0;
+    overflow: hidden;
+}
+
+.skillsCollapseOpen .skillsCollapseInner {
+    overflow: visible;
+}
+
+.skillsBlock[data-open='false'] .skillsHeader {
+    margin-bottom: 0;
 }
 
 .skillsTitle {
-    font-weight: bold;
-    font-size: 18px;
+    font-weight: 700;
+    font-size: 17px;
+    color: var(--text-1);
 }
 
 .skillTotal {
     color: var(--text-2);
-    font-size: 13px;
+    font-size: 12px;
+    white-space: nowrap;
 }
 
 .skillActionButton {
-    padding: 4px 12px;
+    margin-left: auto;
+    padding: 5px 11px;
     border: 2px solid var(--control-border);
     border-radius: 0;
     background: var(--glass-1);
     color: var(--text-1);
-    font-size: 13px;
+    font-size: 12px;
+    font-weight: 600;
     cursor: pointer;
     transition:
         border-color 150ms ease,
-        background-color 150ms ease;
+        background-color 150ms ease,
+        color 150ms ease;
 }
 
 .skillActionButton:hover {
@@ -1283,24 +1389,35 @@
 }
 
 .skillsGrid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    justify-content: center;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 8px;
 }
 
 .skillRow {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 6px 10px;
+    gap: 10px;
+    min-width: 0;
+    padding: 8px 10px;
     border: 2px solid var(--glass-border);
-    background: var(--glass-2);
+    background: color-mix(in srgb, var(--glass-2) 72%, transparent);
     cursor: help;
+    transition:
+        border-color 150ms ease,
+        background-color 150ms ease,
+        box-shadow 150ms ease;
 }
 
 .skillIcon {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    box-sizing: border-box;
+    border: 0;
+    background: transparent;
     image-rendering: pixelated;
+    object-fit: contain;
     flex-shrink: 0;
 }
 
@@ -1316,6 +1433,7 @@
 
 .skillRow:hover {
     border-color: var(--accent-line, var(--control-border-hover));
+    background: var(--glass-2);
 }
 
 .dragHandle {
@@ -1367,35 +1485,70 @@
 }
 
 .skillName {
-    font-weight: bold;
+    flex: 1 1 auto;
+    min-width: 0;
+    font-weight: 600;
     font-size: 14px;
+    line-height: 1.25;
+    color: var(--text-1);
 }
 
 .skillPoints {
     color: var(--text-2);
-    font-size: 13px;
+    font-size: 12px;
+    font-weight: 700;
     min-width: 34px;
     text-align: right;
     font-family: monospace;
+    white-space: nowrap;
 }
 
 .skillChecks {
     display: flex;
+    flex-shrink: 0;
     gap: 4px;
 }
 
 .skillChecks input {
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
     margin: 0;
     cursor: pointer;
+    transition:
+        background-color 120ms ease,
+        border-color 120ms ease,
+        transform 120ms ease;
+}
+
+.skillChecks input:hover:not(:disabled) {
+    border-color: var(--accent-line, var(--accent, #9c59d1));
+    transform: scale(1.08);
+}
+
+.skillChecks input[type='checkbox']:checked {
+    background-color: var(--accent, #9c59d1);
+    border-color: var(--accent, #9c59d1);
 }
 
 .skillEnhance {
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
     margin: 0;
     cursor: pointer;
+    transition:
+        background-color 120ms ease,
+        border-color 120ms ease,
+        transform 120ms ease;
+}
+
+.skillEnhance:hover:not(:disabled) {
+    border-color: #7ee787;
+    transform: scale(1.08);
+}
+
+.skillEnhance[type='checkbox']:checked {
+    background-color: #7ee787;
+    border-color: #7ee787;
 }
 
 .skillEnhance:disabled {
@@ -1548,21 +1701,11 @@
 }
 
 .importButton {
-    padding: 8px 20px;
-    border: 2px solid var(--control-border);
-    border-radius: 0;
-    background: var(--glass-1);
-    color: var(--text-1);
-    font-weight: bold;
-    cursor: pointer;
-    transition:
-        border-color 150ms ease,
-        background-color 150ms ease;
+    flex-shrink: 0;
+    font-weight: 600;
 }
 
-.importButton:hover {
-    border-color: var(--accent-line, var(--control-border-hover));
-    background: var(--glass-2);
+.importButton:hover:not(:disabled) {
     color: var(--accent, #9c59d1);
 }
 
@@ -1988,10 +2131,15 @@ div.charmTotals {
     background: var(--glass-1);
     border: 2px solid var(--glass-border);
     padding: 20px;
-    box-shadow: var(--shadow-elevated);
+    box-shadow: none;
     display: flex;
     flex-direction: column;
     gap: 12px;
+}
+
+.modalPanel,
+.modalPanel * {
+    box-shadow: none !important;
 }
 
 .modalHeader {
@@ -2075,23 +2223,6 @@ div.builderStatCard {
     accent-color: #4a78fc;
 }
 
-/* Toggle before the potion picker title (turns the preview on/off). */
-.potionEnable {
-    display: inline-flex;
-    align-items: center;
-    margin-right: 8px;
-    vertical-align: middle;
-    cursor: pointer;
-}
-
-.potionEnable input {
-    width: 16px;
-    height: 16px;
-    margin: 0;
-    cursor: pointer;
-    accent-color: #4a78fc;
-}
-
 /* "Experimental" chip after a builder section title. */
 .experimentalBadge {
     display: inline-block;
@@ -2117,6 +2248,22 @@ div.builderStatCard {
     text-align: center;
     opacity: 0.85;
 }
+
+.potionsDropdownContent {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+.multipliersDropdownContent {
+    width: 100%;
+}
+
+.statCardsToggleBodyOpen .multipliersDropdownInner {
+    overflow: visible;
+}
+
+
 
 /* The stacks/seconds box that lives inside the Scorch, Stamina, Tempo,
    Reflexes and spec-passive chips. The themed/global input styles set a radius,
@@ -2384,29 +2531,8 @@ div.builderStatCard {
     margin: 0;
 }
 
-.resetButton:hover {
-    filter: brightness(125%);
-}
-
-.resetButton:active {
-    transform: translateY(1px);
-}
-
-.detectButton:hover {
-    filter: brightness(125%);
-}
-
 .detectButton:active {
     transform: translateY(1px);
-}
-
-@keyframes background-pan {
-    from {
-        background-position: 0% center;
-    }
-    to {
-        background-position: -200% center;
-    }
 }
 
 /* Phone: two-column stat cards so the builder needs less scrolling. */
@@ -2449,8 +2575,10 @@ div.builderStatCard {
    both directions. That gap is also what separates the toggles from the inputs
    above them once they wrap, and it only sits *between* items - no leading
    margin, so a wrapped row lines up with the controls above it. */
-.builderControls {
-    gap: 16px;
+.builderTopRow > .builderControls {
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: 12px;
 }
 
 /* The same rhythm between the infusion/revelation toggles themselves. */
@@ -2475,8 +2603,35 @@ div.builderStatCard {
    the left (rows of two), with the item tiles / charms / stats on the
    right. Only applies on desktop; below 992px (and with the setting off)
    the builder keeps the standard single-column layout. */
+.toggleRow {
+    width: 100%;
+    max-width: 1120px;
+    margin: 10px auto 14px !important;
+    padding-top: 0 !important;
+    border-top: 0;
+    row-gap: 6px;
+}
+
+.potionsToggleRow {
+    margin-top: 4px !important;
+}
+
+.toggleRow > :first-child {
+    display: block;
+    width: 100%;
+    margin-bottom: 2px !important;
+    padding-bottom: 6px;
+    border-bottom: 2px solid color-mix(in srgb, var(--accent, #9c59d1) 25%, var(--glass-border));
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-1);
+    letter-spacing: 0.01em;
+    text-align: left !important;
+}
+
 .slotsStats {
     display: block;
+    margin-top: 14px;
 }
 
 .builderRest {
@@ -2495,6 +2650,77 @@ div.builderStatCard {
 
 /* The stat cards get the same treatment as the slot inputs in the New
    Layout: two per row, top to bottom. */
+.statCardsToggleButton {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    width: 100%;
+    margin: 0 0 4px;
+    padding: 4px 10px;
+    border: 0;
+    background: transparent;
+    color: var(--text-1);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    text-align: left !important;
+    cursor: pointer;
+    transition: color 150ms ease;
+}
+
+.statCardsToggleButton:hover {
+    color: var(--accent, #9c59d1);
+}
+
+.statCardsToggleChevron {
+    display: inline-block;
+    font-size: 16px;
+    line-height: 1;
+    color: var(--text-2);
+    transition: transform 180ms ease;
+}
+
+.statCardsToggleChevronOpen {
+    transform: rotate(90deg);
+}
+
+.statCardsToggleBody {
+    display: grid;
+    grid-template-rows: 0fr;
+    width: 100%;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 160ms ease;
+}
+
+.statCardsToggleBodyOpen {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.statCardsToggleInner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.statCardsToggleItem {
+    flex: 0 0 auto;
+    max-width: 100%;
+}
+
+.statCardsToggleBodyOpen .potionsDropdownInner {
+    overflow: visible;
+}
+
 .statsGrid {
     display: grid !important;
     grid-template-columns: 1fr 1fr;
@@ -2798,21 +3024,6 @@ div.builderStatCard {
 .setsOpenButton {
     margin-top: 6px;
     width: 100%;
-    border: 2px solid var(--glass-border);
-    border-radius: 0;
-    background: var(--glass-1);
-    color: var(--text-1);
-    font-size: 13px;
-    padding: 6px 12px;
-    cursor: pointer;
-    transition:
-        border-color 150ms ease,
-        background-color 150ms ease;
-}
-
-.setsOpenButton:hover {
-    border-color: var(--accent-line, var(--control-border-hover));
-    background: var(--glass-2);
 }
 
 .setsModalBackdrop {
@@ -2836,7 +3047,7 @@ div.builderStatCard {
     width: min(1120px, 100%);
     background: var(--glass-menu);
     border: 2px solid var(--glass-border);
-    box-shadow: var(--shadow-elevated);
+    box-shadow: none;
     -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
     padding: 24px;

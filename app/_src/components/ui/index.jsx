@@ -68,7 +68,11 @@ export function Button({
               ? styles.buttonDanger
               : variant === 'ghost'
                 ? styles.buttonGhost
-                : '';
+                : variant === 'action'
+                  ? styles.buttonAction
+                  : variant === 'reset'
+                    ? styles.buttonReset
+                    : '';
     const props = Component === 'button' ? { type, ...rest } : rest;
     return (
         <Component className={cx(styles.button, size === 'sm' && styles.buttonSm, variantClass, className)} {...props}>
