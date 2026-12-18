@@ -27,8 +27,8 @@ export default function SnowFall() {
     const [flakes, setFlakes] = React.useState(null);
 
     React.useEffect(() => {
-        setFlakes(makeFlakes(FLAKE_COUNT));
-    }, []);
+        setFlakes(snow ? makeFlakes(FLAKE_COUNT) : null);
+    }, [snow]);
 
     if (!snow || !flakes) return null;
 

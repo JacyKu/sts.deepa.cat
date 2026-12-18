@@ -174,7 +174,6 @@ html[data-theme='glass-light'] body {
     z-index: -1;
     overflow: hidden;
     pointer-events: none;
-    filter: blur(var(--glass-frost-blur, 0px));
 }
 
 .glass-blob {
@@ -184,10 +183,12 @@ html[data-theme='glass-light'] body {
     width: var(--s, 600px);
     height: var(--s, 600px);
     border-radius: 50%;
-    background: radial-gradient(circle at 50% 50%, var(--c, transparent), transparent 70%);
-    filter: blur(70px);
-    will-change: transform;
-    transform: translateZ(0);
+    background: radial-gradient(
+        circle at 50% 50%,
+        var(--c, transparent) 0%,
+        color-mix(in srgb, var(--c, transparent) 55%, transparent) 38%,
+        transparent 72%
+    );
 }
 
 /* Each server-rendered blob reads its randomized position/size/duration and
@@ -254,6 +255,7 @@ html[data-glass-scheme='customimg'] .glass-backdrop {
 html[data-glass-anim='true'] .glass-backdrop .glass-blob {
     animation: glassBlobDrift var(--d, 30s) ease-in-out infinite alternate;
     animation-delay: var(--dl, 0s);
+    will-change: transform;
 }
 
 /* Item cards (item/charm/consumable/masterwork tiles) sit on the hardcoded
@@ -459,7 +461,6 @@ html[data-theme='glass-light'][data-glass-flag][data-glass-scheme='purple'] body
 html[data-theme='glass'] :where(input[type='text'], input[type='number'], input[type='password'], textarea, select),
 html[data-theme='glass-light']
     :where(input[type='text'], input[type='number'], input[type='password'], textarea, select) {
-    backdrop-filter: blur(10px);
 }
 
 /* Translucent menu/dialog surfaces stay readable by frosting whatever is
@@ -469,13 +470,11 @@ html [class*='menuPanel'],
 html [class*='betaDialog'],
 html [class*='modal'],
 html [class*='tooltipText'] {
-    backdrop-filter: blur(16px);
 }
 
 /* react-select dropdown menus (portaled or not) get the same frosted look
    as the app's other menu surfaces, site-wide. */
 html [class$='-menu'] {
-    backdrop-filter: blur(16px);
 }
 
 /* The dim layers behind dialogs/modals frost the page they cover, so the
@@ -483,7 +482,6 @@ html [class$='-menu'] {
    blurring just the panel itself is enough, without frosting the whole
    page behind an open menu. */
 html [class*='overlay'] {
-    backdrop-filter: blur(10px);
 }
 
 /* Frost veil: sits above the backdrop (blobs/flags/effects) but below every
@@ -593,6 +591,50 @@ input[type='checkbox']:checked::after {
     border: solid var(--bg-0);
     border-width: 0 2px 2px 0;
     transform: rotate(45deg);
+}
+
+/* Self-hosted Ubuntu fonts (Latin) to avoid third-party render-blocking requests. */
+@font-face {
+    font-family: 'Ubuntu';
+    font-style: normal;
+    font-weight: 300;
+    font-display: swap;
+    src: url('/fonts/Ubuntu-300.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Ubuntu';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('/fonts/Ubuntu-400.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Ubuntu';
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url('/fonts/Ubuntu-500.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Ubuntu';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('/fonts/Ubuntu-700.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Ubuntu Mono';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('/fonts/UbuntuMono-400.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Ubuntu Mono';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('/fonts/UbuntuMono-700.woff2') format('woff2');
 }
 
 @font-face {
@@ -1048,7 +1090,6 @@ html:focus-within {
 .glass {
     background: var(--glass-1);
     border: 1px solid var(--glass-border);
-    backdrop-filter: blur(10px);
 }
 
 /* Generalized accent on inputs, buttons and button-like links (nav/footer
@@ -1357,4 +1398,72 @@ html[data-contrast='high'] [class*='skeleton'] {
 
 .sts-select-compact .sts-select__dropdown-indicator {
     padding: 4px !important;
+}
+
+/* Site-wide performance modes: skip costly filters and decorative animations. */
+html.low-res *,
+html.low-res *::before,
+html.low-res *::after,
+html[data-motion='off'] *,
+html[data-motion='off'] *::before,
+html[data-motion='off'] *::after {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+html.low-res .glass-backdrop,
+html.low-res .glass-blob,
+html.low-res .glass-frost,
+html.low-res .glass-wawa,
+html.low-res .glass-photo,
+html.low-res .glass-matrix,
+html[data-motion='off'] .glass-backdrop,
+html[data-motion='off'] .glass-blob,
+html[data-motion='off'] .glass-frost,
+html[data-motion='off'] .glass-wawa,
+html[data-motion='off'] .glass-photo,
+html[data-motion='off'] .glass-matrix {
+    filter: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+html.low-res .glass-backdrop .glass-blob,
+html.low-res .glass-blob,
+html[data-motion='off'] .glass-backdrop .glass-blob,
+html[data-motion='off'] .glass-blob,
+html.anim-off .glass-backdrop .glass-blob,
+html.anim-off .glass-blob {
+    animation: none !important;
+    will-change: auto !important;
+}
+
+html[data-motion='off'] .snow,
+html.low-res .snow {
+    display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+
+    .glass-backdrop,
+    .glass-blob,
+    .glass-frost,
+    .glass-wawa,
+    .glass-photo,
+    .glass-matrix {
+        filter: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        animation: none !important;
+    }
+
+    .snow {
+        display: none !important;
+    }
 }
