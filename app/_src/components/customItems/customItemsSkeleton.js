@@ -55,9 +55,8 @@ export function CustomItemCardSkeleton({ heart = true, pencil = true, actions = 
     );
 }
 
-// Loading placeholder for /custom-items: title, My Pages switcher, editor
-// form slab and the "My items" card grid, all at the real max-widths (main
-// and grid 1160, form 720).
+// Loading placeholder for /custom-items: title, My Pages switcher, list
+// heading and the "My items" card grid, all at the real max-widths.
 export default function CustomItemsSkeleton() {
     const t = useTranslation();
     return (
@@ -69,13 +68,31 @@ export default function CustomItemsSkeleton() {
                     <div className={`${itemsStyles.skeleton} ${styles.skeletonBlock} ${styles.skeletonTabWide}`} />
                     <div className={`${itemsStyles.skeleton} ${styles.skeletonBlock} ${styles.skeletonTab}`} />
                 </div>
-                <div className={`${itemsStyles.skeleton} ${styles.skeletonBlock} ${styles.skeletonForm}`} />
                 <div className={`${itemsStyles.skeleton} ${styles.skeletonBlock} ${styles.skeletonHeading}`} />
                 <div className={styles.itemGrid}>
                     {Array.from({ length: 6 }).map((_, i) => (
                         <CustomItemCardSkeleton key={i} />
                     ))}
                 </div>
+            </main>
+        </Page>
+    );
+}
+
+// Loading placeholder for the separate create/edit custom item page: title,
+// My Pages switcher and the editor form slab (max-width 720).
+export function CustomItemEditorSkeleton() {
+    const t = useTranslation();
+    return (
+        <Page as="div" className={styles.page}>
+            <main className={styles.main}>
+                <Title center>{t('customItems.title')}</Title>
+                <div className={styles.skeletonTabs}>
+                    <div className={`${itemsStyles.skeleton} ${styles.skeletonBlock} ${styles.skeletonTab}`} />
+                    <div className={`${itemsStyles.skeleton} ${styles.skeletonBlock} ${styles.skeletonTabWide}`} />
+                    <div className={`${itemsStyles.skeleton} ${styles.skeletonBlock} ${styles.skeletonTab}`} />
+                </div>
+                <div className={`${itemsStyles.skeleton} ${styles.skeletonBlock} ${styles.skeletonForm}`} />
             </main>
         </Page>
     );

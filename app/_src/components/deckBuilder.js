@@ -264,6 +264,74 @@ function FilterSelect({ id, label, value, onChange, options }) {
     );
 }
 
+const DECK_NAME_MAX = 50;
+const DECK_NAME_COMMIT_DELAY = 300;
+
+// Keeps typing local to the title field and commits the name to the page
+// state after a short idle (or on blur). Setting deckName in the parent on
+// every keystroke re-renders the whole card pool and deck grid.
+function DeckTitleInput({ value, onCommit, onDirty }) {
+    const [text, setText] = React.useState(value);
+    const timerRef = React.useRef(null);
+    const latestRef = React.useRef(value);
+    const committedRef = React.useRef(value);
+
+    React.useEffect(() => {
+        latestRef.current = value;
+        committedRef.current = value;
+        setText(value);
+    }, [value]);
+
+    React.useEffect(
+        () => () => {
+            if (timerRef.current) window.clearTimeout(timerRef.current);
+        },
+        []
+    );
+
+    function cancelPending() {
+        if (timerRef.current) {
+            window.clearTimeout(timerRef.current);
+            timerRef.current = null;
+        }
+    }
+
+    function commitLatest() {
+        cancelPending();
+        const next = latestRef.current;
+        if (next === committedRef.current) return;
+        committedRef.current = next;
+        onCommit(next);
+    }
+
+    return (
+        <div className={styles.pageTitleWrap}>
+            <Input
+                className={styles.pageTitleInput}
+                value={text}
+                onChange={(event) => {
+                    const next = event.target.value.slice(0, DECK_NAME_MAX);
+                    latestRef.current = next;
+                    setText(next);
+                    onDirty();
+                    cancelPending();
+                    timerRef.current = window.setTimeout(() => {
+                        timerRef.current = null;
+                        commitLatest();
+                    }, DECK_NAME_COMMIT_DELAY);
+                }}
+                onBlur={commitLatest}
+                placeholder="Deck name"
+                maxLength={DECK_NAME_MAX}
+                aria-label="Deck name"
+            />
+            <span className={styles.pageTitleCounter} aria-hidden="true">
+                {text.length}/{DECK_NAME_MAX}
+            </span>
+        </div>
+    );
+}
+
 function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
     const assetUrl = useRunestoneAssetUrl();
     const [deck, setDeck] = React.useState({});
@@ -294,6 +362,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
     const [spoilers, setSpoilers] = React.useState(false);
     const [onlyUsable, setOnlyUsable] = React.useState(true);
     const loadedRef = React.useRef(false);
+    const deckNameRef = React.useRef('');
     const noticeTimer = React.useRef(null);
     const addedNoticeTimer = React.useRef(null);
     const resetTimerRef = React.useRef(null);
@@ -324,6 +393,12 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
         addedNoticeTimer.current = window.setTimeout(() => setAddedNotice(null), 1600);
     }
 
+    function applyDeckName(next) {
+        const value = String(next ?? '').slice(0, DECK_NAME_MAX);
+        deckNameRef.current = value;
+        setDeckName(value);
+    }
+
     function applyStoredPayload(payload) {
         if (!payload || typeof payload !== 'object') return false;
         const nextDeck = {};
@@ -335,7 +410,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
             if (count > 0) nextDeck[card.id] = count;
         }
         setDeck(nextDeck);
-        setDeckName(String(payload.name ?? payload.n ?? '').slice(0, 50));
+        applyDeckName(payload.name ?? payload.n ?? '');
         setStandardRules(payload.standardRules !== false && payload.s !== 0 && payload.s !== false);
         return true;
     }
@@ -558,7 +633,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
     }
 
     function clearDeck() {
-        if (Object.keys(deck).length === 0 && !deckName) {
+        if (Object.keys(deck).length === 0 && !deckNameRef.current) {
             setResetConfirm(false);
             return;
         }
@@ -571,7 +646,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
         if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
         setResetConfirm(false);
         setDeck({});
-        setDeckName('');
+        applyDeckName('');
         setActiveDeckId(null);
         setDeckRevision(null);
         setOwnsDeck(false);
@@ -606,7 +681,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
     async function saveDeckToServer() {
         const payload = {
             state: { deck, standardRules },
-            name: deckName.trim() || null,
+            name: deckNameRef.current.trim() || null,
         };
         try {
             let response;
@@ -644,7 +719,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                 setActiveDeckId(savedId);
                 setDeckRevision(version);
                 setOwnsDeck(true);
-                if (data.name !== undefined && data.name !== null) setDeckName(String(data.name));
+                if (data.name !== undefined && data.name !== null) applyDeckName(data.name);
                 setSavedAnonymously(!data.savedToAccount);
                 updateAddressBar(savedId, version);
             }
@@ -704,7 +779,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
             id = result.id;
             version = result.version ?? deckRevision ?? 1;
         }
-        const label = deckName.trim() || 'Runestone Deck';
+        const label = deckNameRef.current.trim() || 'Runestone Deck';
         copyText(`[${label}](${serverDeckUrl(id, version || 1)})`, 'Discord link copied.');
     }
 
@@ -737,7 +812,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
             if (
                 applyStoredPayload({
                     deck: nextDeck,
-                    name: deckName,
+                    name: deckNameRef.current,
                     standardRules,
                 })
             ) {
@@ -904,22 +979,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
         <Page className={styles.page}>
             <div className={styles.headerLayout}>
             <div className={styles.titleRow}>
-                <div className={styles.pageTitleWrap}>
-                    <Input
-                        className={styles.pageTitleInput}
-                        value={deckName}
-                        onChange={(event) => {
-                            setDeckName(event.target.value.slice(0, 50));
-                            markDirty();
-                        }}
-                        placeholder="Deck name"
-                        maxLength={50}
-                        aria-label="Deck name"
-                    />
-                    <span className={styles.pageTitleCounter} aria-hidden="true">
-                        {deckName.length}/50
-                    </span>
-                </div>
+                <DeckTitleInput value={deckName} onCommit={applyDeckName} onDirty={markDirty} />
                 <div className={styles.identityBar}>
                     <div className={styles.averageLine}>
                         <span className={styles.fieldLabel}>Average mana cost:</span>

@@ -871,7 +871,7 @@
     "customItems.loginRequired": "Log in with Discord to create custom items.",
     "customItems.myItems.addToBuild": "Add to build",
     "customItems.myItems.added": "Added!",
-    "customItems.myItems.empty": "You have not created any custom items yet. Create one above - it will be linked to your Discord account.",
+    "customItems.myItems.empty": "You have not created any custom items yet. Create one and it will be linked to your Discord account.",
     "customItems.myItems.noResults": "No items match your search.",
     "customItems.myItems.of": "of",
     "customItems.myItems.searchAria": "Search my custom items by name",

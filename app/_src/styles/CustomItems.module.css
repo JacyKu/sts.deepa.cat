@@ -521,11 +521,38 @@
 /* Saved items ---------------------------------------------------------- */
 
 .listHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
     margin-top: 16px;
     margin-bottom: 14px;
     width: 100%;
     max-width: 1160px;
     text-align: left;
+}
+
+.listHeader .formTitle {
+    margin: 0;
+}
+
+/* Create/edit page header: editor title on the left, Cancel on the right. */
+.editorHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    width: 100%;
+}
+
+.editorHeader .formTitle {
+    margin: 0;
+}
+
+.editorHeader .addBtn {
+    align-self: center;
 }
 
 .itemGrid {
