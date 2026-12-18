@@ -118,6 +118,15 @@ export default function Footer() {
         setInviteOpen(true);
     }
 
+    React.useEffect(() => {
+        if (!inviteOpen) return undefined;
+        const onKeyDown = (event) => {
+            if (event.key === 'Escape') setInviteOpen(false);
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [inviteOpen]);
+
     // The dialog must render OUTSIDE the footer: the footer's backdrop-filter
     // makes it a containing block, so a position:fixed overlay nested inside
     // it would anchor to the footer (landing far below the viewport) instead
@@ -217,34 +226,64 @@ export default function Footer() {
                 typeof document !== 'undefined' &&
                 createPortal(
                     <div className={styles.overlay} onClick={() => setInviteOpen(false)}>
-                        <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
-                            <div className={styles.modalTitle}>{t('footer.inviteBotTitle')}</div>
+                        <div
+                            className={styles.modal}
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="sts-bot-modal-title"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <div className={styles.modalHeader}>
+                                <h2 id="sts-bot-modal-title" className={styles.modalTitle}>
+                                    {t('footer.inviteBotTitle')}
+                                </h2>
+                                <button
+                                    type="button"
+                                    className={styles.modalClose}
+                                    onClick={() => setInviteOpen(false)}
+                                    aria-label={t('common.close')}
+                                    title={t('common.close')}
+                                >
+                                    &times;
+                                </button>
+                            </div>
                             {inviteUrls ? (
                                 <>
                                     <p className={styles.modalText}>{t('footer.inviteBotDescription')}</p>
-                                    <a
-                                        className={styles.textLink}
-                                        href={inviteUrls.serverUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                    >
-                                        {t('footer.addToServer')}
-                                    </a>
-                                    <a
-                                        className={styles.textLink}
-                                        href={inviteUrls.userUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                    >
-                                        {t('footer.installAsApp')}
-                                    </a>
+                                    <div className={styles.modalActions}>
+                                        <a
+                                            className={`${styles.modalAction} ${styles.modalActionPrimary}`}
+                                            href={inviteUrls.serverUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                        >
+                                            <span className={styles.modalActionTitle}>
+                                                {t('footer.addToServer')}
+                                            </span>
+                                            <span className={styles.modalActionHint}>
+                                                {t('footer.addToServerHint')}
+                                            </span>
+                                        </a>
+                                        <a
+                                            className={styles.modalAction}
+                                            href={inviteUrls.userUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                        >
+                                            <span className={styles.modalActionTitle}>
+                                                {t('footer.installAsApp')}
+                                            </span>
+                                            <span className={styles.modalActionHint}>
+                                                {t('footer.installAsAppHint')}
+                                            </span>
+                                        </a>
+                                    </div>
                                 </>
-                            ) : (
+                            ) : inviteFailed ? (
                                 <p className={styles.modalText}>{t('footer.inviteNotConfigured')}</p>
+                            ) : (
+                                <p className={styles.modalText}>{t('common.loading')}</p>
                             )}
-                            <button className={styles.modalClose} onClick={() => setInviteOpen(false)}>
-                                {t('common.close')}
-                            </button>
                         </div>
                     </div>,
                     document.body

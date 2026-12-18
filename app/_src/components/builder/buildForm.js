@@ -165,7 +165,7 @@ const infusionSelectStyles = {
 };
 
 const levelSelectStyles = {
-    container: (base) => ({ ...base, width: 56, minWidth: 56, maxWidth: 56 }),
+    container: (base) => ({ ...base, width: 72, minWidth: 72, maxWidth: 72 }),
     control: (base) => ({ ...base, minHeight: 42, height: 42 }),
     valueContainer: (base) => ({
         ...base,
