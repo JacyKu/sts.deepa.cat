@@ -570,7 +570,7 @@
     "builder.potions.remove": "Remove potion",
     "builder.potions.select": "Potions",
     "builder.potions.notSaved": "Potion selections are not saved with the build.",
-    "builder.skillCalcs.title": "Skill & Spec Calculations",
+    "builder.skillCalcs.title": "Class Calculations",
     "builder.skillCalcs.passiveActive": "Always active.",
     "builder.regions.celestialZenith": "Celestial Zenith",
     "builder.regions.darkestDepths": "Darkest Depths",

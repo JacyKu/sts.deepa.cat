@@ -4207,6 +4207,7 @@ export default function BuildForm({
     // so the server render matches.
     const [hiddenStatCards, setHiddenStatCards] = React.useState([]);
     const [statCardTogglesOpen, setStatCardTogglesOpen] = React.useState(false);
+    const [statTogglesOpen, setStatTogglesOpen] = React.useState(false);
     const [skillsOpen, setSkillsOpen] = React.useState(true);
     const [specSkillsOpen, setSpecSkillsOpen] = React.useState(true);
     React.useEffect(() => {
@@ -4767,21 +4768,159 @@ export default function BuildForm({
     // Per-type totals for the number boxes (always the items' sums).
     const infusionTotals = basicInfusionTotals();
 
+    const specPassiveChip = specPassiveInfo
+        ? (() => {
+              const entry = specPassiveInfo.entry;
+              const resolved = entry ? resolveSkillCalcEntry(entry, 1, false, charmTotals) : null;
+              const stackValue =
+                  entry && resolved?.stacks
+                      ? skillStackInputs[entry.id] === undefined
+                          ? String(resolved.stacks.max)
+                          : skillStackInputs[entry.id]
+                      : '';
+              const lines = [specPassiveInfo.name, t('builder.skillCalcs.passiveActive')];
+              if (entry && entry.condition) lines.push(`Condition: ${entry.condition}`);
+              if (resolved) {
+                  const applies = formatSkillCalcEffects(resolved.stats);
+                  if (applies) lines.push(`Applies: ${applies}`);
+                  if (resolved.stacks) {
+                      const per = formatSkillCalcEffects(resolved.stacks.perStack);
+                      if (per) lines.push(`Per stack: ${per}`);
+                      lines.push(`Stacks: ${entry.stacks.label} (0-${resolved.stacks.max})`);
+                  }
+              }
+              if (specPassiveInfo.description) {
+                  lines.push('');
+                  lines.push(specPassiveInfo.description);
+              }
+              return (
+                  <div className="col-auto" key={`spec-passive-${spec}`}>
+                      <span className={styles.enchantTooltip}>
+                          <span className={styles.skillCalcPassive}>
+                              {specPassiveInfo.name}
+                              {entry && resolved?.stacks && (
+                                  <input
+                                      type="number"
+                                      className={styles.stackInput}
+                                      name={resolved.stacks.name}
+                                      min={0}
+                                      max={resolved.stacks.max}
+                                      step={1}
+                                      value={stackValue}
+                                      onChange={(event) =>
+                                          changeSkillStack(entry.id, resolved.stacks.max, event.target.value)
+                                      }
+                                      aria-label={resolved.stacks.label}
+                                      title={`${resolved.stacks.label} (0–${resolved.stacks.max})`}
+                                  />
+                              )}
+                          </span>
+                          <span className={`${styles.enchantTooltipText} ${styles.skillCalcTooltip}`}>
+                              {lines.join('\n')}
+                          </span>
+                      </span>
+                  </div>
+              );
+          })()
+        : null;
+
     const tailSections = (
         <>
-            <div className={`${styles.toggleRow} row justify-content-center pt-1 mb-1 g-1`}>
-                <TranslatableText
-                    identifier="builder.misc.situationals"
-                    className="text-center mb-1"
-                ></TranslatableText>
-                {generateSituationalCheckboxes(
-                    itemsToDisplay,
-                    checkboxChanged,
-                    delveOpen ? delveInfusions : null,
-                    stackInputs,
-                    changeStackInput,
-                    t
-                )}
+            <div className={`${styles.toggleRow} ${styles.statTogglesRow} row justify-content-center pt-1 mb-1 g-1`}>
+                <button
+                    type="button"
+                    className={styles.statCardsToggleButton}
+                    onClick={() => setStatTogglesOpen((open) => !open)}
+                    aria-expanded={statTogglesOpen}
+                    aria-controls="stat-toggles"
+                >
+                    <span
+                        className={`${styles.statCardsToggleChevron}${
+                            statTogglesOpen ? ` ${styles.statCardsToggleChevronOpen}` : ''
+                        }`}
+                        aria-hidden="true"
+                    >
+                        &#9656;
+                    </span>
+                    <TranslatableText identifier="builder.misc.situationals" />
+                </button>
+                <div
+                    id="stat-toggles"
+                    className={`${styles.statCardsToggleBody}${
+                        statTogglesOpen ? ` ${styles.statCardsToggleBodyOpen}` : ''
+                    }`}
+                    inert={statTogglesOpen ? undefined : ''}
+                >
+                    <div className={`${styles.statCardsToggleInner} ${styles.statTogglesDropdownInner}`}>
+                        <div className={`${styles.statTogglesOptions} row justify-content-center g-1`}>
+                            {generateSituationalCheckboxes(
+                                itemsToDisplay,
+                                checkboxChanged,
+                                delveOpen ? delveInfusions : null,
+                                stackInputs,
+                                changeStackInput,
+                                t
+                            )}
+                        </div>
+                        {(skillCalcRow.length > 0 || specPassiveInfo) && (
+                            <div className={styles.classCalcGroup}>
+                                <span className={styles.classCalcTitle}>
+                                    <TranslatableText identifier="builder.skillCalcs.title" />
+                                </span>
+                                <div className={`${styles.classCalcRow} row justify-content-center g-1`}>
+                                    {skillCalcRow.map(({ entry }) => {
+                                    const enabled = enabledSkillCalcs.includes(entry.id);
+                                    const level = skillCalcLevel(entry, skillPoints, specSkillPoints);
+                                    const enhanced = Boolean(enhancements[entry.id]);
+                                    const max = entry.stacks ? skillStackMax(entry, level, charmTotals) : 0;
+                                    const resolved = resolveSkillCalcEntry(entry, level, enhanced, charmTotals);
+                                    const simple = skillCalcTooltips.map.get(entry.id);
+                                    const tooltip = skillCalcTooltipText(entry, resolved, {
+                                    level,
+                                    enhanced,
+                                    simple,
+                                    });
+                                    const stackValue =
+                                    skillStackInputs[entry.id] === undefined ? String(max) : skillStackInputs[entry.id];
+                                    return (
+                                    <div className="col-auto" key={`${entry.id}-${enabled ? 'on' : 'off'}`}>
+                                    <span className={styles.enchantTooltip}>
+                                    <CheckboxWithLabel
+                                    inputName={`skillCalc-${entry.id}`}
+                                    name={entry.label}
+                                    checked={enabled}
+                                    onChange={() => toggleSkillCalc(entry.id)}
+                                    >
+                                    {enabled && entry.stacks && (
+                                    <input
+                                    type="number"
+                                    className={styles.stackInput}
+                                    name={entry.stacks.name}
+                                    min={0}
+                                    max={max}
+                                    step={1}
+                                    value={stackValue}
+                                    onChange={(event) =>
+                                    changeSkillStack(entry.id, max, event.target.value)
+                                    }
+                                    aria-label={entry.stacks.label}
+                                    title={`${entry.stacks.label} (0–${max})`}
+                                    />
+                                    )}
+                                    </CheckboxWithLabel>
+                                    <span className={`${styles.enchantTooltipText} ${styles.skillCalcTooltip}`}>
+                                    {tooltip}
+                                    </span>
+                                    </span>
+                                    </div>
+                                    );
+                                    })}
+                                    {specPassiveChip}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
             </div>
             <div className="d-flex justify-content-center flex-wrap align-items-start mb-0">
                 <HealthControls
@@ -5019,62 +5158,6 @@ export default function BuildForm({
     const selectedClassLabel =
         gameClass && gameClass !== 'none' ? gameClass.charAt(0).toUpperCase() + gameClass.slice(1) : '';
     const regionClassSummary = [selectedRegionLabel, selectedClassLabel, spec].filter(Boolean).join(' · ');
-
-    const specPassiveChip = specPassiveInfo
-        ? (() => {
-              const entry = specPassiveInfo.entry;
-              const resolved = entry ? resolveSkillCalcEntry(entry, 1, false, charmTotals) : null;
-              const stackValue =
-                  entry && resolved?.stacks
-                      ? skillStackInputs[entry.id] === undefined
-                          ? String(resolved.stacks.max)
-                          : skillStackInputs[entry.id]
-                      : '';
-              const lines = [specPassiveInfo.name, t('builder.skillCalcs.passiveActive')];
-              if (entry && entry.condition) lines.push(`Condition: ${entry.condition}`);
-              if (resolved) {
-                  const applies = formatSkillCalcEffects(resolved.stats);
-                  if (applies) lines.push(`Applies: ${applies}`);
-                  if (resolved.stacks) {
-                      const per = formatSkillCalcEffects(resolved.stacks.perStack);
-                      if (per) lines.push(`Per stack: ${per}`);
-                      lines.push(`Stacks: ${entry.stacks.label} (0-${resolved.stacks.max})`);
-                  }
-              }
-              if (specPassiveInfo.description) {
-                  lines.push('');
-                  lines.push(specPassiveInfo.description);
-              }
-              return (
-                  <div className="col-auto" key={`spec-passive-${spec}`}>
-                      <span className={styles.enchantTooltip}>
-                          <span className={styles.skillCalcPassive}>
-                              {specPassiveInfo.name}
-                              {entry && resolved?.stacks && (
-                                  <input
-                                      type="number"
-                                      className={styles.stackInput}
-                                      name={resolved.stacks.name}
-                                      min={0}
-                                      max={resolved.stacks.max}
-                                      step={1}
-                                      value={stackValue}
-                                      onChange={(event) =>
-                                          changeSkillStack(entry.id, resolved.stacks.max, event.target.value)
-                                      }
-                                      aria-label={resolved.stacks.label}
-                                      title={`${resolved.stacks.label} (0–${resolved.stacks.max})`}
-                                  />
-                              )}
-                          </span>
-                          <span className={`${styles.enchantTooltipText} ${styles.skillCalcTooltip}`}>
-                              {lines.join('\n')}
-                          </span>
-                      </span>
-                  </div>
-              );
-          })()
-        : null;
 
     return (
         <form ref={formRef} onSubmit={sendUpdate} onReset={resetForm} id="buildForm">
@@ -5595,7 +5678,7 @@ export default function BuildForm({
                                 inert={specSkillsOpen ? undefined : ''}
                             >
                                 <div className={styles.skillsCollapseInner}>
-                            <div className={styles.skillsGrid}>
+                            <div className={`${styles.skillsGrid} ${styles.specSkillsGrid}`}>
                                 {specSkillList.map((skill) => {
                                     const maxPoints = skillLevelCount(skill);
                                     if (maxPoints === 0) return '';
@@ -6052,61 +6135,6 @@ export default function BuildForm({
                             </div>
                         </div>
                     </div>
-                    <CollapsibleSection open={Boolean(skillCalcRow.length > 0 || specPassiveInfo)}>
-                        <div className={`${styles.toggleRow} row justify-content-center pt-1 mb-1 g-1`}>
-                            <span className="text-center mb-1">
-                                <TranslatableText identifier="builder.skillCalcs.title"></TranslatableText>
-                            </span>
-                            {skillCalcRow.map(({ entry }) => {
-                                const enabled = enabledSkillCalcs.includes(entry.id);
-                                const level = skillCalcLevel(entry, skillPoints, specSkillPoints);
-                                const enhanced = Boolean(enhancements[entry.id]);
-                                const max = entry.stacks ? skillStackMax(entry, level, charmTotals) : 0;
-                                const resolved = resolveSkillCalcEntry(entry, level, enhanced, charmTotals);
-                                const simple = skillCalcTooltips.map.get(entry.id);
-                                const tooltip = skillCalcTooltipText(entry, resolved, {
-                                    level,
-                                    enhanced,
-                                    simple,
-                                });
-                                const stackValue =
-                                    skillStackInputs[entry.id] === undefined ? String(max) : skillStackInputs[entry.id];
-                                return (
-                                    <div className="col-auto" key={`${entry.id}-${enabled ? 'on' : 'off'}`}>
-                                        <span className={styles.enchantTooltip}>
-                                            <CheckboxWithLabel
-                                                inputName={`skillCalc-${entry.id}`}
-                                                name={entry.label}
-                                                checked={enabled}
-                                                onChange={() => toggleSkillCalc(entry.id)}
-                                            >
-                                                {enabled && entry.stacks && (
-                                                    <input
-                                                        type="number"
-                                                        className={styles.stackInput}
-                                                        name={entry.stacks.name}
-                                                        min={0}
-                                                        max={max}
-                                                        step={1}
-                                                        value={stackValue}
-                                                        onChange={(event) =>
-                                                            changeSkillStack(entry.id, max, event.target.value)
-                                                        }
-                                                        aria-label={entry.stacks.label}
-                                                        title={`${entry.stacks.label} (0–${max})`}
-                                                    />
-                                                )}
-                                            </CheckboxWithLabel>
-                                            <span className={`${styles.enchantTooltipText} ${styles.skillCalcTooltip}`}>
-                                                {tooltip}
-                                            </span>
-                                        </span>
-                                    </div>
-                                );
-                            })}
-                            {specPassiveChip}
-                        </div>
-                    </CollapsibleSection>
                     <div
                         className={
                             splitLayout

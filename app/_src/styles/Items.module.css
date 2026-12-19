@@ -1390,8 +1390,13 @@
 
 .skillsGrid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
+}
+
+/* Spec skills stay on a single row (three per class spec). */
+.specSkillsGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .skillRow {
@@ -2721,6 +2726,50 @@ div.builderStatCard {
     overflow: visible;
 }
 
+.statCardsToggleBodyOpen .statTogglesDropdownInner {
+    overflow: visible;
+}
+
+.statTogglesDropdownInner {
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+}
+
+.statTogglesOptions {
+    width: 100%;
+    margin: 0;
+}
+
+.classCalcGroup {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding-top: 8px;
+    border-top: 1px solid var(--glass-border);
+}
+
+.classCalcTitle {
+    width: 100%;
+    margin-bottom: 4px;
+    padding-bottom: 4px;
+    border-bottom: 2px solid color-mix(in srgb, var(--accent, #9c59d1) 25%, var(--glass-border));
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-1);
+    text-align: left;
+}
+
+.classCalcRow {
+    width: 100%;
+    margin: 0;
+    justify-content: center;
+    row-gap: 6px;
+}
+
 .statsGrid {
     display: grid !important;
     grid-template-columns: 1fr 1fr;
@@ -3457,4 +3506,11 @@ div.builderStatCard {
     color: var(--text-1);
     font-size: 14px;
     cursor: default;
+}
+
+@media (max-width: 700px) {
+    .skillsGrid,
+    .specSkillsGrid {
+        grid-template-columns: 1fr;
+    }
 }
