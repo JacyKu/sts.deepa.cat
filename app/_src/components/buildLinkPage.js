@@ -116,6 +116,7 @@ export async function BuildLinkPageView(id, revision = null) {
         : row;
     const tokenVersion = getBuildTokenVersion(row.token);
     const latestHref = base + '/b/' + (tokenVersion ? `v${tokenVersion}/${row.id}` : row.id) + '?v=' + currentRevision;
+    const buildPath = tokenVersion ? `/b/v${tokenVersion}/${row.id}` : `/b/${row.id}`;
 
     const hashes = getBuildItemHashes(shownRow.token);
     // All of these are independent; fetch them together instead of awaiting
@@ -160,6 +161,9 @@ export async function BuildLinkPageView(id, revision = null) {
                 buildId={row.id}
                 revision={snapshot ? requested : currentRevision}
                 revisionNotice={snapshot ? { requested, current: currentRevision, href: latestHref } : null}
+                canManageRevisions={Boolean(isOwner || (!row.user_id && creatorToken && creatorToken === row.creator_token))}
+                revisionHistoryPublic={row.revision_history_public === 1}
+                buildPath={buildPath}
                 canPublicise={snapshot ? false : isOwner || isCreator}
                 isPublic={row.is_public === 1}
                 isAnonymous={row.anonymous === 1}

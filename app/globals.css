@@ -1012,27 +1012,18 @@ html.anim-off [class*='monumenta-'] {
     background: var(--surface-2);
 }
 
-/* Custom page scrollbar (Chromium/WebKit) */
-html {
-    scrollbar-width: thin;
-    scrollbar-color: var(--surface-2) transparent;
+/* The page uses the custom content-area scrollbar component below the top
+   nav instead of the browser's full-height scrollbar. */
+html,
+body {
+    scrollbar-width: none;
 }
 
-html::-webkit-scrollbar {
-    width: 10px;
-}
-
-html::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-html::-webkit-scrollbar-thumb {
-    background: var(--surface-2);
-    border: 2px solid var(--bg-0);
-}
-
-html::-webkit-scrollbar-thumb:hover {
-    background: var(--text-2);
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
 }
 
 /* Accessible focus rings without changing the color palette. */

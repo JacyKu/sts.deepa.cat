@@ -15,6 +15,7 @@ const ConsumableTile = dynamic(() => import('../items/consumableTile'));
 import BuildImportBar from './buildImportBar';
 import { Button } from '../ui';
 import SavedSetsPanel from './savedSetsPanel';
+import BuildRevisionHistory from './buildRevisionHistory';
 import BuilderHeader from '../items/builderHeader';
 import MarkdownText from '../markdownText';
 import MarkdownToolbar from '../markdownToolbar';
@@ -1236,6 +1237,9 @@ export default function BuildForm({
     buildId,
     revision,
     revisionNotice,
+    canManageRevisions,
+    revisionHistoryPublic,
+    buildPath,
     canPublicise,
     isPublic,
     isAnonymous,
@@ -1297,6 +1301,13 @@ export default function BuildForm({
     });
     const [publiciseState, setPubliciseState] = React.useState(null); // null | 'saving' | 'error' | 'profanity'
     const [ownsBuild, setOwnsBuild] = React.useState(Boolean(canPublicise));
+    const [canManageRevisionsState, setCanManageRevisionsState] = React.useState(
+        Boolean(canManageRevisions)
+    );
+    const [revisionHistoryPublicState, setRevisionHistoryPublicState] = React.useState(
+        Boolean(revisionHistoryPublic)
+    );
+    const [activeBuildPath, setActiveBuildPath] = React.useState(buildPath || '');
     const [favState, setFavState] = React.useState(null); // null | {favourite, count}
     const [favBusy, setFavBusy] = React.useState(false);
     const [resetConfirm, setResetConfirm] = React.useState(false);
@@ -1394,6 +1405,7 @@ export default function BuildForm({
     // Saved skill/delve sets modal ("copy skills from a build" + apply saved
     // sets); opened by the "Skill sets" button under the import bar.
     const [setsOpen, setSetsOpen] = React.useState(false);
+    const [historyOpen, setHistoryOpen] = React.useState(false);
     // While the dialog is open: lock the page behind it (touch scroll would
     // otherwise chain to the builder) and let Escape close it.
     React.useEffect(() => {
@@ -2737,6 +2749,10 @@ export default function BuildForm({
         setActiveBuildId(null);
         setBuildRevision(1);
         setOwnsBuild(false);
+        setCanManageRevisionsState(false);
+        setRevisionHistoryPublicState(false);
+        setActiveBuildPath('');
+        setHistoryOpen(false);
         setPublicState({ isPublic: false, anonymous: false });
         setReplica(true);
         savedSnapshotRef.current = null;
@@ -2773,7 +2789,7 @@ export default function BuildForm({
             notes: notesDraft.trim() ? notesDraft : null,
             // Ask for a fresh row even though this state already has one (the
             // build being copied): the name comes back numbered if needed.
-            ...(asCopy ? { copy: true } : {}),
+            ...(asCopy || (activeBuildId && !canManageRevisionsState) ? { copy: true } : {}),
         };
         // Signed-in users can publicise / post anonymously straight from the
         // save button; the flags ride along with the save.
@@ -2787,7 +2803,7 @@ export default function BuildForm({
         // The account's own build is updated in place; an explicit fork (or an
         // unsaved build) POSTs a fresh snapshot link instead. Anonymous builds
         // are authorized by the creator cookie; a 403 forks (see above).
-        if (activeBuildId && !forking) {
+        if (activeBuildId && !forking && canManageRevisionsState) {
             setSaveState('saving');
             setSavedAnonymous(false);
             return fetch(`/api/v2/builds/${activeBuildId}`, {
@@ -2832,6 +2848,7 @@ export default function BuildForm({
                         (result.version ? `?v=${result.version}` : '');
                     if (attach) {
                         setShowRevisionNotice(false);
+                        setCanManageRevisionsState(true);
                         // The row got saved to (or claimed onto) the signed-in
                         // account: reveal the publicise/anonymity options.
                         if (result.savedToAccount) setOwnsBuild(true);
@@ -2905,8 +2922,11 @@ export default function BuildForm({
                 const link = window.location.origin + getStsBase() + d.url + (d.version ? `?v=${d.version}` : '');
                 if (attach) {
                     setShowRevisionNotice(false);
+                    setCanManageRevisionsState(true);
+                    setRevisionHistoryPublicState(false);
                     // Remember the row so later edits update it instead of forking.
                     setActiveBuildId(d.id);
+                    if (d.url) setActiveBuildPath(d.url);
                     if (d.version) setBuildRevision(d.version);
                     if (d.savedToAccount) setOwnsBuild(true);
                     // The replica got its own build; from here on it is that build.
@@ -5274,6 +5294,19 @@ export default function BuildForm({
                 </div>
             )}
 
+            {historyOpen && activeBuildId && (canManageRevisionsState || revisionHistoryPublicState) && (
+                <BuildRevisionHistory
+                    buildId={activeBuildId}
+                    currentRevision={revisionNotice ? revisionNotice.current : buildRevision}
+                    canManage={canManageRevisionsState}
+                    publicHistory={revisionHistoryPublicState}
+                    buildPath={activeBuildPath}
+                    onPublicHistoryChange={setRevisionHistoryPublicState}
+                    hasUnsavedEdits={hasUnsavedEdits}
+                    onClose={() => setHistoryOpen(false)}
+                />
+            )}
+
             <CollapsibleSection open={!czOpen && gameClass != 'none'} className={styles.skillsSelectionCollapse}>
                 <div className="row justify-content-center pt-1 mb-1">
                     <div className="col-12">
@@ -5788,6 +5821,20 @@ export default function BuildForm({
                             title={t('builder.buttons.copyToNewBuildTitle')}
                         >
                             {t('builder.buttons.copyToNewBuild')}
+                        </Button>
+                    </div>
+                )}
+                {activeBuildId && (canManageRevisionsState || revisionHistoryPublicState) && (
+                    <div className={styles.builderActionCol}>
+                        <Button
+                            variant="action"
+                            className={styles.shareButton}
+                            id="buildRevisionHistory"
+                            onClick={() => setHistoryOpen(true)}
+                            disabled={saveState === 'saving'}
+                            title={t('builder.revisions.description')}
+                        >
+                            {t('builder.revisions.button')}
                         </Button>
                     </div>
                 )}

@@ -14,6 +14,9 @@ export default function BuilderPage({
     buildId,
     revision,
     revisionNotice,
+    canManageRevisions,
+    revisionHistoryPublic,
+    buildPath,
     canPublicise,
     isPublic,
     isAnonymous,
@@ -49,6 +52,9 @@ export default function BuilderPage({
                     buildId={buildId}
                     revision={revision}
                     revisionNotice={revisionNotice}
+                    canManageRevisions={canManageRevisions}
+                    revisionHistoryPublic={revisionHistoryPublic}
+                    buildPath={buildPath}
                     canPublicise={canPublicise}
                     isPublic={isPublic}
                     isAnonymous={isAnonymous}
