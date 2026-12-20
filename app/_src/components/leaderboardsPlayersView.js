@@ -7,6 +7,10 @@ import { LeaderboardTabs } from './databaseTabs';
 import { useTranslation } from './useTranslation';
 import { formatDateString } from '../utils/dateFormat';
 import { formatCategory } from '../utils/leaderboardCategory';
+import {
+    isLeaderboardPlayersCacheEnabled,
+    LEADERBOARD_PLAYERS_CACHE_KEY,
+} from '../utils/cachePrefs';
 import SelectInput from './items/selectInput';
 import { Button, ErrorText, Input, Muted, Page, Table, TableWrap, Td, Th, Title } from './ui';
 
@@ -111,8 +115,81 @@ export default function LeaderboardsPlayersView({ initialStatus }) {
     // The date format preference lives in the browser, so only render the
     // timestamp after hydration to keep the server and client markup equal.
     const [mounted, setMounted] = React.useState(false);
+    const [cacheReady, setCacheReady] = React.useState(false);
+    const cacheReadyRef = React.useRef(false);
+    const cacheStateRef = React.useRef({
+        name: '',
+        result: null,
+        sortBy: 'category',
+        categoryFilter: 'all',
+        boardFilter: 'all',
+    });
+    const cacheTimerRef = React.useRef(null);
+    cacheStateRef.current = { name, result, sortBy, categoryFilter, boardFilter };
+
+    const persistCache = React.useCallback(() => {
+        if (!cacheReadyRef.current || !isLeaderboardPlayersCacheEnabled()) return;
+        try {
+            const state = cacheStateRef.current;
+            if (!state.result && !state.name.trim()) {
+                window.localStorage.removeItem(LEADERBOARD_PLAYERS_CACHE_KEY);
+                return;
+            }
+            window.localStorage.setItem(LEADERBOARD_PLAYERS_CACHE_KEY, JSON.stringify(state));
+        } catch (e) {}
+    }, []);
 
     React.useEffect(() => setMounted(true), []);
+
+    // Restore the last searched player and their results when returning to
+    // this page (the "Cache leaderboard player searches" setting controls it).
+    React.useEffect(() => {
+        if (isLeaderboardPlayersCacheEnabled()) {
+            try {
+                const raw = window.localStorage.getItem(LEADERBOARD_PLAYERS_CACHE_KEY);
+                if (raw) {
+                    const cache = JSON.parse(raw);
+                    if (cache && typeof cache.name === 'string') setName(cache.name);
+                    if (
+                        cache &&
+                        cache.result &&
+                        typeof cache.result.name === 'string' &&
+                        Array.isArray(cache.result.boards)
+                    ) {
+                        setResult(cache.result);
+                    }
+                    if (cache && typeof cache.sortBy === 'string') setSortBy(cache.sortBy);
+                    if (cache && typeof cache.categoryFilter === 'string') setCategoryFilter(cache.categoryFilter);
+                    if (cache && typeof cache.boardFilter === 'string') setBoardFilter(cache.boardFilter);
+                }
+            } catch (e) {}
+        }
+        cacheReadyRef.current = true;
+        setCacheReady(true);
+        return () => {
+            if (cacheTimerRef.current) {
+                window.clearTimeout(cacheTimerRef.current);
+                cacheTimerRef.current = null;
+                persistCache();
+            }
+        };
+    }, [persistCache]);
+
+    React.useEffect(() => {
+        if (!cacheReady || !isLeaderboardPlayersCacheEnabled()) return undefined;
+        if (cacheTimerRef.current) window.clearTimeout(cacheTimerRef.current);
+        cacheTimerRef.current = window.setTimeout(() => {
+            cacheTimerRef.current = null;
+            persistCache();
+        }, 200);
+        return () => {
+            if (cacheTimerRef.current) {
+                window.clearTimeout(cacheTimerRef.current);
+                cacheTimerRef.current = null;
+                persistCache();
+            }
+        };
+    }, [cacheReady, name, result, sortBy, categoryFilter, boardFilter, persistCache]);
 
     // While the first snapshot is being built, poll the status endpoint.
     React.useEffect(() => {

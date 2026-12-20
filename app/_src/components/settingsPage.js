@@ -8,7 +8,12 @@ import { useLowResource } from './lowResourceContext';
 import { useTranslation } from './useTranslation';
 import { Page, Title, Muted, Button, Input, Card, Tabs } from './ui';
 import CardItemsFirstToggle from './cardItemsFirstToggle';
-import { CacheSearchToggle, CacheBuildsToggle, CacheCustomItemsToggle } from './cachingToggles';
+import {
+    CacheSearchToggle,
+    CacheBuildsToggle,
+    CacheCustomItemsToggle,
+    CacheLeaderboardPlayersToggle,
+} from './cachingToggles';
 import AnimationsToggle from './items/animationsToggle';
 import LoreToggle from './items/loreToggle';
 import ObtainmentToggle from './items/obtainmentToggle';
@@ -1010,6 +1015,7 @@ export default function SettingsPage() {
                         <CacheSearchToggle className={styles.themeToggleRow} />
                         <CacheBuildsToggle className={styles.themeToggleRow} />
                         <CacheCustomItemsToggle className={styles.themeToggleRow} />
+                        <CacheLeaderboardPlayersToggle className={styles.themeToggleRow} />
                         <DateFormatToggle
                             className={styles.themeToggleRow}
                             checked={dateFormat === 'iso'}

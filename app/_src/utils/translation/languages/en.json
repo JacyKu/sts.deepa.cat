@@ -940,6 +940,8 @@
     "settings.cache.builds.label": "Cache builds",
     "settings.cache.customItems.hint": "Show your custom items instantly from this browser while the latest list loads. Only ever stores your own items.",
     "settings.cache.customItems.label": "Cache custom items",
+    "settings.cache.leaderboardPlayers.hint": "Remember your last player leaderboard search and results in this browser and restore them when you return. Turn off to always start fresh.",
+    "settings.cache.leaderboardPlayers.label": "Cache leaderboard player searches",
     "settings.cache.search.hint": "Remember your last item search in this browser and restore it when you return. Turn off to always start fresh.",
     "settings.cache.search.label": "Cache searches",
     "settings.cardItemsFirst.hint": "Show equipped items on build cards and put the skills in the hover panel. The swap button on a card changes just that card.",
