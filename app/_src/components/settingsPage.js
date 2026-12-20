@@ -5,8 +5,9 @@ import Select from 'react-select';
 import styles from '../styles/Account.module.css';
 import { FONT_ORDER, FONT_STACKS, useSessionState } from './header';
 import { useLowResource } from './lowResourceContext';
+import { useCloudSettings } from './cloudSettingsContext';
 import { useTranslation } from './useTranslation';
-import { Page, Title, Muted, Button, Input, Card, Tabs } from './ui';
+import { Page, Title, Muted, ErrorText, Button, Input, Card, Tabs, Badge } from './ui';
 import CardItemsFirstToggle from './cardItemsFirstToggle';
 import {
     CacheSearchToggle,
@@ -189,6 +190,7 @@ export default function SettingsPage() {
     const [itemCardStyle, setItemCardStyle] = React.useState({ background: '', border: '' });
     const { lowRes, toggle: toggleLowRes } = useLowResource();
     const session = useSessionState();
+    const cloud = useCloudSettings();
 
     function toggleAnonymize(event) {
         const next = Boolean(event.target.checked);
@@ -988,6 +990,47 @@ export default function SettingsPage() {
                     </div>
                 </Card>
             )}
+
+            <Card as="section" className={styles.settingsCard}>
+                <h2 className={styles.cardTitle}>
+                    {t('settings.cloudSync.title')}{' '}
+                    <Badge variant="accent" className={styles.experimentalBadge}>
+                        {t('compare.experimental')}
+                    </Badge>
+                </h2>
+                {!session.checked ? (
+                    <Muted>{t('common.loading')}</Muted>
+                ) : !session.user ? (
+                    <div className={styles.siteToggleRow}>
+                        <Muted>{t('settings.cloudSync.loginRequired')}</Muted>
+                        <Button as="a" href="/api/auth/discord/login?next=/settings">
+                            {t('auth.loginWithDiscord')}
+                        </Button>
+                    </div>
+                ) : (
+                    <div className={styles.siteToggleRow}>
+                        <label className={styles.themeToggleRow} title={t('settings.cloudSync.hint')}>
+                            <input
+                                type="checkbox"
+                                checked={cloud.enabled}
+                                disabled={!cloud.ready || cloud.saving}
+                                onChange={(e) => cloud.setEnabled(e.target.checked)}
+                                aria-label={t('settings.cloudSync.label')}
+                            />
+                            {t('settings.cloudSync.label')}
+                        </label>
+                        <Muted>{t('settings.cloudSync.hint')}</Muted>
+                        <Muted>
+                            {cloud.saving
+                                ? t('settings.cloudSync.syncing')
+                                : cloud.enabled
+                                  ? t('settings.cloudSync.synced')
+                                  : t('settings.cloudSync.disabled')}
+                        </Muted>
+                        {cloud.error ? <ErrorText>{t('settings.cloudSync.error')}</ErrorText> : null}
+                    </div>
+                )}
+            </Card>
 
             <Card as="section" className={styles.settingsCard}>
                 <h2 className={styles.cardTitle}>{t('settings.site')}</h2>

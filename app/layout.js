@@ -16,6 +16,7 @@ import { CardItemsFirstProvider } from './_src/components/items/cardItemsFirstCo
 import { ItemHistoryProvider } from './_src/components/items/itemHistoryContext';
 import { FavouritesEnabledProvider } from './_src/components/items/favouritesEnabledContext';
 import { ItemFavouritesProvider } from './_src/components/items/itemFavouritesContext';
+import { CloudSettingsProvider } from './_src/components/cloudSettingsContext';
 import Header, { HeaderNav } from './_src/components/header';
 import Footer from './_src/components/footer';
 import SpookyCorners from './_src/components/spookyCorners';
@@ -154,6 +155,7 @@ export default async function StsLayout({ children }) {
                                                                     <ItemHistoryProvider>
                                                                         <FavouritesEnabledProvider>
                                                                             <ItemFavouritesProvider>
+                                                                                <CloudSettingsProvider>
                                                                                 <SiteNav
                                                                                     center={<HeaderNav />}
                                                                                     brand="Spare the Sympathy"
@@ -171,6 +173,7 @@ export default async function StsLayout({ children }) {
                                                                                 </div>
                                                                                 <SpookyFooterArt />
                                                                                 <Footer />
+                                                                                </CloudSettingsProvider>
                                                                             </ItemFavouritesProvider>
                                                                         </FavouritesEnabledProvider>
                                                                     </ItemHistoryProvider>

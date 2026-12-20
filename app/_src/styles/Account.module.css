@@ -750,3 +750,15 @@
     align-items: flex-start;
     gap: 0.5rem;
 }
+
+/* Experimental badge beside the Cloud sync settings heading. */
+.settingsPage .experimentalBadge[class] {
+    display: inline-block;
+    vertical-align: middle;
+    margin-left: 8px;
+    padding: 2px 8px;
+    font-size: 11px;
+    line-height: 1.4;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
