@@ -4754,7 +4754,10 @@ export default function BuildForm({
 
     const tailSections = (
         <>
-            <div className={`${styles.toggleRow} ${styles.statTogglesRow} row justify-content-center pt-1 mb-1 g-1`}>
+            <div
+                className={`${styles.toggleRow} ${styles.statTogglesRow} row justify-content-center pt-1 mb-1 g-1`}
+                data-page-motion="skip"
+            >
                 <button
                     type="button"
                     className={styles.statCardsToggleButton}
