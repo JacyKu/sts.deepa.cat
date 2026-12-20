@@ -10,7 +10,6 @@ import HideSkinsToggle from './items/hideSkinsToggle';
 import FavouritesToggle from './items/favouritesToggle';
 import MaxMasterworkToggle from './items/maxMasterworkToggle';
 import ItemHistoryToggle from './items/itemHistoryToggle';
-import BuildListToggle from './items/buildListToggle';
 import AnimationsToggle from './items/animationsToggle';
 import CardItemsFirstToggle from './cardItemsFirstToggle';
 import LocationIdsToggle from './locationIdsToggle';
@@ -67,6 +66,9 @@ function useMenuPortal(open, { fullWidthOnMobile = false, align = 'right' } = {}
             if (!rect) return;
             const top = rect.bottom + 10;
             const available = Math.max(0, window.innerHeight - top - 12);
+            // Use the layout viewport width (excluding a classic vertical
+            // scrollbar) so clamped edge-aligned panels don't sit under it.
+            const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
             // Only make the panel a scroll container when its content actually
             // does not fit: the toggles' tooltips are absolutely positioned and
             // widen the scrollable area, which would let the menu itself be
@@ -78,12 +80,15 @@ function useMenuPortal(open, { fullWidthOnMobile = false, align = 'right' } = {}
                 placement = { left: 12, right: 12 };
             } else if (align === 'center') {
                 // Centre the panel under its trigger, keeping it on screen.
-                const half = (panel ? panel.offsetWidth : 220) / 2;
+                const maxWidth = Math.max(0, viewportWidth - 16);
+                const width = Math.min(panel ? panel.offsetWidth : 220, maxWidth);
+                const half = width / 2;
                 const center = rect.left + rect.width / 2;
-                const left = Math.min(Math.max(center, half + 8), window.innerWidth - half - 8);
+                const left = Math.min(Math.max(center, half + 8), viewportWidth - half - 8);
                 placement = { left, transform: 'translateX(-50%)' };
+                if (panel && panel.offsetWidth > maxWidth) placement.maxWidth = maxWidth;
             } else {
-                placement = { right: Math.max(8, window.innerWidth - rect.right) };
+                placement = { right: Math.max(8, viewportWidth - rect.right) };
             }
             setAnchor(
                 scroll
@@ -233,7 +238,7 @@ export function AccountChip({ session }) {
         `${styles.navMenuItem}${activeProfileHref === href ? ` ${styles.navMenuItemActive}` : ''}`;
     const [open, setOpen] = React.useState(false);
     const menuTransition = useMenuTransition(open);
-    const menuPortal = useMenuPortal(open || menuTransition.mounted);
+    const menuPortal = useMenuPortal(open || menuTransition.mounted, { align: 'center' });
     const hoverOpenTimer = React.useRef(null);
     const hoverCloseTimer = React.useRef(null);
 
@@ -317,7 +322,7 @@ export function AccountChip({ session }) {
                     title={t('auth.loginWithDiscord')}
                     aria-label={t('auth.loginWithDiscord')}
                 >
-                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg>
                 </a>
             ) : (
                 <div
@@ -1025,7 +1030,7 @@ export default function Header() {
     const [menuOpen, setMenuOpen] = React.useState(false);
     const closeMenu = () => setMenuOpen(false);
     const gearMenuTransition = useMenuTransition(menuOpen);
-    const gearMenuPortal = useMenuPortal(menuOpen || gearMenuTransition.mounted);
+    const gearMenuPortal = useMenuPortal(menuOpen || gearMenuTransition.mounted, { align: 'center' });
     const gearHoverOpen = React.useRef(null);
     const gearHoverClose = React.useRef(null);
 
@@ -1146,6 +1151,7 @@ export default function Header() {
                             <div className={styles.navBackdrop} onClick={closeMenu} />
                             <div
                                 ref={gearMenuPortal.panelRef}
+                                data-quick-settings=""
                                 className={`${styles.menuPanel} ${styles.menuOpen} ${styles.navMenu}${
                                     gearMenuTransition.visible ? ` ${styles.navMenuVisible}` : ''
                                 }${gearMenuPortal.scroll ? ` ${styles.menuScroll}` : ''}`}
@@ -1154,68 +1160,89 @@ export default function Header() {
                                 onPointerLeave={handleGearPointerLeave}
                             >
                                 {session.user && (
+                                    <div className={styles.navSection}>
+                                        <p className={styles.navSectionHeading}>
+                                            {t('header.quickSettings.account')}
+                                        </p>
+                                        <label className={`${styles.toggle} ${styles.loreToggle}`}>
+                                            <input
+                                                type="checkbox"
+                                                checked={session.anonymous}
+                                                onChange={toggleAnonymize}
+                                                aria-label={t('auth.anonymizeMe')}
+                                            />
+                                            <span className={itemsStyles.enchantTooltip} style={tooltipStyle}>
+                                                <TranslatableText identifier="auth.anonymizeMe" />
+                                                <span className={itemsStyles.enchantTooltipText}>
+                                                    {t('header.anonymizeTooltip')}
+                                                </span>
+                                            </span>
+                                        </label>
+                                    </div>
+                                )}
+                                <div className={styles.navSection}>
+                                    <p className={styles.navSectionHeading}>
+                                        {t('header.quickSettings.display')}
+                                    </p>
                                     <label className={`${styles.toggle} ${styles.loreToggle}`}>
                                         <input
                                             type="checkbox"
-                                            checked={session.anonymous}
-                                            onChange={toggleAnonymize}
-                                            aria-label={t('auth.anonymizeMe')}
+                                            checked={lowRes}
+                                            onChange={toggleLowRes}
+                                            aria-label={t('header.hideTextures')}
                                         />
                                         <span className={itemsStyles.enchantTooltip} style={tooltipStyle}>
-                                            <TranslatableText identifier="auth.anonymizeMe" />
+                                            {t('header.hideTextures')}
                                             <span className={itemsStyles.enchantTooltipText}>
-                                                {t('header.anonymizeTooltip')}
+                                                {t('header.hideTexturesTooltip')}
                                             </span>
                                         </span>
                                     </label>
-                                )}
-                                <label className={`${styles.toggle} ${styles.loreToggle}`}>
-                                    <input
-                                        type="checkbox"
-                                        checked={lowRes}
-                                        onChange={toggleLowRes}
-                                        aria-label={t('header.hideTextures')}
-                                    />
-                                    <span className={itemsStyles.enchantTooltip} style={tooltipStyle}>
-                                        {t('header.hideTextures')}
-                                        <span className={itemsStyles.enchantTooltipText}>
-                                            {t('header.hideTexturesTooltip')}
-                                        </span>
-                                    </span>
-                                </label>
-                                <AnimationsToggle className={styles.loreToggle} />
-                                <LoreToggle className={styles.loreToggle} />
-                                <ObtainmentToggle className={styles.loreToggle} />
-                                <HideSkinsToggle className={styles.loreToggle} />
-                                <FavouritesToggle className={styles.loreToggle} />
-                                <MaxMasterworkToggle className={styles.loreToggle} />
-                                <ItemHistoryToggle className={styles.loreToggle} />
-                                <BuildListToggle className={styles.loreToggle} />
-                                <CardItemsFirstToggle className={`${searchStyles.toggleLabel} ${styles.loreToggle}`} />
-                                <LocationIdsToggle className={`${searchStyles.toggleLabel} ${styles.loreToggle}`} />
-                                <CharmTradersToggle className={`${searchStyles.toggleLabel} ${styles.loreToggle}`} />
-                                {session.user && session.user.isModerator && (
+                                    <AnimationsToggle className={styles.loreToggle} />
+                                    <LoreToggle className={styles.loreToggle} />
+                                    <ObtainmentToggle className={styles.loreToggle} />
+                                    <HideSkinsToggle className={styles.loreToggle} />
+                                    <MaxMasterworkToggle className={styles.loreToggle} />
+                                    <ItemHistoryToggle className={styles.loreToggle} />
+                                    <LocationIdsToggle className={`${searchStyles.toggleLabel} ${styles.loreToggle}`} />
+                                    <CharmTradersToggle className={`${searchStyles.toggleLabel} ${styles.loreToggle}`} />
+                                </div>
+                                <div className={styles.navSection}>
+                                    <p className={styles.navSectionHeading}>
+                                        {t('header.quickSettings.features')}
+                                    </p>
+                                    <FavouritesToggle className={styles.loreToggle} />
+                                    <CardItemsFirstToggle className={`${searchStyles.toggleLabel} ${styles.loreToggle}`} />
+                                </div>
+                                <div className={`${styles.navSection} ${styles.navSectionLinks}`}>
+                                    <p className={styles.navSectionHeading}>
+                                        {t('header.quickSettings.site')}
+                                    </p>
+                                    {session.user && session.user.isModerator && (
+                                        <Link
+                                            className={`${styles.navMenuItem}${
+                                                activeSettingsHref === '/moderation'
+                                                    ? ` ${styles.navMenuItemActive}`
+                                                    : ''
+                                            }`}
+                                            href="/moderation"
+                                            aria-current={activeSettingsHref === '/moderation' ? 'page' : undefined}
+                                            onClick={closeMenu}
+                                        >
+                                            {t('moderation.title')}
+                                        </Link>
+                                    )}
                                     <Link
                                         className={`${styles.navMenuItem}${
-                                            activeSettingsHref === '/moderation' ? ` ${styles.navMenuItemActive}` : ''
+                                            activeSettingsHref === '/settings' ? ` ${styles.navMenuItemActive}` : ''
                                         }`}
-                                        href="/moderation"
-                                        aria-current={activeSettingsHref === '/moderation' ? 'page' : undefined}
+                                        href="/settings"
+                                        aria-current={activeSettingsHref === '/settings' ? 'page' : undefined}
                                         onClick={closeMenu}
                                     >
-                                        {t('moderation.title')}
+                                        {t('header.siteSettings')}
                                     </Link>
-                                )}
-                                <Link
-                                    className={`${styles.navMenuItem}${
-                                        activeSettingsHref === '/settings' ? ` ${styles.navMenuItemActive}` : ''
-                                    }`}
-                                    href="/settings"
-                                    aria-current={activeSettingsHref === '/settings' ? 'page' : undefined}
-                                    onClick={closeMenu}
-                                >
-                                    {t('header.siteSettings')}
-                                </Link>
+                                </div>
                             </div>
                         </>,
                         document.body

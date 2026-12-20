@@ -17,8 +17,6 @@ import { locationStyle } from '../../utils/items/locationColor';
 import { useHideLore } from './hideLoreContext';
 import { useHideObtainment } from './hideObtainmentContext';
 import { useLowResource } from '../lowResourceContext';
-import { useBuildList } from './buildListContext';
-import { useBuildListEnabled } from './buildListEnabledContext';
 import { useItemFavourites } from './itemFavouritesContext';
 import { useTranslation } from '../useTranslation';
 
@@ -100,8 +98,6 @@ function ItemTile(data) {
     const { hidden: hideObtainment } = useHideObtainment();
     const { useIds: locationIds } = useLocationIds();
     const { lowRes } = useLowResource();
-    const { items: listItems, toggleItem } = useBuildList();
-    const { enabled: buildListEnabled } = useBuildListEnabled();
     const { favouriteSet, authenticated, enabled, toggle: toggleFavourite } = useItemFavourites();
     const spriteMap = useItemSpriteMap();
 
@@ -118,20 +114,6 @@ function ItemTile(data) {
 
     return (
         <div className={`${styles.itemTile} ${data.hidden ? styles.hidden : ''}`}>
-            {buildListEnabled && data.showListButton && (
-                <button
-                    type="button"
-                    className={`${styles.listAddButton}${listItems.includes(item.name) ? ` ${styles.listAddButtonOn}` : ''}`}
-                    onClick={() => toggleItem(item.name, item.type)}
-                    aria-label={
-                        listItems.includes(item.name)
-                            ? `${t('common.remove')} ${item.name} ${t('items.buildList.fromBuildList')}`
-                            : `${t('common.add')} ${item.name} ${t('items.buildList.toBuildList')}`
-                    }
-                >
-                    {listItems.includes(item.name) ? '✓' : '+'}
-                </button>
-            )}
             {enabled && data.showFavouriteButton && (
                 <button
                     type="button"

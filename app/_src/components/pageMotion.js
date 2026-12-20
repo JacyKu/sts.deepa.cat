@@ -132,7 +132,6 @@ export default function PageMotion() {
 
         let lastRects = new Map();
         let pendingRecords = [];
-        let frame = 0;
         let resizeTimer = 0;
         let scrollTimer = 0;
         let initialFrame = 0;
@@ -289,8 +288,14 @@ export default function PageMotion() {
         }
 
         function processMutations() {
-            frame = 0;
             if (disposed) return;
+            // Process synchronously in the MutationObserver microtask, before
+            // the browser can paint the mutated layout. Waiting for rAF lets a
+            // frame of the final layout flash before the FLIP starts.
+            if (initialFrame) {
+                window.cancelAnimationFrame(initialFrame);
+                initialFrame = 0;
+            }
             // Never force a layout measurement while the user is scrolling;
             // keep the mutation records and process them once scrolling settles.
             if (scrolling) return;
@@ -307,19 +312,42 @@ export default function PageMotion() {
                 return;
             }
 
-            // Cancel in-flight transforms before measuring so newer layout
-            // targets are read cleanly from the DOM. Skip a batch's animations
-            // if animations are already running: rapid interactions stay snappy
-            // instead of stacking layers every frame.
+            // Cancel in-flight transforms before measuring the new layout,
+            // but first sample the currently rendered positions. A follow-up
+            // mutation must animate from where elements visually are right
+            // now, otherwise cancelling mid-flight makes elements snap back
+            // to their old layout for a frame before landing again.
             const hadRunning = runningAnimations.size > 0;
-            cancelRunning();
-            const oldRects = lastRects;
+            let animatedRects = null;
+            if (hadRunning) {
+                animatedRects = collectRects(root);
+                cancelRunning();
+            }
+            const previousRects = lastRects;
             const newRects = collectRects(root);
             lastRects = newRects;
 
             if (motionDisabled()) return;
-            if (hadRunning) return;
             if (performance.now() - lastTypingAt < TYPING_QUIET_MS) return;
+
+            // Account for any in-flight translate by applying the same visual
+            // offset to the element's previous layout rect. The difference
+            // between the two rect snapshots is the current animation offset
+            // relative to the post-mutation layout.
+            const oldRects = new Map(previousRects);
+            if (hadRunning && animatedRects) {
+                for (const [el, next] of newRects) {
+                    const prev = previousRects.get(el);
+                    const animated = animatedRects.get(el);
+                    if (!prev || !animated) continue;
+                    oldRects.set(el, {
+                        x: prev.x + (animated.x - next.x),
+                        y: prev.y + (animated.y - next.y),
+                        w: prev.w,
+                        h: prev.h,
+                    });
+                }
+            }
 
             const moved = new Map();
             const scrollX = window.scrollX;
@@ -359,13 +387,14 @@ export default function PageMotion() {
             });
             if (meaningful.length === 0) return;
             pendingRecords.push(...meaningful);
-            if (!frame && !scrolling) frame = window.requestAnimationFrame(processMutations);
+            if (!scrolling) processMutations();
         });
         observer.observe(root, { childList: true, subtree: true });
 
         // Capture the settled initial layout after hydration.
         initialFrame = window.requestAnimationFrame(() => {
-            if (!disposed && !frame) captureBaseline();
+            initialFrame = 0;
+            if (!disposed) captureBaseline();
         });
 
         function onResize() {
@@ -398,10 +427,6 @@ export default function PageMotion() {
             scrolling = true;
             observer.disconnect();
             pendingRecords = [];
-            if (frame) {
-                window.cancelAnimationFrame(frame);
-                frame = 0;
-            }
             cancelRunning();
         }
 
@@ -458,8 +483,7 @@ export default function PageMotion() {
             window.removeEventListener('scroll', onScroll);
             window.removeEventListener('scrollend', endScroll);
             window.removeEventListener('input', markTyping, { capture: true });
-            window.cancelAnimationFrame(initialFrame);
-            if (frame) window.cancelAnimationFrame(frame);
+            if (initialFrame) window.cancelAnimationFrame(initialFrame);
             window.clearTimeout(resizeTimer);
             window.clearTimeout(scrollTimer);
             cancelRunning();

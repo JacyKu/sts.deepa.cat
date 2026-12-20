@@ -587,6 +587,21 @@
     opacity: 1;
 }
 
+/* Quick settings rows are full-width: anchor their tooltip to the row and
+   stretch it to the panel content width so it cannot clip at the window edge. */
+[data-quick-settings] .enchantTooltip {
+    position: static;
+}
+
+[data-quick-settings] .enchantTooltipText {
+    left: 8px;
+    right: 8px;
+    transform: none;
+    width: auto;
+    max-width: none;
+    text-align: left;
+}
+
 .skillCalcTooltip {
     text-align: left;
     white-space: pre-line;
@@ -1721,39 +1736,6 @@
     margin-top: 4px;
 }
 
-/* Build list ("shopping list"): small + / check button on each item tile. */
-.listAddButton {
-    position: absolute;
-    top: 6px;
-    left: 6px;
-    width: 24px;
-    height: 24px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--glass-2);
-    border: 1px solid var(--control-border);
-    color: var(--text-2);
-    font-size: 14px;
-    line-height: 1;
-    cursor: pointer;
-    z-index: 3;
-    transition:
-        border-color 150ms ease,
-        background-color 150ms ease;
-}
-
-.listAddButton:hover {
-    border-color: var(--control-border-hover);
-    color: var(--text-1);
-}
-
-.listAddButtonOn {
-    background: #2c0860;
-    border-color: #7a4fd0;
-    color: #fff;
-}
-
 /* Item favourites: heart button on item tiles, styled like the database
    like-button (bordered pill, no count) and pinned to the top-right. */
 .favouriteButton {
@@ -2604,10 +2586,6 @@ div.builderStatCard {
     display: block;
 }
 
-/* Experimental "New Layout": the equipment slot inputs go in a column on
-   the left (rows of two), with the item tiles / charms / stats on the
-   right. Only applies on desktop; below 992px (and with the setting off)
-   the builder keeps the standard single-column layout. */
 .toggleRow {
     width: 100%;
     max-width: 1120px;
@@ -2644,17 +2622,6 @@ div.builderStatCard {
     min-width: 0;
 }
 
-.slotsStatsSplit {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 1rem;
-    max-width: 1440px;
-    margin: 0 auto;
-    align-items: start;
-}
-
-/* The stat cards get the same treatment as the slot inputs in the New
-   Layout: two per row, top to bottom. */
 .statCardsToggleButton {
     display: flex;
     align-items: center;
@@ -2770,48 +2737,6 @@ div.builderStatCard {
     row-gap: 6px;
 }
 
-.statsGrid {
-    display: grid !important;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.25rem 0.75rem;
-    align-items: start;
-}
-
-.statsGrid > .statCell {
-    margin-left: 0 !important;
-    margin-right: 0 !important;
-}
-
-.builderSlots {
-    position: sticky;
-    top: 0.75rem;
-}
-
-/* The slot inputs always stack two per row inside the left column: an
-   explicit 2-column grid, with the cells free of bootstrap's col-* rules. */
-.builderSlots .equipSlots {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.75rem;
-    margin-left: 0;
-    margin-right: 0;
-}
-
-.builderSlots .slotCell {
-    min-width: 0;
-}
-
-/* Center the equipped item tile below its slot dropdown. */
-.builderSlots .slotCell .builderCol {
-    display: flex;
-    justify-content: center;
-}
-
-@media (max-width: 991.98px) {
-    .slotsStatsSplit {
-        display: block;
-    }
-}
 
 /* Mid screens: the top-row cluster (region/class/spec + toggles) gets a
    tighter, aligned wrap instead of the cramped default margins. */

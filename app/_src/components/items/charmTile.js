@@ -10,8 +10,6 @@ import { renderObfuscated } from './obfuscatedText';
 import TranslatableText from '../translatableText';
 import React from 'react';
 import { useLowResource } from '../lowResourceContext';
-import { useBuildList } from './buildListContext';
-import { useBuildListEnabled } from './buildListEnabledContext';
 import { useHideObtainment } from './hideObtainmentContext';
 import { useHideLore } from './hideLoreContext';
 import { useItemFavourites } from './itemFavouritesContext';
@@ -102,8 +100,6 @@ function CharmTile(data) {
     const { hidden: hideLore } = useHideLore();
     const { useIds: locationIds } = useLocationIds();
     const { show: showCharmTraders } = useCharmTraders();
-    const { items: listItems, toggleItem } = useBuildList();
-    const { enabled: buildListEnabled } = useBuildListEnabled();
     const { favouriteSet, authenticated, enabled, toggle: toggleFavourite } = useItemFavourites();
 
     let formattedCharm = CharmFormatter.formatCharm(item.stats, item.statColors);
@@ -157,20 +153,6 @@ function CharmTile(data) {
 
     return (
         <div className={`${styles.itemTile} ${data.hidden ? styles.hidden : ''}`}>
-            {buildListEnabled && data.showListButton && (
-                <button
-                    type="button"
-                    className={`${styles.listAddButton}${listItems.includes(item.name) ? ` ${styles.listAddButtonOn}` : ''}`}
-                    onClick={() => toggleItem(item.name, item.type)}
-                    aria-label={
-                        listItems.includes(item.name)
-                            ? `${t('common.remove')} ${item.name} ${t('items.buildList.fromBuildList')}`
-                            : `${t('common.add')} ${item.name} ${t('items.buildList.toBuildList')}`
-                    }
-                >
-                    {listItems.includes(item.name) ? '✓' : '+'}
-                </button>
-            )}
             {enabled && data.showFavouriteButton && (
                 <button
                     type="button"

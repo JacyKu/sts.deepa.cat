@@ -3,12 +3,19 @@
 import React from 'react';
 import Select from 'react-select';
 import styles from '../styles/Account.module.css';
-import { FONT_ORDER, FONT_STACKS } from './header';
+import { FONT_ORDER, FONT_STACKS, useSessionState } from './header';
+import { useLowResource } from './lowResourceContext';
 import { useTranslation } from './useTranslation';
 import { Page, Title, Muted, Button, Input, Card, Tabs } from './ui';
-import BuilderLayoutToggle from './builderLayoutToggle';
 import CardItemsFirstToggle from './cardItemsFirstToggle';
 import { CacheSearchToggle, CacheBuildsToggle, CacheCustomItemsToggle } from './cachingToggles';
+import AnimationsToggle from './items/animationsToggle';
+import LoreToggle from './items/loreToggle';
+import ObtainmentToggle from './items/obtainmentToggle';
+import HideSkinsToggle from './items/hideSkinsToggle';
+import MaxMasterworkToggle from './items/maxMasterworkToggle';
+import ItemHistoryToggle from './items/itemHistoryToggle';
+import FavouritesToggle from './items/favouritesToggle';
 import LocationIdsToggle from './locationIdsToggle';
 import CharmTradersToggle from './charmTradersToggle';
 import DateFormatToggle from './dateFormatToggle';
@@ -172,6 +179,22 @@ export default function SettingsPage() {
     const [infusionInput, setInfusionInput] = React.useState(DEFAULT_INFUSION_INPUT_MODE);
     const [dateFormat, setDateFormatState] = React.useState('');
     const [itemCardStyle, setItemCardStyle] = React.useState({ background: '', border: '' });
+    const { lowRes, toggle: toggleLowRes } = useLowResource();
+    const session = useSessionState();
+
+    function toggleAnonymize(event) {
+        const next = Boolean(event.target.checked);
+        const prev = session.anonymous;
+        session.setAnonymous(next);
+        fetch('/api/auth/anonymity', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ anonymous: next }),
+        })
+            .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
+            .then((d) => session.setAnonymous(Boolean(d.anonymous)))
+            .catch(() => session.setAnonymous(prev));
+    }
 
     React.useEffect(() => {
         setThemeState(readThemeState());
@@ -839,7 +862,37 @@ export default function SettingsPage() {
                             />
                         </div>
                     </label>
-                    <BuilderLayoutToggle className={styles.themeToggleRow} />
+                </div>
+            </Card>
+
+            <Card as="section" className={styles.settingsCard}>
+                <h2 className={styles.cardTitle}>{t('settings.display')}</h2>
+                <div className={styles.siteToggleRow}>
+                    <label className={styles.themeToggleRow} title={t('header.hideTexturesTooltip')}>
+                        <input
+                            type="checkbox"
+                            checked={lowRes}
+                            onChange={toggleLowRes}
+                            aria-label={t('header.hideTextures')}
+                        />
+                        {t('header.hideTextures')}
+                    </label>
+                    <AnimationsToggle className={styles.themeToggleRow} />
+                    <LoreToggle className={styles.themeToggleRow} />
+                    <ObtainmentToggle className={styles.themeToggleRow} />
+                    <HideSkinsToggle className={styles.themeToggleRow} />
+                    <MaxMasterworkToggle className={styles.themeToggleRow} />
+                    <ItemHistoryToggle className={styles.themeToggleRow} />
+                    <LocationIdsToggle className={styles.themeToggleRow} />
+                    <CharmTradersToggle className={styles.themeToggleRow} />
+                </div>
+            </Card>
+
+            <Card as="section" className={styles.settingsCard}>
+                <h2 className={styles.cardTitle}>{t('settings.features')}</h2>
+                <div className={styles.siteToggleRow}>
+                    <FavouritesToggle className={styles.themeToggleRow} />
+                    <CardItemsFirstToggle className={styles.themeToggleRow} />
                 </div>
             </Card>
 
@@ -908,6 +961,23 @@ export default function SettingsPage() {
                 </div>
             </Card>
 
+            {session.user && (
+                <Card as="section" className={styles.settingsCard}>
+                    <h2 className={styles.cardTitle}>{t('settings.account')}</h2>
+                    <div className={styles.siteToggleRow}>
+                        <label className={styles.themeToggleRow} title={t('header.anonymizeTooltip')}>
+                            <input
+                                type="checkbox"
+                                checked={session.anonymous}
+                                onChange={toggleAnonymize}
+                                aria-label={t('auth.anonymizeMe')}
+                            />
+                            {t('auth.anonymizeMe')}
+                        </label>
+                    </div>
+                </Card>
+            )}
+
             <Card as="section" className={styles.settingsCard}>
                 <h2 className={styles.cardTitle}>{t('settings.site')}</h2>
                 <div className={styles.siteOptions}>
@@ -934,9 +1004,6 @@ export default function SettingsPage() {
                         <CacheSearchToggle className={styles.themeToggleRow} />
                         <CacheBuildsToggle className={styles.themeToggleRow} />
                         <CacheCustomItemsToggle className={styles.themeToggleRow} />
-                        <CardItemsFirstToggle className={styles.themeToggleRow} />
-                        <LocationIdsToggle className={styles.themeToggleRow} />
-                        <CharmTradersToggle className={styles.themeToggleRow} />
                         <DateFormatToggle
                             className={styles.themeToggleRow}
                             checked={dateFormat === 'iso'}

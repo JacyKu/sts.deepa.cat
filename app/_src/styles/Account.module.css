@@ -430,6 +430,28 @@
     cursor: pointer;
 }
 
+/* Quick-settings toggle components carry SearchForm's pill styling; on the
+   settings page they should be plain checkbox rows like the native toggles. */
+.settingsPage .themeToggleRow {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: fit-content;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-1);
+    font-size: 0.95rem;
+    transition: none;
+}
+
+.settingsPage .themeToggleRow:hover {
+    border-color: transparent;
+    background: transparent;
+}
+
 /* Corner-radius slider, shown only while "Round corners" is on. */
 .radiusRow {
     display: flex;

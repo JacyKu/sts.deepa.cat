@@ -173,41 +173,35 @@
     gap: 8px;
     height: 44px;
     padding: 0 12px;
-    border: 2px solid var(--glass-border);
-    background: var(--glass-1);
+    border: 0;
+    background: transparent;
     color: var(--text-1);
     text-decoration: none;
     white-space: nowrap;
     cursor: pointer;
-    transition:
-        border-color 150ms ease,
-        background-color 150ms ease;
+    transition: background-color 150ms ease;
 }
 
 .accountBtn:hover {
-    border-color: var(--control-border-hover);
-    background: var(--glass-2);
+    background: var(--surface-2);
 }
 
-/* Icon-only variant (Discord login button). */
+/* Icon-only variant (login button), matching the borderless nav triggers. */
 .accountIcon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 44px;
     height: 44px;
-    border: 2px solid var(--glass-border);
-    background: var(--glass-1);
+    border: 0;
+    background: transparent;
     color: var(--text-1);
     text-decoration: none;
-    transition:
-        border-color 150ms ease,
-        background-color 150ms ease;
+    transition: background-color 150ms ease;
 }
 
 .accountIcon:hover {
-    border-color: var(--control-border-hover);
-    background: var(--glass-2);
+    background: var(--surface-2);
 }
 
 .avatar {
@@ -305,7 +299,7 @@
     gap: 8px;
     min-width: 250px;
     padding: 12px;
-    background: var(--glass-1);
+    background: var(--glass-menu);
     border: 2px solid var(--glass-border);
     box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
     z-index: 60;
@@ -337,6 +331,8 @@
    is as wide as the box around it, with no inner padding or gaps. */
 .navMenu {
     min-width: 200px;
+    max-width: calc(100vw - 16px);
+    box-sizing: border-box;
     gap: 0;
     padding: 0;
     opacity: 0;
@@ -362,6 +358,34 @@
 .navMenuVisible .navMenuItem,
 .navMenuVisible .loreToggle {
     animation: navMenuItemIn 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.navSection {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 4px 0 2px;
+}
+
+.navSection + .navSection {
+    margin-top: 2px;
+    padding-top: 6px;
+    border-top: 1px solid var(--glass-border);
+}
+
+.navSectionHeading {
+    margin: 0;
+    padding: 6px 12px 3px;
+    color: var(--text-2);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 14px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.navSectionLinks {
+    padding-bottom: 4px;
 }
 
 .navMenuVisible .navMenuItem:nth-child(2) {
@@ -493,6 +517,7 @@
 
 /* Quick settings rows match the main nav dropdown's edge-to-edge items. */
 .navMenu .loreToggle {
+    position: relative;
     width: 100%;
     height: auto;
     min-height: 36px;

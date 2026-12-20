@@ -9,9 +9,6 @@ import { HideSkinsProvider } from './_src/components/items/hideSkinsContext';
 import { LocationIdsProvider } from './_src/components/items/locationIdsContext';
 import { CharmTradersProvider } from './_src/components/items/charmTradersContext';
 import { MaxMasterworkProvider } from './_src/components/items/maxMasterworkContext';
-import { BuildListProvider } from './_src/components/items/buildListContext';
-import { BuildListEnabledProvider } from './_src/components/items/buildListEnabledContext';
-import { BuilderLayoutProvider } from './_src/components/builderLayoutContext';
 import { CardItemsFirstProvider } from './_src/components/items/cardItemsFirstContext';
 import { ItemHistoryProvider } from './_src/components/items/itemHistoryContext';
 import { FavouritesEnabledProvider } from './_src/components/items/favouritesEnabledContext';
@@ -147,37 +144,31 @@ export default async function StsLayout({ children }) {
                                                 <LocationIdsProvider>
                                                     <CharmTradersProvider>
                                                         <MaxMasterworkProvider>
-                                                            <BuildListProvider>
-                                                                <BuildListEnabledProvider>
-                                                                    <BuilderLayoutProvider>
-                                                                        <CardItemsFirstProvider>
-                                                                            <ItemHistoryProvider>
-                                                                                <FavouritesEnabledProvider>
-                                                                                    <ItemFavouritesProvider>
-                                                                                        <SiteNav
-                                                                                            center={<HeaderNav />}
-                                                                                            brand="Spare the Sympathy"
-                                                                                            brandHref="https://sts.deepa.cat"
-                                                                                        >
-                                                                                            <Header />
-                                                                                        </SiteNav>
-                                                                                        <RouteLoadingBar />
-                                                                                        <PageMotion />
-                                                                                        <NotificationsBar />
-                                                                                        <DevSiteBanner />
-                                                                                        <SanctionBanner />
-                                                                                        <div className="site-main">
-                                                                                            {children}
-                                                                                        </div>
-                                                                                        <SpookyFooterArt />
-                                                                                        <Footer />
-                                                                                    </ItemFavouritesProvider>
-                                                                                </FavouritesEnabledProvider>
-                                                                            </ItemHistoryProvider>
-                                                                        </CardItemsFirstProvider>
-                                                                    </BuilderLayoutProvider>
-                                                                </BuildListEnabledProvider>
-                                                            </BuildListProvider>
+                                                            <CardItemsFirstProvider>
+                                                                <ItemHistoryProvider>
+                                                                    <FavouritesEnabledProvider>
+                                                                        <ItemFavouritesProvider>
+                                                                            <SiteNav
+                                                                                center={<HeaderNav />}
+                                                                                brand="Spare the Sympathy"
+                                                                                brandHref="https://sts.deepa.cat"
+                                                                            >
+                                                                                <Header />
+                                                                            </SiteNav>
+                                                                            <RouteLoadingBar />
+                                                                            <PageMotion />
+                                                                            <NotificationsBar />
+                                                                            <DevSiteBanner />
+                                                                            <SanctionBanner />
+                                                                            <div className="site-main">
+                                                                                {children}
+                                                                            </div>
+                                                                            <SpookyFooterArt />
+                                                                            <Footer />
+                                                                        </ItemFavouritesProvider>
+                                                                    </FavouritesEnabledProvider>
+                                                                </ItemHistoryProvider>
+                                                            </CardItemsFirstProvider>
                                                         </MaxMasterworkProvider>
                                                     </CharmTradersProvider>
                                                 </LocationIdsProvider>

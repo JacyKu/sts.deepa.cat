@@ -52,7 +52,6 @@ import {
     setHiddenStatCards as setHiddenStatCardsPreference,
 } from '../../utils/statCardPrefs';
 import { loadSkills, loadCz } from '../../utils/siteDataClient';
-import { useBuilderLayout } from '../builderLayoutContext';
 import { computePotionEffects } from '../../utils/builder/potionEffects';
 import RevisionNotice from '../revisionNotice';
 import {
@@ -71,21 +70,6 @@ import {
     setBuilderPotions,
 } from '../../utils/builderPotionPrefs';
 import charmSelectorStyles from '../../styles/CharmSelector.module.css';
-
-// Whether the viewport is desktop-width (>= 992px). The experimental
-// "New Layout" only applies on desktop; mobile always keeps the standard
-// layout regardless of the setting.
-function useIsDesktop() {
-    const [isDesktop, setIsDesktop] = React.useState(false);
-    React.useEffect(() => {
-        const mq = window.matchMedia('(min-width: 992px)');
-        const update = () => setIsDesktop(mq.matches);
-        update();
-        mq.addEventListener('change', update);
-        return () => mq.removeEventListener('change', update);
-    }, []);
-    return isDesktop;
-}
 
 // Stat card heading with a hover explanation of the card's contents. Reuses the
 // site's item-tooltip styling so it looks like the other hints.
@@ -245,26 +229,6 @@ const DRAFT_KEY = DRAFT_DATA_KEY;
 // has no local row, so the import bar stashes that state in sessionStorage
 // (see utils/builder/importedBuildState) and the builder restores it here.
 
-// Build list (shopping list): items collected on the items page are read from
-// localStorage on mount and equipped into empty slots. Leftovers (misc items,
-// consumables, extra same-slot items) stay in the list for the next import.
-const BUILD_LIST_KEY = 'sts.buildList.v1';
-
-const MAINHAND_TYPES = new Set([
-    'mainhand',
-    'mainhand sword',
-    'mainhand shield',
-    'axe',
-    'pickaxe',
-    'wand',
-    'scythe',
-    'bow',
-    'crossbow',
-    'snowball',
-    'trident',
-    'alchemist bag',
-]);
-const OFFHAND_TYPES = new Set(['offhand', 'offhand shield', 'offhand sword']);
 const EQUIP_SLOTS = ['mainhand', 'offhand', 'helmet', 'chestplate', 'leggings', 'boots'];
 
 // True when any gear slot actually holds an item (vs. the 'None' default).
@@ -299,30 +263,6 @@ function legacyItemName(buildParts, type) {
     }
 }
 
-function resolveItemKey(itemData, displayName) {
-    if (itemData[displayName]) return displayName;
-    return Object.keys(itemData).find((key) => itemData[key].name === displayName) || null;
-}
-
-function readBuildList() {
-    if (typeof window === 'undefined') return [];
-    try {
-        const raw = window.localStorage.getItem(BUILD_LIST_KEY);
-        return raw ? JSON.parse(raw) : [];
-    } catch (e) {
-        return [];
-    }
-}
-
-// The build list only imports when the "Item import" menu toggle is on.
-function isBuildListEnabled() {
-    if (typeof window === 'undefined') return false;
-    try {
-        return window.localStorage.getItem('buildListEnabled') === 'true';
-    } catch (e) {
-        return false;
-    }
-}
 
 // Reorderable skill/ability lists: the custom order (a personal layout
 // preference) is stored in localStorage per class / specialization / tree,
@@ -3529,109 +3469,6 @@ export default function BuildForm({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [sharedSet, parentLoaded, skillsData]);
 
-    // Import the build list (items collected on the items page) into empty
-    // slots; charms append within the 12-power budget. Equipped items are
-    // removed from the list, leftovers (misc, consumables, extra same-slot
-    // items) stay for the next import.
-    React.useEffect(() => {
-        if (!parentLoaded) return;
-        if (!isBuildListEnabled()) return;
-        const list = readBuildList();
-        if (list.length === 0) return;
-
-        // Baseline = what the token/draft load will (or already did) put in
-        // the slots. Read it from the decoded token rather than the select
-        // refs: the restore effect's setValue() is an async react-select
-        // state update that hasn't flushed yet when this effect runs.
-        const isLoadedBuild = Boolean(build);
-        const effDraft = effectiveDraft;
-        const loadToken = effDraft ? effDraft.token : build;
-        const itemNames = {
-            mainhand: 'None',
-            offhand: 'None',
-            helmet: 'None',
-            chestplate: 'None',
-            leggings: 'None',
-            boots: 'None',
-        };
-        if (loadToken) {
-            const decoded = decodeBuildParam(loadToken, itemData);
-            if (decoded) {
-                const buildParts = decodeURI(decoded).split('&');
-                for (const type of Object.keys(itemNames)) {
-                    const value = legacyItemName(buildParts, type);
-                    if (value && itemData[value]) itemNames[type] = value;
-                }
-            }
-        }
-        const equipped = new Set();
-        const charmsToAdd = [];
-        let addedPower = 0;
-
-        for (const entry of list) {
-            const displayName = typeof entry === 'string' ? entry : entry.name;
-            let key = resolveItemKey(itemData, displayName);
-            if (!key) continue;
-            // resolveItemKey returns the first matching variant key, which is
-            // the lowest masterwork ("X-1"). With the "Max masterwork"
-            // setting on, import at the highest variant instead - otherwise
-            // the imported tile would start at masterwork 1 regardless.
-            if (maxMasterworkDefault) {
-                const variants = Object.keys(itemData).filter(
-                    (k) => itemData[k].name === displayName && /-\d+$/.test(k)
-                );
-                if (variants.length > 1) {
-                    const highest = Math.max(...variants.map((k) => Number(k.split('-').at(-1))));
-                    key = variants.find((k) => Number(k.split('-').at(-1)) === highest) || key;
-                }
-            }
-            const info = itemData[key];
-            const type = String(info.type || '').toLowerCase();
-            const slot = MAINHAND_TYPES.has(type)
-                ? 'mainhand'
-                : OFFHAND_TYPES.has(type)
-                  ? 'offhand'
-                  : EQUIP_SLOTS.includes(type)
-                    ? type
-                    : null;
-            if (slot && itemNames[slot] === 'None') {
-                itemNames[slot] = key;
-                itemRefs[slot].current.setValue({ value: key, label: removeMasterworkFromName(key) });
-                equipped.add(displayName);
-            } else if (type === 'charm' && info.power && addedPower + info.power <= 12) {
-                addedPower += info.power;
-                charmsToAdd.push(info);
-                equipped.add(displayName);
-            }
-        }
-
-        if (equipped.size > 0) {
-            if (charmsToAdd.length > 0) {
-                setCharms((current) => {
-                    let budget = 12 - current.reduce((sum, c) => sum + (c.power || 0), 0);
-                    const next = [...current];
-                    for (const charm of charmsToAdd) {
-                        if (charm.power && charm.power <= budget) {
-                            next.push(charm);
-                            budget -= charm.power;
-                        }
-                    }
-                    return next;
-                });
-            }
-            applyStatsUpdate(itemNames, itemData, setStats, update);
-            const leftovers = list.filter((entry) => {
-                const name = typeof entry === 'string' ? entry : entry.name;
-                return !equipped.has(name);
-            });
-            try {
-                if (leftovers.length === 0) window.localStorage.removeItem(BUILD_LIST_KEY);
-                else window.localStorage.setItem(BUILD_LIST_KEY, JSON.stringify(leftovers));
-            } catch (e) {}
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [parentLoaded, maxMasterworkDefault]);
-
     // Autosave the working state as a session draft (debounced) so an
     // accidental reload or a switch to another page doesn't lose it. Unsaved
     // work is restored on /builder; a saved build's draft only restores on
@@ -4207,7 +4044,7 @@ export default function BuildForm({
     // so the server render matches.
     const [hiddenStatCards, setHiddenStatCards] = React.useState([]);
     const [statCardTogglesOpen, setStatCardTogglesOpen] = React.useState(false);
-    const [statTogglesOpen, setStatTogglesOpen] = React.useState(false);
+    const [statTogglesOpen, setStatTogglesOpen] = React.useState(true);
     const [skillsOpen, setSkillsOpen] = React.useState(true);
     const [specSkillsOpen, setSpecSkillsOpen] = React.useState(true);
     React.useEffect(() => {
@@ -4447,15 +4284,7 @@ export default function BuildForm({
         [itemData, equippedCharmNames]
     );
 
-    const { newLayout } = useBuilderLayout();
-    const isDesktop = useIsDesktop();
-    const splitLayout = newLayout && isDesktop;
-
-    // The six equipment slot inputs. In the New Layout they render as a left
-    // column in rows of two (mainhand/offhand, helmet/chestplate, leggings/
-    // boots); otherwise they sit in the normal flow above the item tiles.
-    // The cells use the module class instead of bootstrap cols in the split
-    // layout - bootstrap's col-* grid rules break the 2-column grid.
+    // The six equipment slot inputs sit in the normal flow above the item tiles.
     const decodedBuild = React.useMemo(() => decodeBuildParam(build, itemData), [build, itemData]);
     // Splitting the decoded URL is done for every slot by getEquipName; do it
     // once per decoded build instead of six times per render.
@@ -4492,7 +4321,7 @@ export default function BuildForm({
         [itemData, favouriteSet]
     );
 
-    const slotCellClass = splitLayout ? `${styles.slotCell} text-center` : 'col-6 col-md-3 col-lg-2 text-center';
+    const slotCellClass = 'col-6 col-md-3 col-lg-2 text-center';
     const slotsSection = (
         <div className={`${styles.equipSlots} row justify-content-center mb-1`}>
             <div className={slotCellClass}>
@@ -4507,7 +4336,6 @@ export default function BuildForm({
                 ></SelectInput>
                 {delveOpen && delveSlotSelects('mainhand')}
                 {basicOpen && infusionInputMode !== 'total' && basicSlotSelects('mainhand')}
-                {splitLayout && renderEquippedTile('mainhand')}
             </div>
             <div className={slotCellClass}>
                 <TranslatableText identifier="items.type.offhand"></TranslatableText>
@@ -4521,7 +4349,6 @@ export default function BuildForm({
                 ></SelectInput>
                 {delveOpen && delveSlotSelects('offhand')}
                 {basicOpen && infusionInputMode !== 'total' && basicSlotSelects('offhand')}
-                {splitLayout && renderEquippedTile('offhand')}
             </div>
             <div className={slotCellClass}>
                 <TranslatableText identifier="items.type.helmet"></TranslatableText>
@@ -4535,7 +4362,6 @@ export default function BuildForm({
                 ></SelectInput>
                 {delveOpen && delveSlotSelects('helmet')}
                 {basicOpen && infusionInputMode !== 'total' && basicSlotSelects('helmet')}
-                {splitLayout && renderEquippedTile('helmet')}
             </div>
             <div className={slotCellClass}>
                 <TranslatableText identifier="items.type.chestplate"></TranslatableText>
@@ -4549,7 +4375,6 @@ export default function BuildForm({
                 ></SelectInput>
                 {delveOpen && delveSlotSelects('chestplate')}
                 {basicOpen && infusionInputMode !== 'total' && basicSlotSelects('chestplate')}
-                {splitLayout && renderEquippedTile('chestplate')}
             </div>
             <div className={slotCellClass}>
                 <TranslatableText identifier="items.type.leggings"></TranslatableText>
@@ -4563,7 +4388,6 @@ export default function BuildForm({
                 ></SelectInput>
                 {delveOpen && delveSlotSelects('leggings')}
                 {basicOpen && infusionInputMode !== 'total' && basicSlotSelects('leggings')}
-                {splitLayout && renderEquippedTile('leggings')}
             </div>
             <div className={slotCellClass}>
                 <TranslatableText identifier="items.type.boots"></TranslatableText>
@@ -4577,16 +4401,12 @@ export default function BuildForm({
                 ></SelectInput>
                 {delveOpen && delveSlotSelects('boots')}
                 {basicOpen && infusionInputMode !== 'total' && basicSlotSelects('boots')}
-                {splitLayout && renderEquippedTile('boots')}
             </div>
         </div>
     );
 
-    // Equipped item tiles: show up right below the slot inputs (in the New
-    // Layout they sit under the slots in the left column).
-    // The equipped item tile for one slot (or null when nothing is equipped
-    // there). In the New Layout each tile renders inside its own slot cell,
-    // directly below that slot's dropdown.
+    // Equipped item tile for one slot (or null when nothing is equipped
+    // there). Tiles show up right below the slot inputs.
     function renderEquippedTile(type) {
         if (!checkExists(type, stats, itemData)) return null;
         const tileName = stats.itemNames[type];
@@ -4763,8 +4583,7 @@ export default function BuildForm({
     );
 
     // The sections that follow the stats in the default flow: situational
-    // stat toggles, the health slider and the notes. In the New Layout they
-    // render centered below the two columns, together with the charms.
+    // stat toggles, the health slider and the notes.
     // Per-type totals for the number boxes (always the items' sums).
     const infusionTotals = basicInfusionTotals();
 
@@ -6075,17 +5894,12 @@ export default function BuildForm({
                     )}
                 </div>
             )}
-            <div className={splitLayout ? styles.slotsStatsSplit : styles.slotsStats}>
-                {splitLayout && <aside className={styles.builderSlots}>{slotsSection}</aside>}
+            <div className={styles.slotsStats}>
                 <div className={styles.builderRest}>
-                    {!splitLayout && (
-                        <>
-                            {slotsSection}
-                            {itemTiles}
-                            {regionValue >= 3 && charmsSection}
-                            {regionValue >= 3 && Object.keys(charmTotals).length > 0 && charmStatsSection}
-                        </>
-                    )}
+                    {slotsSection}
+                    {itemTiles}
+                    {regionValue >= 3 && charmsSection}
+                    {regionValue >= 3 && Object.keys(charmTotals).length > 0 && charmStatsSection}
                     <div className={`${styles.toggleRow} ${styles.statCardsToggleRow} row justify-content-center pt-1 mb-1 g-1`}>
                         <button
                             type="button"
@@ -6135,15 +5949,9 @@ export default function BuildForm({
                             </div>
                         </div>
                     </div>
-                    <div
-                        className={
-                            splitLayout
-                                ? `${styles.statsGrid} row justify-content-center mb-1`
-                                : 'row justify-content-center mb-1'
-                        }
-                    >
+                    <div className="row justify-content-center mb-1">
                         <div
-                            className={`${styles.builderStatCard} ${styles.builderStatCol} ${splitLayout ? styles.statCell : 'col-auto'} text-center mx-2 my-1 py-1`}
+                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-1`}
                             data-stat-card-key="misc"
                             onPointerDown={(e) => startStatCardDrag('misc', e)}
                             onDragStart={(e) => e.preventDefault()}
@@ -6181,7 +5989,7 @@ export default function BuildForm({
                             )}
                         </div>
                         <div
-                            className={`${styles.builderStatCard} ${styles.builderStatCol} ${splitLayout ? styles.statCell : 'col-auto'} text-center mx-2 my-1 py-2`}
+                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
                             data-stat-card-key="health"
                             onPointerDown={(e) => startStatCardDrag('health', e)}
                             onDragStart={(e) => e.preventDefault()}
@@ -6224,7 +6032,7 @@ export default function BuildForm({
                             })}
                         </div>
                         <div
-                            className={`${styles.builderStatCard} ${styles.builderStatCol} ${splitLayout ? styles.statCell : 'col-auto'} text-center mx-2 my-1 py-2`}
+                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
                             data-stat-card-key="dr"
                             onPointerDown={(e) => startStatCardDrag('dr', e)}
                             onDragStart={(e) => e.preventDefault()}
@@ -6264,7 +6072,7 @@ export default function BuildForm({
                             )}
                         </div>
                         <div
-                            className={`${styles.builderStatCard} ${styles.builderStatCol} ${splitLayout ? styles.statCell : 'col-auto'} text-center mx-2 my-1 py-2`}
+                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
                             data-stat-card-key="drhn"
                             onPointerDown={(e) => startStatCardDrag('drhn', e)}
                             onDragStart={(e) => e.preventDefault()}
@@ -6304,7 +6112,7 @@ export default function BuildForm({
                             )}
                         </div>
                         <div
-                            className={`${styles.builderStatCard} ${styles.builderStatCol} ${splitLayout ? styles.statCell : 'col-auto'} text-center mx-2 my-1 py-2`}
+                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
                             data-stat-card-key="ehp"
                             onPointerDown={(e) => startStatCardDrag('ehp', e)}
                             onDragStart={(e) => e.preventDefault()}
@@ -6379,7 +6187,7 @@ export default function BuildForm({
                             })()}
                         </div>
                         <div
-                            className={`${styles.builderStatCard} ${styles.builderStatCol} ${splitLayout ? styles.statCell : 'col-auto'} text-center mx-2 my-1 py-2`}
+                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
                             data-stat-card-key="ehpr"
                             onPointerDown={(e) => startStatCardDrag('ehpr', e)}
                             onDragStart={(e) => e.preventDefault()}
@@ -6457,7 +6265,7 @@ export default function BuildForm({
                             })()}
                         </div>
                         <div
-                            className={`${styles.builderStatCard} ${styles.builderStatCol} ${splitLayout ? styles.statCell : 'col-auto'} text-center mx-2 my-1 py-2`}
+                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
                             data-stat-card-key="melee"
                             onPointerDown={(e) => startStatCardDrag('melee', e)}
                             onDragStart={(e) => e.preventDefault()}
@@ -6500,7 +6308,7 @@ export default function BuildForm({
                             })}
                         </div>
                         <div
-                            className={`${styles.builderStatCard} ${styles.builderStatCol} ${splitLayout ? styles.statCell : 'col-auto'} text-center mx-2 my-1 py-2`}
+                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
                             data-stat-card-key="projectile"
                             onPointerDown={(e) => startStatCardDrag('projectile', e)}
                             onDragStart={(e) => e.preventDefault()}
@@ -6543,7 +6351,7 @@ export default function BuildForm({
                             })}
                         </div>
                         <div
-                            className={`${styles.builderStatCard} ${styles.builderStatCol} ${splitLayout ? styles.statCell : 'col-auto'} text-center mx-2 my-1 py-2`}
+                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
                             data-stat-card-key="magic"
                             onPointerDown={(e) => startStatCardDrag('magic', e)}
                             onDragStart={(e) => e.preventDefault()}
@@ -6590,12 +6398,6 @@ export default function BuildForm({
                     </div>
                 </div>
             </div>
-            {splitLayout && (
-                <>
-                    {regionValue >= 3 && charmsSection}
-                    {regionValue >= 3 && Object.keys(charmTotals).length > 0 && charmStatsSection}
-                </>
-            )}
             {tailSections}
         </form>
     );

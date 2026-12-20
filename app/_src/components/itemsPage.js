@@ -5,7 +5,6 @@ import ItemTile from './items/itemTile';
 import MasterworkableItemTile from './items/masterworkableItemTile';
 import CharmTile from './items/charmTile';
 import ConsumableTile from './items/consumableTile';
-import BuildListPanel from './items/buildListPanel';
 import SearchForm from './items/searchForm';
 import React from 'react';
 import InfiniteScroll from './infiniteScroll';
@@ -464,7 +463,6 @@ export default function ItemsPage({ itemData, itemHistory, searchOptions = null,
                     <TranslatableText identifier="items.title"></TranslatableText>
                 </h1>
                 <SearchForm update={handleChange} itemData={itemData} options={searchOptions}></SearchForm>
-                <BuildListPanel></BuildListPanel>
                 <h4 className={styles.resultCount}>
                     <TranslatableText identifier="items.searchForm.itemsFound"></TranslatableText>{' '}
                     {Object.keys(deferredFilterData).length === 0
@@ -500,7 +498,6 @@ export default function ItemsPage({ itemData, itemHistory, searchOptions = null,
                                         item={name}
                                         itemData={itemData}
                                         historyByMasterwork={historyByMasterwork[name[0].name]}
-                                        showListButton
                                         showFavouriteButton
                                     ></MasterworkableItemTile>
                                 );
@@ -513,7 +510,6 @@ export default function ItemsPage({ itemData, itemHistory, searchOptions = null,
                                         item={itemData[name]}
                                         history={itemHistory?.[name]}
                                         historyKey={name}
-                                        showListButton
                                         showFavouriteButton
                                     ></CharmTile>
                                 );
@@ -526,7 +522,6 @@ export default function ItemsPage({ itemData, itemHistory, searchOptions = null,
                                         item={itemData[name]}
                                         history={itemHistory?.[name]}
                                         historyKey={name}
-                                        showListButton
                                     ></ConsumableTile>
                                 );
                             }
@@ -537,7 +532,6 @@ export default function ItemsPage({ itemData, itemHistory, searchOptions = null,
                                     item={itemData[name]}
                                     history={itemHistory?.[name]}
                                     historyKey={name}
-                                    showListButton
                                     showFavouriteButton
                                 ></ItemTile>
                             );

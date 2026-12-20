@@ -46,7 +46,6 @@ export default function CustomItemsPage() {
     const [searchName, setSearchName] = React.useState('');
     const [error, setError] = React.useState(null);
     const [copiedId, setCopiedId] = React.useState(null);
-    const [addedId, setAddedId] = React.useState(null);
     const [confirmDeleteId, setConfirmDeleteId] = React.useState(null); // item id awaiting 2nd click
     const [publicBusyId, setPublicBusyId] = React.useState(null); // item id whose visibility is saving
 
@@ -161,23 +160,6 @@ export default function CustomItemsPage() {
                 setTimeout(() => setCopiedId((current) => (current === item.id ? null : current)), 1500);
             })
             .catch(() => {});
-    }
-
-    // Adds the custom item to the builder's build list (localStorage) so it
-    // can be equipped on /builder. Only the owner's browser has the item, so
-    // the build list import works exactly like it does for regular items.
-    function addToBuild(item) {
-        try {
-            const raw = window.localStorage.getItem('sts.buildList.v1');
-            const list = raw ? JSON.parse(raw) : [];
-            if (!Array.isArray(list)) return;
-            if (!list.some((entry) => (typeof entry === 'string' ? entry : entry.name) === item.name)) {
-                list.push({ name: item.name, type: item.type });
-                window.localStorage.setItem('sts.buildList.v1', JSON.stringify(list));
-            }
-            setAddedId(item.id);
-            setTimeout(() => setAddedId((current) => (current === item.id ? null : current)), 1500);
-        } catch (e) {}
     }
 
     // Name search over the user's own items. The list is fully loaded, so the
@@ -353,16 +335,6 @@ export default function CustomItemsPage() {
                                                     {item.isPublic
                                                         ? t('database.publicBadge')
                                                         : t('database.publicise')}
-                                                </Button>
-                                                <Button
-                                                    type="button"
-                                                    size="sm"
-                                                    className={styles.rowBtn}
-                                                    onClick={stop(() => addToBuild(item))}
-                                                >
-                                                    {addedId === item.id
-                                                        ? t('customItems.myItems.added')
-                                                        : t('customItems.myItems.addToBuild')}
                                                 </Button>
                                                 <Button
                                                     type="button"
