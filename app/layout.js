@@ -31,6 +31,7 @@ import SiteNav from './_src/components/headerTitle';
 import SiteSpriteStyles from './_src/components/siteSpriteStyles';
 import RouteLoadingBar from './_src/components/routeLoadingBar';
 import PageMotion from './_src/components/pageMotion';
+import PageTransition from './_src/components/pageTransition';
 import { buildColorblindBootScript, buildLookBootScript } from './_src/utils/themeBoot';
 
 // Runs before the first paint: mirrors the stored look (theme colours,
@@ -169,7 +170,7 @@ export default async function StsLayout({ children }) {
                                                                                 <DevSiteBanner />
                                                                                 <SanctionBanner />
                                                                                 <div className="site-main">
-                                                                                    {children}
+                                                                                    <PageTransition>{children}</PageTransition>
                                                                                 </div>
                                                                                 <SpookyFooterArt />
                                                                                 <Footer />

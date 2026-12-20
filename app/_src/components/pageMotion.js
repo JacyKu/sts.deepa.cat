@@ -88,6 +88,10 @@ function isMotionExcluded(el) {
     return Boolean(el.closest && el.closest('[data-page-motion="skip"]'));
 }
 
+function isSlideRoot(el) {
+    return Boolean(el && el.hasAttribute && el.hasAttribute('data-page-slide-root'));
+}
+
 const SKELETON_SELECTOR = '[data-page-motion-skeleton]';
 
 function isSkeletonElement(el) {
@@ -192,7 +196,7 @@ export default function PageMotion() {
             let count = 0;
             for (const [el, delta] of moved) {
                 if (count >= MAX_ANIMATED) break;
-                if (isMotionExcluded(el)) continue;
+                if (isMotionExcluded(el) || isSlideRoot(el)) continue;
                 // Skip descendants of another moved element so nested cards
                 // and their children don't receive compounding transforms.
                 let parent = el.parentElement;
@@ -232,7 +236,7 @@ export default function PageMotion() {
             if (added.length === 0) return;
             // Only animate the outermost newly-added element in each subtree.
             for (const el of added) {
-                if (isSkippedElement(el) || oldRects.has(el) || isMotionExcluded(el) || isSkeletonElement(el)) continue;
+                if (isSkippedElement(el) || oldRects.has(el) || isMotionExcluded(el) || isSkeletonElement(el) || isSlideRoot(el)) continue;
                 let parent = el.parentElement;
                 let nested = false;
                 while (parent && parent !== root) {
@@ -276,7 +280,7 @@ export default function PageMotion() {
             let count = 0;
             for (const el of removed) {
                 if (count >= 24) break;
-                if (isSkippedElement(el) || isMotionExcluded(el) || isSkeletonElement(el)) continue;
+                if (isSkippedElement(el) || isMotionExcluded(el) || isSkeletonElement(el) || isSlideRoot(el)) continue;
                 const rect = oldRects.get(el);
                 if (!rect || rect.w < 24 || rect.h < 16) continue;
                 if (!intersectsViewport(rect, scrollX, scrollY, 40)) continue;
@@ -403,6 +407,12 @@ export default function PageMotion() {
         }
 
         const observer = new MutationObserver((records) => {
+            // Route/tab slide transitions own the layout while active; ignore
+            // their DOM churn and wait for the settle event to recapture.
+            if (root.querySelector('[data-page-slide-root][data-page-motion="skip"]')) {
+                pendingRecords = [];
+                return;
+            }
             const meaningful = records.filter((record) => {
                 if (record.type !== 'childList') return false;
                 if (isMenuOverlayMutation(record)) return false;
@@ -415,6 +425,14 @@ export default function PageMotion() {
             if (!scrolling) processMutations();
         });
         observer.observe(root, { childList: true, subtree: true });
+
+        function onSlideSettled() {
+            if (disposed) return;
+            pendingRecords = [];
+            cancelRunning();
+            if (!scrolling) captureBaseline();
+        }
+        window.addEventListener('sts-page-slide-settled', onSlideSettled);
 
         // Capture the settled initial layout after hydration.
         initialFrame = window.requestAnimationFrame(() => {
@@ -508,6 +526,7 @@ export default function PageMotion() {
             window.removeEventListener('scroll', onScroll);
             window.removeEventListener('scrollend', endScroll);
             window.removeEventListener('input', markTyping, { capture: true });
+            window.removeEventListener('sts-page-slide-settled', onSlideSettled);
             if (initialFrame) window.cancelAnimationFrame(initialFrame);
             window.clearTimeout(resizeTimer);
             window.clearTimeout(scrollTimer);
