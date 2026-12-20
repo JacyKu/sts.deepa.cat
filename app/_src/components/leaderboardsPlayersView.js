@@ -12,6 +12,7 @@ import {
     LEADERBOARD_PLAYERS_CACHE_KEY,
 } from '../utils/cachePrefs';
 import SelectInput from './items/selectInput';
+import RankChange from './rankChange';
 import { Button, ErrorText, Input, Muted, Page, Table, TableWrap, Td, Th, Title } from './ui';
 
 function formatNumber(value) {
@@ -54,7 +55,7 @@ function groupByCategory(boards, t) {
     return [...groups.entries()].sort(([a], [b]) => String(a).localeCompare(String(b)));
 }
 
-function PlayerBoardsTable({ boards, t, showCategory = false }) {
+function PlayerBoardsTable({ boards, t, showCategory = false, historyDay }) {
     return (
         <TableWrap className={styles.playerTable}>
             <Table>
@@ -85,7 +86,10 @@ function PlayerBoardsTable({ boards, t, showCategory = false }) {
                                     </Link>
                                 </Td>
                                 <Td align="right" className={styles.rankCol}>
-                                    {formatNumber(board.rank)}
+                                    <span className={styles.rankCell}>
+                                        <span>{formatNumber(board.rank)}</span>
+                                        <RankChange rankChange={board.rankChange} historyDay={historyDay} />
+                                    </span>
                                 </Td>
                                 <Td align="right" className={styles.scoreCol}>
                                     {formatNumber(board.score)}
@@ -239,8 +243,16 @@ export default function LeaderboardsPlayersView({ initialStatus }) {
             const response = await fetch(`/api/v2/leaderboards/player?name=${encodeURIComponent(query)}`, {
                 cache: 'no-store',
             });
-            const data = await response.json();
+            const data = await response.json().catch(() => null);
             if (!response.ok) {
+                setError(
+                    data && data.error === 'uuid-not-found'
+                        ? t('leaderboards.uuidNotFound')
+                        : t('leaderboards.players.error')
+                );
+                return;
+            }
+            if (!data) {
                 setError(t('leaderboards.players.error'));
                 return;
             }
@@ -250,7 +262,7 @@ export default function LeaderboardsPlayersView({ initialStatus }) {
             }
             setCategoryFilter('all');
             setBoardFilter('all');
-            setResult({ name: data.name, boards: data.boards || [] });
+            setResult({ name: data.name, boards: data.boards || [], historyDay: data.historyDay || null });
             setStatus((current) => ({ ...current, lastCompletedAt: data.lastCompletedAt }));
         } catch (e) {
             setError(t('leaderboards.players.error'));
@@ -385,7 +397,7 @@ export default function LeaderboardsPlayersView({ initialStatus }) {
                                 {filtersActive ? (
                                     visibleBoards.length ? (
                                         <div className={styles.playerResults}>
-                                            <PlayerBoardsTable boards={visibleBoards} t={t} showCategory />
+                                            <PlayerBoardsTable boards={visibleBoards} t={t} showCategory historyDay={result.historyDay} />
                                         </div>
                                     ) : (
                                         <Muted>{t('leaderboards.players.noFilteredBoards')}</Muted>
@@ -395,7 +407,7 @@ export default function LeaderboardsPlayersView({ initialStatus }) {
                                         {groups.map(([category, boards]) => (
                                             <section className={styles.group} key={category}>
                                                 <h2 className={styles.groupTitle}>{formatCategory(category)}</h2>
-                                                <PlayerBoardsTable boards={boards} t={t} />
+                                                <PlayerBoardsTable boards={boards} t={t} historyDay={result.historyDay} />
                                             </section>
                                         ))}
                                     </div>

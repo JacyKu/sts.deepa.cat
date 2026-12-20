@@ -159,6 +159,32 @@
     text-align: right;
 }
 
+.rankCell {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    white-space: nowrap;
+}
+
+.rankTrend {
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+}
+
+.rankUp {
+    color: #7ee787;
+}
+
+.rankDown {
+    color: #ff6b6b;
+}
+
+.rankFlat {
+    color: var(--text-2);
+}
+
 .scoreCol {
     width: 160px;
     text-align: right;

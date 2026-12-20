@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server';
 import {
     getLeaderboardCacheStatus,
     searchLeaderboardScores,
+    attachRankHistoryToScores,
+    normalizeMinecraftUuid,
+    resolveMinecraftUuidToName,
 } from '../../../../../lib/leaderboard-cache';
 import { limitRequest } from '../../../../../lib/rate-limit';
 
@@ -50,22 +53,37 @@ export async function GET(request) {
     });
     if (limited) return limited;
 
+    const uuid = normalizeMinecraftUuid(rawName);
+    let searchName = rawName;
+    let resolvedName = null;
+    if (uuid) {
+        resolvedName = await resolveMinecraftUuidToName(uuid);
+        if (!resolvedName) {
+            return NextResponse.json({ error: 'uuid-not-found' }, { status: 404 });
+        }
+        searchName = resolvedName;
+    }
+    const exact = Boolean(uuid);
+
     const cacheStatus = getLeaderboardCacheStatus();
     if (cacheStatus.ready) {
-        const cached = searchLeaderboardScores(objective, rawName, MAX_MATCHES);
+        const cached = searchLeaderboardScores(objective, searchName, MAX_MATCHES, { exact });
         if (cached) {
+            const enriched = attachRankHistoryToScores(objective, cached.matches);
             return NextResponse.json({
                 objective,
                 displayName: cached.board.displayName,
                 total: cached.board.total,
                 scanned: cached.board.total,
                 truncated: cached.truncated,
-                matches: cached.matches,
+                matches: enriched.scores,
+                historyDay: enriched.historyDay,
+                ...(resolvedName ? { resolvedName } : {}),
             });
         }
     }
 
-    const name = rawName.toLowerCase();
+    const name = searchName.toLowerCase();
     try {
         const first = await fetchPage(objective, 1);
         const total = Number(first.total) || 0;
@@ -82,11 +100,8 @@ export async function GET(request) {
                     matchLimitReached = true;
                     break;
                 }
-                if (
-                    String(score.name || '')
-                        .toLowerCase()
-                        .includes(name)
-                ) {
+                const scoreName = String(score.name || '').toLowerCase();
+                if (exact ? scoreName === name : scoreName.includes(name)) {
                     matches.push(score);
                 }
             }
@@ -101,13 +116,16 @@ export async function GET(request) {
         }
         await Promise.all(Array.from({ length: CONCURRENCY }, worker));
         matches.sort((a, b) => a.rank - b.rank);
+        const enriched = attachRankHistoryToScores(objective, matches);
         return NextResponse.json({
             objective,
             displayName: first.displayName,
             total,
             scanned,
             truncated: pages < totalPages || matchLimitReached,
-            matches,
+            matches: enriched.scores,
+            historyDay: enriched.historyDay,
+            ...(resolvedName ? { resolvedName } : {}),
         });
     } catch (error) {
         return NextResponse.json({ error: 'Could not search this leaderboard.' }, { status: 502 });

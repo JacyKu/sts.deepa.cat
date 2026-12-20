@@ -6,6 +6,7 @@ import { useTranslation } from './useTranslation';
 import { LeaderboardTabs } from './databaseTabs';
 import { formatCategory } from '../utils/leaderboardCategory';
 import { Button, ErrorText, Input, Muted, Page, Pagination, Table, TableWrap, Td, Th, Title } from './ui';
+import RankChange from './rankChange';
 
 const PAGE_SIZE = 100;
 
@@ -15,7 +16,7 @@ function formatScore(score) {
     return number.toLocaleString();
 }
 
-function ScoresTable({ scores, t }) {
+function ScoresTable({ scores, t, historyDay }) {
     if (!scores.length) return null;
     return (
         <TableWrap className={styles.scoresTable}>
@@ -35,7 +36,10 @@ function ScoresTable({ scores, t }) {
                     {scores.map((row, index) => (
                         <tr key={`${row.rank}-${row.name}-${index}`}>
                             <Td align="right" className={styles.rankCol}>
-                                {row.rank}
+                                <span className={styles.rankCell}>
+                                    <span>{row.rank}</span>
+                                    <RankChange rankChange={row.rankChange} historyDay={historyDay} />
+                                </span>
                             </Td>
                             <Td>{row.name}</Td>
                             <Td align="right" className={styles.scoreCol}>
@@ -172,11 +176,18 @@ function BoardDetail({ board, onBack }) {
                 )}&name=${encodeURIComponent(name)}`,
                 { cache: 'no-store' }
             );
-            if (!response.ok) throw new Error('failed');
-            const result = await response.json();
-            setSearchResult({ ...result, query: name });
+            const result = await response.json().catch(() => null);
+            if (!response.ok) {
+                setSearchError(result && result.error === 'uuid-not-found' ? 'uuid-not-found' : 'failed');
+                return;
+            }
+            if (!result) {
+                setSearchError('failed');
+                return;
+            }
+            setSearchResult({ ...result, query: result.resolvedName || name });
         } catch (searchFailure) {
-            setSearchError(true);
+            setSearchError('failed');
         } finally {
             setSearching(false);
         }
@@ -204,7 +215,11 @@ function BoardDetail({ board, onBack }) {
                     </Button>
                 </form>
                 <p className={styles.hint}>{t('leaderboards.searchHint')}</p>
-                {searchError && <ErrorText className={styles.errorText}>{t('leaderboards.searchError')}</ErrorText>}
+                {searchError && (
+                    <ErrorText className={styles.errorText}>
+                        {t(searchError === 'uuid-not-found' ? 'leaderboards.uuidNotFound' : 'leaderboards.searchError')}
+                    </ErrorText>
+                )}
                 {searchResult && (
                     <div className={styles.searchResult}>
                         <p className={styles.searchSummary}>
@@ -214,8 +229,13 @@ function BoardDetail({ board, onBack }) {
                                       .replace('{count}', String(searchResult.matches.length))
                                       .replace('{scanned}', String(searchResult.scanned))}
                         </p>
+                        {searchResult.resolvedName ? (
+                            <p className={styles.hint}>
+                                {t('leaderboards.resolvedUuid').replace('{name}', searchResult.resolvedName)}
+                            </p>
+                        ) : null}
                         {searchResult.truncated && <p className={styles.hint}>{t('leaderboards.truncated')}</p>}
-                        <ScoresTable scores={searchResult.matches} t={t} />
+                        <ScoresTable scores={searchResult.matches} t={t} historyDay={searchResult.historyDay} />
                         <div className={styles.searchActions}>
                             <Button
                                 onClick={() => {
@@ -237,7 +257,7 @@ function BoardDetail({ board, onBack }) {
                         )}
                         {!loading && !error && scores.length > 0 && (
                             <>
-                                <ScoresTable scores={scores} t={t} />
+                                <ScoresTable scores={scores} t={t} historyDay={data?.historyDay} />
                                 {totalPages > 1 && (
                                     <Pagination
                                         page={page}
