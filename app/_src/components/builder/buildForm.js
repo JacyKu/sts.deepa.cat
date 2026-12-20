@@ -72,16 +72,65 @@ import {
 } from '../../utils/builderPotionPrefs';
 import charmSelectorStyles from '../../styles/CharmSelector.module.css';
 
+const StatCardFloatingContext = React.createContext(false);
+
 // Stat card heading with a hover explanation of the card's contents. Reuses the
-// site's item-tooltip styling so it looks like the other hints.
+// site's item-tooltip styling so it looks like the other hints. In the floating
+// dock the tooltip is portaled to <body> so the dock's horizontal scroll
+// container cannot clip it.
 function StatCardTitle({ identifier, hint }) {
     const t = useTranslation();
+    const floating = React.useContext(StatCardFloatingContext);
+    const anchorRef = React.useRef(null);
+    const [tooltip, setTooltip] = React.useState(null);
+    const tooltipText = t(hint);
+
+    React.useEffect(() => {
+        if (!tooltip) return undefined;
+        const hide = () => setTooltip(null);
+        window.addEventListener('scroll', hide, { passive: true });
+        window.addEventListener('resize', hide);
+        return () => {
+            window.removeEventListener('scroll', hide);
+            window.removeEventListener('resize', hide);
+        };
+    }, [tooltip]);
+
+    function showTooltip() {
+        if (!floating || !anchorRef.current) return;
+        const rect = anchorRef.current.getBoundingClientRect();
+        const half = Math.min(150, (window.innerWidth - 16) / 2);
+        const left = Math.min(
+            Math.max(rect.left + rect.width / 2, half + 8),
+            window.innerWidth - half - 8
+        );
+        setTooltip({ left, top: Math.max(8, rect.top - 6) });
+    }
+
     return (
         <h5 className="text-center fw-bold mb-1">
-            <span className={styles.enchantTooltip}>
+            <span
+                ref={anchorRef}
+                className={styles.enchantTooltip}
+                onMouseEnter={floating ? showTooltip : undefined}
+                onMouseLeave={floating ? () => setTooltip(null) : undefined}
+            >
                 <TranslatableText identifier={identifier} />
-                <span className={styles.enchantTooltipText}>{t(hint)}</span>
+                {!floating && <span className={styles.enchantTooltipText}>{tooltipText}</span>}
             </span>
+            {floating &&
+                tooltip &&
+                typeof document !== 'undefined' &&
+                createPortal(
+                    <span
+                        className={styles.builderStatDockTooltip}
+                        style={{ left: tooltip.left, top: tooltip.top }}
+                        role="tooltip"
+                    >
+                        {tooltipText}
+                    </span>,
+                    document.body
+                )}
         </h5>
     );
 }
@@ -4071,6 +4120,46 @@ export default function BuildForm({
         setHiddenStatCards(getHiddenStatCardsPreference());
     }, []);
     const statCardDragRef = React.useRef(null);
+    const statCardsAnchorRef = React.useRef(null);
+    const [showFloatingStats, setShowFloatingStats] = React.useState(false);
+
+    // Experimental: when the normal stat cards row is outside the visible
+    // content window, keep a compact read-only copy docked to the bottom.
+    // Disabled on narrow/mobile layouts.
+    React.useEffect(() => {
+        let frame = 0;
+        let resizeObserver = null;
+        function update() {
+            frame = 0;
+            const anchor = statCardsAnchorRef.current;
+            const mobile = window.matchMedia('(max-width: 900px)').matches;
+            if (!anchor || mobile) {
+                setShowFloatingStats(false);
+                return;
+            }
+            const rect = anchor.getBoundingClientRect();
+            const nav = document.querySelector('.site-content > nav');
+            const top = nav ? Math.max(0, nav.getBoundingClientRect().bottom) : 0;
+            const outOfView = rect.bottom <= top || rect.top >= window.innerHeight;
+            setShowFloatingStats((prev) => (prev === outOfView ? prev : outOfView));
+        }
+        const schedule = () => {
+            if (!frame) frame = window.requestAnimationFrame(update);
+        };
+        update();
+        window.addEventListener('scroll', schedule, { passive: true });
+        window.addEventListener('resize', schedule);
+        if (typeof ResizeObserver !== 'undefined') {
+            resizeObserver = new ResizeObserver(schedule);
+            if (formRef.current) resizeObserver.observe(formRef.current);
+        }
+        return () => {
+            if (frame) window.cancelAnimationFrame(frame);
+            window.removeEventListener('scroll', schedule);
+            window.removeEventListener('resize', schedule);
+            if (resizeObserver) resizeObserver.disconnect();
+        };
+    }, []);
 
     function toggleStatCardVisibility(key) {
         const next = hiddenStatCards.includes(key)
@@ -4997,6 +5086,463 @@ export default function BuildForm({
     const selectedClassLabel =
         gameClass && gameClass !== 'none' ? gameClass.charAt(0).toUpperCase() + gameClass.slice(1) : '';
     const regionClassSummary = [selectedRegionLabel, selectedClassLabel, spec].filter(Boolean).join(' · ');
+
+    function renderStatCardsRow(extraRowClass = '', rowRef = null) {
+        return (
+            <div
+                ref={rowRef}
+                className={`row justify-content-center mb-1${
+                    extraRowClass ? ` ${extraRowClass}` : ''
+                }`}
+            >
+                        <div
+                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-1`}
+                            data-stat-card-key="misc"
+                            onPointerDown={(e) => startStatCardDrag('misc', e)}
+                            onDragStart={(e) => e.preventDefault()}
+                            style={statCardOrderStyle('misc')}
+                        >
+                            <StatCardTitle
+                                identifier="builder.statCategories.misc"
+                                hint="builder.statCategories.misc.hint"
+                            />
+                            <h6 className="text-center fw-bold">&nbsp;</h6>
+                            {miscStats.map((stat) =>
+                                itemsToDisplay[stat.type] !== undefined ? (
+                                    <div key={stat.type}>
+                                        <p
+                                            className={`${styles.statRow} mb-0 mt-1`}
+                                            title={statFullTitle(
+                                                stat.name,
+                                                stat.type,
+                                                itemsToDisplay[stat.type],
+                                                stat.percent
+                                            )}
+                                        >
+                                            <b>
+                                                <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
+                                            </b>
+                                            <span className={styles.monoValue}>
+                                                {itemsToDisplay[stat.type]}
+                                                {stat.percent ? '%' : ''}
+                                            </span>
+                                        </p>
+                                    </div>
+                                ) : (
+                                    ''
+                                )
+                            )}
+                        </div>
+                        <div
+                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
+                            data-stat-card-key="health"
+                            onPointerDown={(e) => startStatCardDrag('health', e)}
+                            onDragStart={(e) => e.preventDefault()}
+                            style={statCardOrderStyle('health')}
+                        >
+                            <StatCardTitle
+                                identifier="builder.statCategories.health"
+                                hint="builder.statCategories.health.hint"
+                            />
+                            <h6 className="text-center fw-bold">&nbsp;</h6>
+                            {healthStats.map((stat) => {
+                                // Life Drain only applies while the enchant is
+                                // equipped; hide its rows otherwise.
+                                const hideLifeDrain =
+                                    (stat.type === 'lifeDrainOnCrit' || stat.type === 'lifeDrainOnCritPercent') &&
+                                    !(Number(itemsToDisplay.lifeDrainOnCrit) > 0);
+                                return itemsToDisplay[stat.type] !== undefined && !hideLifeDrain ? (
+                                    <div key={stat.type}>
+                                        <p
+                                            className={`${styles.statRow} mb-0 mt-1`}
+                                            title={statFullTitle(
+                                                stat.name,
+                                                stat.type,
+                                                itemsToDisplay[stat.type],
+                                                stat.percent
+                                            )}
+                                        >
+                                            <b>
+                                                <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
+                                            </b>
+                                            <span className={styles.monoValue}>
+                                                {itemsToDisplay[stat.type]}
+                                                {stat.percent ? '%' : ''}
+                                            </span>
+                                        </p>
+                                    </div>
+                                ) : (
+                                    ''
+                                );
+                            })}
+                        </div>
+                        <div
+                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
+                            data-stat-card-key="dr"
+                            onPointerDown={(e) => startStatCardDrag('dr', e)}
+                            onDragStart={(e) => e.preventDefault()}
+                            style={statCardOrderStyle('dr')}
+                        >
+                            <StatCardTitle
+                                identifier="builder.statCategories.damageReduction"
+                                hint="builder.statCategories.damageReduction.hint"
+                            />
+                            <h6 className="text-center fw-bold">
+                                <TranslatableText identifier="builder.statCategories.damageReduction.sub"></TranslatableText>
+                            </h6>
+                            {DRStats.map((stat) =>
+                                itemsToDisplay[stat.type] !== undefined ? (
+                                    <div key={stat.type}>
+                                        <p
+                                            className={`${styles.statRow} mb-0 mt-1`}
+                                            title={statFullTitle(
+                                                stat.name,
+                                                stat.type,
+                                                itemsToDisplay[stat.type],
+                                                stat.percent
+                                            )}
+                                        >
+                                            <b>
+                                                <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
+                                            </b>
+                                            <span className={styles.monoValue}>
+                                                {itemsToDisplay[stat.type]}
+                                                {stat.percent ? '%' : ''}
+                                            </span>
+                                        </p>
+                                    </div>
+                                ) : (
+                                    ''
+                                )
+                            )}
+                        </div>
+                        <div
+                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
+                            data-stat-card-key="drhn"
+                            onPointerDown={(e) => startStatCardDrag('drhn', e)}
+                            onDragStart={(e) => e.preventDefault()}
+                            style={statCardOrderStyle('drhn')}
+                        >
+                            <StatCardTitle
+                                identifier="builder.statCategories.damageReductionHealthNormalized"
+                                hint="builder.statCategories.damageReductionHealthNormalized.hint"
+                            />
+                            <h6 className="text-center fw-bold">
+                                <TranslatableText identifier="builder.statCategories.damageReductionHealthNormalized.sub"></TranslatableText>
+                            </h6>
+                            {healthNormalizedDRStats.map((stat) =>
+                                itemsToDisplay[stat.type] !== undefined ? (
+                                    <div key={stat.type}>
+                                        <p
+                                            className={`${styles.statRow} mb-0 mt-1`}
+                                            title={statFullTitle(
+                                                stat.name,
+                                                stat.type,
+                                                itemsToDisplay[stat.type],
+                                                stat.percent
+                                            )}
+                                        >
+                                            <b>
+                                                <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
+                                            </b>
+                                            <span className={styles.monoValue}>
+                                                {itemsToDisplay[stat.type]}
+                                                {stat.percent ? '%' : ''}
+                                            </span>
+                                        </p>
+                                    </div>
+                                ) : (
+                                    ''
+                                )
+                            )}
+                        </div>
+                        <div
+                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
+                            data-stat-card-key="ehp"
+                            onPointerDown={(e) => startStatCardDrag('ehp', e)}
+                            onDragStart={(e) => e.preventDefault()}
+                            style={statCardOrderStyle('ehp')}
+                        >
+                            <StatCardTitle
+                                identifier="builder.statCategories.effectiveHealth"
+                                hint="builder.statCategories.effectiveHealth.hint"
+                            />
+                            <h6 className="text-center fw-bold">&nbsp;</h6>
+                            {(() => {
+                                const unstableEHPTypes = ['meleeEHP', 'projectileEHP', 'magicEHP', 'blastEHP'];
+                                let temp = EHPStats.map((stat) => {
+                                    let condition = itemsToDisplay.instability && unstableEHPTypes.includes(stat.type);
+                                    return itemsToDisplay[stat.type] !== undefined ? (
+                                        <div key={stat.type}>
+                                            <p
+                                                title={statFullTitle(
+                                                    stat.name,
+                                                    stat.type,
+                                                    itemsToDisplay[stat.type],
+                                                    stat.percent
+                                                )}
+                                                className={`${styles.statRow} mb-0 mt-1 ${condition ? styles.grayedout : ''}`}
+                                            >
+                                                <b>
+                                                    <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
+                                                </b>
+                                                <span className={styles.monoValue}>
+                                                    {itemsToDisplay[stat.type]}
+                                                    {stat.percent ? '%' : ''}
+                                                </span>
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        ''
+                                    );
+                                });
+                                if (itemsToDisplay.instability) {
+                                    let avg = 0;
+                                    let avgFull = 0;
+                                    unstableEHPTypes.forEach((t) => {
+                                        avg += Number(itemsToDisplay[t]);
+                                        const raw = itemsToDisplay.fullValues && itemsToDisplay.fullValues[t];
+                                        avgFull += raw === undefined ? Number(itemsToDisplay[t]) : Number(raw);
+                                    });
+                                    avg /= 4;
+                                    avgFull /= 4;
+                                    temp.unshift(
+                                        <div key={'unstableEHP'}>
+                                            <p
+                                                className={`${styles.statRow} mb-0 mt-1`}
+                                                title={statFullTitle(
+                                                    'builder.stats.dr-ehp.unstable',
+                                                    'unstableEHP',
+                                                    avgFull,
+                                                    false
+                                                )}
+                                            >
+                                                <b>
+                                                    <TranslatableText
+                                                        identifier={'builder.stats.dr-ehp.unstable'}
+                                                    ></TranslatableText>
+                                                    :{' '}
+                                                </b>
+                                                <span className={styles.monoValue}>{avg.toFixed(2)}</span>
+                                            </p>
+                                        </div>
+                                    );
+                                }
+                                return temp;
+                            })()}
+                        </div>
+                        <div
+                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
+                            data-stat-card-key="ehpr"
+                            onPointerDown={(e) => startStatCardDrag('ehpr', e)}
+                            onDragStart={(e) => e.preventDefault()}
+                            style={statCardOrderStyle('ehpr')}
+                        >
+                            <StatCardTitle
+                                identifier="builder.statCategories.effectiveHealthRegen"
+                                hint="builder.statCategories.effectiveHealthRegen.hint"
+                            />
+                            <h6 className="text-center fw-bold">
+                                <TranslatableText identifier="builder.stats.health.regenPerSecond"></TranslatableText>:{' '}
+                                {itemsToDisplay.regenPerSec}
+                            </h6>
+                            {(() => {
+                                const unstableEHPRTypes = ['meleeEHPR', 'projectileEHPR', 'magicEHPR', 'blastEHPR'];
+                                let temp = EHPRStats.map((stat) => {
+                                    let condition = itemsToDisplay.instability && unstableEHPRTypes.includes(stat.type);
+                                    return itemsToDisplay[stat.type] !== undefined ? (
+                                        <div key={stat.type}>
+                                            <p
+                                                title={statFullTitle(
+                                                    stat.name,
+                                                    stat.type,
+                                                    itemsToDisplay[stat.type],
+                                                    stat.percent
+                                                )}
+                                                className={`${styles.statRow} mb-0 mt-1 ${condition ? styles.grayedout : ''}`}
+                                            >
+                                                <b>
+                                                    <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
+                                                </b>
+                                                <span className={styles.monoValue}>
+                                                    {itemsToDisplay[stat.type]}
+                                                    {stat.percent ? '%' : ''}
+                                                </span>
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        ''
+                                    );
+                                });
+                                if (itemsToDisplay.instability) {
+                                    let avg = 0;
+                                    let avgFull = 0;
+                                    unstableEHPRTypes.forEach((t) => {
+                                        avg += Number(itemsToDisplay[t]);
+                                        const raw = itemsToDisplay.fullValues && itemsToDisplay.fullValues[t];
+                                        avgFull += raw === undefined ? Number(itemsToDisplay[t]) : Number(raw);
+                                    });
+                                    avg /= 4;
+                                    avgFull /= 4;
+                                    temp.unshift(
+                                        <div key={'unstableEHPR'}>
+                                            <p
+                                                className={`${styles.statRow} mb-0 mt-1`}
+                                                title={statFullTitle(
+                                                    'builder.stats.dr-ehp.unstable',
+                                                    'unstableEHPR',
+                                                    avgFull,
+                                                    false
+                                                )}
+                                            >
+                                                <b>
+                                                    <TranslatableText
+                                                        identifier={'builder.stats.dr-ehp.unstable'}
+                                                    ></TranslatableText>
+                                                    :{' '}
+                                                </b>
+                                                <span className={styles.monoValue}>{avg.toFixed(2)}</span>
+                                            </p>
+                                        </div>
+                                    );
+                                }
+                                return temp;
+                            })()}
+                        </div>
+                        <div
+                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
+                            data-stat-card-key="melee"
+                            onPointerDown={(e) => startStatCardDrag('melee', e)}
+                            onDragStart={(e) => e.preventDefault()}
+                            style={statCardOrderStyle('melee')}
+                        >
+                            <StatCardTitle
+                                identifier="builder.statCategories.melee"
+                                hint="builder.statCategories.melee.hint"
+                            />
+                            <h6 className="text-center fw-bold">&nbsp;</h6>
+                            {meleeStats.map((stat) => {
+                                if (
+                                    stat.type == 'classAttackDamagePercent' &&
+                                    itemsToDisplay.classAttackDamagePercent == 100
+                                )
+                                    return '';
+                                return itemsToDisplay[stat.type] !== undefined ? (
+                                    <div key={stat.type}>
+                                        <p
+                                            className={`${styles.statRow} mb-0 mt-1`}
+                                            title={statFullTitle(
+                                                stat.name,
+                                                stat.type,
+                                                itemsToDisplay[stat.type],
+                                                stat.percent
+                                            )}
+                                        >
+                                            <b>
+                                                <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
+                                            </b>
+                                            <span className={styles.monoValue}>
+                                                {itemsToDisplay[stat.type]}
+                                                {stat.percent ? '%' : ''}
+                                            </span>
+                                        </p>
+                                    </div>
+                                ) : (
+                                    ''
+                                );
+                            })}
+                        </div>
+                        <div
+                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
+                            data-stat-card-key="projectile"
+                            onPointerDown={(e) => startStatCardDrag('projectile', e)}
+                            onDragStart={(e) => e.preventDefault()}
+                            style={statCardOrderStyle('projectile')}
+                        >
+                            <StatCardTitle
+                                identifier="builder.statCategories.projectile"
+                                hint="builder.statCategories.projectile.hint"
+                            />
+                            <h6 className="text-center fw-bold">&nbsp;</h6>
+                            {projectileStats.map((stat) => {
+                                if (
+                                    stat.type == 'classProjectileDamagePercent' &&
+                                    itemsToDisplay.classProjectileDamagePercent == 100
+                                )
+                                    return '';
+                                return itemsToDisplay[stat.type] !== undefined ? (
+                                    <div key={stat.type}>
+                                        <p
+                                            className={`${styles.statRow} mb-0 mt-1`}
+                                            title={statFullTitle(
+                                                stat.name,
+                                                stat.type,
+                                                itemsToDisplay[stat.type],
+                                                stat.percent
+                                            )}
+                                        >
+                                            <b>
+                                                <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
+                                            </b>
+                                            <span className={styles.monoValue}>
+                                                {itemsToDisplay[stat.type]}
+                                                {stat.percent ? '%' : ''}
+                                            </span>
+                                        </p>
+                                    </div>
+                                ) : (
+                                    ''
+                                );
+                            })}
+                        </div>
+                        <div
+                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
+                            data-stat-card-key="magic"
+                            onPointerDown={(e) => startStatCardDrag('magic', e)}
+                            onDragStart={(e) => e.preventDefault()}
+                            style={statCardOrderStyle('magic')}
+                        >
+                            <StatCardTitle
+                                identifier="builder.statCategories.magic"
+                                hint="builder.statCategories.magic.hint"
+                            />
+                            <h6 className="text-center fw-bold">&nbsp;</h6>
+                            {magicStats.map((stat) => {
+                                if (
+                                    stat.type == 'classMagicDamagePercent' &&
+                                    itemsToDisplay.classMagicDamagePercent == 100
+                                )
+                                    return '';
+                                return itemsToDisplay[stat.type] !== undefined &&
+                                    (stat.type != 'potionDamage' || itemsToDisplay.spellPowerPercent == '100.00') && // only show potion damage if spell power is 100% (default)
+                                    (stat.type != 'spellDamage' || itemsToDisplay.potionDamage == '0.00') ? ( // only show spell damage if potion damage is 0
+                                    <div key={stat.type}>
+                                        <p
+                                            className={`${styles.statRow} mb-0 mt-1`}
+                                            title={statFullTitle(
+                                                stat.name,
+                                                stat.type,
+                                                itemsToDisplay[stat.type],
+                                                stat.percent
+                                            )}
+                                        >
+                                            <b>
+                                                <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
+                                            </b>
+                                            <span className={styles.monoValue}>
+                                                {itemsToDisplay[stat.type]}
+                                                {stat.percent ? '%' : ''}
+                                            </span>
+                                        </p>
+                                    </div>
+                                ) : (
+                                    ''
+                                );
+                            })}
+                        </div>
+            </div>
+        );
+    }
 
     return (
         <form ref={formRef} onSubmit={sendUpdate} onReset={resetForm} id="buildForm">
@@ -5996,456 +6542,27 @@ export default function BuildForm({
                             </div>
                         </div>
                     </div>
-                    <div className="row justify-content-center mb-1">
-                        <div
-                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-1`}
-                            data-stat-card-key="misc"
-                            onPointerDown={(e) => startStatCardDrag('misc', e)}
-                            onDragStart={(e) => e.preventDefault()}
-                            style={statCardOrderStyle('misc')}
-                        >
-                            <StatCardTitle
-                                identifier="builder.statCategories.misc"
-                                hint="builder.statCategories.misc.hint"
-                            />
-                            <h6 className="text-center fw-bold">&nbsp;</h6>
-                            {miscStats.map((stat) =>
-                                itemsToDisplay[stat.type] !== undefined ? (
-                                    <div key={stat.type}>
-                                        <p
-                                            className={`${styles.statRow} mb-0 mt-1`}
-                                            title={statFullTitle(
-                                                stat.name,
-                                                stat.type,
-                                                itemsToDisplay[stat.type],
-                                                stat.percent
-                                            )}
-                                        >
-                                            <b>
-                                                <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
-                                            </b>
-                                            <span className={styles.monoValue}>
-                                                {itemsToDisplay[stat.type]}
-                                                {stat.percent ? '%' : ''}
-                                            </span>
-                                        </p>
-                                    </div>
-                                ) : (
-                                    ''
-                                )
-                            )}
-                        </div>
-                        <div
-                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
-                            data-stat-card-key="health"
-                            onPointerDown={(e) => startStatCardDrag('health', e)}
-                            onDragStart={(e) => e.preventDefault()}
-                            style={statCardOrderStyle('health')}
-                        >
-                            <StatCardTitle
-                                identifier="builder.statCategories.health"
-                                hint="builder.statCategories.health.hint"
-                            />
-                            <h6 className="text-center fw-bold">&nbsp;</h6>
-                            {healthStats.map((stat) => {
-                                // Life Drain only applies while the enchant is
-                                // equipped; hide its rows otherwise.
-                                const hideLifeDrain =
-                                    (stat.type === 'lifeDrainOnCrit' || stat.type === 'lifeDrainOnCritPercent') &&
-                                    !(Number(itemsToDisplay.lifeDrainOnCrit) > 0);
-                                return itemsToDisplay[stat.type] !== undefined && !hideLifeDrain ? (
-                                    <div key={stat.type}>
-                                        <p
-                                            className={`${styles.statRow} mb-0 mt-1`}
-                                            title={statFullTitle(
-                                                stat.name,
-                                                stat.type,
-                                                itemsToDisplay[stat.type],
-                                                stat.percent
-                                            )}
-                                        >
-                                            <b>
-                                                <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
-                                            </b>
-                                            <span className={styles.monoValue}>
-                                                {itemsToDisplay[stat.type]}
-                                                {stat.percent ? '%' : ''}
-                                            </span>
-                                        </p>
-                                    </div>
-                                ) : (
-                                    ''
-                                );
-                            })}
-                        </div>
-                        <div
-                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
-                            data-stat-card-key="dr"
-                            onPointerDown={(e) => startStatCardDrag('dr', e)}
-                            onDragStart={(e) => e.preventDefault()}
-                            style={statCardOrderStyle('dr')}
-                        >
-                            <StatCardTitle
-                                identifier="builder.statCategories.damageReduction"
-                                hint="builder.statCategories.damageReduction.hint"
-                            />
-                            <h6 className="text-center fw-bold">
-                                <TranslatableText identifier="builder.statCategories.damageReduction.sub"></TranslatableText>
-                            </h6>
-                            {DRStats.map((stat) =>
-                                itemsToDisplay[stat.type] !== undefined ? (
-                                    <div key={stat.type}>
-                                        <p
-                                            className={`${styles.statRow} mb-0 mt-1`}
-                                            title={statFullTitle(
-                                                stat.name,
-                                                stat.type,
-                                                itemsToDisplay[stat.type],
-                                                stat.percent
-                                            )}
-                                        >
-                                            <b>
-                                                <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
-                                            </b>
-                                            <span className={styles.monoValue}>
-                                                {itemsToDisplay[stat.type]}
-                                                {stat.percent ? '%' : ''}
-                                            </span>
-                                        </p>
-                                    </div>
-                                ) : (
-                                    ''
-                                )
-                            )}
-                        </div>
-                        <div
-                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
-                            data-stat-card-key="drhn"
-                            onPointerDown={(e) => startStatCardDrag('drhn', e)}
-                            onDragStart={(e) => e.preventDefault()}
-                            style={statCardOrderStyle('drhn')}
-                        >
-                            <StatCardTitle
-                                identifier="builder.statCategories.damageReductionHealthNormalized"
-                                hint="builder.statCategories.damageReductionHealthNormalized.hint"
-                            />
-                            <h6 className="text-center fw-bold">
-                                <TranslatableText identifier="builder.statCategories.damageReductionHealthNormalized.sub"></TranslatableText>
-                            </h6>
-                            {healthNormalizedDRStats.map((stat) =>
-                                itemsToDisplay[stat.type] !== undefined ? (
-                                    <div key={stat.type}>
-                                        <p
-                                            className={`${styles.statRow} mb-0 mt-1`}
-                                            title={statFullTitle(
-                                                stat.name,
-                                                stat.type,
-                                                itemsToDisplay[stat.type],
-                                                stat.percent
-                                            )}
-                                        >
-                                            <b>
-                                                <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
-                                            </b>
-                                            <span className={styles.monoValue}>
-                                                {itemsToDisplay[stat.type]}
-                                                {stat.percent ? '%' : ''}
-                                            </span>
-                                        </p>
-                                    </div>
-                                ) : (
-                                    ''
-                                )
-                            )}
-                        </div>
-                        <div
-                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
-                            data-stat-card-key="ehp"
-                            onPointerDown={(e) => startStatCardDrag('ehp', e)}
-                            onDragStart={(e) => e.preventDefault()}
-                            style={statCardOrderStyle('ehp')}
-                        >
-                            <StatCardTitle
-                                identifier="builder.statCategories.effectiveHealth"
-                                hint="builder.statCategories.effectiveHealth.hint"
-                            />
-                            <h6 className="text-center fw-bold">&nbsp;</h6>
-                            {(() => {
-                                const unstableEHPTypes = ['meleeEHP', 'projectileEHP', 'magicEHP', 'blastEHP'];
-                                let temp = EHPStats.map((stat) => {
-                                    let condition = itemsToDisplay.instability && unstableEHPTypes.includes(stat.type);
-                                    return itemsToDisplay[stat.type] !== undefined ? (
-                                        <div key={stat.type}>
-                                            <p
-                                                title={statFullTitle(
-                                                    stat.name,
-                                                    stat.type,
-                                                    itemsToDisplay[stat.type],
-                                                    stat.percent
-                                                )}
-                                                className={`${styles.statRow} mb-0 mt-1 ${condition ? styles.grayedout : ''}`}
-                                            >
-                                                <b>
-                                                    <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
-                                                </b>
-                                                <span className={styles.monoValue}>
-                                                    {itemsToDisplay[stat.type]}
-                                                    {stat.percent ? '%' : ''}
-                                                </span>
-                                            </p>
-                                        </div>
-                                    ) : (
-                                        ''
-                                    );
-                                });
-                                if (itemsToDisplay.instability) {
-                                    let avg = 0;
-                                    let avgFull = 0;
-                                    unstableEHPTypes.forEach((t) => {
-                                        avg += Number(itemsToDisplay[t]);
-                                        const raw = itemsToDisplay.fullValues && itemsToDisplay.fullValues[t];
-                                        avgFull += raw === undefined ? Number(itemsToDisplay[t]) : Number(raw);
-                                    });
-                                    avg /= 4;
-                                    avgFull /= 4;
-                                    temp.unshift(
-                                        <div key={'unstableEHP'}>
-                                            <p
-                                                className={`${styles.statRow} mb-0 mt-1`}
-                                                title={statFullTitle(
-                                                    'builder.stats.dr-ehp.unstable',
-                                                    'unstableEHP',
-                                                    avgFull,
-                                                    false
-                                                )}
-                                            >
-                                                <b>
-                                                    <TranslatableText
-                                                        identifier={'builder.stats.dr-ehp.unstable'}
-                                                    ></TranslatableText>
-                                                    :{' '}
-                                                </b>
-                                                <span className={styles.monoValue}>{avg.toFixed(2)}</span>
-                                            </p>
-                                        </div>
-                                    );
-                                }
-                                return temp;
-                            })()}
-                        </div>
-                        <div
-                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
-                            data-stat-card-key="ehpr"
-                            onPointerDown={(e) => startStatCardDrag('ehpr', e)}
-                            onDragStart={(e) => e.preventDefault()}
-                            style={statCardOrderStyle('ehpr')}
-                        >
-                            <StatCardTitle
-                                identifier="builder.statCategories.effectiveHealthRegen"
-                                hint="builder.statCategories.effectiveHealthRegen.hint"
-                            />
-                            <h6 className="text-center fw-bold">
-                                <TranslatableText identifier="builder.stats.health.regenPerSecond"></TranslatableText>:{' '}
-                                {itemsToDisplay.regenPerSec}
-                            </h6>
-                            {(() => {
-                                const unstableEHPRTypes = ['meleeEHPR', 'projectileEHPR', 'magicEHPR', 'blastEHPR'];
-                                let temp = EHPRStats.map((stat) => {
-                                    let condition = itemsToDisplay.instability && unstableEHPRTypes.includes(stat.type);
-                                    return itemsToDisplay[stat.type] !== undefined ? (
-                                        <div key={stat.type}>
-                                            <p
-                                                title={statFullTitle(
-                                                    stat.name,
-                                                    stat.type,
-                                                    itemsToDisplay[stat.type],
-                                                    stat.percent
-                                                )}
-                                                className={`${styles.statRow} mb-0 mt-1 ${condition ? styles.grayedout : ''}`}
-                                            >
-                                                <b>
-                                                    <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
-                                                </b>
-                                                <span className={styles.monoValue}>
-                                                    {itemsToDisplay[stat.type]}
-                                                    {stat.percent ? '%' : ''}
-                                                </span>
-                                            </p>
-                                        </div>
-                                    ) : (
-                                        ''
-                                    );
-                                });
-                                if (itemsToDisplay.instability) {
-                                    let avg = 0;
-                                    let avgFull = 0;
-                                    unstableEHPRTypes.forEach((t) => {
-                                        avg += Number(itemsToDisplay[t]);
-                                        const raw = itemsToDisplay.fullValues && itemsToDisplay.fullValues[t];
-                                        avgFull += raw === undefined ? Number(itemsToDisplay[t]) : Number(raw);
-                                    });
-                                    avg /= 4;
-                                    avgFull /= 4;
-                                    temp.unshift(
-                                        <div key={'unstableEHPR'}>
-                                            <p
-                                                className={`${styles.statRow} mb-0 mt-1`}
-                                                title={statFullTitle(
-                                                    'builder.stats.dr-ehp.unstable',
-                                                    'unstableEHPR',
-                                                    avgFull,
-                                                    false
-                                                )}
-                                            >
-                                                <b>
-                                                    <TranslatableText
-                                                        identifier={'builder.stats.dr-ehp.unstable'}
-                                                    ></TranslatableText>
-                                                    :{' '}
-                                                </b>
-                                                <span className={styles.monoValue}>{avg.toFixed(2)}</span>
-                                            </p>
-                                        </div>
-                                    );
-                                }
-                                return temp;
-                            })()}
-                        </div>
-                        <div
-                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
-                            data-stat-card-key="melee"
-                            onPointerDown={(e) => startStatCardDrag('melee', e)}
-                            onDragStart={(e) => e.preventDefault()}
-                            style={statCardOrderStyle('melee')}
-                        >
-                            <StatCardTitle
-                                identifier="builder.statCategories.melee"
-                                hint="builder.statCategories.melee.hint"
-                            />
-                            <h6 className="text-center fw-bold">&nbsp;</h6>
-                            {meleeStats.map((stat) => {
-                                if (
-                                    stat.type == 'classAttackDamagePercent' &&
-                                    itemsToDisplay.classAttackDamagePercent == 100
-                                )
-                                    return '';
-                                return itemsToDisplay[stat.type] !== undefined ? (
-                                    <div key={stat.type}>
-                                        <p
-                                            className={`${styles.statRow} mb-0 mt-1`}
-                                            title={statFullTitle(
-                                                stat.name,
-                                                stat.type,
-                                                itemsToDisplay[stat.type],
-                                                stat.percent
-                                            )}
-                                        >
-                                            <b>
-                                                <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
-                                            </b>
-                                            <span className={styles.monoValue}>
-                                                {itemsToDisplay[stat.type]}
-                                                {stat.percent ? '%' : ''}
-                                            </span>
-                                        </p>
-                                    </div>
-                                ) : (
-                                    ''
-                                );
-                            })}
-                        </div>
-                        <div
-                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
-                            data-stat-card-key="projectile"
-                            onPointerDown={(e) => startStatCardDrag('projectile', e)}
-                            onDragStart={(e) => e.preventDefault()}
-                            style={statCardOrderStyle('projectile')}
-                        >
-                            <StatCardTitle
-                                identifier="builder.statCategories.projectile"
-                                hint="builder.statCategories.projectile.hint"
-                            />
-                            <h6 className="text-center fw-bold">&nbsp;</h6>
-                            {projectileStats.map((stat) => {
-                                if (
-                                    stat.type == 'classProjectileDamagePercent' &&
-                                    itemsToDisplay.classProjectileDamagePercent == 100
-                                )
-                                    return '';
-                                return itemsToDisplay[stat.type] !== undefined ? (
-                                    <div key={stat.type}>
-                                        <p
-                                            className={`${styles.statRow} mb-0 mt-1`}
-                                            title={statFullTitle(
-                                                stat.name,
-                                                stat.type,
-                                                itemsToDisplay[stat.type],
-                                                stat.percent
-                                            )}
-                                        >
-                                            <b>
-                                                <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
-                                            </b>
-                                            <span className={styles.monoValue}>
-                                                {itemsToDisplay[stat.type]}
-                                                {stat.percent ? '%' : ''}
-                                            </span>
-                                        </p>
-                                    </div>
-                                ) : (
-                                    ''
-                                );
-                            })}
-                        </div>
-                        <div
-                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
-                            data-stat-card-key="magic"
-                            onPointerDown={(e) => startStatCardDrag('magic', e)}
-                            onDragStart={(e) => e.preventDefault()}
-                            style={statCardOrderStyle('magic')}
-                        >
-                            <StatCardTitle
-                                identifier="builder.statCategories.magic"
-                                hint="builder.statCategories.magic.hint"
-                            />
-                            <h6 className="text-center fw-bold">&nbsp;</h6>
-                            {magicStats.map((stat) => {
-                                if (
-                                    stat.type == 'classMagicDamagePercent' &&
-                                    itemsToDisplay.classMagicDamagePercent == 100
-                                )
-                                    return '';
-                                return itemsToDisplay[stat.type] !== undefined &&
-                                    (stat.type != 'potionDamage' || itemsToDisplay.spellPowerPercent == '100.00') && // only show potion damage if spell power is 100% (default)
-                                    (stat.type != 'spellDamage' || itemsToDisplay.potionDamage == '0.00') ? ( // only show spell damage if potion damage is 0
-                                    <div key={stat.type}>
-                                        <p
-                                            className={`${styles.statRow} mb-0 mt-1`}
-                                            title={statFullTitle(
-                                                stat.name,
-                                                stat.type,
-                                                itemsToDisplay[stat.type],
-                                                stat.percent
-                                            )}
-                                        >
-                                            <b>
-                                                <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
-                                            </b>
-                                            <span className={styles.monoValue}>
-                                                {itemsToDisplay[stat.type]}
-                                                {stat.percent ? '%' : ''}
-                                            </span>
-                                        </p>
-                                    </div>
-                                ) : (
-                                    ''
-                                );
-                            })}
-                        </div>
-                    </div>
+                    {renderStatCardsRow('', statCardsAnchorRef)}
                 </div>
             </div>
             {tailSections}
+            {showFloatingStats && (
+                <div
+                    className={styles.builderStatDock}
+                    data-builder-stat-dock=""
+                    aria-hidden="true"
+                    onPointerDownCapture={(event) => event.stopPropagation()}
+                >
+                    <span className={styles.builderStatDockBadge}>
+                        {t('builder.statDock.experimental')}
+                    </span>
+                    <div className={styles.builderStatDockScroller}>
+                        <StatCardFloatingContext.Provider value={true}>
+                            {renderStatCardsRow(styles.builderStatDockRow)}
+                        </StatCardFloatingContext.Provider>
+                    </div>
+                </div>
+            )}
         </form>
     );
 }

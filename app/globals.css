@@ -1026,6 +1026,36 @@ body::-webkit-scrollbar {
     display: none;
 }
 
+/* Match the custom content scrollbar inside dropdown menus and other
+   scrollable panels (react-select menus, header menus, suggestion lists...). */
+html :not(body) {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(75, 75, 75, 0.34) transparent;
+}
+
+html :not(body)::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+html :not(body)::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+html :not(body)::-webkit-scrollbar-thumb {
+    border: none;
+    border-radius: var(--round-radius, 2px);
+    background: rgba(75, 75, 75, 0.34);
+}
+
+html :not(body)::-webkit-scrollbar-thumb:hover {
+    background: rgba(55, 55, 55, 0.5);
+}
+
+html :not(body)::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
 /* Accessible focus rings without changing the color palette. */
 :where(a, button, input, select, textarea):focus {
     outline: none;
