@@ -9,7 +9,7 @@ import { useTranslation } from '../useTranslation';
 export default function ClassChangesSkeleton() {
     const t = useTranslation();
     return (
-        <div className={itemsStyles.container}>
+        <div className={itemsStyles.container} data-page-motion-skeleton="">
             <main className={itemsStyles.main}>
                 <h1>{t('classes.changes.title')}</h1>
                 <div className={`${itemsStyles.skeleton} ${styles.skeletonSummary}`} />

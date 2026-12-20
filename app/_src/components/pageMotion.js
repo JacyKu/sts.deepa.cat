@@ -88,6 +88,30 @@ function isMotionExcluded(el) {
     return Boolean(el.closest && el.closest('[data-page-motion="skip"]'));
 }
 
+const SKELETON_SELECTOR = '[data-page-motion-skeleton]';
+
+function isSkeletonElement(el) {
+    if (!el || el.nodeType !== 1) return false;
+    return Boolean(
+        (el.matches && el.matches(SKELETON_SELECTOR)) ||
+            (el.querySelector && el.querySelector(SKELETON_SELECTOR))
+    );
+}
+
+// Loading placeholders should appear instantly and never leave a fading ghost
+// behind. Once the last skeleton is replaced by loaded content, that content
+// is allowed to animate in normally (once).
+function isSkeletonAddition(record) {
+    const target = record.target;
+    if (target && target.nodeType === 1 && target.closest && target.closest(SKELETON_SELECTOR)) {
+        return true;
+    }
+    for (const node of record.addedNodes) {
+        if (node.nodeType === 1 && isSkeletonElement(node)) return true;
+    }
+    return false;
+}
+
 function isMenuOverlayMutation(record) {
     const overlaySelector =
         '.sts-select__menu, [aria-live], [class*="a11yText"], .sr-only, [class*="srOnly"]';
@@ -208,7 +232,7 @@ export default function PageMotion() {
             if (added.length === 0) return;
             // Only animate the outermost newly-added element in each subtree.
             for (const el of added) {
-                if (isSkippedElement(el) || oldRects.has(el) || isMotionExcluded(el)) continue;
+                if (isSkippedElement(el) || oldRects.has(el) || isMotionExcluded(el) || isSkeletonElement(el)) continue;
                 let parent = el.parentElement;
                 let nested = false;
                 while (parent && parent !== root) {
@@ -252,7 +276,7 @@ export default function PageMotion() {
             let count = 0;
             for (const el of removed) {
                 if (count >= 24) break;
-                if (isSkippedElement(el) || isMotionExcluded(el)) continue;
+                if (isSkippedElement(el) || isMotionExcluded(el) || isSkeletonElement(el)) continue;
                 const rect = oldRects.get(el);
                 if (!rect || rect.w < 24 || rect.h < 16) continue;
                 if (!intersectsViewport(rect, scrollX, scrollY, 40)) continue;
@@ -323,11 +347,12 @@ export default function PageMotion() {
                 animatedRects = collectRects(root);
                 cancelRunning();
             }
+            const skeletonAddition = records.some(isSkeletonAddition);
             const previousRects = lastRects;
             const newRects = collectRects(root);
             lastRects = newRects;
 
-            if (motionDisabled()) return;
+            if (motionDisabled() || skeletonAddition) return;
             if (performance.now() - lastTypingAt < TYPING_QUIET_MS) return;
 
             // Account for any in-flight translate by applying the same visual

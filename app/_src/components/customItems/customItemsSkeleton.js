@@ -12,7 +12,7 @@ import { useTranslation } from '../useTranslation';
 // loaded layout lands in the same place.
 export function CustomItemCardSkeleton({ heart = true, pencil = true, actions = true }) {
     return (
-        <div className={styles.customItem}>
+        <div className={styles.customItem} data-page-motion-skeleton="">
             <div className={styles.cardTop}>
                 <div className={`${itemsStyles.skeleton} ${styles.skeletonBlock} ${styles.skeletonCardLine}`} />
                 {(heart || pencil) && (
@@ -60,7 +60,7 @@ export function CustomItemCardSkeleton({ heart = true, pencil = true, actions = 
 export default function CustomItemsSkeleton() {
     const t = useTranslation();
     return (
-        <Page as="div" className={styles.page}>
+        <Page as="div" className={styles.page} data-page-motion-skeleton="">
             <main className={styles.main}>
                 <Title center>{t('customItems.title')}</Title>
                 <div className={styles.skeletonTabs}>
@@ -84,7 +84,7 @@ export default function CustomItemsSkeleton() {
 export function CustomItemEditorSkeleton() {
     const t = useTranslation();
     return (
-        <Page as="div" className={styles.page}>
+        <Page as="div" className={styles.page} data-page-motion-skeleton="">
             <main className={styles.main}>
                 <Title center>{t('customItems.title')}</Title>
                 <div className={styles.skeletonTabs}>

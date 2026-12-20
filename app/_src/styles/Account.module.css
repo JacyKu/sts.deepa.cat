@@ -109,6 +109,15 @@
     max-width: 100%;
 }
 
+.copyUuidButton {
+    box-shadow: none !important;
+}
+
+.copyUuidButton:hover,
+.copyUuidButton:focus-visible {
+    box-shadow: none !important;
+}
+
 .mcAvatar {
     border-radius: 4px;
     border: 1px solid var(--glass-border);
@@ -282,6 +291,12 @@
 
 .unlinkButton {
     flex-shrink: 0;
+    box-shadow: none !important;
+}
+
+.unlinkButton:hover,
+.unlinkButton:focus-visible {
+    box-shadow: none !important;
 }
 
 .confirmButton {

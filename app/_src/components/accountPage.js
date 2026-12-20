@@ -171,7 +171,7 @@ export default function AccountPage() {
 
     if (!session.checked) {
         return (
-            <Page variant="narrow" className={styles.settingsPage}>
+            <Page variant="narrow" className={styles.settingsPage} data-page-motion-skeleton="">
                 <div className={`${styles.sk} ${styles.skTitle}`} />
                 <div className={styles.skTabRow}>
                     <div className={`${styles.sk} ${styles.skTab}`} />
@@ -228,7 +228,7 @@ export default function AccountPage() {
                     </ul>
                     {error && <ErrorText>{error}</ErrorText>}
                     {!loaded ? (
-                        <ul className={styles.linkList}>
+                        <ul className={styles.linkList} data-page-motion-skeleton="">
                             {Array.from({ length: 3 }).map((_, i) => (
                                 <li key={i} className={styles.linkRow}>
                                     <div className={`${styles.sk} ${styles.skIcon}`} />
@@ -267,6 +267,7 @@ export default function AccountPage() {
                                                     </code>
                                                     <Button
                                                         size="sm"
+                                                        className={styles.copyUuidButton}
                                                         onClick={() => copyUuid(link.uuid)}
                                                         aria-label={`${t('account.copyUuid')} ${link.uuid}`}
                                                         title={t('account.copyUuid')}

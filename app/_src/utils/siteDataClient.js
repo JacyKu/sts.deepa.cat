@@ -125,40 +125,24 @@ export function loadCz() {
     return loadJson(versionedUrl('/api/v2/cz', versions.cz));
 }
 
-// Items page: render the item grid as soon as the item database is ready,
-// then load the much larger change history on the next frame. The history
-// only feeds the collapsible history panels, so it should never delay the
-// first items from showing up. A history failure leaves the panels hidden
+// Items page: load the item database and the lightweight per-item change
+// summary together so the page renders complete in one pass. Loading history
+// after the tiles appear caused a second layout/animation wave once the
+// history panels were inserted. A history failure leaves the panels hidden
 // instead of replacing the whole page with an error.
 export function useItemsPageData({ itemDataVersion, historyVersion = null } = {}) {
     const [state, setState] = React.useState({ itemData: null, history: null, error: null });
     React.useEffect(() => {
         let active = true;
-        let frame = null;
-        let timer = null;
-        loadItemData(itemDataVersion)
-            .then((itemData) => {
+        const itemsPromise = loadItemData(itemDataVersion);
+        const historyPromise =
+            historyVersion && historyVersion !== 'none'
+                ? loadItemHistorySummary(historyVersion).catch(() => null)
+                : Promise.resolve(null);
+        Promise.all([itemsPromise, historyPromise])
+            .then(([itemData, historyData]) => {
                 if (!active) return;
-                setState({ itemData, history: null, error: null });
-                if (!historyVersion || historyVersion === 'none') return;
-                const startHistory = () => {
-                    timer = setTimeout(() => {
-                        loadItemHistorySummary(historyVersion)
-                            .then((historyData) => {
-                                if (active) {
-                                    setState((current) =>
-                                        current.itemData === itemData ? { ...current, history: historyData } : current
-                                    );
-                                }
-                            })
-                            .catch(() => {});
-                    }, 0);
-                };
-                if (typeof requestAnimationFrame === 'function') {
-                    frame = requestAnimationFrame(startHistory);
-                } else {
-                    startHistory();
-                }
+                setState({ itemData, history: historyData, error: null });
             })
             .catch((error) => {
                 if (active) {
@@ -171,8 +155,6 @@ export function useItemsPageData({ itemDataVersion, historyVersion = null } = {}
             });
         return () => {
             active = false;
-            if (frame !== null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame);
-            if (timer !== null) clearTimeout(timer);
         };
     }, [itemDataVersion, historyVersion]);
     return state;

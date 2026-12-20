@@ -6,6 +6,9 @@ import { AnimationsProvider } from './_src/components/animationsContext';
 import { HideLoreProvider } from './_src/components/items/hideLoreContext';
 import { HideObtainmentProvider } from './_src/components/items/hideObtainmentContext';
 import { HideSkinsProvider } from './_src/components/items/hideSkinsContext';
+import { HideUnobtainableProvider } from './_src/components/items/hideUnobtainableContext';
+import { HideNonGearProvider } from './_src/components/items/hideNonGearContext';
+import { HideQuestItemsProvider } from './_src/components/items/hideQuestItemsContext';
 import { LocationIdsProvider } from './_src/components/items/locationIdsContext';
 import { CharmTradersProvider } from './_src/components/items/charmTradersContext';
 import { MaxMasterworkProvider } from './_src/components/items/maxMasterworkContext';
@@ -140,39 +143,45 @@ export default async function StsLayout({ children }) {
                                 <LanguageContextProvider>
                                     <HideLoreProvider>
                                         <HideObtainmentProvider>
-                                            <HideSkinsProvider>
-                                                <LocationIdsProvider>
-                                                    <CharmTradersProvider>
-                                                        <MaxMasterworkProvider>
-                                                            <CardItemsFirstProvider>
-                                                                <ItemHistoryProvider>
-                                                                    <FavouritesEnabledProvider>
-                                                                        <ItemFavouritesProvider>
-                                                                            <SiteNav
-                                                                                center={<HeaderNav />}
-                                                                                brand="Spare the Sympathy"
-                                                                                brandHref="https://sts.deepa.cat"
-                                                                            >
-                                                                                <Header />
-                                                                            </SiteNav>
-                                                                            <RouteLoadingBar />
-                                                                            <PageMotion />
-                                                                            <NotificationsBar />
-                                                                            <DevSiteBanner />
-                                                                            <SanctionBanner />
-                                                                            <div className="site-main">
-                                                                                {children}
-                                                                            </div>
-                                                                            <SpookyFooterArt />
-                                                                            <Footer />
-                                                                        </ItemFavouritesProvider>
-                                                                    </FavouritesEnabledProvider>
-                                                                </ItemHistoryProvider>
-                                                            </CardItemsFirstProvider>
-                                                        </MaxMasterworkProvider>
-                                                    </CharmTradersProvider>
-                                                </LocationIdsProvider>
-                                            </HideSkinsProvider>
+                                            <HideUnobtainableProvider>
+                                                <HideNonGearProvider>
+                                                    <HideQuestItemsProvider>
+                                                        <HideSkinsProvider>
+                                                    <LocationIdsProvider>
+                                                        <CharmTradersProvider>
+                                                            <MaxMasterworkProvider>
+                                                                <CardItemsFirstProvider>
+                                                                    <ItemHistoryProvider>
+                                                                        <FavouritesEnabledProvider>
+                                                                            <ItemFavouritesProvider>
+                                                                                <SiteNav
+                                                                                    center={<HeaderNav />}
+                                                                                    brand="Spare the Sympathy"
+                                                                                    brandHref="https://sts.deepa.cat"
+                                                                                >
+                                                                                    <Header />
+                                                                                </SiteNav>
+                                                                                <RouteLoadingBar />
+                                                                                <PageMotion />
+                                                                                <NotificationsBar />
+                                                                                <DevSiteBanner />
+                                                                                <SanctionBanner />
+                                                                                <div className="site-main">
+                                                                                    {children}
+                                                                                </div>
+                                                                                <SpookyFooterArt />
+                                                                                <Footer />
+                                                                            </ItemFavouritesProvider>
+                                                                        </FavouritesEnabledProvider>
+                                                                    </ItemHistoryProvider>
+                                                                </CardItemsFirstProvider>
+                                                            </MaxMasterworkProvider>
+                                                        </CharmTradersProvider>
+                                                    </LocationIdsProvider>
+                                                        </HideSkinsProvider>
+                                                    </HideQuestItemsProvider>
+                                                </HideNonGearProvider>
+                                            </HideUnobtainableProvider>
                                         </HideObtainmentProvider>
                                     </HideLoreProvider>
                                 </LanguageContextProvider>

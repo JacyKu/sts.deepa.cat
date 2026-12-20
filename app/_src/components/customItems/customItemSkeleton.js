@@ -11,7 +11,7 @@ import { useTranslation } from '../useTranslation';
 export default function CustomItemSkeleton() {
     const t = useTranslation();
     return (
-        <Page as="div" className={styles.page}>
+        <Page as="div" className={styles.page} data-page-motion-skeleton="">
             <main className={styles.main}>
                 <Title center>{t('customItems.view.title')}</Title>
                 <CustomItemCardSkeleton pencil={false} />

@@ -541,6 +541,12 @@
     color: var(--text-1);
 }
 
+/* The portaled menu sits outside .site-content, so cancel the page's UI zoom
+   on the checkbox itself to match the checkboxes rendered inside the site. */
+.navMenu .loreToggle input[type='checkbox'] {
+    zoom: var(--ui-zoom, 0.9);
+}
+
 .menuBackdrop {
     display: block;
     position: fixed;

@@ -10,7 +10,7 @@ import { useTranslation } from './useTranslation';
 export default function CompareSkeleton() {
     const t = useTranslation();
     return (
-        <Page>
+        <Page data-page-motion-skeleton="">
             <Title>
                 {t('compare.title')}{' '}
                 <Badge variant="accent" className={styles.experimentalBadge}>

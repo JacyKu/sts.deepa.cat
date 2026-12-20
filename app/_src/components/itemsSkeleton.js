@@ -9,7 +9,7 @@ import { useTranslation } from './useTranslation';
 export default function ItemsSkeleton() {
     const t = useTranslation();
     return (
-        <div className={styles.container}>
+        <div className={styles.container} data-page-motion-skeleton="">
             <main className={styles.main}>
                 <h1>{t('items.title')}</h1>
                 <div className={styles.skeletonSearchForm}>

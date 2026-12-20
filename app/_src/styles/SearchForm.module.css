@@ -250,16 +250,25 @@
 }
 
 .toggleRow {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
     gap: 8px;
-    justify-content: center;
-    margin-top: 8px;
-    flex-wrap: wrap;
+    width: fit-content;
+    max-width: 100%;
+    margin: 8px auto 0;
+}
+
+@media (max-width: 399px) {
+    .toggleRow {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 .toggleLabel {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
     color: var(--text-1);
     background: var(--glass-1);
@@ -267,6 +276,7 @@
     padding: 8px 14px;
     cursor: pointer;
     user-select: none;
+    white-space: nowrap;
     transition:
         border-color 150ms ease,
         background-color 150ms ease;

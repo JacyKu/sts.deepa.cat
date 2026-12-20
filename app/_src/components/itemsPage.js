@@ -11,6 +11,9 @@ import InfiniteScroll from './infiniteScroll';
 import TranslatableText from './translatableText';
 import SpookyArt from './spookyArt';
 import { useHideSkins } from './items/hideSkinsContext';
+import { useHideUnobtainable } from './items/hideUnobtainableContext';
+import { useHideNonGear } from './items/hideNonGearContext';
+import { useHideQuestItems } from './items/hideQuestItemsContext';
 import skinNames from '../data/skins.json';
 import { groupMasterworkItems } from '../utils/itemList';
 import { isGearItem } from '../utils/itemSlots';
@@ -134,7 +137,7 @@ function getCharmAbilityTextMap(itemData) {
     return map;
 }
 
-function getRelevantItems(data, itemData, hideSkins) {
+function getRelevantItems(data, itemData, hideSkins, hideUnobtainable, hideNonGear, hideQuestItems) {
     let items = Object.keys(itemData);
     items = items.filter((name) => itemData[name].base_item != 'Written Book');
 
@@ -320,7 +323,7 @@ function getRelevantItems(data, itemData, hideSkins) {
     // Quick-hide unobtainable items: key items, obfuscated items (Gallery of Fear
     // and Darkest Depths), and Arena of Terth items. The Malevolent Reverie
     // charms are real drops even though their location is Arena of Terth.
-    if (data.hideUnobtainable) {
+    if (hideUnobtainable) {
         items = items.filter((name) => {
             const item = itemData[name];
             const arenaUnobtainable = item.location === 'Arena of Terth' && !MALEVOLENT_REVERIE_CHARMS.has(name);
@@ -329,13 +332,13 @@ function getRelevantItems(data, itemData, hideSkins) {
     }
 
     // Quick-hide quest items (lore-marked "* Quest Item *").
-    if (data.hideQuestItems) {
+    if (hideQuestItems) {
         items = items.filter((name) => !isQuestItem(itemData[name]));
     }
 
     // Quick-hide non-gear items: anything that can't be equipped (materials,
     // consumables, books, ...), dungeon keys, and anything with no stats at all.
-    if (data.hideNonGear) {
+    if (hideNonGear) {
         items = items.filter((name) => {
             const item = itemData[name];
             if (!isGearItem(item)) return false;
@@ -420,6 +423,9 @@ function getRelevantItems(data, itemData, hideSkins) {
 
 export default function ItemsPage({ itemData, itemHistory, searchOptions = null, totalCount = null }) {
     const { hidden: hideSkins } = useHideSkins();
+    const { hidden: hideUnobtainable } = useHideUnobtainable();
+    const { hidden: hideNonGear } = useHideNonGear();
+    const { hidden: hideQuestItems } = useHideQuestItems();
     // The latest search form data (name/lore/filters/toggles). The visible list
     // is derived from it; filtering the whole item database is the expensive
     // part of a search, so it reads the deferred copy: the click/keystroke that
@@ -427,8 +433,8 @@ export default function ItemsPage({ itemData, itemHistory, searchOptions = null,
     const [filterData, setFilterData] = React.useState({});
     const deferredFilterData = React.useDeferredValue(filterData);
     const relevantItems = React.useMemo(
-        () => getRelevantItems(deferredFilterData, itemData, hideSkins),
-        [deferredFilterData, itemData, hideSkins]
+        () => getRelevantItems(deferredFilterData, itemData, hideSkins, hideUnobtainable, hideNonGear, hideQuestItems),
+        [deferredFilterData, itemData, hideSkins, hideUnobtainable, hideNonGear, hideQuestItems]
     );
     const [itemsToShow, setItemsToShow] = React.useState(20);
     const itemsToLoad = 20;

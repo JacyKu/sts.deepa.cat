@@ -7,6 +7,9 @@ import { useTranslation } from './useTranslation';
 import LoreToggle from './items/loreToggle';
 import ObtainmentToggle from './items/obtainmentToggle';
 import HideSkinsToggle from './items/hideSkinsToggle';
+import HideUnobtainableToggle from './items/hideUnobtainableToggle';
+import HideNonGearToggle from './items/hideNonGearToggle';
+import HideQuestItemsToggle from './items/hideQuestItemsToggle';
 import FavouritesToggle from './items/favouritesToggle';
 import MaxMasterworkToggle from './items/maxMasterworkToggle';
 import ItemHistoryToggle from './items/itemHistoryToggle';
@@ -1201,6 +1204,9 @@ export default function Header() {
                                     <AnimationsToggle className={styles.loreToggle} />
                                     <LoreToggle className={styles.loreToggle} />
                                     <ObtainmentToggle className={styles.loreToggle} />
+                                    <HideUnobtainableToggle className={styles.loreToggle} />
+                                    <HideNonGearToggle className={styles.loreToggle} />
+                                    <HideQuestItemsToggle className={styles.loreToggle} />
                                     <HideSkinsToggle className={styles.loreToggle} />
                                     <MaxMasterworkToggle className={styles.loreToggle} />
                                     <ItemHistoryToggle className={styles.loreToggle} />

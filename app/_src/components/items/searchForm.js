@@ -11,6 +11,10 @@ import { loadSkills } from '../../utils/siteDataClient';
 import { useTranslation } from '../useTranslation';
 import { renderObfuscated } from './obfuscatedText';
 import { buildSearchOptionLists } from '../../utils/items/searchOptionLists';
+import HideUnobtainableToggle from './hideUnobtainableToggle';
+import HideNonGearToggle from './hideNonGearToggle';
+import HideQuestItemsToggle from './hideQuestItemsToggle';
+import HideSkinsToggle from './hideSkinsToggle';
 
 let searchOptionsCache = null;
 function prepareOptions(options) {
@@ -140,11 +144,6 @@ export default function SearchForm({ update, itemData, options: precomputedOptio
     const [filters, setFilters] = React.useState([emptyFilterRow()]);
     const [searchName, setSearchName] = React.useState('');
     const [searchLore, setSearchLore] = React.useState('');
-    const [toggles, setToggles] = React.useState({
-        hideUnobtainable: false,
-        hideNonGear: false,
-        hideQuestItems: false,
-    });
     const form = React.useRef();
     const searchContainer = React.useRef();
 
@@ -250,8 +249,8 @@ export default function SearchForm({ update, itemData, options: precomputedOptio
     }
 
     // The entry shape the parent (itemsPage) and the search cache consume:
-    // "<prefix>-<rowKey>" per filter value plus the text fields / toggles.
-    function buildEntries({ rows = filters, name = searchName, lore = searchLore, state = toggles } = {}) {
+    // "<prefix>-<rowKey>" per filter value plus the text fields.
+    function buildEntries({ rows = filters, name = searchName, lore = searchLore } = {}) {
         const entries = {};
         for (const row of rows) {
             if (!row.activeCategory) continue;
@@ -262,16 +261,13 @@ export default function SearchForm({ update, itemData, options: precomputedOptio
         }
         entries.searchName = name || '';
         entries.searchLore = lore || '';
-        if (state.hideUnobtainable) entries.hideUnobtainable = 'on';
-        if (state.hideNonGear) entries.hideNonGear = 'on';
-        if (state.hideQuestItems) entries.hideQuestItems = 'on';
         return entries;
     }
 
     function saveSearchCache(overrides) {
         if (!isSearchCacheEnabled()) return;
         try {
-            const { rows = filters, name = searchName, lore = searchLore, state = toggles } = overrides || {};
+            const { rows = filters, name = searchName, lore = searchLore } = overrides || {};
             const cacheRows = rows
                 .filter((row) => row.activeCategory)
                 .map((row) => ({ category: row.activeCategory, values: rowValues(row) }));
@@ -281,9 +277,6 @@ export default function SearchForm({ update, itemData, options: precomputedOptio
                     rows: cacheRows,
                     searchName: name || '',
                     searchLore: lore || '',
-                    hideUnobtainable: Boolean(state.hideUnobtainable),
-                    hideNonGear: Boolean(state.hideNonGear),
-                    hideQuestItems: Boolean(state.hideQuestItems),
                 })
             );
         } catch (e) {}
@@ -295,13 +288,6 @@ export default function SearchForm({ update, itemData, options: precomputedOptio
         }
         saveSearchCache();
         update(buildEntries());
-    }
-
-    function toggleChanged(key, checked) {
-        const state = { ...toggles, [key]: checked };
-        setToggles(state);
-        saveSearchCache({ state });
-        update(buildEntries({ state }));
     }
 
     // Restore the cached search once after mount, then re-apply it through the
@@ -321,11 +307,6 @@ export default function SearchForm({ update, itemData, options: precomputedOptio
         if (rows.length > 0) setFilters(rows);
         setSearchName(cache.searchName || '');
         setSearchLore(cache.searchLore || '');
-        setToggles({
-            hideUnobtainable: Boolean(cache.hideUnobtainable),
-            hideNonGear: Boolean(cache.hideNonGear),
-            hideQuestItems: Boolean(cache.hideQuestItems),
-        });
         setRestored(true);
     }, []);
 
@@ -344,7 +325,6 @@ export default function SearchForm({ update, itemData, options: precomputedOptio
         setFilters([emptyFilterRow()]);
         setSearchName('');
         setSearchLore('');
-        setToggles({ hideUnobtainable: false, hideNonGear: false, hideQuestItems: false });
         // Apply the cleared search immediately: no need to press Search again.
         update({});
     }
@@ -576,33 +556,10 @@ export default function SearchForm({ update, itemData, options: precomputedOptio
                 />
             </div>
             <div className={styles.toggleRow}>
-                <label className={styles.toggleLabel}>
-                    <input
-                        type="checkbox"
-                        name="hideUnobtainable"
-                        checked={toggles.hideUnobtainable}
-                        onChange={(event) => toggleChanged('hideUnobtainable', event.target.checked)}
-                    />{' '}
-                    {t('items.searchForm.hideUnobtainable')}
-                </label>
-                <label className={styles.toggleLabel}>
-                    <input
-                        type="checkbox"
-                        name="hideNonGear"
-                        checked={toggles.hideNonGear}
-                        onChange={(event) => toggleChanged('hideNonGear', event.target.checked)}
-                    />{' '}
-                    {t('items.searchForm.hideNonGear')}
-                </label>
-                <label className={styles.toggleLabel}>
-                    <input
-                        type="checkbox"
-                        name="hideQuestItems"
-                        checked={toggles.hideQuestItems}
-                        onChange={(event) => toggleChanged('hideQuestItems', event.target.checked)}
-                    />{' '}
-                    {t('items.searchForm.hideQuestItems')}
-                </label>
+                <HideUnobtainableToggle />
+                <HideNonGearToggle />
+                <HideQuestItemsToggle />
+                <HideSkinsToggle />
             </div>
         </form>
     );

@@ -13,6 +13,9 @@ import AnimationsToggle from './items/animationsToggle';
 import LoreToggle from './items/loreToggle';
 import ObtainmentToggle from './items/obtainmentToggle';
 import HideSkinsToggle from './items/hideSkinsToggle';
+import HideUnobtainableToggle from './items/hideUnobtainableToggle';
+import HideNonGearToggle from './items/hideNonGearToggle';
+import HideQuestItemsToggle from './items/hideQuestItemsToggle';
 import MaxMasterworkToggle from './items/maxMasterworkToggle';
 import ItemHistoryToggle from './items/itemHistoryToggle';
 import FavouritesToggle from './items/favouritesToggle';
@@ -880,6 +883,9 @@ export default function SettingsPage() {
                     <AnimationsToggle className={styles.themeToggleRow} />
                     <LoreToggle className={styles.themeToggleRow} />
                     <ObtainmentToggle className={styles.themeToggleRow} />
+                    <HideUnobtainableToggle className={styles.themeToggleRow} />
+                    <HideNonGearToggle className={styles.themeToggleRow} />
+                    <HideQuestItemsToggle className={styles.themeToggleRow} />
                     <HideSkinsToggle className={styles.themeToggleRow} />
                     <MaxMasterworkToggle className={styles.themeToggleRow} />
                     <ItemHistoryToggle className={styles.themeToggleRow} />
