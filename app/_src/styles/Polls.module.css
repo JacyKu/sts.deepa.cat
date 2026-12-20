@@ -300,3 +300,87 @@
 .notice {
     margin: 8px 0 0;
 }
+
+
+.overviewHint {
+    margin: -4px 0 10px;
+    text-align: center;
+}
+
+.overviewCard {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px 14px;
+    background: var(--glass-1, #1d1a24);
+    border: 2px solid var(--glass-border, #444);
+    box-shadow: var(--shadow-elevated);
+    backdrop-filter: blur(10px);
+}
+
+.overviewMain {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1 1 260px;
+    min-width: 0;
+}
+
+.overviewHeading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.pollLink {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-1, #eee);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.pollLink:hover {
+    color: var(--accent-line, var(--accent, #9c59d1));
+    text-decoration: underline;
+}
+
+.overviewMeta {
+    font-size: 13px;
+    color: var(--text-2, #bbb);
+}
+
+.overviewActions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.copyLinkButton {
+    flex: 0 0 auto;
+}
+
+/* Poll row controls stay flat inside their cards instead of inheriting the
+   site-wide button shadow. */
+.pollCard button,
+.overviewCard button,
+.overviewCard a[class*='_button'] {
+    box-shadow: none !important;
+}
+
+.statusBadge {
+    box-shadow: none !important;
+}
+
+.backRow {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto 4px;
+    font-size: 14px;
+}

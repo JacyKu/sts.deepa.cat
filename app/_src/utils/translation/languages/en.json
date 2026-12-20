@@ -1362,5 +1362,11 @@
     "polls.suggested": "Your name was added to the poll.",
     "polls.deleteOption": "Delete your name",
     "polls.optionDeleted": "Your name was removed from the poll.",
-    "polls.pastPolls": "Past polls"
+    "polls.pastPolls": "Past polls",
+    "polls.optionSingular": "option",
+    "polls.optionPlural": "options",
+    "polls.overviewHint": "Choose a poll to open it and cast your vote or suggest a name.",
+    "polls.viewPoll": "View poll",
+    "polls.backToPolls": "All polls",
+    "polls.notFound": "That poll could not be found." 
 }
