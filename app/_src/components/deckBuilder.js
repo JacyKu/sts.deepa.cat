@@ -1221,52 +1221,56 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                                         />
                                     </div>
                                     <div className={styles.slotDetails}>
-                                        {description ? (
-                                            <p className={styles.slotDescription}>
-                                                <CardDescription text={description} />
-                                            </p>
-                                        ) : null}
-                                        <div className={styles.slotFooter}>
-                                            {card.power != null || card.health != null ? (
-                                                <div className={styles.slotStatsRow}>
-                                                    {card.power != null ? (
-                                                        <span className={styles.slotStat}>
-                                                            <span className={styles.slotStatLabel}>Power</span>
-                                                            <span
-                                                                className={`${styles.slotStatValue} ${styles.slotPowerValue}`}
-                                                            >
-                                                                {card.power}
-                                                            </span>
-                                                        </span>
-                                                    ) : (
-                                                        <span />
-                                                    )}
-                                                    {card.health != null ? (
-                                                        <span className={`${styles.slotStat} ${styles.slotStatRight}`}>
-                                                            <span className={styles.slotStatLabel}>Health</span>
-                                                            <span
-                                                                className={`${styles.slotStatValue} ${styles.slotHealthValue}`}
-                                                            >
-                                                                {card.health}
-                                                            </span>
-                                                        </span>
-                                                    ) : (
-                                                        <span />
-                                                    )}
-                                                </div>
-                                            ) : null}
-                                            <div className={styles.slotIdentity}>
-                                                <span
-                                                    className={styles.slotCardType}
-                                                    style={{ color: TYPE_COLORS[card.type] || 'inherit' }}
-                                                >
-                                                    {card.tierRaw || `${card.tier} ${card.type}`}
-                                                </span>
-                                                {card.species?.length ? (
-                                                    <span className={styles.slotSpecies}>
-                                                        {card.species.join(' / ')}
-                                                    </span>
+                                        <div className={styles.slotDetailsInner}>
+                                            <div className={styles.slotDetailsContent}>
+                                                {description ? (
+                                                    <p className={styles.slotDescription}>
+                                                        <CardDescription text={description} />
+                                                    </p>
                                                 ) : null}
+                                                <div className={styles.slotFooter}>
+                                                    {card.power != null || card.health != null ? (
+                                                        <div className={styles.slotStatsRow}>
+                                                            {card.power != null ? (
+                                                                <span className={styles.slotStat}>
+                                                                    <span className={styles.slotStatLabel}>Power</span>
+                                                                    <span
+                                                                        className={`${styles.slotStatValue} ${styles.slotPowerValue}`}
+                                                                    >
+                                                                        {card.power}
+                                                                    </span>
+                                                                </span>
+                                                            ) : (
+                                                                <span />
+                                                            )}
+                                                            {card.health != null ? (
+                                                                <span className={`${styles.slotStat} ${styles.slotStatRight}`}>
+                                                                    <span className={styles.slotStatLabel}>Health</span>
+                                                                    <span
+                                                                        className={`${styles.slotStatValue} ${styles.slotHealthValue}`}
+                                                                    >
+                                                                        {card.health}
+                                                                    </span>
+                                                                </span>
+                                                            ) : (
+                                                                <span />
+                                                            )}
+                                                        </div>
+                                                    ) : null}
+                                                    <div className={styles.slotIdentity}>
+                                                        <span
+                                                            className={styles.slotCardType}
+                                                            style={{ color: TYPE_COLORS[card.type] || 'inherit' }}
+                                                        >
+                                                            {card.tierRaw || `${card.tier} ${card.type}`}
+                                                        </span>
+                                                        {card.species?.length ? (
+                                                            <span className={styles.slotSpecies}>
+                                                                {card.species.join(' / ')}
+                                                            </span>
+                                                        ) : null}
+                                                    </div>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
