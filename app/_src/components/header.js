@@ -226,13 +226,7 @@ export function AccountChip({ session }) {
     const setUser = session?.setUser;
     const base = getStsBase();
     const pathname = usePathname();
-    const profileLinks = [
-        base + '/builds',
-        base + '/decks',
-        base + '/custom-items',
-        base + '/builds/favourites',
-        base + '/account',
-    ];
+    const profileLinks = [base + '/builds', base + '/decks', base + '/custom-items', base + '/builds/favourites'];
     const activeProfileHref = activeHrefFor(
         profileLinks.map((href) => ({ href })),
         pathname
@@ -325,7 +319,9 @@ export function AccountChip({ session }) {
                     title={t('auth.loginWithDiscord')}
                     aria-label={t('auth.loginWithDiscord')}
                 >
-                    <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg>
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+                        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+                    </svg>
                 </a>
             ) : (
                 <div
@@ -402,14 +398,6 @@ export function AccountChip({ session }) {
                                         onClick={() => setOpen(false)}
                                     >
                                         <TranslatableText identifier="auth.myFavourites" />
-                                    </Link>
-                                    <Link
-                                        className={profileItemClass(base + '/account')}
-                                        href={base + '/account'}
-                                        aria-current={activeProfileHref === base + '/account' ? 'page' : undefined}
-                                        onClick={() => setOpen(false)}
-                                    >
-                                        <TranslatableText identifier="auth.myAccount" />
                                     </Link>
                                     <button
                                         type="button"
@@ -879,7 +867,7 @@ export default function Header() {
     const t = useTranslation();
     const pathname = usePathname();
     const activeSettingsHref = activeHrefFor(
-        [{ href: '/moderation' }, { href: '/settings' }],
+        [{ href: '/account/profile' }, { href: '/account' }, { href: '/moderation' }, { href: '/settings' }],
         pathname
     );
 
@@ -1164,9 +1152,31 @@ export default function Header() {
                             >
                                 {session.user && (
                                     <div className={styles.navSection}>
-                                        <p className={styles.navSectionHeading}>
-                                            {t('header.quickSettings.account')}
-                                        </p>
+                                        <p className={styles.navSectionHeading}>{t('header.quickSettings.account')}</p>
+                                        <Link
+                                            className={`${styles.navMenuItem}${
+                                                activeSettingsHref === '/account' ? ` ${styles.navMenuItemActive}` : ''
+                                            }`}
+                                            href="/account"
+                                            aria-current={activeSettingsHref === '/account' ? 'page' : undefined}
+                                            onClick={closeMenu}
+                                        >
+                                            {t('auth.myAccount')}
+                                        </Link>
+                                        <Link
+                                            className={`${styles.navMenuItem}${
+                                                activeSettingsHref === '/account/profile'
+                                                    ? ` ${styles.navMenuItemActive}`
+                                                    : ''
+                                            }`}
+                                            href="/account/profile"
+                                            aria-current={
+                                                activeSettingsHref === '/account/profile' ? 'page' : undefined
+                                            }
+                                            onClick={closeMenu}
+                                        >
+                                            {t('profile.tab')}
+                                        </Link>
                                         <label className={`${styles.toggle} ${styles.loreToggle}`}>
                                             <input
                                                 type="checkbox"
@@ -1184,9 +1194,7 @@ export default function Header() {
                                     </div>
                                 )}
                                 <div className={styles.navSection}>
-                                    <p className={styles.navSectionHeading}>
-                                        {t('header.quickSettings.display')}
-                                    </p>
+                                    <p className={styles.navSectionHeading}>{t('header.quickSettings.display')}</p>
                                     <label className={`${styles.toggle} ${styles.loreToggle}`}>
                                         <input
                                             type="checkbox"
@@ -1211,19 +1219,19 @@ export default function Header() {
                                     <MaxMasterworkToggle className={styles.loreToggle} />
                                     <ItemHistoryToggle className={styles.loreToggle} />
                                     <LocationIdsToggle className={`${searchStyles.toggleLabel} ${styles.loreToggle}`} />
-                                    <CharmTradersToggle className={`${searchStyles.toggleLabel} ${styles.loreToggle}`} />
+                                    <CharmTradersToggle
+                                        className={`${searchStyles.toggleLabel} ${styles.loreToggle}`}
+                                    />
                                 </div>
                                 <div className={styles.navSection}>
-                                    <p className={styles.navSectionHeading}>
-                                        {t('header.quickSettings.features')}
-                                    </p>
+                                    <p className={styles.navSectionHeading}>{t('header.quickSettings.features')}</p>
                                     <FavouritesToggle className={styles.loreToggle} />
-                                    <CardItemsFirstToggle className={`${searchStyles.toggleLabel} ${styles.loreToggle}`} />
+                                    <CardItemsFirstToggle
+                                        className={`${searchStyles.toggleLabel} ${styles.loreToggle}`}
+                                    />
                                 </div>
                                 <div className={`${styles.navSection} ${styles.navSectionLinks}`}>
-                                    <p className={styles.navSectionHeading}>
-                                        {t('header.quickSettings.site')}
-                                    </p>
+                                    <p className={styles.navSectionHeading}>{t('header.quickSettings.site')}</p>
                                     {session.user && session.user.isModerator && (
                                         <Link
                                             className={`${styles.navMenuItem}${
