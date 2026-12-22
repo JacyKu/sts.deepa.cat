@@ -9,6 +9,7 @@ import CustomItemCard from './customItems/customItemCard';
 import { useTranslation } from './useTranslation';
 import { getStsBase } from '../utils/base';
 import { formatCategory } from '../utils/leaderboardCategory';
+import { preloadItemSpriteMap } from './useItemSpriteMap';
 
 function shortDate(value) {
     return typeof value === 'string' ? value.slice(0, 10) : '';
@@ -136,6 +137,12 @@ function ProfileDropdown({ id, title, count = null, children }) {
 export default function PublicProfileView({ profile }) {
     const t = useTranslation();
     const base = getStsBase();
+
+    // Build/item cards inside the collapsed sections mount only when opened;
+    // warm the item sprite map on page load so their textures are ready then.
+    React.useEffect(() => {
+        if (!profile.private) preloadItemSpriteMap();
+    }, [profile.private]);
 
     if (profile.private) {
         return (
