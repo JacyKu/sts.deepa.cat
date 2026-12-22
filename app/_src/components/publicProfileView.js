@@ -78,31 +78,37 @@ function LeaderboardSection({ data, t }) {
 
 function SectionLabel({ title, count = null }) {
     return (
-        <span className={styles.sectionLabel}>
+        <>
             <span className={styles.sectionTitle}>{title}</span>
-            {count !== null && <Badge>{count}</Badge>}
-        </span>
+            {count !== null && <span className={styles.sectionCount}>{count}</span>}
+        </>
     );
 }
 
-function DisclosureSection({ title, count = null, children }) {
+// Same dropdown header pattern as the changes pages and builder panels:
+// borderless row, chevron turns right -> down, body renders only while open.
+function ProfileDropdown({ id, title, count = null, children }) {
+    const [open, setOpen] = React.useState(false);
     return (
-        <details className={styles.section}>
-            <summary className={styles.sectionSummary}>
+        <section className={styles.section}>
+            <button
+                type="button"
+                className={styles.sectionHeader}
+                aria-expanded={open}
+                aria-controls={`profile-section-${id}`}
+                onClick={() => setOpen((value) => !value)}
+            >
                 <SectionLabel title={title} count={count} />
-                <svg className={styles.chevron} width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                        d="M6 9l6 6 6-6"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                    />
-                </svg>
-            </summary>
-            <div className={styles.sectionBody}>{children}</div>
-        </details>
+                <span className={`${styles.chevron} ${open ? styles.chevronOpen : ''}`} aria-hidden="true">
+                    ▸
+                </span>
+            </button>
+            {open && (
+                <div id={`profile-section-${id}`} className={styles.sectionBody}>
+                    {children}
+                </div>
+            )}
+        </section>
     );
 }
 
@@ -230,26 +236,33 @@ export default function PublicProfileView({ profile }) {
             {!hasAny && <Muted center>{t('profile.empty')}</Muted>}
 
             {featuredBuilds.length > 0 && (
-                <section className={styles.featuredSection}>
-                    <div className={styles.featuredHeading}>
+                <section className={styles.section}>
+                    <div className={styles.sectionHeading}>
                         <SectionLabel title={t('profile.sections.featured')} count={featuredBuilds.length} />
                     </div>
-                    <BuildGrid builds={featuredBuilds} base={base} />
+                    <div className={styles.sectionBody}>
+                        <BuildGrid builds={featuredBuilds} base={base} />
+                    </div>
                 </section>
             )}
 
             {sections.publicBuilds !== null && sections.publicBuilds !== undefined && (
-                <DisclosureSection title={t('profile.sections.publicBuilds')} count={sections.publicBuilds.length}>
+                <ProfileDropdown
+                    id="public-builds"
+                    title={t('profile.sections.publicBuilds')}
+                    count={sections.publicBuilds.length}
+                >
                     {sections.publicBuilds.length > 0 ? (
                         <BuildGrid builds={sections.publicBuilds} base={base} />
                     ) : (
                         <Muted>{t('profile.emptyBuilds')}</Muted>
                     )}
-                </DisclosureSection>
+                </ProfileDropdown>
             )}
 
             {sections.favouriteBuilds !== null && sections.favouriteBuilds !== undefined && (
-                <DisclosureSection
+                <ProfileDropdown
+                    id="favourite-builds"
                     title={t('profile.sections.favouriteBuilds')}
                     count={sections.favouriteBuilds.length}
                 >
@@ -258,11 +271,15 @@ export default function PublicProfileView({ profile }) {
                     ) : (
                         <Muted>{t('profile.emptyFavouriteBuilds')}</Muted>
                     )}
-                </DisclosureSection>
+                </ProfileDropdown>
             )}
 
             {sections.customItems !== null && sections.customItems !== undefined && (
-                <DisclosureSection title={t('profile.sections.customItems')} count={sections.customItems.length}>
+                <ProfileDropdown
+                    id="custom-items"
+                    title={t('profile.sections.customItems')}
+                    count={sections.customItems.length}
+                >
                     {sections.customItems.length > 0 ? (
                         <div className={styles.customItemGrid}>
                             {sections.customItems.map((item) => (
@@ -277,11 +294,11 @@ export default function PublicProfileView({ profile }) {
                     ) : (
                         <Muted>{t('profile.emptyCustomItems')}</Muted>
                     )}
-                </DisclosureSection>
+                </ProfileDropdown>
             )}
 
             {sections.decks !== null && sections.decks !== undefined && (
-                <DisclosureSection title={t('profile.sections.decks')} count={sections.decks.length}>
+                <ProfileDropdown id="decks" title={t('profile.sections.decks')} count={sections.decks.length}>
                     {sections.decks.length > 0 ? (
                         <ul className={styles.deckList}>
                             {sections.decks.map((deck) => (
@@ -299,16 +316,17 @@ export default function PublicProfileView({ profile }) {
                     ) : (
                         <Muted>{t('profile.emptyDecks')}</Muted>
                     )}
-                </DisclosureSection>
+                </ProfileDropdown>
             )}
 
             {sections.leaderboards !== null && sections.leaderboards !== undefined && (
-                <DisclosureSection
+                <ProfileDropdown
+                    id="leaderboards"
                     title={t('profile.sections.leaderboards')}
                     count={(sections.leaderboards.boards || []).length}
                 >
                     <LeaderboardSection data={sections.leaderboards} t={t} />
-                </DisclosureSection>
+                </ProfileDropdown>
             )}
         </Page>
     );

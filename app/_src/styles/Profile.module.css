@@ -1,5 +1,5 @@
 .profilePage {
-    gap: 1.25rem;
+    gap: 1.5rem;
     max-width: 1000px;
 }
 
@@ -16,9 +16,6 @@
     align-items: center;
     gap: 1.25rem;
     width: 100%;
-    padding: 0 0 1.25rem;
-    border-bottom: 3px solid color-mix(in srgb, var(--accent, #9c59d1) 40%, var(--glass-border));
-    box-sizing: border-box;
     flex-wrap: wrap;
 }
 
@@ -80,7 +77,7 @@
 .minecraftList {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: 0.35rem 1rem;
     list-style: none;
     margin: 0;
     padding: 0;
@@ -90,43 +87,33 @@
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    padding: 3px 8px 3px 4px;
     color: var(--text-1);
     font-size: 0.9rem;
-    background: var(--glass-1);
-    border: 2px solid var(--glass-border);
 }
 
 .minecraftAvatar {
     width: 24px;
     height: 24px;
     image-rendering: pixelated;
-    border: 1px solid var(--glass-border);
 }
 
-/* Summary row of what is shared on the profile, like the account overview. */
+/* Borderless summary row of what is shared on the profile. */
 .overview {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 0.75rem 2.25rem;
     width: 100%;
 }
 
 .overviewItem {
     display: flex;
-    flex: 1 1 130px;
     flex-direction: column;
     gap: 2px;
-    min-width: 120px;
-    padding: 10px 14px;
-    background: var(--glass-1);
-    border: 2px solid var(--glass-border);
-    box-sizing: border-box;
 }
 
 .overviewValue {
     color: var(--text-1);
-    font-size: 1.5rem;
+    font-size: 1.4rem;
     font-weight: 600;
     line-height: 1.15;
 }
@@ -136,90 +123,78 @@
     font-size: 0.85rem;
 }
 
-.featuredSection {
-    display: flex;
-    flex-direction: column;
-    gap: 0.85rem;
-    width: 100%;
-}
-
-.featuredHeading {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    padding-bottom: 0.45rem;
-    border-bottom: 3px solid color-mix(in srgb, var(--accent, #9c59d1) 40%, var(--glass-border));
-}
-
 .section {
     width: 100%;
 }
 
-.sectionSummary {
+/* Existing app dropdown header: a borderless row with an accent divider and
+   a chevron that turns from right to down when opened. */
+.sectionHeader,
+.sectionHeading {
     display: flex;
     align-items: center;
-    gap: 0.6rem;
+    gap: 10px;
     width: 100%;
-    padding: 10px 14px;
-    background: var(--glass-1);
-    border: 2px solid var(--glass-border);
     box-sizing: border-box;
+    padding: 8px 4px 10px;
+    background: none;
+    border: none;
+    border-bottom: 2px solid color-mix(in srgb, var(--accent, #9c59d1) 30%, var(--glass-border));
+    color: inherit;
+    font: inherit;
+    text-align: left;
+}
+
+.sectionHeader {
     cursor: pointer;
-    list-style: none;
-    transition:
-        background-color 150ms ease,
-        border-color 150ms ease;
 }
 
-.sectionSummary::-webkit-details-marker {
-    display: none;
+.sectionHeader:hover {
+    background: color-mix(in srgb, var(--glass-2, rgba(255, 255, 255, 0.06)) 70%, transparent);
 }
 
-.sectionSummary:hover {
-    background: var(--glass-2);
-    border-color: var(--accent-line, var(--control-border-hover));
-}
-
-.sectionSummary:focus-visible {
-    outline: 2px solid var(--accent, #9c59d1);
-    outline-offset: 2px;
-}
-
-.section[open] > .sectionSummary {
-    border-color: var(--accent-line, var(--control-border-hover));
-}
-
-.sectionLabel {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    min-width: 0;
+.sectionHeader:focus-visible {
+    outline: 1px solid var(--text-1);
+    outline-offset: 1px;
 }
 
 .sectionTitle {
     margin: 0;
     color: var(--text-1);
-    font-size: 1.08rem;
+    font-size: 1rem;
     font-weight: 600;
     text-align: start;
+}
+
+.sectionCount {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border-radius: 3px;
+    background: color-mix(in srgb, currentColor 12%, transparent);
+    color: var(--text-2);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
 }
 
 .chevron {
     flex: 0 0 auto;
     margin-left: auto;
     color: var(--text-2);
-    transition: transform 150ms ease;
+    font-size: 12px;
+    transition: transform 0.2s ease;
 }
 
-.section[open] > .sectionSummary .chevron {
-    transform: rotate(180deg);
+.chevronOpen {
+    transform: rotate(90deg);
 }
 
 .sectionBody {
     display: flex;
     flex-direction: column;
     gap: 0.85rem;
-    padding-top: 0.85rem;
+    padding: 10px 0 14px;
 }
 
 .buildGrid {
@@ -313,5 +288,10 @@
 
     .minecraftList {
         justify-content: center;
+    }
+
+    .overview {
+        justify-content: center;
+        gap: 0.75rem 1.5rem;
     }
 }
