@@ -485,7 +485,7 @@ export default function SettingsPage() {
 
     return (
         <Page variant="narrow" className={styles.settingsPage}>
-            <Title>{t('settings.title')}</Title>
+            <Title>{t('settings.siteSettings')}</Title>
             <Tabs
                 align="start"
                 compact

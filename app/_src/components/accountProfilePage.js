@@ -29,7 +29,7 @@ export default function AccountProfilePage() {
 
     return (
         <Page variant="narrow" className={styles.settingsPage}>
-            <Title>{t('profile.settingsTitle')}</Title>
+            <Title>{t('profile.tab')}</Title>
             <Tabs
                 align="start"
                 compact

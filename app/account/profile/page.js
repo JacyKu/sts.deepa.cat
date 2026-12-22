@@ -3,15 +3,15 @@ import AccountProfilePage from '../../_src/components/accountProfilePage';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-    title: 'Profile settings',
+    title: 'My Profile',
     description: 'Manage your public profile',
     openGraph: {
-        title: 'Profile settings',
+        title: 'My Profile',
         description: 'Manage your public profile',
         images: [{ url: '/favicon/favicon.png' }],
     },
     twitter: {
-        title: 'Profile settings',
+        title: 'My Profile',
         description: 'Manage your public profile',
         images: ['/favicon/favicon.png'],
     },
