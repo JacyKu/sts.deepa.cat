@@ -788,6 +788,43 @@
     gap: 0.45rem;
 }
 
+.featuredSelected {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.6rem;
+    border: 2px solid var(--glass-border);
+    background: var(--glass-2);
+}
+
+.featuredSelectedRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.featuredSelectedName {
+    min-width: 0;
+    color: var(--text-1);
+    font-size: 0.92rem;
+    overflow-wrap: anywhere;
+}
+
+.featuredSearch {
+    width: 100%;
+    max-width: 360px;
+}
+
+.featuredList {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    max-height: 320px;
+    overflow-y: auto;
+    padding-right: 2px;
+}
+
 .profileSubTitle {
     margin: 0.4rem 0 0;
     color: var(--text-1);

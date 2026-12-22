@@ -4,7 +4,7 @@ import React from 'react';
 import styles from '../styles/Account.module.css';
 import { useTranslation } from './useTranslation';
 import { getStsBase } from '../utils/base';
-import { Button, Card, ErrorText, Input, Muted, SuccessText } from './ui';
+import { Button, Card, ErrorText, Input, Muted, SuccessText, Tabs } from './ui';
 
 const MAX_NAME = 24;
 
@@ -62,6 +62,8 @@ export default function AccountProfileSection() {
     const [notice, setNotice] = React.useState(null);
     const [busy, setBusy] = React.useState(null);
     const [copied, setCopied] = React.useState(false);
+    const [featuredSource, setFeaturedSource] = React.useState('own');
+    const [featuredSearch, setFeaturedSearch] = React.useState('');
     const activeRef = React.useRef(true);
 
     function storeData(next) {
@@ -225,8 +227,22 @@ export default function AccountProfileSection() {
 
     const profile = data && data.profile;
     const deleted = data && data.deleted;
+    const ownBuilds = (data && data.ownBuilds) || [];
     const favouriteBuilds = (data && data.favouriteBuilds) || [];
     const featuredLimit = (data && data.featuredLimit) || 3;
+    const buildChoiceById = new Map();
+    for (const build of [...ownBuilds, ...favouriteBuilds]) {
+        if (!buildChoiceById.has(build.id)) buildChoiceById.set(build.id, build);
+    }
+    const featuredSourceBuilds = featuredSource === 'own' ? ownBuilds : favouriteBuilds;
+    const featuredQuery = featuredSearch.trim().toLowerCase();
+    const filteredFeaturedChoices = featuredQuery
+        ? featuredSourceBuilds.filter((build) =>
+              [build.name, build.class, build.spec, build.region]
+                  .filter(Boolean)
+                  .some((value) => String(value).toLowerCase().includes(featuredQuery))
+          )
+        : featuredSourceBuilds;
     const sectionFlags = [
         ['showLeaderboards', 'profile.account.showLeaderboards'],
         ['showFavouriteBuilds', 'profile.account.showFavouriteBuilds'],
@@ -334,28 +350,95 @@ export default function AccountProfileSection() {
                     <div className={styles.profileFeatured}>
                         <p className={styles.profileSubTitle}>{t('profile.account.featuredLabel')}</p>
                         <Muted>{t('profile.account.featuredHint').replace('{count}', String(featuredLimit))}</Muted>
-                        {favouriteBuilds.length > 0 ? (
-                            favouriteBuilds.map((build) => {
-                                const checked = draft.featuredBuilds.includes(build.id);
-                                return (
-                                    <label key={build.id} className={styles.themeToggleRow}>
-                                        <input
-                                            type="checkbox"
-                                            checked={checked}
-                                            disabled={!checked && draft.featuredBuilds.length >= featuredLimit}
-                                            onChange={() => toggleFeatured(build.id)}
-                                        />
-                                        <span>
-                                            {build.name || t('profile.account.unnamedBuild')}
-                                            {build.class ? ` · ${build.class}` : ''}
-                                            {build.spec ? ` · ${build.spec}` : ''}
-                                        </span>
-                                    </label>
-                                );
-                            })
-                        ) : (
-                            <Muted>{t('profile.account.noFavourites')}</Muted>
-                        )}
+
+                        <div className={styles.featuredSelected}>
+                            <Muted>
+                                {t('profile.account.featuredSelected')
+                                    .replace('{count}', String(draft.featuredBuilds.length))
+                                    .replace('{max}', String(featuredLimit))}
+                            </Muted>
+                            {draft.featuredBuilds.length > 0 ? (
+                                draft.featuredBuilds.map((buildId) => {
+                                    const build = buildChoiceById.get(buildId);
+                                    const label = build
+                                        ? `${build.name || t('profile.account.unnamedBuild')}${
+                                              build.class ? ` · ${build.class}` : ''
+                                          }${build.spec ? ` · ${build.spec}` : ''}${
+                                              build.region ? ` · ${build.region}` : ''
+                                          }`
+                                        : t('profile.account.unnamedBuild');
+                                    return (
+                                        <div key={buildId} className={styles.featuredSelectedRow}>
+                                            <span className={styles.featuredSelectedName}>{label}</span>
+                                            <Button size="sm" variant="ghost" onClick={() => toggleFeatured(buildId)}>
+                                                {t('profile.account.featuredRemove')}
+                                            </Button>
+                                        </div>
+                                    );
+                                })
+                            ) : (
+                                <Muted>{t('profile.account.featuredEmpty')}</Muted>
+                            )}
+                        </div>
+
+                        <Tabs
+                            align="start"
+                            compact
+                            active={featuredSource}
+                            label={t('profile.account.featuredSourcesLabel')}
+                            tabs={[
+                                {
+                                    key: 'own',
+                                    label: t('profile.account.featuredOwn'),
+                                    onClick: () => setFeaturedSource('own'),
+                                },
+                                {
+                                    key: 'favourite',
+                                    label: t('profile.account.featuredFavourites'),
+                                    onClick: () => setFeaturedSource('favourite'),
+                                },
+                            ]}
+                        />
+                        <Input
+                            variant="compact"
+                            type="text"
+                            className={styles.featuredSearch}
+                            value={featuredSearch}
+                            onChange={(event) => setFeaturedSearch(event.target.value)}
+                            placeholder={t('profile.account.featuredSearchPlaceholder')}
+                            aria-label={t('profile.account.featuredSearchPlaceholder')}
+                        />
+                        <div className={styles.featuredList}>
+                            {featuredSourceBuilds.length === 0 ? (
+                                <Muted>
+                                    {featuredSource === 'own'
+                                        ? t('profile.account.noOwnBuilds')
+                                        : t('profile.account.noFavourites')}
+                                </Muted>
+                            ) : filteredFeaturedChoices.length === 0 ? (
+                                <Muted>{t('profile.account.noFeaturedResults')}</Muted>
+                            ) : (
+                                filteredFeaturedChoices.map((build) => {
+                                    const checked = draft.featuredBuilds.includes(build.id);
+                                    return (
+                                        <label key={build.id} className={styles.themeToggleRow}>
+                                            <input
+                                                type="checkbox"
+                                                checked={checked}
+                                                disabled={!checked && draft.featuredBuilds.length >= featuredLimit}
+                                                onChange={() => toggleFeatured(build.id)}
+                                            />
+                                            <span>
+                                                {build.name || t('profile.account.unnamedBuild')}
+                                                {build.class ? ` · ${build.class}` : ''}
+                                                {build.spec ? ` · ${build.spec}` : ''}
+                                                {build.region ? ` · ${build.region}` : ''}
+                                            </span>
+                                        </label>
+                                    );
+                                })
+                            )}
+                        </div>
                     </div>
 
                     <div className={styles.profileActions}>
