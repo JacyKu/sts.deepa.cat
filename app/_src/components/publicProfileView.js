@@ -163,10 +163,19 @@ function SectionLabel({ title, count = null }) {
     );
 }
 
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? React.useLayoutEffect : React.useEffect;
+
 // Same dropdown header pattern as the changes pages and builder panels:
 // borderless row, chevron turns right -> down, body renders only while open.
 function ProfileDropdown({ id, title, count = null, children, keepMounted = false }) {
     const [open, setOpen] = React.useState(false);
+
+    // Opening a dropdown shifts the sections below it. Let PageMotion recapture
+    // its baseline now so the next hover doesn't replay the shift as a FLIP.
+    useIsomorphicLayoutEffect(() => {
+        window.dispatchEvent(new Event('sts-layout-settled'));
+    }, [open, keepMounted]);
+
     return (
         <section className={styles.section}>
             <button

@@ -97,8 +97,7 @@ const SKELETON_SELECTOR = '[data-page-motion-skeleton]';
 function isSkeletonElement(el) {
     if (!el || el.nodeType !== 1) return false;
     return Boolean(
-        (el.matches && el.matches(SKELETON_SELECTOR)) ||
-            (el.querySelector && el.querySelector(SKELETON_SELECTOR))
+        (el.matches && el.matches(SKELETON_SELECTOR)) || (el.querySelector && el.querySelector(SKELETON_SELECTOR))
     );
 }
 
@@ -117,8 +116,7 @@ function isSkeletonAddition(record) {
 }
 
 function isMenuOverlayMutation(record) {
-    const overlaySelector =
-        '.sts-select__menu, [aria-live], [class*="a11yText"], .sr-only, [class*="srOnly"]';
+    const overlaySelector = '.sts-select__menu, [aria-live], [class*="a11yText"], .sr-only, [class*="srOnly"]';
     const target = record.target;
     if (target && target.nodeType === 1 && target.closest && target.closest(overlaySelector)) {
         return true;
@@ -209,13 +207,10 @@ export default function PageMotion() {
                     parent = parent.parentElement;
                 }
                 if (covered) continue;
-                const animation = el.animate(
-                    [
-                        { translate: `${delta.dx}px ${delta.dy}px` },
-                        { translate: '0px 0px' },
-                    ],
-                    { duration: MOVE_MS, easing: EASE }
-                );
+                const animation = el.animate([{ translate: `${delta.dx}px ${delta.dy}px` }, { translate: '0px 0px' }], {
+                    duration: MOVE_MS,
+                    easing: EASE,
+                });
                 track(animation);
                 count += 1;
             }
@@ -236,7 +231,14 @@ export default function PageMotion() {
             if (added.length === 0) return;
             // Only animate the outermost newly-added element in each subtree.
             for (const el of added) {
-                if (isSkippedElement(el) || oldRects.has(el) || isMotionExcluded(el) || isSkeletonElement(el) || isSlideRoot(el)) continue;
+                if (
+                    isSkippedElement(el) ||
+                    oldRects.has(el) ||
+                    isMotionExcluded(el) ||
+                    isSkeletonElement(el) ||
+                    isSlideRoot(el)
+                )
+                    continue;
                 let parent = el.parentElement;
                 let nested = false;
                 while (parent && parent !== root) {
@@ -387,10 +389,7 @@ export default function PageMotion() {
                 const dx = prev.x - next.x;
                 const dy = prev.y - next.y;
                 if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
-                if (
-                    !intersectsViewport(prev, scrollX, scrollY) &&
-                    !intersectsViewport(next, scrollX, scrollY)
-                ) {
+                if (!intersectsViewport(prev, scrollX, scrollY) && !intersectsViewport(next, scrollX, scrollY)) {
                     continue;
                 }
                 moved.set(el, { dx, dy });
@@ -433,6 +432,7 @@ export default function PageMotion() {
             if (!scrolling) captureBaseline();
         }
         window.addEventListener('sts-page-slide-settled', onSlideSettled);
+        window.addEventListener('sts-layout-settled', onSlideSettled);
 
         // Capture the settled initial layout after hydration.
         initialFrame = window.requestAnimationFrame(() => {
@@ -527,6 +527,7 @@ export default function PageMotion() {
             window.removeEventListener('scrollend', endScroll);
             window.removeEventListener('input', markTyping, { capture: true });
             window.removeEventListener('sts-page-slide-settled', onSlideSettled);
+            window.removeEventListener('sts-layout-settled', onSlideSettled);
             if (initialFrame) window.cancelAnimationFrame(initialFrame);
             window.clearTimeout(resizeTimer);
             window.clearTimeout(scrollTimer);
