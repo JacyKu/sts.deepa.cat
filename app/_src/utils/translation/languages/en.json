@@ -1469,6 +1469,7 @@
     "profile.nicknames": "Also known as {names}",
     "profile.empty": "Nothing has been shared on this profile yet.",
     "profile.noLeaderboards": "No leaderboard positions to show.",
+    "profile.noLeaderboardResults": "No leaderboards match your search.",
     "profile.leaderboardPlayer": "Player",
     "profile.sections.featured": "Featured builds",
     "profile.sections.publicBuilds": "Public builds",

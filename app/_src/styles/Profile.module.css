@@ -295,6 +295,18 @@
     font-size: 0.85rem;
 }
 
+.leaderSection {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    width: 100%;
+}
+
+.leaderSearch {
+    width: 100%;
+    max-width: 560px;
+}
+
 .leaderGroups {
     display: flex;
     flex-direction: column;

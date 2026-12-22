@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import styles from '../styles/Profile.module.css';
-import { Badge, Muted, Page, Table, TableWrap, Td, Th, Title } from './ui';
+import { Badge, Input, Muted, Page, Table, TableWrap, Td, Th, Title } from './ui';
 import BuildCard, { preloadBuildDetails } from './buildCard';
 import CustomItemCard from './customItems/customItemCard';
 import { useTranslation } from './useTranslation';
@@ -96,72 +96,102 @@ function leaderboardBoardCount(data) {
 }
 
 function LeaderboardSection({ data, t }) {
+    const [query, setQuery] = React.useState('');
     const players = leaderboardPlayers(data).filter((player) => (player.boards || []).length > 0);
     if (players.length === 0) {
         return <Muted>{t('profile.noLeaderboards')}</Muted>;
     }
+    const search = query.trim().toLowerCase();
+    const filteredPlayers = players
+        .map((player) => ({
+            ...player,
+            boards: (player.boards || []).filter((board) => {
+                if (!search) return true;
+                const haystack = [
+                    player.playerName,
+                    board.displayName || board.objective,
+                    board.objective,
+                    formatCategory(board.category || ''),
+                ]
+                    .join(' ')
+                    .toLowerCase();
+                return haystack.includes(search);
+            }),
+        }))
+        .filter((player) => player.boards.length > 0);
     return (
-        <div className={styles.leaderGroups}>
-            {players.map((player) => {
-                const groups = new Map();
-                for (const board of player.boards || []) {
-                    const category = formatCategory(board.category || t('leaderboards.other'));
-                    if (!groups.has(category)) groups.set(category, []);
-                    groups.get(category).push(board);
-                }
-                return (
-                    <div key={player.playerName} className={styles.leaderPlayer}>
-                        <Muted className={styles.leaderPlayerName}>
-                            {t('profile.leaderboardPlayer')}: <strong>{player.playerName}</strong>
-                        </Muted>
-                        {[...groups.entries()].map(([category, boards]) => (
-                            <section key={category} className={styles.leaderGroup}>
-                                <h3 className={styles.leaderTitle}>{category}</h3>
-                                <TableWrap>
-                                    <Table className={styles.leaderTable}>
-                                        <thead>
-                                            <tr>
-                                                <Th>{t('leaderboards.players.board')}</Th>
-                                                <Th align="right" className={styles.leaderRankCol}>
-                                                    {t('leaderboards.rank')}
-                                                </Th>
-                                                <Th align="right" className={styles.leaderScoreCol}>
-                                                    {t('leaderboards.score')}
-                                                </Th>
-                                                <Th align="right" className={styles.leaderPlayersCol}>
-                                                    {t('leaderboards.players.totalPlayers')}
-                                                </Th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {boards.map((board) => (
-                                                <tr key={board.objective}>
-                                                    <Td>
-                                                        <Link
-                                                            href={`${getStsBase()}/leaderboards?board=${encodeURIComponent(board.objective)}`}
-                                                        >
-                                                            {board.displayName || board.objective}
-                                                        </Link>
-                                                    </Td>
-                                                    <Td align="right" className={styles.leaderRankCol}>
-                                                        {Number(board.rank).toLocaleString()}
-                                                    </Td>
-                                                    <Td align="right" className={styles.leaderScoreCol}>
-                                                        {Number(board.score).toLocaleString()}
-                                                    </Td>
-                                                    <Td align="right" className={styles.leaderPlayersCol}>
-                                                        {Number(board.total).toLocaleString()}
-                                                    </Td>
+        <div className={styles.leaderSection}>
+            <Input
+                variant="search"
+                className={styles.leaderSearch}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={t('leaderboards.boardSearchPlaceholder')}
+                aria-label={t('leaderboards.boardSearch')}
+            />
+            <div className={styles.leaderGroups}>
+                {filteredPlayers.length === 0 ? <Muted>{t('profile.noLeaderboardResults')}</Muted> : null}
+                {filteredPlayers.map((player) => {
+                    const groups = new Map();
+                    for (const board of player.boards || []) {
+                        const category = formatCategory(board.category || t('leaderboards.other'));
+                        if (!groups.has(category)) groups.set(category, []);
+                        groups.get(category).push(board);
+                    }
+                    return (
+                        <div key={player.playerName} className={styles.leaderPlayer}>
+                            <Muted className={styles.leaderPlayerName}>
+                                {t('profile.leaderboardPlayer')}: <strong>{player.playerName}</strong>
+                            </Muted>
+                            {[...groups.entries()].map(([category, boards]) => (
+                                <section key={category} className={styles.leaderGroup}>
+                                    <h3 className={styles.leaderTitle}>{category}</h3>
+                                    <TableWrap>
+                                        <Table className={styles.leaderTable}>
+                                            <thead>
+                                                <tr>
+                                                    <Th>{t('leaderboards.players.board')}</Th>
+                                                    <Th align="right" className={styles.leaderRankCol}>
+                                                        {t('leaderboards.rank')}
+                                                    </Th>
+                                                    <Th align="right" className={styles.leaderScoreCol}>
+                                                        {t('leaderboards.score')}
+                                                    </Th>
+                                                    <Th align="right" className={styles.leaderPlayersCol}>
+                                                        {t('leaderboards.players.totalPlayers')}
+                                                    </Th>
                                                 </tr>
-                                            ))}
-                                        </tbody>
-                                    </Table>
-                                </TableWrap>
-                            </section>
-                        ))}
-                    </div>
-                );
-            })}
+                                            </thead>
+                                            <tbody>
+                                                {boards.map((board) => (
+                                                    <tr key={board.objective}>
+                                                        <Td>
+                                                            <Link
+                                                                href={`${getStsBase()}/leaderboards?board=${encodeURIComponent(board.objective)}`}
+                                                            >
+                                                                {board.displayName || board.objective}
+                                                            </Link>
+                                                        </Td>
+                                                        <Td align="right" className={styles.leaderRankCol}>
+                                                            {Number(board.rank).toLocaleString()}
+                                                        </Td>
+                                                        <Td align="right" className={styles.leaderScoreCol}>
+                                                            {Number(board.score).toLocaleString()}
+                                                        </Td>
+                                                        <Td align="right" className={styles.leaderPlayersCol}>
+                                                            {Number(board.total).toLocaleString()}
+                                                        </Td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </Table>
+                                    </TableWrap>
+                                </section>
+                            ))}
+                        </div>
+                    );
+                })}
+            </div>
         </div>
     );
 }
