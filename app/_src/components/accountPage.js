@@ -34,6 +34,10 @@ export default function AccountPage() {
     const [confirmDeleteAccount, setConfirmDeleteAccount] = React.useState(false);
     const [deletingAccount, setDeletingAccount] = React.useState(false);
     const [deleteAccountError, setDeleteAccountError] = React.useState(null);
+    const [sessionBusy, setSessionBusy] = React.useState(false);
+    const [sessionError, setSessionError] = React.useState(null);
+    const [exportBusy, setExportBusy] = React.useState(false);
+    const [exportError, setExportError] = React.useState(null);
     const [savingAvatar, setSavingAvatar] = React.useState(false);
     const [avatarError, setAvatarError] = React.useState(null);
     const [copiedUuid, setCopiedUuid] = React.useState(null);
@@ -196,6 +200,41 @@ export default function AccountPage() {
             })
             .catch(() => setDeleteAccountError(t('account.errors.deleteAccount')))
             .finally(() => setDeletingAccount(false));
+    }
+
+    function signOutAllSessions() {
+        setSessionBusy(true);
+        setSessionError(null);
+        fetch('/api/v2/account/sessions', { method: 'POST' })
+            .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
+            .then(() => {
+                window.location.href = '/';
+            })
+            .catch(() => setSessionError(t('account.errors.signOutSessions')))
+            .finally(() => setSessionBusy(false));
+    }
+
+    function exportAccountData() {
+        setExportBusy(true);
+        setExportError(null);
+        fetch('/api/v2/account/export')
+            .then(async (response) => {
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                const blob = await response.blob();
+                const disposition = response.headers.get('content-disposition') || '';
+                const match = /filename="([^"]+)"/i.exec(disposition);
+                const filename = match ? match[1] : 'sts-account-data.json';
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                URL.revokeObjectURL(url);
+            })
+            .catch(() => setExportError(t('account.errors.exportData')))
+            .finally(() => setExportBusy(false));
     }
 
     function deletePublicProfile() {
@@ -467,6 +506,28 @@ export default function AccountPage() {
                     <Muted>{t('account.uploadAvatarHint')}</Muted>
                     {!session.user.minecraftAvatarUrl && <Muted>{t('account.linkAvatarHint')}</Muted>}
                     {avatarError && <ErrorText>{avatarError}</ErrorText>}
+                </Card>
+            )}
+
+            {session.user && (
+                <Card as="section" className={styles.settingsCard}>
+                    <h2 className={styles.cardTitle}>{t('account.controlsTitle')}</h2>
+                    <div className={styles.dangerBlock}>
+                        <h3 className={styles.dangerBlockTitle}>{t('account.sessionsTitle')}</h3>
+                        <Muted>{t('account.sessionsDescription')}</Muted>
+                        {sessionError && <ErrorText>{sessionError}</ErrorText>}
+                        <Button className={styles.controlButton} onClick={signOutAllSessions} disabled={sessionBusy}>
+                            {sessionBusy ? t('account.signingOutSessions') : t('account.signOutSessions')}
+                        </Button>
+                    </div>
+                    <div className={styles.dangerBlock}>
+                        <h3 className={styles.dangerBlockTitle}>{t('account.exportTitle')}</h3>
+                        <Muted>{t('account.exportDescription')}</Muted>
+                        {exportError && <ErrorText>{exportError}</ErrorText>}
+                        <Button className={styles.controlButton} onClick={exportAccountData} disabled={exportBusy}>
+                            {exportBusy ? t('account.exportingData') : t('account.exportData')}
+                        </Button>
+                    </div>
                 </Card>
             )}
 

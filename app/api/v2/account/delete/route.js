@@ -1,13 +1,11 @@
 import { NextResponse } from 'next/server';
-import { deleteUserData } from '../../../../../lib/sts-builds';
-import { deleteDeckUserData } from '../../../../../lib/sts-decks';
+import { softDeleteUserAccount } from '../../../../../lib/account-controls';
 import { getDiscordUser, destroySession } from '../../../../../lib/session';
 import { limitRequest } from '../../../../../lib/rate-limit';
 
-// Deletes the signed-in user's site profile. Their builds keep their share
-// links but leave the public database and lose the user association; the
-// user's favourites, custom items and Minecraft links are removed. The
-// Discord session is destroyed afterwards.
+// Soft-deletes the signed-in account: it is hidden and signed out everywhere,
+// but kept for 30 days so logging in again can restore it. After that window
+// the purge scheduler permanently removes the account and its data.
 export async function POST(request) {
     const user = await getDiscordUser();
     if (!user) {
@@ -22,8 +20,12 @@ export async function POST(request) {
         hint: 'Too many deletion attempts.',
     });
     if (limited) return limited;
-    deleteUserData(user.id);
-    deleteDeckUserData(user.id);
+    const result = softDeleteUserAccount(user.id);
+    if (result.error) return NextResponse.json({ error: result.error }, { status: 500 });
     await destroySession();
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({
+        ok: true,
+        restoreDays: result.restoreDays,
+        restoreUntil: result.restoreUntil,
+    });
 }

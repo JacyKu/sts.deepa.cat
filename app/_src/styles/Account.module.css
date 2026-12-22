@@ -304,7 +304,8 @@
     flex-shrink: 0;
 }
 
-.deleteButton {
+.deleteButton,
+.controlButton {
     align-self: flex-start;
 }
 

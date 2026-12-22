@@ -84,6 +84,23 @@ export async function register() {
         console.error('[profiles] failed to start deleted-profile purge:', error);
     }
 
+    // Permanently remove accounts whose 30-day restore period has passed.
+    try {
+        const { purgeExpiredDeletedAccounts } = await import('./lib/account-controls.js');
+        const purge = () => {
+            try {
+                purgeExpiredDeletedAccounts();
+            } catch (error) {
+                console.error('[accounts] failed to purge deleted accounts:', error);
+            }
+        };
+        purge();
+        const timer = setInterval(purge, 6 * 60 * 60 * 1000);
+        timer.unref?.();
+    } catch (error) {
+        console.error('[accounts] failed to start deleted-account purge:', error);
+    }
+
     // Keep the player-leaderboard snapshot fresh (daily; env override).
     try {
         const { ensureLeaderboardCache } = await import('./lib/leaderboard-cache.js');
