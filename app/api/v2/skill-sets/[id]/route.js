@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { deleteSkillSet, setSkillSetPublic } from '../../../../../lib/sts-builds';
+import { deleteSkillSet, setSkillSetPublic, getCardAuthorName } from '../../../../../lib/sts-builds';
 import { getDiscordUser } from '../../../../../lib/session';
 import { sanctionBlock } from '../../../../../lib/moderation';
 import { limitRequest } from '../../../../../lib/rate-limit';
@@ -62,7 +62,7 @@ export async function POST(request, { params }) {
         id,
         userId: user.id,
         isPublic,
-        authorName: user.globalName || user.username || null,
+        authorName: getCardAuthorName(user.id, user.globalName || user.username || null),
         authorAvatar: user.avatar || null,
     });
     if (!ok) {

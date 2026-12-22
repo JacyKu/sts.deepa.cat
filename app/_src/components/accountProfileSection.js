@@ -18,6 +18,8 @@ function emptyDraft() {
         showDecks: true,
         showCustomItems: true,
         showMinecraft: true,
+        displayName: '',
+        showDisplayNameOnCards: false,
         nicknames: [],
         featuredBuilds: [],
     };
@@ -34,9 +36,25 @@ function draftFromProfile(profile) {
         showDecks: profile.showDecks !== false,
         showCustomItems: profile.showCustomItems !== false,
         showMinecraft: profile.showMinecraft !== false,
+        displayName: profile.displayName || profile.name || '',
+        showDisplayNameOnCards: Boolean(profile.showDisplayNameOnCards),
         nicknames: Array.isArray(profile.nicknames) ? profile.nicknames : [],
         featuredBuilds: Array.isArray(profile.featuredBuilds) ? profile.featuredBuilds : [],
     };
+}
+
+function collectDraftNames(draft) {
+    const names = [];
+    const seen = new Set();
+    for (const raw of [draft.name, ...(draft.nicknames || [])]) {
+        const name = String(raw || '').trim();
+        if (!name) continue;
+        const key = name.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        names.push(name);
+    }
+    return names;
 }
 
 async function apiRequest(url, options) {
@@ -107,6 +125,7 @@ export default function AccountProfileSection() {
     function errorMessage(code, fallback) {
         if (code === 'invalid_name') return nameInvalid;
         if (code === 'invalid_nickname') return t('profile.account.nicknameInvalid');
+        if (code === 'invalid_display_name') return t('profile.account.displayNameInvalid');
         if (code === 'name_taken') return t('profile.account.nameTaken');
         if (code === 'already_exists') return t('profile.account.alreadyExists');
         if (code === 'invalid_featured_build') return t('profile.account.featuredInvalid');
@@ -149,6 +168,11 @@ export default function AccountProfileSection() {
     }
 
     function saveProfile() {
+        const names = collectDraftNames(draft);
+        const requestedDisplay = String(draft.displayName || '')
+            .trim()
+            .toLowerCase();
+        const displayName = names.find((name) => name.toLowerCase() === requestedDisplay) || names[0] || '';
         runAction(
             'save',
             apiRequest('/api/v2/account/profile', {
@@ -163,6 +187,8 @@ export default function AccountProfileSection() {
                     showDecks: draft.showDecks,
                     showCustomItems: draft.showCustomItems,
                     showMinecraft: draft.showMinecraft,
+                    displayName,
+                    showDisplayNameOnCards: draft.showDisplayNameOnCards,
                     nicknames: draft.nicknames.map((value) => value.trim()).filter(Boolean),
                     featuredBuilds: draft.featuredBuilds,
                 }),
@@ -261,6 +287,17 @@ export default function AccountProfileSection() {
     const favouriteBuilds = (data && data.favouriteBuilds) || [];
     const featuredLimit = (data && data.featuredLimit) || 3;
     const nicknameLimit = (data && data.nicknameLimit) || 2;
+    const currentNames = collectDraftNames(draft);
+    const selectedDisplayName =
+        currentNames.find(
+            (name) =>
+                name.toLowerCase() ===
+                String(draft.displayName || '')
+                    .trim()
+                    .toLowerCase()
+        ) ||
+        currentNames[0] ||
+        '';
     const buildChoiceById = new Map();
     for (const build of [...ownBuilds, ...favouriteBuilds]) {
         if (!buildChoiceById.has(build.id)) buildChoiceById.set(build.id, build);
@@ -384,6 +421,35 @@ export default function AccountProfileSection() {
                                 {t('profile.account.nicknameAdd')}
                             </Button>
                         </div>
+                    </div>
+
+                    <div className={styles.profileDisplayName}>
+                        <p className={styles.profileSubTitle}>{t('profile.account.displayNameLabel')}</p>
+                        <Muted>{t('profile.account.displayNameHint')}</Muted>
+                        {currentNames.length > 0 ? (
+                            currentNames.map((name) => (
+                                <label key={name.toLowerCase()} className={styles.themeToggleRow}>
+                                    <input
+                                        type="radio"
+                                        name="profile-display-name"
+                                        checked={name === selectedDisplayName}
+                                        onChange={() => setFlag('displayName', name)}
+                                    />
+                                    <span>{name}</span>
+                                </label>
+                            ))
+                        ) : (
+                            <Muted>{t('profile.account.displayNameEmpty')}</Muted>
+                        )}
+                        <label className={styles.themeToggleRow}>
+                            <input
+                                type="checkbox"
+                                checked={draft.showDisplayNameOnCards}
+                                onChange={(event) => setFlag('showDisplayNameOnCards', event.target.checked)}
+                            />
+                            <span>{t('profile.account.showDisplayNameOnCards')}</span>
+                        </label>
+                        <Muted>{t('profile.account.showDisplayNameOnCardsHint')}</Muted>
                     </div>
 
                     <label className={styles.themeToggleRow}>

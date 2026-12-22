@@ -9,6 +9,7 @@ export const dynamic = 'force-dynamic';
 const ERROR_STATUS = {
     invalid_name: 400,
     invalid_nickname: 400,
+    invalid_display_name: 400,
     invalid_featured_build: 400,
     name_taken: 409,
     already_exists: 409,

@@ -3,6 +3,7 @@ import {
     getLinkByUuid,
     countRecentCustomItems,
     getStsUserProfile,
+    getCardAuthorName,
     verifyModToken,
 } from '../../../../../lib/sts-builds';
 import { createUploadedCustomItems } from '../../../../../lib/item-uploads';
@@ -73,7 +74,7 @@ export async function POST(request) {
     const itemData = await getItemData();
     const result = createUploadedCustomItems({
         userId: link.discord_id,
-        authorName: discord ? discord.name : profile ? profile.name : null,
+        authorName: discord ? getCardAuthorName(link.discord_id, discord.name) : profile ? profile.name : null,
         authorAvatar: discord ? discord.avatar : null,
         items,
         itemData,

@@ -9,7 +9,7 @@ import {
     updateDeckName,
     updateDeckState,
 } from '../../../../../lib/sts-decks';
-import { preferredAuthorAvatar } from '../../../../../lib/sts-builds';
+import { preferredAuthorAvatar, getCardAuthorName } from '../../../../../lib/sts-builds';
 import { getAnonymousPreference, getDiscordUser } from '../../../../../lib/session';
 import { sanctionBlock } from '../../../../../lib/moderation';
 import { bodyTooLarge, tooLargeJson } from '../../../../../lib/request-guards';
@@ -27,9 +27,7 @@ export async function GET(request, { params }) {
     const user = await getDiscordUser();
     const creatorToken = getCreatorToken(request, p.id);
     const isOwner = Boolean(user && row.user_id && user.id === row.user_id);
-    const isCreator = Boolean(
-        !row.user_id && creatorToken && row.creator_token && creatorToken === row.creator_token
-    );
+    const isCreator = Boolean(!row.user_id && creatorToken && row.creator_token && creatorToken === row.creator_token);
     const url = new URL(request.url);
     const requested = url.searchParams.get('v') ? Number(url.searchParams.get('v')) : null;
     let state = row.parsedState;
@@ -97,7 +95,7 @@ export async function PATCH(request, { params }) {
             setDeckPublic(p.id, user.id, creatorToken, {
                 isPublic: Boolean(body.publicise),
                 anonymous,
-                authorName: user.globalName || user.username,
+                authorName: getCardAuthorName(user.id, user.globalName || user.username),
                 authorAvatar: preferredAuthorAvatar(user.id, user.avatar),
             });
         }

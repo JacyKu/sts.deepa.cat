@@ -866,7 +866,8 @@
     color: var(--text-1);
 }
 
-.profileNicknames {
+.profileNicknames,
+.profileDisplayName {
     display: flex;
     flex-direction: column;
     gap: 0.45rem;

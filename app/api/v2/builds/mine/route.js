@@ -1,5 +1,11 @@
 import { NextResponse } from 'next/server';
-import { listBuildsByUser, getFavouriteState, customItemsForBuilds, preferredAuthorAvatar } from '../../../../../lib/sts-builds';
+import {
+    listBuildsByUser,
+    getFavouriteState,
+    customItemsForBuilds,
+    preferredAuthorAvatar,
+    getCardAuthorName,
+} from '../../../../../lib/sts-builds';
 import { refreshLiveBuildSummaries } from '../../../../../lib/build-summaries';
 import { getDiscordUser } from '../../../../../lib/session';
 import { getBuildTokenVersion } from '../../../../_src/utils/builder/buildUrlCodec';
@@ -36,7 +42,7 @@ export async function GET() {
         tree: b.cz_tree,
         skillsJson: b.skills_json,
         itemsJson: b.items_json,
-        authorName: b.anonymous === 1 ? null : user.globalName || user.username,
+        authorName: b.anonymous === 1 ? null : getCardAuthorName(user.id, user.globalName || user.username),
         authorAvatar: b.anonymous === 1 ? null : preferredAuthorAvatar(user.id, user.avatar),
         authorId: b.anonymous === 1 ? null : user.id,
         myFavourite: false,

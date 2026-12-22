@@ -18,9 +18,10 @@ export async function generateMetadata({ params }) {
     const resolved = await params;
     const name = decodeName(resolved?.name);
     const profile = name ? getProfileByName(name) : null;
-    const title = profile ? `${profile.name} - Spare the Sympathy` : 'Profile not found';
+    const displayName = profile ? profile.display_name || profile.name : '';
+    const title = profile ? `${displayName} - Spare the Sympathy` : 'Profile not found';
     const description = profile
-        ? `View ${profile.name}'s builds, decks and leaderboard positions on Spare the Sympathy.`
+        ? `View ${displayName}'s builds, decks and leaderboard positions on Spare the Sympathy.`
         : 'Spare the Sympathy player profile';
     return {
         title,

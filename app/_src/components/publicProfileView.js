@@ -134,6 +134,18 @@ export default function PublicProfileView({ profile }) {
 
     const sections = profile.sections || {};
     const featuredBuilds = profile.featuredBuilds || [];
+    const displayName = profile.displayName || profile.name;
+    const displayedKey = String(displayName || '').toLowerCase();
+    const otherNames = [];
+    const seenNames = new Set([displayedKey]);
+    for (const raw of [profile.name, ...(profile.nicknames || [])]) {
+        const name = typeof raw === 'string' ? raw.trim() : '';
+        if (!name) continue;
+        const key = name.toLowerCase();
+        if (seenNames.has(key)) continue;
+        seenNames.add(key);
+        otherNames.push(name);
+    }
     const hasAny =
         featuredBuilds.length > 0 ||
         (sections.publicBuilds && sections.publicBuilds.length > 0) ||
@@ -186,12 +198,12 @@ export default function PublicProfileView({ profile }) {
                     <img className={styles.avatar} src={profile.avatarUrl} alt="" width="96" height="96" />
                 ) : (
                     <div className={styles.avatarFallback} aria-hidden="true">
-                        {(profile.name || '?').slice(0, 1).toUpperCase()}
+                        {(displayName || '?').slice(0, 1).toUpperCase()}
                     </div>
                 )}
                 <div className={styles.headerMain}>
                     <div className={styles.nameRow}>
-                        <Title className={styles.profileName}>{profile.name}</Title>
+                        <Title className={styles.profileName}>{displayName}</Title>
                         {profile.isSiteOwner && <Badge variant="owner">{t('profile.badgeOwner')}</Badge>}
                         {profile.isModerator && !profile.isSiteOwner && (
                             <Badge variant="success">{t('profile.badgeModerator')}</Badge>
@@ -205,9 +217,9 @@ export default function PublicProfileView({ profile }) {
                             </div>
                         )}
                     </div>
-                    {Array.isArray(profile.nicknames) && profile.nicknames.length > 0 && (
+                    {otherNames.length > 0 && (
                         <Muted className={styles.nicknames}>
-                            {t('profile.nicknames').replace('{names}', profile.nicknames.join(', '))}
+                            {t('profile.nicknames').replace('{names}', otherNames.join(', '))}
                         </Muted>
                     )}
                     {profile.createdAt && (
@@ -305,7 +317,7 @@ export default function PublicProfileView({ profile }) {
                                     key={item.id}
                                     item={item}
                                     href={`${base}/custom-items/${item.id}`}
-                                    authorFallback={profile.name}
+                                    authorFallback={displayName}
                                 />
                             ))}
                         </div>

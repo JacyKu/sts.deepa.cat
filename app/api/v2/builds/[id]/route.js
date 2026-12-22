@@ -9,6 +9,7 @@ import {
     mergeReferencedCustomItems,
     isDuplicateNameError,
     preferredAuthorAvatar,
+    getCardAuthorName,
 } from '../../../../../lib/sts-builds';
 import { computeBuildSummary, hasProfanity } from '../../../../../lib/public-builds';
 import { getDiscordUser, getAnonymousPreference, appUrl } from '../../../../../lib/session';
@@ -148,7 +149,7 @@ export async function PATCH(request, { params }) {
             setBuildPublic(p.id, user.id, creatorToken, {
                 isPublic: Boolean(body.publicise),
                 anonymous,
-                authorName: user.globalName || user.username,
+                authorName: getCardAuthorName(user.id, user.globalName || user.username),
                 authorAvatar: preferredAuthorAvatar(user.id, user.avatar),
                 summary,
             });
@@ -200,7 +201,7 @@ export async function PATCH(request, { params }) {
         const ok = setBuildPublic(p.id, sessionUser.id, creatorToken, {
             isPublic,
             anonymous,
-            authorName: sessionUser.globalName || sessionUser.username,
+            authorName: getCardAuthorName(sessionUser.id, sessionUser.globalName || sessionUser.username),
             authorAvatar: preferredAuthorAvatar(sessionUser.id, sessionUser.avatar),
             summary,
         });

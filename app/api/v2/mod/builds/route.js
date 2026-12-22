@@ -13,6 +13,7 @@ import {
     uniqueBuildName,
     mergeReferencedCustomItems,
     getStsUserProfile,
+    getCardAuthorName,
     isDuplicateNameError,
     verifyModToken,
 } from '../../../../../lib/sts-builds';
@@ -198,7 +199,7 @@ export async function POST(request) {
             const profile = discord ? null : await getMinecraftProfile(body.uuid).catch(() => null);
             createdItems = createUploadedCustomItems({
                 userId: link.discord_id,
-                authorName: discord ? discord.name : profile ? profile.name : null,
+                authorName: discord ? getCardAuthorName(link.discord_id, discord.name) : profile ? profile.name : null,
                 authorAvatar: discord ? discord.avatar : null,
                 items: allowed,
                 itemData,

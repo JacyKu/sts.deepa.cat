@@ -8,7 +8,7 @@ import {
     setDeckPublic,
     uniqueDeckName,
 } from '../../../../lib/sts-decks';
-import { preferredAuthorAvatar } from '../../../../lib/sts-builds';
+import { preferredAuthorAvatar, getCardAuthorName } from '../../../../lib/sts-builds';
 import { getAnonymousPreference, getDiscordUser } from '../../../../lib/session';
 import { sanctionBlock } from '../../../../lib/moderation';
 import { bodyTooLarge, tooLargeJson } from '../../../../lib/request-guards';
@@ -76,7 +76,7 @@ export async function POST(request) {
         setDeckPublic(result.id, user.id, null, {
             isPublic: true,
             anonymous,
-            authorName: user.globalName || user.username,
+            authorName: getCardAuthorName(user.id, user.globalName || user.username),
             authorAvatar: preferredAuthorAvatar(user.id, user.avatar),
         });
     }

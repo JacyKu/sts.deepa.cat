@@ -10,6 +10,7 @@ import {
     mergeReferencedCustomItems,
     isDuplicateNameError,
     preferredAuthorAvatar,
+    getCardAuthorName,
 } from '../../../../lib/sts-builds';
 import { getBuildTokenVersion, getBuildItemHashes } from '../../../_src/utils/builder/buildUrlCodec';
 import { sanitizeBuildTokenForStorage } from '../../../_src/utils/builder/buildTokenGuard';
@@ -151,7 +152,7 @@ export async function POST(request) {
         setBuildPublic(result.id, user.id, null, {
             isPublic: true,
             anonymous,
-            authorName: user.globalName || user.username,
+            authorName: getCardAuthorName(user.id, user.globalName || user.username),
             authorAvatar: preferredAuthorAvatar(user.id, user.avatar),
             summary,
         });
