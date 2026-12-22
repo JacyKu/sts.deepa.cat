@@ -10,7 +10,7 @@ import { formatCategory } from '../utils/leaderboardCategory';
 import { isLeaderboardPlayersCacheEnabled, LEADERBOARD_PLAYERS_CACHE_KEY } from '../utils/cachePrefs';
 import SelectInput from './items/selectInput';
 import RankChange from './rankChange';
-import { Badge, Button, ErrorText, Input, Muted, Page, SuccessText, Table, TableWrap, Td, Th, Title } from './ui';
+import { Button, ErrorText, Input, Muted, Page, Table, TableWrap, Td, Th, Title } from './ui';
 
 function formatNumber(value) {
     const number = Number(value);
@@ -110,15 +110,6 @@ export default function LeaderboardsPlayersView({ initialStatus }) {
     const [searching, setSearching] = React.useState(false);
     const [result, setResult] = React.useState(null);
     const [error, setError] = React.useState('');
-    const [claims, setClaims] = React.useState({
-        loaded: false,
-        authenticated: false,
-        hasProfile: false,
-        claims: [],
-    });
-    const [claimBusy, setClaimBusy] = React.useState(false);
-    const [claimError, setClaimError] = React.useState('');
-    const [claimNotice, setClaimNotice] = React.useState('');
     const [sortBy, setSortBy] = React.useState('category');
     const [categoryFilter, setCategoryFilter] = React.useState('all');
     const [boardFilter, setBoardFilter] = React.useState('all');
@@ -150,34 +141,6 @@ export default function LeaderboardsPlayersView({ initialStatus }) {
     }, []);
 
     React.useEffect(() => setMounted(true), []);
-
-    React.useEffect(() => {
-        let cancelled = false;
-        fetch('/api/v2/leaderboards/player/claims', { cache: 'no-store' })
-            .then((response) => (response.ok ? response.json() : Promise.reject(new Error('HTTP ' + response.status))))
-            .then((data) => {
-                if (cancelled) return;
-                setClaims({
-                    loaded: true,
-                    authenticated: Boolean(data && data.authenticated),
-                    hasProfile: Boolean(data && data.hasProfile),
-                    profileName: data && data.profileName,
-                    limit: data && data.limit,
-                    claims: (data && data.claims) || [],
-                });
-            })
-            .catch(() => {
-                if (!cancelled) setClaims({ loaded: true, authenticated: false, hasProfile: false, claims: [] });
-            });
-        return () => {
-            cancelled = true;
-        };
-    }, []);
-
-    React.useEffect(() => {
-        setClaimError('');
-        setClaimNotice('');
-    }, [result?.name]);
 
     // Restore the last searched player and their results when returning to
     // this page (the "Cache leaderboard player searches" setting controls it).
@@ -305,76 +268,6 @@ export default function LeaderboardsPlayersView({ initialStatus }) {
         }
     };
 
-    const claimErrorMessage = (data, fallback) => {
-        if (data && data.error === 'player_claimed') return t('leaderboards.players.playerClaimed');
-        if (data && data.error === 'profile_required') return t('leaderboards.players.profileRequired');
-        if (data && data.error === 'claim_limit') {
-            return t('leaderboards.players.claimLimit').replace('{count}', String(data.limit || 1));
-        }
-        return fallback;
-    };
-
-    const applyClaims = (data) => {
-        setClaims((current) => ({
-            loaded: true,
-            authenticated: data && data.authenticated !== undefined ? data.authenticated : current.authenticated,
-            hasProfile: data && data.hasProfile !== undefined ? data.hasProfile : current.hasProfile,
-            profileName: data && data.profileName !== undefined ? data.profileName : current.profileName,
-            limit: data && data.limit !== undefined ? data.limit : current.limit,
-            claims: (data && data.claims) || [],
-        }));
-    };
-
-    const claimCurrentPlayer = async () => {
-        const playerName = result && result.name;
-        if (!playerName || claimBusy) return;
-        setClaimBusy(true);
-        setClaimError('');
-        setClaimNotice('');
-        try {
-            const response = await fetch('/api/v2/leaderboards/player/claims', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name: playerName }),
-            });
-            const data = await response.json().catch(() => null);
-            if (!response.ok) {
-                setClaimError(claimErrorMessage(data, t('leaderboards.players.claimError')));
-                return;
-            }
-            applyClaims(data);
-            setClaimNotice(t('leaderboards.players.claimed'));
-        } catch (e) {
-            setClaimError(t('leaderboards.players.claimError'));
-        } finally {
-            setClaimBusy(false);
-        }
-    };
-
-    const unclaimCurrentPlayer = async () => {
-        const playerName = result && result.name;
-        if (!playerName || claimBusy) return;
-        setClaimBusy(true);
-        setClaimError('');
-        setClaimNotice('');
-        try {
-            const response = await fetch(`/api/v2/leaderboards/player/claims?name=${encodeURIComponent(playerName)}`, {
-                method: 'DELETE',
-            });
-            const data = await response.json().catch(() => null);
-            if (!response.ok) {
-                setClaimError(claimErrorMessage(data, t('leaderboards.players.unclaimError')));
-                return;
-            }
-            applyClaims(data);
-            setClaimNotice(t('leaderboards.players.unclaimed'));
-        } catch (e) {
-            setClaimError(t('leaderboards.players.unclaimError'));
-        } finally {
-            setClaimBusy(false);
-        }
-    };
-
     const categories = React.useMemo(() => {
         if (!result) return [];
         return [...new Set(result.boards.map((board) => board.category || t('leaderboards.other')))].sort((a, b) =>
@@ -406,12 +299,6 @@ export default function LeaderboardsPlayersView({ initialStatus }) {
 
     const groups = result ? groupByCategory(result.boards, t) : [];
     const filtersActive = sortBy !== 'category' || categoryFilter !== 'all' || boardFilter !== 'all';
-    const claimed = Boolean(
-        result &&
-        (claims.claims || []).some(
-            (claim) => String(claim.playerName).toLowerCase() === String(result.name).toLowerCase()
-        )
-    );
 
     return (
         <Page>
@@ -504,64 +391,6 @@ export default function LeaderboardsPlayersView({ initialStatus }) {
                                         .replace('{count}', String(result.boards.length))
                                         .replace('{name}', result.name)}
                                 </p>
-                                {claims.loaded ? (
-                                    <div className={styles.claimPanel}>
-                                        <div className={styles.claimHeader}>
-                                            <strong>{t('leaderboards.players.claimTitle')}</strong>
-                                            {claimed && (
-                                                <Badge variant="success">{t('leaderboards.players.claimBadge')}</Badge>
-                                            )}
-                                        </div>
-                                        <p className={styles.claimWarning}>{t('leaderboards.players.claimWarning')}</p>
-                                        {!claims.authenticated ? (
-                                            <p className={styles.claimHint}>
-                                                {t('leaderboards.players.loginRequired')}{' '}
-                                                <a
-                                                    href={`/api/auth/discord/login?next=${encodeURIComponent('/leaderboards/players')}`}
-                                                >
-                                                    {t('auth.loginWithDiscord')}
-                                                </a>
-                                            </p>
-                                        ) : !claims.hasProfile ? (
-                                            <p className={styles.claimHint}>
-                                                {t('leaderboards.players.profileRequired')}{' '}
-                                                <Link href="/account/profile">{t('profile.settingsTitle')}</Link>
-                                            </p>
-                                        ) : (
-                                            <>
-                                                <p className={styles.claimHint}>
-                                                    {t('leaderboards.players.claimHint')}
-                                                </p>
-                                                <div className={styles.claimActions}>
-                                                    {claimed ? (
-                                                        <Button
-                                                            size="sm"
-                                                            className={styles.unclaimButton}
-                                                            onClick={unclaimCurrentPlayer}
-                                                            disabled={claimBusy}
-                                                        >
-                                                            {claimBusy
-                                                                ? t('leaderboards.players.unclaiming')
-                                                                : t('leaderboards.players.unclaim')}
-                                                        </Button>
-                                                    ) : (
-                                                        <Button
-                                                            size="sm"
-                                                            onClick={claimCurrentPlayer}
-                                                            disabled={claimBusy}
-                                                        >
-                                                            {claimBusy
-                                                                ? t('leaderboards.players.claiming')
-                                                                : t('leaderboards.players.claim')}
-                                                        </Button>
-                                                    )}
-                                                </div>
-                                            </>
-                                        )}
-                                        {claimError ? <ErrorText>{claimError}</ErrorText> : null}
-                                        {claimNotice ? <SuccessText>{claimNotice}</SuccessText> : null}
-                                    </div>
-                                ) : null}
                                 {filtersActive ? (
                                     visibleBoards.length ? (
                                         <div className={styles.playerResults}>
