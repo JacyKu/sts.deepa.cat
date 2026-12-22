@@ -4,7 +4,7 @@ import React from 'react';
 import styles from '../styles/Account.module.css';
 import { useTranslation } from './useTranslation';
 import { getStsBase } from '../utils/base';
-import { Button, Card, ErrorText, Input, Muted, SuccessText, Tabs } from './ui';
+import { Badge, Button, Card, ErrorText, Input, Muted, SuccessText, Tabs } from './ui';
 
 const MAX_NAME = 24;
 
@@ -55,6 +55,30 @@ function collectDraftNames(draft) {
         names.push(name);
     }
     return names;
+}
+
+// Normalise the editable draft so whitespace, duplicate names and the display
+// name fallback do not count as unsaved changes.
+function normalizedDraft(draft) {
+    const names = collectDraftNames(draft);
+    const requestedDisplay = String(draft.displayName || '')
+        .trim()
+        .toLowerCase();
+    const displayName = names.find((name) => name.toLowerCase() === requestedDisplay) || names[0] || '';
+    return {
+        name: String(draft.name || '').trim(),
+        isPublic: Boolean(draft.isPublic),
+        showLeaderboards: Boolean(draft.showLeaderboards),
+        showFavouriteBuilds: Boolean(draft.showFavouriteBuilds),
+        showPublicBuilds: Boolean(draft.showPublicBuilds),
+        showDecks: Boolean(draft.showDecks),
+        showCustomItems: Boolean(draft.showCustomItems),
+        showMinecraft: Boolean(draft.showMinecraft),
+        displayName,
+        showDisplayNameOnCards: Boolean(draft.showDisplayNameOnCards),
+        nicknames: names.slice(1),
+        featuredBuilds: Array.isArray(draft.featuredBuilds) ? draft.featuredBuilds : [],
+    };
 }
 
 async function apiRequest(url, options) {
@@ -219,11 +243,18 @@ export default function AccountProfileSection() {
             .catch(() => {});
     }
 
+    function clearMessages() {
+        setNotice(null);
+        setActionError(null);
+    }
+
     function setFlag(key, value) {
+        clearMessages();
         setDraft((current) => ({ ...current, [key]: value }));
     }
 
     function updateNickname(index, value) {
+        clearMessages();
         setDraft((current) => {
             const nicknames = [...current.nicknames];
             nicknames[index] = value;
@@ -232,6 +263,7 @@ export default function AccountProfileSection() {
     }
 
     function addNickname() {
+        clearMessages();
         setDraft((current) => {
             const limit = (data && data.nicknameLimit) || 2;
             if (current.nicknames.length >= limit) return current;
@@ -240,6 +272,7 @@ export default function AccountProfileSection() {
     }
 
     function removeNickname(index) {
+        clearMessages();
         setDraft((current) => ({
             ...current,
             nicknames: current.nicknames.filter((_, i) => i !== index),
@@ -247,6 +280,7 @@ export default function AccountProfileSection() {
     }
 
     function toggleFeatured(buildId) {
+        clearMessages();
         setDraft((current) => {
             const selected = current.featuredBuilds.includes(buildId);
             if (selected) {
@@ -312,271 +346,335 @@ export default function AccountProfileSection() {
           )
         : featuredSourceBuilds;
     const sectionFlags = [
-        ['showLeaderboards', 'profile.account.showLeaderboards'],
-        ['showFavouriteBuilds', 'profile.account.showFavouriteBuilds'],
-        ['showPublicBuilds', 'profile.account.showPublicBuilds'],
-        ['showDecks', 'profile.account.showDecks'],
-        ['showCustomItems', 'profile.account.showCustomItems'],
-        ['showMinecraft', 'profile.account.showMinecraft'],
+        ['showLeaderboards', 'profile.account.showLeaderboards', 'profile.account.showLeaderboardsHint'],
+        ['showFavouriteBuilds', 'profile.account.showFavouriteBuilds', 'profile.account.showFavouriteBuildsHint'],
+        ['showPublicBuilds', 'profile.account.showPublicBuilds', 'profile.account.showPublicBuildsHint'],
+        ['showDecks', 'profile.account.showDecks', 'profile.account.showDecksHint'],
+        ['showCustomItems', 'profile.account.showCustomItems', 'profile.account.showCustomItemsHint'],
+        ['showMinecraft', 'profile.account.showMinecraft', 'profile.account.showMinecraftHint'],
     ];
+    const dirty = Boolean(
+        profile && JSON.stringify(normalizedDraft(draft)) !== JSON.stringify(normalizedDraft(draftFromProfile(profile)))
+    );
+    const displayNamePreview = selectedDisplayName || profile?.name || '';
+    const draftSlug = draft.name.trim() || profile?.name || '';
+    const profileUrlPreview = draftSlug ? `${base}/u/${encodeURIComponent(draftSlug)}` : '';
+    const liveProfileUrl = profile ? `${base}/u/${encodeURIComponent(profile.name)}` : '';
 
-    return (
-        <Card as="section" className={styles.settingsCard}>
-            <h2 className={styles.cardTitle}>{t('profile.title')}</h2>
-            {notice && <SuccessText>{notice}</SuccessText>}
-            {actionError && <ErrorText>{actionError}</ErrorText>}
+    if (!profile) {
+        return (
+            <Card as="section" className={styles.settingsCard}>
+                <h2 className={styles.cardTitle}>{t('profile.account.createTitle')}</h2>
+                {notice && <SuccessText>{notice}</SuccessText>}
+                {actionError && <ErrorText>{actionError}</ErrorText>}
 
-            {deleted && (
-                <div className={styles.profileDeleted}>
-                    <p className={styles.profileDeletedTitle}>
-                        {t('profile.account.deletedTitle').replace('{name}', deleted.name)}
-                    </p>
-                    <Muted>{t('profile.account.deletedHint').replace('{days}', String(data.restoreDays || 30))}</Muted>
-                    {deleted.restoreUntil && (
+                {deleted && (
+                    <div className={styles.profileDeleted}>
+                        <p className={styles.profileDeletedTitle}>
+                            {t('profile.account.deletedTitle').replace('{name}', deleted.name)}
+                        </p>
                         <Muted>
-                            {t('profile.account.restoreUntil').replace(
-                                '{date}',
-                                String(deleted.restoreUntil).slice(0, 10)
-                            )}
+                            {t('profile.account.deletedHint').replace('{days}', String(data.restoreDays || 30))}
                         </Muted>
-                    )}
-                    <div className={styles.profileActions}>
-                        <Button onClick={restoreProfile} disabled={busy === 'restore'}>
-                            {busy === 'restore' ? t('profile.account.restoring') : t('profile.account.restore')}
-                        </Button>
-                    </div>
-                </div>
-            )}
-
-            {!profile ? (
-                <>
-                    <Muted>{t('profile.account.createDescription')}</Muted>
-                    {deleted && <Muted>{t('profile.account.createNewHint')}</Muted>}
-                    <label className={styles.profileField}>
-                        <span>{t('profile.account.nameLabel')}</span>
-                        <Input
-                            value={draft.name}
-                            maxLength={maxName}
-                            onChange={(event) => setFlag('name', event.target.value)}
-                            placeholder={namePlaceholder}
-                            aria-label={t('profile.account.nameLabel')}
-                        />
-                    </label>
-                    <div className={styles.profileActions}>
-                        <Button
-                            variant="primary"
-                            onClick={createProfile}
-                            disabled={busy === 'create' || !draft.name.trim()}
-                        >
-                            {busy === 'create' ? t('profile.account.creating') : t('profile.account.create')}
-                        </Button>
-                    </div>
-                </>
-            ) : (
-                <>
-                    <div className={styles.profileActions}>
-                        <Button as="a" href={`${base}/u/${encodeURIComponent(profile.name)}`} size="sm">
-                            {t('profile.account.openProfile')}
-                        </Button>
-                        <Button size="sm" onClick={copyLink}>
-                            {copied ? t('profile.account.copied') : t('profile.account.copyLink')}
-                        </Button>
-                    </div>
-                    <label className={styles.profileField}>
-                        <span>{t('profile.account.nameLabel')}</span>
-                        <Input
-                            value={draft.name}
-                            maxLength={maxName}
-                            onChange={(event) => setFlag('name', event.target.value)}
-                            placeholder={namePlaceholder}
-                            aria-label={t('profile.account.nameLabel')}
-                        />
-                    </label>
-                    <div className={styles.profileNicknames}>
-                        <p className={styles.profileSubTitle}>{t('profile.account.nicknamesLabel')}</p>
-                        <Muted>
-                            {t('profile.account.nicknamesHint').replace('{count}', String(nicknameLimit + 1))}
-                        </Muted>
-                        {draft.nicknames.length > 0 && (
-                            <div className={styles.nicknameList}>
-                                {draft.nicknames.map((nickname, index) => (
-                                    <div key={index} className={styles.nicknameRow}>
-                                        <Input
-                                            value={nickname}
-                                            maxLength={maxName}
-                                            onChange={(event) => updateNickname(index, event.target.value)}
-                                            placeholder={t('profile.account.nicknamePlaceholder')}
-                                            aria-label={t('profile.account.nicknamePlaceholder')}
-                                            className={styles.nicknameInput}
-                                        />
-                                        <Button size="sm" variant="ghost" onClick={() => removeNickname(index)}>
-                                            {t('profile.account.nicknameRemove')}
-                                        </Button>
-                                    </div>
-                                ))}
-                            </div>
+                        {deleted.restoreUntil && (
+                            <Muted>
+                                {t('profile.account.restoreUntil').replace(
+                                    '{date}',
+                                    String(deleted.restoreUntil).slice(0, 10)
+                                )}
+                            </Muted>
                         )}
                         <div className={styles.profileActions}>
-                            <Button size="sm" onClick={addNickname} disabled={draft.nicknames.length >= nicknameLimit}>
-                                {t('profile.account.nicknameAdd')}
+                            <Button onClick={restoreProfile} disabled={busy === 'restore'}>
+                                {busy === 'restore' ? t('profile.account.restoring') : t('profile.account.restore')}
                             </Button>
                         </div>
                     </div>
+                )}
 
-                    <div className={styles.profileDisplayName}>
-                        <p className={styles.profileSubTitle}>{t('profile.account.displayNameLabel')}</p>
-                        <Muted>{t('profile.account.displayNameHint')}</Muted>
-                        {currentNames.length > 0 ? (
-                            currentNames.map((name) => (
-                                <label key={name.toLowerCase()} className={styles.themeToggleRow}>
-                                    <input
-                                        type="radio"
-                                        name="profile-display-name"
-                                        checked={name === selectedDisplayName}
-                                        onChange={() => setFlag('displayName', name)}
-                                    />
-                                    <span>{name}</span>
-                                </label>
-                            ))
-                        ) : (
-                            <Muted>{t('profile.account.displayNameEmpty')}</Muted>
-                        )}
-                        <label className={styles.themeToggleRow}>
-                            <input
-                                type="checkbox"
-                                checked={draft.showDisplayNameOnCards}
-                                onChange={(event) => setFlag('showDisplayNameOnCards', event.target.checked)}
-                            />
-                            <span>{t('profile.account.showDisplayNameOnCards')}</span>
-                        </label>
-                        <Muted>{t('profile.account.showDisplayNameOnCardsHint')}</Muted>
+                <Muted>{t('profile.account.createDescription')}</Muted>
+                {deleted && <Muted>{t('profile.account.createNewHint')}</Muted>}
+                <label className={styles.profileField}>
+                    <span>{t('profile.account.nameLabel')}</span>
+                    <Input
+                        value={draft.name}
+                        maxLength={maxName}
+                        onChange={(event) => setFlag('name', event.target.value)}
+                        placeholder={namePlaceholder}
+                        aria-label={t('profile.account.nameLabel')}
+                    />
+                    {profileUrlPreview && (
+                        <Muted className={styles.profileFieldHint}>
+                            {t('profile.account.nameHint').replace('{url}', profileUrlPreview)}
+                        </Muted>
+                    )}
+                </label>
+                <div className={styles.profileActions}>
+                    <Button
+                        variant="primary"
+                        onClick={createProfile}
+                        disabled={busy === 'create' || !draft.name.trim()}
+                    >
+                        {busy === 'create' ? t('profile.account.creating') : t('profile.account.create')}
+                    </Button>
+                </div>
+            </Card>
+        );
+    }
+
+    return (
+        <>
+            <Card as="section" className={styles.settingsCard}>
+                <h2 className={styles.cardTitle}>{t('profile.account.overviewTitle')}</h2>
+                <Muted>{t('profile.account.overviewHint')}</Muted>
+                <div className={styles.profileOverview}>
+                    <div className={styles.profileOverviewRow}>
+                        <span className={styles.profileOverviewLabel}>{t('profile.account.profileUrlLabel')}</span>
+                        <span className={`${styles.profileOverviewValue} ${styles.profileOverviewUrl}`}>
+                            {liveProfileUrl}
+                        </span>
                     </div>
+                    <div className={styles.profileOverviewRow}>
+                        <span className={styles.profileOverviewLabel}>{t('profile.account.statusLabel')}</span>
+                        <Badge variant={draft.isPublic ? 'success' : 'neutral'}>
+                            {draft.isPublic ? t('profile.account.statusPublic') : t('profile.account.statusPrivate')}
+                        </Badge>
+                    </div>
+                    <div className={styles.profileOverviewRow}>
+                        <span className={styles.profileOverviewLabel}>{t('profile.account.shownAsLabel')}</span>
+                        <span className={styles.profileOverviewValue}>{displayNamePreview}</span>
+                    </div>
+                </div>
+                <div className={styles.profileActions}>
+                    <Button as="a" href={liveProfileUrl} size="sm">
+                        {t('profile.account.openProfile')}
+                    </Button>
+                    <Button size="sm" onClick={copyLink}>
+                        {copied ? t('profile.account.copied') : t('profile.account.copyLink')}
+                    </Button>
+                </div>
+                <label className={styles.themeToggleRow}>
+                    <input
+                        type="checkbox"
+                        checked={draft.isPublic}
+                        onChange={(event) => setFlag('isPublic', event.target.checked)}
+                    />
+                    <span>{t('profile.account.public')}</span>
+                </label>
+                <Muted>{t('profile.account.publicHint')}</Muted>
+            </Card>
 
+            <Card as="section" className={styles.settingsCard}>
+                <h2 className={styles.cardTitle}>{t('profile.account.namesTitle')}</h2>
+                <Muted>{t('profile.account.namesHint')}</Muted>
+                <label className={styles.profileField}>
+                    <span>{t('profile.account.nameLabel')}</span>
+                    <Input
+                        value={draft.name}
+                        maxLength={maxName}
+                        onChange={(event) => setFlag('name', event.target.value)}
+                        placeholder={namePlaceholder}
+                        aria-label={t('profile.account.nameLabel')}
+                    />
+                    <Muted className={styles.profileFieldHint}>
+                        {t('profile.account.nameHint').replace('{url}', profileUrlPreview)}
+                    </Muted>
+                </label>
+
+                <div className={`${styles.profileNicknames} ${styles.profileSubSection}`}>
+                    <p className={styles.profileSubTitle}>{t('profile.account.nicknamesLabel')}</p>
+                    <Muted>{t('profile.account.nicknamesHint').replace('{count}', String(nicknameLimit + 1))}</Muted>
+                    {draft.nicknames.length > 0 && (
+                        <div className={styles.nicknameList}>
+                            {draft.nicknames.map((nickname, index) => (
+                                <div key={index} className={styles.nicknameRow}>
+                                    <Input
+                                        value={nickname}
+                                        maxLength={maxName}
+                                        onChange={(event) => updateNickname(index, event.target.value)}
+                                        placeholder={t('profile.account.nicknamePlaceholder')}
+                                        aria-label={t('profile.account.nicknamePlaceholder')}
+                                        className={styles.nicknameInput}
+                                    />
+                                    <Button size="sm" variant="ghost" onClick={() => removeNickname(index)}>
+                                        {t('profile.account.nicknameRemove')}
+                                    </Button>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                    <div className={styles.profileActions}>
+                        <Button size="sm" onClick={addNickname} disabled={draft.nicknames.length >= nicknameLimit}>
+                            {t('profile.account.nicknameAdd')}
+                        </Button>
+                    </div>
+                </div>
+
+                <div className={`${styles.profileDisplayName} ${styles.profileSubSection}`}>
+                    <p className={styles.profileSubTitle}>{t('profile.account.displayNameLabel')}</p>
+                    <Muted>{t('profile.account.displayNameHint')}</Muted>
+                    {currentNames.length > 0 ? (
+                        currentNames.map((name) => (
+                            <label key={name.toLowerCase()} className={styles.themeToggleRow}>
+                                <input
+                                    type="radio"
+                                    name="profile-display-name"
+                                    checked={name === selectedDisplayName}
+                                    onChange={() => setFlag('displayName', name)}
+                                />
+                                <span>{name}</span>
+                            </label>
+                        ))
+                    ) : (
+                        <Muted>{t('profile.account.displayNameEmpty')}</Muted>
+                    )}
+                </div>
+
+                <div className={styles.profileSubSection}>
+                    <p className={styles.profileSubTitle}>{t('profile.account.cardsLabel')}</p>
                     <label className={styles.themeToggleRow}>
                         <input
                             type="checkbox"
-                            checked={draft.isPublic}
-                            onChange={(event) => setFlag('isPublic', event.target.checked)}
+                            checked={draft.showDisplayNameOnCards}
+                            onChange={(event) => setFlag('showDisplayNameOnCards', event.target.checked)}
                         />
-                        <span>{t('profile.account.public')}</span>
+                        <span>{t('profile.account.showDisplayNameOnCards')}</span>
                     </label>
-                    <Muted>{t('profile.account.publicHint')}</Muted>
+                    <Muted>{t('profile.account.showDisplayNameOnCardsHint')}</Muted>
+                </div>
+            </Card>
 
-                    <div className={styles.profileSectionToggles}>
-                        <p className={styles.profileSubTitle}>{t('profile.account.sectionsLabel')}</p>
-                        {sectionFlags.map(([key, labelKey]) => (
-                            <label key={key} className={styles.themeToggleRow}>
-                                <input
-                                    type="checkbox"
-                                    checked={draft[key]}
-                                    onChange={(event) => setFlag(key, event.target.checked)}
-                                />
-                                <span>{t(labelKey)}</span>
-                            </label>
-                        ))}
+            <Card as="section" className={styles.settingsCard}>
+                <h2 className={styles.cardTitle}>{t('profile.account.visibilityTitle')}</h2>
+                <Muted>{t('profile.account.visibilityHint')}</Muted>
+                {!draft.isPublic && (
+                    <div className={styles.profileNotice}>
+                        <Muted>{t('profile.account.privateNotice')}</Muted>
                     </div>
+                )}
+                <div className={styles.profileOptionList}>
+                    {sectionFlags.map(([key, labelKey, hintKey]) => (
+                        <label key={key} className={styles.profileOption}>
+                            <input
+                                type="checkbox"
+                                checked={draft[key]}
+                                onChange={(event) => setFlag(key, event.target.checked)}
+                            />
+                            <span className={styles.profileOptionText}>
+                                <span className={styles.profileOptionLabel}>{t(labelKey)}</span>
+                                <span className={styles.profileOptionHint}>{t(hintKey)}</span>
+                            </span>
+                        </label>
+                    ))}
+                </div>
+            </Card>
 
-                    <div className={styles.profileFeatured}>
-                        <p className={styles.profileSubTitle}>{t('profile.account.featuredLabel')}</p>
-                        <Muted>{t('profile.account.featuredHint').replace('{count}', String(featuredLimit))}</Muted>
+            <Card as="section" className={styles.settingsCard}>
+                <h2 className={styles.cardTitle}>{t('profile.account.featuredLabel')}</h2>
+                <Muted>{t('profile.account.featuredHint').replace('{count}', String(featuredLimit))}</Muted>
 
-                        <div className={styles.featuredSelected}>
-                            <Muted>
-                                {t('profile.account.featuredSelected')
-                                    .replace('{count}', String(draft.featuredBuilds.length))
-                                    .replace('{max}', String(featuredLimit))}
-                            </Muted>
-                            {draft.featuredBuilds.length > 0 ? (
-                                draft.featuredBuilds.map((buildId) => {
-                                    const build = buildChoiceById.get(buildId);
-                                    const label = build
-                                        ? `${build.name || t('profile.account.unnamedBuild')}${
-                                              build.class ? ` · ${build.class}` : ''
-                                          }${build.spec ? ` · ${build.spec}` : ''}${
-                                              build.region ? ` · ${build.region}` : ''
-                                          }`
-                                        : t('profile.account.unnamedBuild');
-                                    return (
-                                        <div key={buildId} className={styles.featuredSelectedRow}>
-                                            <span className={styles.featuredSelectedName}>{label}</span>
-                                            <Button size="sm" variant="ghost" onClick={() => toggleFeatured(buildId)}>
-                                                {t('profile.account.featuredRemove')}
-                                            </Button>
-                                        </div>
-                                    );
-                                })
-                            ) : (
-                                <Muted>{t('profile.account.featuredEmpty')}</Muted>
-                            )}
-                        </div>
+                <div className={styles.featuredSelected}>
+                    <Muted>
+                        {t('profile.account.featuredSelected')
+                            .replace('{count}', String(draft.featuredBuilds.length))
+                            .replace('{max}', String(featuredLimit))}
+                    </Muted>
+                    {draft.featuredBuilds.length > 0 ? (
+                        draft.featuredBuilds.map((buildId) => {
+                            const build = buildChoiceById.get(buildId);
+                            const label = build
+                                ? `${build.name || t('profile.account.unnamedBuild')}${
+                                      build.class ? ` · ${build.class}` : ''
+                                  }${build.spec ? ` · ${build.spec}` : ''}${build.region ? ` · ${build.region}` : ''}`
+                                : t('profile.account.unnamedBuild');
+                            return (
+                                <div key={buildId} className={styles.featuredSelectedRow}>
+                                    <span className={styles.featuredSelectedName}>{label}</span>
+                                    <Button size="sm" variant="ghost" onClick={() => toggleFeatured(buildId)}>
+                                        {t('profile.account.featuredRemove')}
+                                    </Button>
+                                </div>
+                            );
+                        })
+                    ) : (
+                        <Muted>{t('profile.account.featuredEmpty')}</Muted>
+                    )}
+                </div>
 
-                        <Tabs
-                            align="start"
-                            compact
-                            active={featuredSource}
-                            label={t('profile.account.featuredSourcesLabel')}
-                            tabs={[
-                                {
-                                    key: 'own',
-                                    label: t('profile.account.featuredOwn'),
-                                    onClick: () => setFeaturedSource('own'),
-                                },
-                                {
-                                    key: 'favourite',
-                                    label: t('profile.account.featuredFavourites'),
-                                    onClick: () => setFeaturedSource('favourite'),
-                                },
-                            ]}
-                        />
-                        <Input
-                            variant="compact"
-                            type="text"
-                            className={styles.featuredSearch}
-                            value={featuredSearch}
-                            onChange={(event) => setFeaturedSearch(event.target.value)}
-                            placeholder={t('profile.account.featuredSearchPlaceholder')}
-                            aria-label={t('profile.account.featuredSearchPlaceholder')}
-                        />
-                        <div className={styles.featuredList}>
-                            {featuredSourceBuilds.length === 0 ? (
-                                <Muted>
-                                    {featuredSource === 'own'
-                                        ? t('profile.account.noOwnBuilds')
-                                        : t('profile.account.noFavourites')}
-                                </Muted>
-                            ) : filteredFeaturedChoices.length === 0 ? (
-                                <Muted>{t('profile.account.noFeaturedResults')}</Muted>
-                            ) : (
-                                filteredFeaturedChoices.map((build) => {
-                                    const checked = draft.featuredBuilds.includes(build.id);
-                                    return (
-                                        <label key={build.id} className={styles.themeToggleRow}>
-                                            <input
-                                                type="checkbox"
-                                                checked={checked}
-                                                disabled={!checked && draft.featuredBuilds.length >= featuredLimit}
-                                                onChange={() => toggleFeatured(build.id)}
-                                            />
-                                            <span>
-                                                {build.name || t('profile.account.unnamedBuild')}
-                                                {build.class ? ` · ${build.class}` : ''}
-                                                {build.spec ? ` · ${build.spec}` : ''}
-                                                {build.region ? ` · ${build.region}` : ''}
-                                            </span>
-                                        </label>
-                                    );
-                                })
-                            )}
-                        </div>
-                    </div>
+                <Tabs
+                    align="start"
+                    compact
+                    active={featuredSource}
+                    label={t('profile.account.featuredSourcesLabel')}
+                    tabs={[
+                        {
+                            key: 'own',
+                            label: t('profile.account.featuredOwn'),
+                            onClick: () => setFeaturedSource('own'),
+                        },
+                        {
+                            key: 'favourite',
+                            label: t('profile.account.featuredFavourites'),
+                            onClick: () => setFeaturedSource('favourite'),
+                        },
+                    ]}
+                />
+                <Input
+                    variant="compact"
+                    type="text"
+                    className={styles.featuredSearch}
+                    value={featuredSearch}
+                    onChange={(event) => setFeaturedSearch(event.target.value)}
+                    placeholder={t('profile.account.featuredSearchPlaceholder')}
+                    aria-label={t('profile.account.featuredSearchPlaceholder')}
+                />
+                <div className={styles.featuredList}>
+                    {featuredSourceBuilds.length === 0 ? (
+                        <Muted>
+                            {featuredSource === 'own'
+                                ? t('profile.account.noOwnBuilds')
+                                : t('profile.account.noFavourites')}
+                        </Muted>
+                    ) : filteredFeaturedChoices.length === 0 ? (
+                        <Muted>{t('profile.account.noFeaturedResults')}</Muted>
+                    ) : (
+                        filteredFeaturedChoices.map((build) => {
+                            const checked = draft.featuredBuilds.includes(build.id);
+                            return (
+                                <label key={build.id} className={styles.themeToggleRow}>
+                                    <input
+                                        type="checkbox"
+                                        checked={checked}
+                                        disabled={!checked && draft.featuredBuilds.length >= featuredLimit}
+                                        onChange={() => toggleFeatured(build.id)}
+                                    />
+                                    <span>
+                                        {build.name || t('profile.account.unnamedBuild')}
+                                        {build.class ? ` · ${build.class}` : ''}
+                                        {build.spec ? ` · ${build.spec}` : ''}
+                                        {build.region ? ` · ${build.region}` : ''}
+                                    </span>
+                                </label>
+                            );
+                        })
+                    )}
+                </div>
+            </Card>
 
-                    <div className={styles.profileActions}>
-                        <Button variant="primary" onClick={saveProfile} disabled={busy === 'save'}>
-                            {busy === 'save' ? t('profile.account.saving') : t('profile.account.save')}
-                        </Button>
-                    </div>
-                </>
-            )}
-        </Card>
+            <div className={`${styles.profileSaveBar} ${dirty ? styles.profileSaveBarDirty : ''}`}>
+                <div className={styles.profileSaveStatus}>
+                    {notice ? (
+                        <SuccessText>{notice}</SuccessText>
+                    ) : actionError ? (
+                        <ErrorText>{actionError}</ErrorText>
+                    ) : (
+                        <Muted>{dirty ? t('profile.account.unsaved') : t('profile.account.savedState')}</Muted>
+                    )}
+                </div>
+                <Button variant="primary" onClick={saveProfile} disabled={busy === 'save'}>
+                    {busy === 'save' ? t('profile.account.saving') : t('profile.account.save')}
+                </Button>
+            </div>
+        </>
     );
 }

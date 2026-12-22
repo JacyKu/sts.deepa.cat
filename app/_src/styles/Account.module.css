@@ -781,11 +781,134 @@
     max-width: 360px;
 }
 
-.profileSectionToggles,
+.profileFieldHint {
+    margin: 0;
+    font-size: 0.82rem;
+}
+
+.profileOverview {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0.75rem 0.85rem;
+    border: 2px solid var(--glass-border);
+    background: var(--glass-2);
+}
+
+.profileOverviewRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.profileOverviewLabel {
+    color: var(--text-2);
+    font-size: 0.9rem;
+}
+
+.profileOverviewValue {
+    color: var(--text-1);
+    font-weight: 500;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.profileOverviewUrl {
+    font-family: monospace;
+    font-size: 0.88rem;
+}
+
+.profileSubSection {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    margin-top: 0.15rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--glass-border);
+}
+
+.profileSubSection .profileSubTitle {
+    margin-top: 0;
+}
+
+.profileNotice {
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-2);
+}
+
+.profileOptionList {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.profileOption {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    padding: 0.6rem 0.7rem;
+    border: 2px solid var(--glass-border);
+    background: var(--glass-2);
+    cursor: pointer;
+    transition: border-color 120ms ease;
+}
+
+.profileOption:hover {
+    border-color: var(--accent-line, var(--control-border-hover));
+}
+
+.profileOption input {
+    flex: 0 0 auto;
+    margin: 0.15rem 0 0;
+    accent-color: var(--accent, #9c59d1);
+    cursor: pointer;
+}
+
+.profileOptionText {
+    display: flex;
+    flex-direction: column;
+    gap: 0.12rem;
+    min-width: 0;
+}
+
+.profileOptionLabel {
+    color: var(--text-1);
+    font-weight: 500;
+}
+
+.profileOptionHint {
+    color: var(--text-2);
+    font-size: 0.82rem;
+}
+
 .profileFeatured {
     display: flex;
     flex-direction: column;
     gap: 0.45rem;
+}
+
+.profileSaveBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-top: 1rem;
+    padding: 0.75rem 1rem;
+    border: 2px solid var(--glass-border);
+    background: var(--glass-1);
+    box-shadow: var(--shadow-elevated);
+}
+
+.profileSaveBarDirty {
+    border-color: color-mix(in srgb, var(--accent, #9c59d1) 55%, var(--glass-border));
+}
+
+.profileSaveStatus {
+    min-width: 0;
 }
 
 .featuredSelected {
