@@ -2185,8 +2185,15 @@ div.builderStatCard {
     font-size: 14px;
 }
 
-.builderStatCard h5 {
+.builderStatCard h5,
+.builderStatCard h6 {
+    width: fit-content;
+    max-width: 100%;
+    margin-left: auto;
+    margin-right: auto;
     font-size: 14px;
+    /* Keep headings centred as a block but left-align lines when they wrap. */
+    text-align: left !important;
 }
 
 .delveToggle {
@@ -2249,8 +2256,6 @@ div.builderStatCard {
 .statCardsToggleBodyOpen .multipliersDropdownInner {
     overflow: visible;
 }
-
-
 
 /* The stacks/seconds box that lives inside the Scorch, Stamina, Tempo,
    Reflexes and spec-passive chips. The themed/global input styles set a radius,
@@ -2315,6 +2320,9 @@ div.builderStatCard {
     justify-content: space-between;
     align-items: baseline;
     gap: 8px;
+    /* Stat cards inherit text-center from Bootstrap; wrapped labels should
+       stay left-aligned under their first line. */
+    text-align: left;
 }
 
 .builderStatCard p b {
@@ -2736,7 +2744,6 @@ div.builderStatCard {
     justify-content: center;
     row-gap: 6px;
 }
-
 
 /* Mid screens: the top-row cluster (region/class/spec + toggles) gets a
    tighter, aligned wrap instead of the cramped default margins. */
@@ -3439,7 +3446,6 @@ div.builderStatCard {
         grid-template-columns: 1fr;
     }
 }
-
 
 /* Experimental floating stat cards: shown over the builder content at the
    bottom of the window once the normal cards scroll above the sticky top bar. */
