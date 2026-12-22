@@ -3,6 +3,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import BuildEmojiText from './buildEmojiText';
 import MarkdownText from './markdownText';
 import { stripSeahorseShortcode } from '../utils/buildEmoji';
@@ -148,6 +149,7 @@ function loadBuildDetails() {
 // button below the layout-swap button; `compareActive` marks it selected.
 function BuildCard({ build, user, base, onToggleFavourite, onAddCompare, compareActive, children, eager = false }) {
     const t = useTranslation();
+    const router = useRouter();
     const { itemsFirst: globalItemsFirst } = useCardItemsFirst();
     const { useIds: locationIds } = useLocationIds();
     // The card's swap button overrides the global setting for this card only;
@@ -246,23 +248,29 @@ function BuildCard({ build, user, base, onToggleFavourite, onAddCompare, compare
     }
 
     // Touch devices: the first tap on the card expands the items instead of
-    // navigating; once expanded, tapping the card's upper area follows the
-    // link (item rows stop propagation in their own click handler).
+    // navigating; once expanded, tapping the card's upper area opens the build
+    // page (item rows stop propagation in their own click handler).
     function onCardClick(event) {
-        // The card itself is a Link, so any interactive child (buttons, inputs,
-        // labels) must never fall through to opening the build page. Most
-        // children stop the event themselves; this is a final safety net.
+        // Any interactive child (buttons, inputs, labels, author link) must
+        // never fall through to opening the build page. Most children stop the
+        // event themselves; this is a final safety net.
         const target = event.target;
         const interactive =
             target && typeof target.closest === 'function'
-                ? target.closest('button, input, select, textarea, label')
+                ? target.closest('button, input, select, textarea, label, a[href]')
                 : null;
         if (interactive) {
-            event.preventDefault();
             event.stopPropagation();
             return;
         }
-        if (!isTouch || expanded) return;
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+            return;
+        }
+        if (!isTouch || expanded) {
+            event.preventDefault();
+            router.push(base + build.url);
+            return;
+        }
         event.preventDefault();
         event.stopPropagation();
         setExpanded(true);
@@ -703,13 +711,22 @@ function BuildCard({ build, user, base, onToggleFavourite, onAddCompare, compare
     const sideHasContent = itemsFirst ? skills.length > 0 : items.length > 0;
 
     return (
-        <Link
+        <article
             ref={cardRef}
-            href={base + build.url}
+            role="link"
+            tabIndex={0}
+            data-route-href={base + build.url}
             className={`${styles.card}${expanded ? ` ${styles.cardExpanded}` : ''}`}
             onMouseEnter={onCardEnter}
             onMouseLeave={onCardLeave}
             onClick={onCardClick}
+            onKeyDown={(event) => {
+                if (event.target !== event.currentTarget) return;
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    router.push(base + build.url);
+                }
+            }}
         >
             <div className={styles.cardTop}>
                 <div className={styles.cardTitle} title={stripSeahorseShortcode(displayName)}>
@@ -947,22 +964,39 @@ function BuildCard({ build, user, base, onToggleFavourite, onAddCompare, compare
             </div>
 
             <div className={styles.cardBottom}>
-                {build.authorName && (
-                    <span className={styles.author} title={build.authorName}>
-                        {avatar && (
-                            <img
-                                className={styles.avatar}
-                                src={avatar}
-                                alt=""
-                                width={24}
-                                height={24}
-                                loading={eager ? 'eager' : 'lazy'}
-                                decoding="async"
-                            />
-                        )}
-                        {build.authorName}
-                    </span>
-                )}
+                {build.authorName &&
+                    (() => {
+                        const authorContent = (
+                            <>
+                                {avatar && (
+                                    <img
+                                        className={styles.avatar}
+                                        src={avatar}
+                                        alt=""
+                                        width={24}
+                                        height={24}
+                                        loading={eager ? 'eager' : 'lazy'}
+                                        decoding="async"
+                                    />
+                                )}
+                                {build.authorName}
+                            </>
+                        );
+                        return build.authorProfile ? (
+                            <Link
+                                href={`${base}/u/${encodeURIComponent(build.authorProfile)}`}
+                                className={`${styles.author} ${styles.authorLink}`}
+                                title={build.authorName}
+                                onClick={(event) => event.stopPropagation()}
+                            >
+                                {authorContent}
+                            </Link>
+                        ) : (
+                            <span className={styles.author} title={build.authorName}>
+                                {authorContent}
+                            </span>
+                        );
+                    })()}
                 <span className={styles.date}>{formatDateString(build.updatedAt || build.createdAt)}</span>
             </div>
 
@@ -1020,7 +1054,7 @@ function BuildCard({ build, user, base, onToggleFavourite, onAddCompare, compare
                     </div>,
                     document.body
                 )}
-        </Link>
+        </article>
     );
 }
 

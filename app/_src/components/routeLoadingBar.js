@@ -82,11 +82,11 @@ export default function RouteLoadingBar() {
             // item rows) stop the click in their own handler, but the loading
             // bar's document listener can still see the original anchor.
             if (target && target.closest && target.closest('[data-route-loading-ignore]')) return;
-            const anchor = target && target.closest ? target.closest('a[href]') : null;
+            const anchor = target && target.closest ? target.closest('a[href], [data-route-href]') : null;
             if (!anchor) return;
             if (anchor.target && anchor.target !== '_self') return;
             if (anchor.hasAttribute('download')) return;
-            const href = anchor.getAttribute('href');
+            const href = anchor.getAttribute('href') || anchor.getAttribute('data-route-href');
             if (!href || href.startsWith('#')) return;
             let url;
             try {

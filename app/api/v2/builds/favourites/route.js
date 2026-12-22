@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { listFavouriteBuilds, customItemsForBuilds } from '../../../../../lib/sts-builds';
 import { refreshLiveBuildSummaries } from '../../../../../lib/build-summaries';
 import { getDiscordUser } from '../../../../../lib/session';
+import { getPublicProfileNamesByUserIds } from '../../../../../lib/profiles';
 import { getBuildTokenVersion } from '../../../../_src/utils/builder/buildUrlCodec';
 
 // The signed-in user's favourited builds (paged, optional name search).
@@ -20,6 +21,7 @@ export async function GET(request) {
 
     const rows = await refreshLiveBuildSummaries(result.builds);
     const customItems = customItemsForBuilds(rows);
+    const profileNames = getPublicProfileNamesByUserIds(rows.filter((b) => b.anonymous !== 1).map((b) => b.user_id));
     const builds = rows.map((b, i) => ({
         id: b.id,
         name: b.name || null,
@@ -42,6 +44,7 @@ export async function GET(request) {
         authorName: b.anonymous === 1 ? null : b.author_name,
         authorAvatar: b.anonymous === 1 ? null : b.author_avatar,
         authorId: b.anonymous === 1 ? null : b.user_id,
+        authorProfile: b.anonymous === 1 ? null : profileNames.get(String(b.user_id)) || null,
         isPublic: b.is_public === 1,
         favouriteCount: b.fav_count,
         myFavourite: true,

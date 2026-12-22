@@ -8,6 +8,7 @@ import {
 } from '../../../../../lib/sts-builds';
 import { refreshLiveBuildSummaries } from '../../../../../lib/build-summaries';
 import { getDiscordUser } from '../../../../../lib/session';
+import { getPublicProfileNamesByUserIds } from '../../../../../lib/profiles';
 import { getBuildTokenVersion } from '../../../../_src/utils/builder/buildUrlCodec';
 
 export async function GET() {
@@ -45,6 +46,8 @@ export async function GET() {
         authorName: b.anonymous === 1 ? null : getCardAuthorName(user.id, user.globalName || user.username),
         authorAvatar: b.anonymous === 1 ? null : preferredAuthorAvatar(user.id, user.avatar),
         authorId: b.anonymous === 1 ? null : user.id,
+        authorProfile:
+            b.anonymous === 1 ? null : getPublicProfileNamesByUserIds([user.id]).get(String(user.id)) || null,
         myFavourite: false,
         favouriteCount: getFavouriteState(b.id, user.id).count,
         url: `/b/v${getBuildTokenVersion(b.token) ?? ''}/${b.id}`,

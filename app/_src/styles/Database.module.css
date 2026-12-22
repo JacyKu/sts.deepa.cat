@@ -1093,6 +1093,15 @@
     font-size: 14px;
 }
 
+.authorLink {
+    text-decoration: none;
+}
+
+.authorLink:hover {
+    color: var(--text-1);
+    text-decoration: underline;
+}
+
 .avatar {
     width: 24px;
     height: 24px;

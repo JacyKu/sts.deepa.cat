@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { listPublicBuilds, customItemsForBuilds, publicAuthorAvatar } from '../../../../../lib/sts-builds';
 import { refreshLiveBuildSummaries } from '../../../../../lib/build-summaries';
 import { getDiscordUser } from '../../../../../lib/session';
+import { getPublicProfileNamesByUserIds } from '../../../../../lib/profiles';
 import { getBuildTokenVersion } from '../../../../_src/utils/builder/buildUrlCodec';
 
 // Public build database listing: /api/v2/builds/public?class=&region=&spec=&
@@ -27,6 +28,7 @@ export async function GET(request) {
 
     const rows = await refreshLiveBuildSummaries(result.builds);
     const customItems = customItemsForBuilds(rows);
+    const profileNames = getPublicProfileNamesByUserIds(rows.filter((b) => b.anonymous !== 1).map((b) => b.user_id));
     const builds = rows.map((b, i) => ({
         id: b.id,
         name: b.name || null,
@@ -50,6 +52,7 @@ export async function GET(request) {
         // No authorId: anonymous accounts must not be correlatable and the
         // avatar hash is resolved to a full URL here.
         authorAvatar: b.anonymous === 1 ? null : publicAuthorAvatar(b.user_id, b.author_avatar),
+        authorProfile: b.anonymous === 1 ? null : profileNames.get(String(b.user_id)) || null,
         favouriteCount: b.fav_count,
         myFavourite: Boolean(b.my_fav),
         updatedAt: b.updated_at,
