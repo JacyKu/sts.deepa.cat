@@ -635,6 +635,14 @@
     border-color: var(--text-2);
 }
 
+/* Item card colours are shown directly on the settings surface without a
+   swatch border or backdrop shadow. */
+.itemCardRow .colourPicker input[type='color'],
+.itemCardRow .colourPicker input[type='color']:hover {
+    border: none;
+    box-shadow: none;
+}
+
 /* Backdrop blur slider: frosted veil above the backdrop. */
 .blurRow {
     display: flex;
