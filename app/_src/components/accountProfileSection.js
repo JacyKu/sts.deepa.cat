@@ -162,16 +162,18 @@ export default function AccountProfileSection() {
         setNotice(null);
         return request
             .then((next) => {
-                if (!activeRef.current) return;
+                if (!activeRef.current) return false;
                 if (next && (next.profile !== undefined || next.deleted !== undefined || next.profile === null)) {
                     storeData(next);
                 } else {
                     load();
                 }
                 if (successMessage) setNotice(successMessage);
+                return true;
             })
             .catch((error) => {
                 if (activeRef.current) setActionError(errorMessage(error && error.code, fallbackError));
+                return false;
             })
             .finally(() => {
                 if (activeRef.current) setBusy(null);
@@ -197,7 +199,7 @@ export default function AccountProfileSection() {
             .trim()
             .toLowerCase();
         const displayName = names.find((name) => name.toLowerCase() === requestedDisplay) || names[0] || '';
-        runAction(
+        return runAction(
             'save',
             apiRequest('/api/v2/account/profile', {
                 method: 'PATCH',
@@ -220,6 +222,18 @@ export default function AccountProfileSection() {
             t('profile.account.saveError'),
             t('profile.account.saved')
         );
+    }
+
+    function viewProfile(event) {
+        if (!dirty || busy) {
+            if (dirty && busy) event.preventDefault();
+            return;
+        }
+        event.preventDefault();
+        const target = `${base}/u/${encodeURIComponent(draft.name.trim() || profile.name)}`;
+        saveProfile().then((saved) => {
+            if (saved) window.location.href = target;
+        });
     }
 
     function restoreProfile() {
@@ -446,8 +460,8 @@ export default function AccountProfileSection() {
                     </div>
                 </div>
                 <div className={styles.profileActions}>
-                    <Button as="a" href={liveProfileUrl} size="sm">
-                        {t('profile.account.openProfile')}
+                    <Button as="a" href={liveProfileUrl} size="sm" onClick={viewProfile}>
+                        {dirty ? t('profile.account.saveAndView') : t('profile.account.openProfile')}
                     </Button>
                     <Button size="sm" onClick={copyLink}>
                         {copied ? t('profile.account.copied') : t('profile.account.copyLink')}

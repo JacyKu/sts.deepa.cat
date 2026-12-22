@@ -910,7 +910,12 @@
 }
 
 .profileSaveBarDirty {
+    position: sticky;
+    bottom: 12px;
+    z-index: 5;
     border-color: color-mix(in srgb, var(--accent, #9c59d1) 55%, var(--glass-border));
+    background: var(--surface-1, #111);
+    box-shadow: var(--shadow-elevated);
 }
 
 .profileSaveStatus {

@@ -1515,6 +1515,7 @@
     "profile.account.noFeaturedResults": "No builds match that search.",
     "profile.account.unnamedBuild": "Untitled build",
     "profile.account.openProfile": "View profile",
+    "profile.account.saveAndView": "Save and view profile",
     "profile.account.copyLink": "Copy link",
     "profile.account.copied": "Copied!",
     "profile.account.delete": "Delete profile",
