@@ -228,6 +228,10 @@
     padding: 10px 0 14px;
 }
 
+.sectionBody[hidden] {
+    display: none;
+}
+
 .buildGrid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 420px));

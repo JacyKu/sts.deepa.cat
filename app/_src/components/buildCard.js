@@ -146,7 +146,7 @@ function loadBuildDetails() {
 // pages like "My Builds" can embed management buttons in the card itself.
 // `onAddCompare` (database page) shows the "add to comparison" picker
 // button below the layout-swap button; `compareActive` marks it selected.
-function BuildCard({ build, user, base, onToggleFavourite, onAddCompare, compareActive, children }) {
+function BuildCard({ build, user, base, onToggleFavourite, onAddCompare, compareActive, children, eager = false }) {
     const t = useTranslation();
     const { itemsFirst: globalItemsFirst } = useCardItemsFirst();
     const { useIds: locationIds } = useLocationIds();
@@ -172,7 +172,7 @@ function BuildCard({ build, user, base, onToggleFavourite, onAddCompare, compare
     const [tip, setTip] = React.useState(null); // { left, top, s }
     const hoverTimer = React.useRef(null);
     const cardRef = React.useRef(null);
-    const { inView, minHeight } = useInView(cardRef);
+    const { inView, minHeight } = useInView(cardRef, { eager });
 
     React.useEffect(() => {
         // Touch devices have no hover: the card expands on the first tap and

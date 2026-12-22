@@ -73,11 +73,11 @@ function preloadBuildCardAssets(builds, base) {
     }
 }
 
-function BuildGrid({ builds, base }) {
+function BuildGrid({ builds, base, eager = false }) {
     return (
         <div className={styles.buildGrid}>
             {builds.map((build) => (
-                <BuildCard key={build.id} build={build} user={null} base={base} />
+                <BuildCard key={build.id} build={build} user={null} base={base} eager={eager} />
             ))}
         </div>
     );
@@ -167,7 +167,7 @@ function SectionLabel({ title, count = null }) {
 
 // Same dropdown header pattern as the changes pages and builder panels:
 // borderless row, chevron turns right -> down, body renders only while open.
-function ProfileDropdown({ id, title, count = null, children }) {
+function ProfileDropdown({ id, title, count = null, children, keepMounted = false }) {
     const [open, setOpen] = React.useState(false);
     return (
         <section className={styles.section}>
@@ -183,10 +183,16 @@ function ProfileDropdown({ id, title, count = null, children }) {
                     ▸
                 </span>
             </button>
-            {open && (
-                <div id={`profile-section-${id}`} className={styles.sectionBody}>
+            {keepMounted ? (
+                <div id={`profile-section-${id}`} className={styles.sectionBody} hidden={!open}>
                     {children}
                 </div>
+            ) : (
+                open && (
+                    <div id={`profile-section-${id}`} className={styles.sectionBody}>
+                        {children}
+                    </div>
+                )
             )}
         </section>
     );
@@ -391,9 +397,10 @@ export default function PublicProfileView({ profile, skillsVersion, czVersion })
                     id="public-builds"
                     title={t('profile.sections.publicBuilds')}
                     count={sections.publicBuilds.length}
+                    keepMounted
                 >
                     {sections.publicBuilds.length > 0 ? (
-                        <BuildGrid builds={sections.publicBuilds} base={base} />
+                        <BuildGrid builds={sections.publicBuilds} base={base} eager />
                     ) : (
                         <Muted>{t('profile.emptyBuilds')}</Muted>
                     )}
@@ -405,9 +412,10 @@ export default function PublicProfileView({ profile, skillsVersion, czVersion })
                     id="favourite-builds"
                     title={t('profile.sections.favouriteBuilds')}
                     count={sections.favouriteBuilds.length}
+                    keepMounted
                 >
                     {sections.favouriteBuilds.length > 0 ? (
-                        <BuildGrid builds={sections.favouriteBuilds} base={base} />
+                        <BuildGrid builds={sections.favouriteBuilds} base={base} eager />
                     ) : (
                         <Muted>{t('profile.emptyFavouriteBuilds')}</Muted>
                     )}
