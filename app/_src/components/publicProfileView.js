@@ -76,15 +76,33 @@ function LeaderboardSection({ data, t }) {
     );
 }
 
-function Section({ title, children, count = null }) {
+function SectionLabel({ title, count = null }) {
     return (
-        <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>
-                {title}
-                {count !== null && <span className={styles.sectionCount}>{count}</span>}
-            </h2>
-            {children}
-        </section>
+        <span className={styles.sectionLabel}>
+            <span className={styles.sectionTitle}>{title}</span>
+            {count !== null && <Badge>{count}</Badge>}
+        </span>
+    );
+}
+
+function DisclosureSection({ title, count = null, children }) {
+    return (
+        <details className={styles.section}>
+            <summary className={styles.sectionSummary}>
+                <SectionLabel title={title} count={count} />
+                <svg className={styles.chevron} width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                        d="M6 9l6 6 6-6"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                    />
+                </svg>
+            </summary>
+            <div className={styles.sectionBody}>{children}</div>
+        </details>
     );
 }
 
@@ -100,7 +118,7 @@ export default function PublicProfileView({ profile }) {
                     <Muted center>{t('profile.private')}</Muted>
                     {profile.isOwner && (
                         <Muted center>
-                            <Link href={`${base}/account`}>{t('profile.manage')}</Link>
+                            <Link href={`${base}/account/profile`}>{t('profile.manage')}</Link>
                         </Muted>
                     )}
                 </div>
@@ -109,13 +127,51 @@ export default function PublicProfileView({ profile }) {
     }
 
     const sections = profile.sections || {};
+    const featuredBuilds = profile.featuredBuilds || [];
     const hasAny =
-        (profile.featuredBuilds && profile.featuredBuilds.length > 0) ||
+        featuredBuilds.length > 0 ||
         (sections.publicBuilds && sections.publicBuilds.length > 0) ||
         (sections.favouriteBuilds && sections.favouriteBuilds.length > 0) ||
         (sections.customItems && sections.customItems.length > 0) ||
         (sections.decks && sections.decks.length > 0) ||
         (sections.leaderboards && sections.leaderboards.boards && sections.leaderboards.boards.length > 0);
+
+    const overview = [];
+    if (sections.publicBuilds !== null && sections.publicBuilds !== undefined) {
+        overview.push({
+            key: 'publicBuilds',
+            label: t('profile.sections.publicBuilds'),
+            value: sections.publicBuilds.length,
+        });
+    }
+    if (sections.favouriteBuilds !== null && sections.favouriteBuilds !== undefined) {
+        overview.push({
+            key: 'favouriteBuilds',
+            label: t('profile.sections.favouriteBuilds'),
+            value: sections.favouriteBuilds.length,
+        });
+    }
+    if (sections.customItems !== null && sections.customItems !== undefined) {
+        overview.push({
+            key: 'customItems',
+            label: t('profile.sections.customItems'),
+            value: sections.customItems.length,
+        });
+    }
+    if (sections.decks !== null && sections.decks !== undefined) {
+        overview.push({
+            key: 'decks',
+            label: t('profile.sections.decks'),
+            value: sections.decks.length,
+        });
+    }
+    if (sections.leaderboards !== null && sections.leaderboards !== undefined) {
+        overview.push({
+            key: 'leaderboards',
+            label: t('profile.sections.leaderboards'),
+            value: (sections.leaderboards.boards || []).length,
+        });
+    }
 
     return (
         <Page variant="medium" className={styles.profilePage}>
@@ -132,7 +188,7 @@ export default function PublicProfileView({ profile }) {
                     {profile.isOwner && (
                         <div className={styles.ownerRow}>
                             <Badge variant="accent">{t('profile.isYou')}</Badge>
-                            <Link href={`${base}/account`} className={styles.manageLink}>
+                            <Link href={`${base}/account/profile`} className={styles.manageLink}>
                                 {t('profile.manage')}
                             </Link>
                         </div>
@@ -146,8 +202,8 @@ export default function PublicProfileView({ profile }) {
                                             className={styles.minecraftAvatar}
                                             src={account.avatar}
                                             alt=""
-                                            width="28"
-                                            height="28"
+                                            width="24"
+                                            height="24"
                                         />
                                     )}
                                     <span>{account.name || account.uuid}</span>
@@ -160,36 +216,53 @@ export default function PublicProfileView({ profile }) {
                 </div>
             </header>
 
+            {overview.length > 0 && (
+                <div className={styles.overview}>
+                    {overview.map((item) => (
+                        <div key={item.key} className={styles.overviewItem}>
+                            <span className={styles.overviewValue}>{Number(item.value).toLocaleString()}</span>
+                            <span className={styles.overviewLabel}>{item.label}</span>
+                        </div>
+                    ))}
+                </div>
+            )}
+
             {!hasAny && <Muted center>{t('profile.empty')}</Muted>}
 
-            {profile.featuredBuilds && profile.featuredBuilds.length > 0 && (
-                <Section title={t('profile.sections.featured')}>
-                    <BuildGrid builds={profile.featuredBuilds} base={base} />
-                </Section>
+            {featuredBuilds.length > 0 && (
+                <section className={styles.featuredSection}>
+                    <div className={styles.featuredHeading}>
+                        <SectionLabel title={t('profile.sections.featured')} count={featuredBuilds.length} />
+                    </div>
+                    <BuildGrid builds={featuredBuilds} base={base} />
+                </section>
             )}
 
             {sections.publicBuilds !== null && sections.publicBuilds !== undefined && (
-                <Section title={t('profile.sections.publicBuilds')} count={sections.publicBuilds.length}>
+                <DisclosureSection title={t('profile.sections.publicBuilds')} count={sections.publicBuilds.length}>
                     {sections.publicBuilds.length > 0 ? (
                         <BuildGrid builds={sections.publicBuilds} base={base} />
                     ) : (
                         <Muted>{t('profile.emptyBuilds')}</Muted>
                     )}
-                </Section>
+                </DisclosureSection>
             )}
 
             {sections.favouriteBuilds !== null && sections.favouriteBuilds !== undefined && (
-                <Section title={t('profile.sections.favouriteBuilds')} count={sections.favouriteBuilds.length}>
+                <DisclosureSection
+                    title={t('profile.sections.favouriteBuilds')}
+                    count={sections.favouriteBuilds.length}
+                >
                     {sections.favouriteBuilds.length > 0 ? (
                         <BuildGrid builds={sections.favouriteBuilds} base={base} />
                     ) : (
                         <Muted>{t('profile.emptyFavouriteBuilds')}</Muted>
                     )}
-                </Section>
+                </DisclosureSection>
             )}
 
             {sections.customItems !== null && sections.customItems !== undefined && (
-                <Section title={t('profile.sections.customItems')} count={sections.customItems.length}>
+                <DisclosureSection title={t('profile.sections.customItems')} count={sections.customItems.length}>
                     {sections.customItems.length > 0 ? (
                         <div className={styles.customItemGrid}>
                             {sections.customItems.map((item) => (
@@ -204,11 +277,11 @@ export default function PublicProfileView({ profile }) {
                     ) : (
                         <Muted>{t('profile.emptyCustomItems')}</Muted>
                     )}
-                </Section>
+                </DisclosureSection>
             )}
 
             {sections.decks !== null && sections.decks !== undefined && (
-                <Section title={t('profile.sections.decks')} count={sections.decks.length}>
+                <DisclosureSection title={t('profile.sections.decks')} count={sections.decks.length}>
                     {sections.decks.length > 0 ? (
                         <ul className={styles.deckList}>
                             {sections.decks.map((deck) => (
@@ -226,13 +299,16 @@ export default function PublicProfileView({ profile }) {
                     ) : (
                         <Muted>{t('profile.emptyDecks')}</Muted>
                     )}
-                </Section>
+                </DisclosureSection>
             )}
 
             {sections.leaderboards !== null && sections.leaderboards !== undefined && (
-                <Section title={t('profile.sections.leaderboards')}>
+                <DisclosureSection
+                    title={t('profile.sections.leaderboards')}
+                    count={(sections.leaderboards.boards || []).length}
+                >
                     <LeaderboardSection data={sections.leaderboards} t={t} />
-                </Section>
+                </DisclosureSection>
             )}
         </Page>
     );
