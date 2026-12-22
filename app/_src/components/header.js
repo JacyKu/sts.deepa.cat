@@ -226,7 +226,7 @@ export function AccountChip({ session }) {
     const setUser = session?.setUser;
     const base = getStsBase();
     const pathname = usePathname();
-    const profileLinks = [base + '/account/profile', base + '/account', base + '/settings'];
+    const profileLinks = [base + '/account/profile', base + '/account'];
     const activeProfileHref = activeHrefFor(
         profileLinks.map((href) => ({ href })),
         pathname
@@ -383,14 +383,6 @@ export function AccountChip({ session }) {
                                     >
                                         <span>{t('profile.tab')}</span>
                                         <span className={styles.navTag}>{t('header.new')}</span>
-                                    </Link>
-                                    <Link
-                                        className={profileItemClass(base + '/settings')}
-                                        href={base + '/settings'}
-                                        aria-current={activeProfileHref === base + '/settings' ? 'page' : undefined}
-                                        onClick={() => setOpen(false)}
-                                    >
-                                        {t('header.siteSettings')}
                                     </Link>
                                     <button
                                         type="button"
@@ -874,7 +866,7 @@ export default function Header() {
     const session = useSessionState();
     const t = useTranslation();
     const pathname = usePathname();
-    const activeSettingsHref = activeHrefFor([{ href: '/moderation' }], pathname);
+    const activeSettingsHref = activeHrefFor([{ href: '/settings' }, { href: '/moderation' }], pathname);
 
     function toggleAnonymize(event) {
         const next = Boolean(event.target.checked);
@@ -1211,9 +1203,19 @@ export default function Header() {
                                         className={`${searchStyles.toggleLabel} ${styles.loreToggle}`}
                                     />
                                 </div>
-                                {session.user && session.user.isModerator && (
-                                    <div className={`${styles.navSection} ${styles.navSectionLinks}`}>
-                                        <p className={styles.navSectionHeading}>{t('header.quickSettings.site')}</p>
+                                <div className={`${styles.navSection} ${styles.navSectionLinks}`}>
+                                    <p className={styles.navSectionHeading}>{t('header.quickSettings.site')}</p>
+                                    <Link
+                                        className={`${styles.navMenuItem}${
+                                            activeSettingsHref === '/settings' ? ` ${styles.navMenuItemActive}` : ''
+                                        }`}
+                                        href="/settings"
+                                        aria-current={activeSettingsHref === '/settings' ? 'page' : undefined}
+                                        onClick={closeMenu}
+                                    >
+                                        {t('header.siteSettings')}
+                                    </Link>
+                                    {session.user && session.user.isModerator && (
                                         <Link
                                             className={`${styles.navMenuItem}${
                                                 activeSettingsHref === '/moderation'
@@ -1226,8 +1228,8 @@ export default function Header() {
                                         >
                                             {t('moderation.title')}
                                         </Link>
-                                    </div>
-                                )}
+                                    )}
+                                </div>
                             </div>
                         </>,
                         document.body
