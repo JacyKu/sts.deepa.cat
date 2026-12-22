@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDiscordUser } from '../../../../../lib/session';
-import { sanctionBlock } from '../../../../../lib/moderation';
+import { isModerator, sanctionBlock } from '../../../../../lib/moderation';
 import { limitRequest } from '../../../../../lib/rate-limit';
 import { createProfile, deleteProfile, getOwnProfileData, updateProfile } from '../../../../../lib/profiles';
 
@@ -18,10 +18,14 @@ function profileError(error) {
     return NextResponse.json({ error }, { status: ERROR_STATUS[error] || 400 });
 }
 
+function profileData(user) {
+    return getOwnProfileData(user.id, { allowShortName: isModerator(user.id) });
+}
+
 export async function GET() {
     const user = await getDiscordUser();
     if (!user) return NextResponse.json({ error: 'not authenticated' }, { status: 401 });
-    return NextResponse.json(getOwnProfileData(user.id));
+    return NextResponse.json(profileData(user));
 }
 
 export async function POST(request) {
@@ -39,9 +43,11 @@ export async function POST(request) {
     });
     if (limited) return limited;
     const body = await request.json().catch(() => null);
-    const result = createProfile(user.id, body && body.name);
+    const result = createProfile(user.id, body && body.name, {
+        allowShortName: isModerator(user.id),
+    });
     if (result.error) return profileError(result.error);
-    return NextResponse.json({ ...getOwnProfileData(user.id), profile: result.profile });
+    return NextResponse.json({ ...profileData(user), profile: result.profile });
 }
 
 export async function PATCH(request) {
@@ -62,9 +68,9 @@ export async function PATCH(request) {
     if (!body || typeof body !== 'object') {
         return NextResponse.json({ error: 'invalid body' }, { status: 400 });
     }
-    const result = updateProfile(user.id, body);
+    const result = updateProfile(user.id, body, { allowShortName: isModerator(user.id) });
     if (result.error) return profileError(result.error);
-    return NextResponse.json({ ...getOwnProfileData(user.id), profile: result.profile });
+    return NextResponse.json({ ...profileData(user), profile: result.profile });
 }
 
 export async function DELETE(request) {
@@ -83,5 +89,5 @@ export async function DELETE(request) {
     if (limited) return limited;
     const result = deleteProfile(user.id);
     if (result.error) return profileError(result.error);
-    return NextResponse.json({ ...getOwnProfileData(user.id), ok: true });
+    return NextResponse.json({ ...profileData(user), ok: true });
 }

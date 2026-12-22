@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDiscordUser } from '../../../../../../lib/session';
-import { sanctionBlock } from '../../../../../../lib/moderation';
+import { isModerator, sanctionBlock } from '../../../../../../lib/moderation';
 import { limitRequest } from '../../../../../../lib/rate-limit';
 import { getOwnProfileData, restoreProfile } from '../../../../../../lib/profiles';
 
@@ -27,5 +27,9 @@ export async function POST(request) {
     if (result.error) {
         return NextResponse.json({ error: result.error }, { status: 404 });
     }
-    return NextResponse.json({ ...getOwnProfileData(user.id), ok: true, profile: result.profile });
+    return NextResponse.json({
+        ...getOwnProfileData(user.id, { allowShortName: isModerator(user.id) }),
+        ok: true,
+        profile: result.profile,
+    });
 }

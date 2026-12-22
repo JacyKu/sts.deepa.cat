@@ -94,8 +94,13 @@ export default function AccountProfileSection() {
         };
     }, []);
 
+    const minName = (data && data.nameMinLength) || 3;
+    const maxName = (data && data.nameMaxLength) || MAX_NAME;
+    const namePlaceholder = t('profile.account.namePlaceholder').replace('{min}', String(minName));
+    const nameInvalid = t('profile.account.nameInvalid').replace('{min}', String(minName));
+
     function errorMessage(code, fallback) {
-        if (code === 'invalid_name') return t('profile.account.nameInvalid');
+        if (code === 'invalid_name') return nameInvalid;
         if (code === 'name_taken') return t('profile.account.nameTaken');
         if (code === 'already_exists') return t('profile.account.alreadyExists');
         if (code === 'invalid_featured_build') return t('profile.account.featuredInvalid');
@@ -276,9 +281,9 @@ export default function AccountProfileSection() {
                         <span>{t('profile.account.nameLabel')}</span>
                         <Input
                             value={draft.name}
-                            maxLength={MAX_NAME}
+                            maxLength={maxName}
                             onChange={(event) => setFlag('name', event.target.value)}
-                            placeholder={t('profile.account.namePlaceholder')}
+                            placeholder={namePlaceholder}
                             aria-label={t('profile.account.nameLabel')}
                         />
                     </label>
@@ -306,9 +311,9 @@ export default function AccountProfileSection() {
                         <span>{t('profile.account.nameLabel')}</span>
                         <Input
                             value={draft.name}
-                            maxLength={MAX_NAME}
+                            maxLength={maxName}
                             onChange={(event) => setFlag('name', event.target.value)}
-                            placeholder={t('profile.account.namePlaceholder')}
+                            placeholder={namePlaceholder}
                             aria-label={t('profile.account.nameLabel')}
                         />
                     </label>
