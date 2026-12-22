@@ -50,6 +50,7 @@ function UsersPanel({ t, moderatorId }) {
     const [moderators, setModerators] = React.useState(null);
     const [modBusyId, setModBusyId] = React.useState(null);
     const [specialBusyId, setSpecialBusyId] = React.useState(null);
+    const [contributorBusyId, setContributorBusyId] = React.useState(null);
 
     const loadModerators = React.useCallback(() => {
         fetch('/api/v2/moderation/moderators')
@@ -117,6 +118,24 @@ function UsersPanel({ t, moderatorId }) {
             setError(t('moderation.error'));
         } finally {
             setSpecialBusyId(null);
+        }
+    }
+
+    async function changeContributor(id, contributor) {
+        setContributorBusyId(id);
+        setError(null);
+        try {
+            const response = await fetch(`/api/v2/moderation/users/${encodeURIComponent(id)}/contributor`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contributor }),
+            });
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            load(query, page);
+        } catch (e) {
+            setError(t('moderation.error'));
+        } finally {
+            setContributorBusyId(null);
         }
     }
 
@@ -202,6 +221,11 @@ function UsersPanel({ t, moderatorId }) {
                                     {row.profile_special === 1 ? (
                                         <Badge variant="special" className={styles.badgeMod}>
                                             {t('moderation.users.special')}
+                                        </Badge>
+                                    ) : null}
+                                    {row.profile_contributor === 1 ? (
+                                        <Badge variant="contributor" className={styles.badgeMod}>
+                                            {t('moderation.users.contributor')}
                                         </Badge>
                                     ) : null}
                                 </span>
@@ -291,14 +315,24 @@ function UsersPanel({ t, moderatorId }) {
                                         </Button>
                                     )}
                                     {row.profile_id && (
-                                        <Button
-                                            onClick={() => changeSpecial(row.id, row.profile_special !== 1)}
-                                            disabled={busy || specialBusyId === row.id}
-                                        >
-                                            {row.profile_special === 1
-                                                ? t('moderation.users.removeSpecial')
-                                                : t('moderation.users.giveSpecial')}
-                                        </Button>
+                                        <>
+                                            <Button
+                                                onClick={() => changeSpecial(row.id, row.profile_special !== 1)}
+                                                disabled={busy || specialBusyId === row.id}
+                                            >
+                                                {row.profile_special === 1
+                                                    ? t('moderation.users.removeSpecial')
+                                                    : t('moderation.users.giveSpecial')}
+                                            </Button>
+                                            <Button
+                                                onClick={() => changeContributor(row.id, row.profile_contributor !== 1)}
+                                                disabled={busy || contributorBusyId === row.id}
+                                            >
+                                                {row.profile_contributor === 1
+                                                    ? t('moderation.users.removeContributor')
+                                                    : t('moderation.users.giveContributor')}
+                                            </Button>
+                                        </>
                                     )}
                                     {moderators !== null &&
                                         (moderatorMap.has(row.id) ? (

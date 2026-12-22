@@ -344,6 +344,7 @@ export default function PublicProfileView({ profile, skillsVersion, czVersion })
                             <Badge variant="success">{t('profile.badgeModerator')}</Badge>
                         )}
                         {profile.isSpecial && <Badge variant="special">{t('profile.badgeSpecial')}</Badge>}
+                        {profile.isContributor && <Badge variant="contributor">{t('profile.badgeContributor')}</Badge>}
                         {profile.isOwner && (
                             <div className={styles.ownerRow}>
                                 <Badge variant="accent">{t('profile.isYou')}</Badge>

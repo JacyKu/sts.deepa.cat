@@ -112,7 +112,9 @@ export function Badge({ variant = 'neutral', className = '', children, ...rest }
                     ? styles.badgeOwner
                     : variant === 'special'
                       ? styles.badgeSpecial
-                      : '';
+                      : variant === 'contributor'
+                        ? styles.badgeContributor
+                        : '';
     return (
         <span className={cx(styles.badge, variantClass, className)} {...rest}>
             {children}

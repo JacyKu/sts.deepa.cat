@@ -285,6 +285,12 @@
     color: #38bdf8;
 }
 
+.badgeContributor {
+    border-color: rgba(251, 146, 60, 0.55);
+    background: rgba(251, 146, 60, 0.14);
+    color: #fb923c;
+}
+
 .tabs {
     display: flex;
     flex-wrap: wrap;
