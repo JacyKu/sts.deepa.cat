@@ -17,6 +17,7 @@ function emptyDraft() {
         showPublicBuilds: true,
         showDecks: true,
         showCustomItems: true,
+        showMinecraft: true,
         featuredBuilds: [],
     };
 }
@@ -31,6 +32,7 @@ function draftFromProfile(profile) {
         showPublicBuilds: profile.showPublicBuilds !== false,
         showDecks: profile.showDecks !== false,
         showCustomItems: profile.showCustomItems !== false,
+        showMinecraft: profile.showMinecraft !== false,
         featuredBuilds: Array.isArray(profile.featuredBuilds) ? profile.featuredBuilds : [],
     };
 }
@@ -157,6 +159,7 @@ export default function AccountProfileSection() {
                     showPublicBuilds: draft.showPublicBuilds,
                     showDecks: draft.showDecks,
                     showCustomItems: draft.showCustomItems,
+                    showMinecraft: draft.showMinecraft,
                     featuredBuilds: draft.featuredBuilds,
                 }),
             }),
@@ -249,6 +252,7 @@ export default function AccountProfileSection() {
         ['showPublicBuilds', 'profile.account.showPublicBuilds'],
         ['showDecks', 'profile.account.showDecks'],
         ['showCustomItems', 'profile.account.showCustomItems'],
+        ['showMinecraft', 'profile.account.showMinecraft'],
     ];
 
     return (

@@ -199,26 +199,28 @@ export default function PublicProfileView({ profile }) {
                             </Link>
                         </div>
                     )}
-                    {profile.minecraft && profile.minecraft.length > 0 ? (
-                        <ul className={styles.minecraftList}>
-                            {profile.minecraft.map((account) => (
-                                <li key={account.uuid} className={styles.minecraftItem}>
-                                    {account.avatar && (
-                                        <img
-                                            className={styles.minecraftAvatar}
-                                            src={account.avatar}
-                                            alt=""
-                                            width="24"
-                                            height="24"
-                                        />
-                                    )}
-                                    <span>{account.name || account.uuid}</span>
-                                </li>
-                            ))}
-                        </ul>
-                    ) : (
-                        <Muted>{t('profile.noMinecraft')}</Muted>
-                    )}
+                    {profile.minecraft !== null && profile.minecraft !== undefined ? (
+                        profile.minecraft.length > 0 ? (
+                            <ul className={styles.minecraftList}>
+                                {profile.minecraft.map((account) => (
+                                    <li key={account.uuid} className={styles.minecraftItem}>
+                                        {account.avatar && (
+                                            <img
+                                                className={styles.minecraftAvatar}
+                                                src={account.avatar}
+                                                alt=""
+                                                width="24"
+                                                height="24"
+                                            />
+                                        )}
+                                        <span>{account.name || account.uuid}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <Muted>{t('profile.noMinecraft')}</Muted>
+                        )
+                    ) : null}
                 </div>
             </header>
 

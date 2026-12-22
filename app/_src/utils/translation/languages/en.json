@@ -1461,6 +1461,7 @@
     "profile.account.showPublicBuilds": "Public builds",
     "profile.account.showDecks": "Runestone decks",
     "profile.account.showCustomItems": "Custom items",
+    "profile.account.showMinecraft": "Minecraft profile",
     "profile.account.featuredHint": "Pick up to {count} of your own public builds or favourited public builds to feature at the top of your profile.",
     "profile.account.featuredInvalid": "Featured builds must be public builds you own or have favourited.",
     "profile.account.featuredLabel": "Featured builds",
