@@ -1457,7 +1457,7 @@
     "profile.private": "This profile is private.",
     "profile.manage": "Manage your profile",
     "profile.isYou": "This is you",
-    "profile.badgeOwner": "Owner",
+    "profile.badgeOwner": "Developer",
     "profile.badgeModerator": "Moderator",
     "profile.badgeSpecial": "Special",
     "profile.created": "Created {date}",
