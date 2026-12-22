@@ -381,7 +381,8 @@ export function AccountChip({ session }) {
                                         }
                                         onClick={() => setOpen(false)}
                                     >
-                                        {t('profile.tab')}
+                                        <span>{t('profile.tab')}</span>
+                                        <span className={styles.navTag}>{t('header.new')}</span>
                                     </Link>
                                     <Link
                                         className={profileItemClass(base + '/settings')}
