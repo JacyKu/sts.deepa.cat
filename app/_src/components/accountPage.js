@@ -20,6 +20,7 @@ const MAX_UPLOADED_AVATARS = 3;
 export default function AccountPage() {
     const t = useTranslation();
     const session = useSessionState();
+    const avatarSource = (session.user && session.user.avatarSource) || 'discord';
     const [links, setLinks] = React.useState([]);
     const [loaded, setLoaded] = React.useState(false);
     const [error, setError] = React.useState(null);
@@ -382,11 +383,11 @@ export default function AccountPage() {
                         <button
                             type="button"
                             className={`${styles.avatarChoice}${
-                                session.user.avatarSource !== 'minecraft' ? ` ${styles.avatarChoiceActive}` : ''
+                                avatarSource === 'discord' ? ` ${styles.avatarChoiceActive}` : ''
                             }`}
                             onClick={() => chooseAvatar('discord')}
                             disabled={savingAvatar}
-                            aria-pressed={session.user.avatarSource !== 'minecraft'}
+                            aria-pressed={avatarSource === 'discord'}
                         >
                             {session.user.discordAvatarUrl ? (
                                 <img src={session.user.discordAvatarUrl} alt="" width="48" height="48" />
@@ -398,11 +399,11 @@ export default function AccountPage() {
                         <button
                             type="button"
                             className={`${styles.avatarChoice}${
-                                session.user.avatarSource === 'minecraft' ? ` ${styles.avatarChoiceActive}` : ''
+                                avatarSource === 'minecraft' ? ` ${styles.avatarChoiceActive}` : ''
                             }`}
                             onClick={() => chooseAvatar('minecraft')}
                             disabled={savingAvatar || !session.user.minecraftAvatarUrl}
-                            aria-pressed={session.user.avatarSource === 'minecraft'}
+                            aria-pressed={avatarSource === 'minecraft'}
                         >
                             {session.user.minecraftAvatarUrl ? (
                                 <img
@@ -419,7 +420,7 @@ export default function AccountPage() {
                         </button>
                         {(session.user.uploadedAvatars || []).map((avatar) => {
                             const source = `upload:${avatar.id}`;
-                            const active = session.user.avatarSource === source;
+                            const active = avatarSource === source;
                             return (
                                 <div key={avatar.id} className={styles.avatarChoiceWrap}>
                                     <button

@@ -140,7 +140,7 @@ function resolveAuthorAvatarUrl(userId, avatar, origin) {
         }
     }
     if (avatar.startsWith('/') && !avatar.startsWith('//')) return origin ? origin + avatar : null;
-    return userId ? `https://cdn.discordapp.com/avatars/${userId}/${avatar}.png?size=128&format=png` : null;
+    return userId ? `https://cdn.discordapp.com/avatars/${userId}/${avatar}.png?size=256&format=png` : null;
 }
 
 async function getAvatarDataUrl(url) {

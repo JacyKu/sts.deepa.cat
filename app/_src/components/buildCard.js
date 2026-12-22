@@ -23,6 +23,7 @@ import Enchants from './items/enchants';
 import CharmFormatter from '../utils/items/charmFormatter';
 import { useInView } from './inView';
 import { useTranslation } from './useTranslation';
+import { resolveAvatarUrl } from '../utils/avatarUrl';
 
 let spriteClassNames = null;
 function collectSpriteClassNames() {
@@ -309,10 +310,7 @@ function BuildCard({ build, user, base, onToggleFavourite, onAddCompare, compare
     // Author avatars are usually a Discord CDN hash, but accounts that picked
     // their Minecraft head as profile picture store a (relative) image URL.
     function avatarUrl(id, avatar) {
-        if (!avatar) return null;
-        if (avatar.startsWith('http') || avatar.startsWith('/')) return avatar;
-        if (!id) return null;
-        return `https://cdn.discordapp.com/avatars/${id}/${avatar}.png?size=64`;
+        return resolveAvatarUrl(id, avatar);
     }
 
     function toggleFavourite(event) {
@@ -522,10 +520,10 @@ function BuildCard({ build, user, base, onToggleFavourite, onAddCompare, compare
                             <span className={styles.previewLowRes} aria-hidden="true" />
                         ) : cls ? (
                             <span
-                        className={`${styles.previewSprite} ${cls}`}
-                        style={getSpriteStyle(cls)}
-                        aria-hidden="true"
-                    />
+                                className={`${styles.previewSprite} ${cls}`}
+                                style={getSpriteStyle(cls)}
+                                aria-hidden="true"
+                            />
                         ) : null}
                     </span>
                     <span className={styles.previewInfo}>
@@ -593,10 +591,10 @@ function BuildCard({ build, user, base, onToggleFavourite, onAddCompare, compare
                             <span className={styles.stripLowRes} aria-hidden="true" />
                         ) : cls ? (
                             <span
-                        className={`${styles.previewSprite} ${cls}`}
-                        style={getSpriteStyle(cls)}
-                        aria-hidden="true"
-                    />
+                                className={`${styles.previewSprite} ${cls}`}
+                                style={getSpriteStyle(cls)}
+                                aria-hidden="true"
+                            />
                         ) : null}
                     </span>
                     <span className={`${styles.itemStripLabel}${isCustom ? ` ${styles.customItem}` : ''}`}>

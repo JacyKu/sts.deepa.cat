@@ -11,6 +11,7 @@ import { getSpriteStyle } from '../../utils/items/spritePositions';
 import { useItemSpriteMap } from '../useItemSpriteMap';
 import { getMinecraftTextureKey } from '../../utils/items/minecraftFallback';
 import { useTranslation } from '../useTranslation';
+import { resolveAvatarUrl } from '../../utils/avatarUrl';
 
 // Custom items store a spritesheet token; if a later spritesheet import
 // dropped it, fall back to the item's name mapping / base texture so the
@@ -32,11 +33,9 @@ function useIconClass(item) {
 }
 
 function avatarSrc(item) {
-    if (!item.authorAvatar) return null;
     // Accounts that picked their Minecraft head as profile picture store a
     // (relative) image URL; otherwise it is a Discord avatar hash.
-    if (item.authorAvatar.startsWith('http') || item.authorAvatar.startsWith('/')) return item.authorAvatar;
-    return `https://cdn.discordapp.com/avatars/${item.userId}/${item.authorAvatar}.png?size=64`;
+    return resolveAvatarUrl(item.userId, item.authorAvatar);
 }
 
 // The standard custom item card, shared by the My Items list, the share view
