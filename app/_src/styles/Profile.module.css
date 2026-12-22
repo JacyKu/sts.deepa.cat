@@ -287,6 +287,21 @@
     width: 100%;
 }
 
+.leaderPlayer {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    width: 100%;
+}
+
+.leaderPlayerName {
+    margin: 0;
+}
+
+.leaderPlayerName strong {
+    color: var(--text-1);
+}
+
 .leaderGroup {
     display: flex;
     flex-direction: column;

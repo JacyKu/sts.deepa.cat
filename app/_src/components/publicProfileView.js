@@ -24,54 +24,75 @@ function BuildGrid({ builds, base }) {
     );
 }
 
+function leaderboardPlayers(data) {
+    if (!data) return [];
+    if (Array.isArray(data.players) && data.players.length > 0) return data.players;
+    if (data.playerName) return [{ playerName: data.playerName, boards: data.boards || [] }];
+    return [];
+}
+
+function leaderboardBoardCount(data) {
+    return leaderboardPlayers(data).reduce(
+        (sum, player) => sum + (Array.isArray(player.boards) ? player.boards.length : 0),
+        0
+    );
+}
+
 function LeaderboardSection({ data, t }) {
-    const groups = new Map();
-    for (const board of data.boards || []) {
-        const category = formatCategory(board.category || t('leaderboards.other'));
-        if (!groups.has(category)) groups.set(category, []);
-        groups.get(category).push(board);
-    }
-    if (!data.playerName) {
-        return <Muted>{t('profile.noLeaderboards')}</Muted>;
-    }
-    if (groups.size === 0) {
+    const players = leaderboardPlayers(data).filter((player) => (player.boards || []).length > 0);
+    if (players.length === 0) {
         return <Muted>{t('profile.noLeaderboards')}</Muted>;
     }
     return (
         <div className={styles.leaderGroups}>
-            {[...groups.entries()].map(([category, boards]) => (
-                <section key={category} className={styles.leaderGroup}>
-                    <h3 className={styles.leaderTitle}>{category}</h3>
-                    <TableWrap>
-                        <Table>
-                            <thead>
-                                <tr>
-                                    <Th>{t('leaderboards.players.board')}</Th>
-                                    <Th align="right">{t('leaderboards.rank')}</Th>
-                                    <Th align="right">{t('leaderboards.score')}</Th>
-                                    <Th align="right">{t('leaderboards.players.totalPlayers')}</Th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {boards.map((board) => (
-                                    <tr key={board.objective}>
-                                        <Td>
-                                            <Link
-                                                href={`${getStsBase()}/leaderboards?board=${encodeURIComponent(board.objective)}`}
-                                            >
-                                                {board.displayName || board.objective}
-                                            </Link>
-                                        </Td>
-                                        <Td align="right">{Number(board.rank).toLocaleString()}</Td>
-                                        <Td align="right">{Number(board.score).toLocaleString()}</Td>
-                                        <Td align="right">{Number(board.total).toLocaleString()}</Td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </Table>
-                    </TableWrap>
-                </section>
-            ))}
+            {players.map((player) => {
+                const groups = new Map();
+                for (const board of player.boards || []) {
+                    const category = formatCategory(board.category || t('leaderboards.other'));
+                    if (!groups.has(category)) groups.set(category, []);
+                    groups.get(category).push(board);
+                }
+                return (
+                    <div key={player.playerName} className={styles.leaderPlayer}>
+                        <Muted className={styles.leaderPlayerName}>
+                            {t('profile.leaderboardPlayer')}: <strong>{player.playerName}</strong>
+                        </Muted>
+                        {[...groups.entries()].map(([category, boards]) => (
+                            <section key={category} className={styles.leaderGroup}>
+                                <h3 className={styles.leaderTitle}>{category}</h3>
+                                <TableWrap>
+                                    <Table>
+                                        <thead>
+                                            <tr>
+                                                <Th>{t('leaderboards.players.board')}</Th>
+                                                <Th align="right">{t('leaderboards.rank')}</Th>
+                                                <Th align="right">{t('leaderboards.score')}</Th>
+                                                <Th align="right">{t('leaderboards.players.totalPlayers')}</Th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {boards.map((board) => (
+                                                <tr key={board.objective}>
+                                                    <Td>
+                                                        <Link
+                                                            href={`${getStsBase()}/leaderboards?board=${encodeURIComponent(board.objective)}`}
+                                                        >
+                                                            {board.displayName || board.objective}
+                                                        </Link>
+                                                    </Td>
+                                                    <Td align="right">{Number(board.rank).toLocaleString()}</Td>
+                                                    <Td align="right">{Number(board.score).toLocaleString()}</Td>
+                                                    <Td align="right">{Number(board.total).toLocaleString()}</Td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </Table>
+                                </TableWrap>
+                            </section>
+                        ))}
+                    </div>
+                );
+            })}
         </div>
     );
 }
@@ -152,7 +173,7 @@ export default function PublicProfileView({ profile }) {
         (sections.favouriteBuilds && sections.favouriteBuilds.length > 0) ||
         (sections.customItems && sections.customItems.length > 0) ||
         (sections.decks && sections.decks.length > 0) ||
-        (sections.leaderboards && sections.leaderboards.boards && sections.leaderboards.boards.length > 0);
+        leaderboardBoardCount(sections.leaderboards) > 0;
 
     const overview = [];
     if (sections.publicBuilds !== null && sections.publicBuilds !== undefined) {
@@ -187,7 +208,7 @@ export default function PublicProfileView({ profile }) {
         overview.push({
             key: 'leaderboards',
             label: t('profile.sections.leaderboards'),
-            value: (sections.leaderboards.boards || []).length,
+            value: leaderboardBoardCount(sections.leaderboards),
         });
     }
 
@@ -218,28 +239,24 @@ export default function PublicProfileView({ profile }) {
                             </div>
                         )}
                     </div>
-                    {profile.minecraft !== null && profile.minecraft !== undefined ? (
-                        profile.minecraft.length > 0 ? (
-                            <ul className={styles.minecraftList}>
-                                {profile.minecraft.map((account) => (
-                                    <li key={account.uuid} className={styles.minecraftItem}>
-                                        {account.avatar && (
-                                            <img
-                                                className={styles.minecraftAvatar}
-                                                src={account.avatar}
-                                                alt=""
-                                                width="24"
-                                                height="24"
-                                            />
-                                        )}
-                                        <span>{account.name || account.uuid}</span>
-                                    </li>
-                                ))}
-                            </ul>
-                        ) : (
-                            <Muted>{t('profile.noMinecraft')}</Muted>
-                        )
-                    ) : null}
+                    {Array.isArray(profile.minecraft) && profile.minecraft.length > 0 && (
+                        <ul className={styles.minecraftList}>
+                            {profile.minecraft.map((account) => (
+                                <li key={account.uuid} className={styles.minecraftItem}>
+                                    {account.avatar && (
+                                        <img
+                                            className={styles.minecraftAvatar}
+                                            src={account.avatar}
+                                            alt=""
+                                            width="24"
+                                            height="24"
+                                        />
+                                    )}
+                                    <span>{account.name || account.uuid}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
                 </div>
                 {(otherNames.length > 0 || profile.createdAt) && (
                     <div className={styles.headerSide}>
@@ -358,7 +375,7 @@ export default function PublicProfileView({ profile }) {
                 <ProfileDropdown
                     id="leaderboards"
                     title={t('profile.sections.leaderboards')}
-                    count={(sections.leaderboards.boards || []).length}
+                    count={leaderboardBoardCount(sections.leaderboards)}
                 >
                     <LeaderboardSection data={sections.leaderboards} t={t} />
                 </ProfileDropdown>

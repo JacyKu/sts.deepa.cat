@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import styles from '../styles/Account.module.css';
 import { useTranslation } from './useTranslation';
 import { getStsBase } from '../utils/base';
@@ -92,6 +93,7 @@ async function apiRequest(url, options) {
     if (!response.ok) {
         const error = new Error((body && body.error) || 'HTTP ' + response.status);
         error.code = body && body.error;
+        if (body && body.limit) error.limit = body.limit;
         throw error;
     }
     return body || {};
@@ -110,6 +112,10 @@ export default function AccountProfileSection() {
     const [copied, setCopied] = React.useState(false);
     const [featuredSource, setFeaturedSource] = React.useState('own');
     const [featuredSearch, setFeaturedSearch] = React.useState('');
+    const [playerClaimName, setPlayerClaimName] = React.useState('');
+    const [claimBusy, setClaimBusy] = React.useState(null);
+    const [claimError, setClaimError] = React.useState(null);
+    const [claimNotice, setClaimNotice] = React.useState(null);
     const activeRef = React.useRef(true);
 
     function storeData(next) {
@@ -306,27 +312,71 @@ export default function AccountProfileSection() {
         });
     }
 
-    if (loading && !data) {
-        return (
-            <Card as="section" className={styles.settingsCard}>
-                <h2 className={styles.cardTitle}>{t('profile.title')}</h2>
-                <Muted>{t('profile.account.loading')}</Muted>
-            </Card>
-        );
+    function playerClaimErrorMessage(code, fallback, limit) {
+        if (code === 'invalid_name') return t('profile.account.playerNameInvalid');
+        if (code === 'player_claimed') return t('profile.account.playerNameTaken');
+        if (code === 'claim_limit') {
+            return t('profile.account.playerClaimLimit').replace('{count}', String(limit || 1));
+        }
+        if (code === 'profile_required') return t('leaderboards.players.profileRequired');
+        return fallback;
     }
 
-    if (loadError && !data) {
-        return (
-            <Card as="section" className={styles.settingsCard}>
-                <h2 className={styles.cardTitle}>{t('profile.title')}</h2>
-                <ErrorText>{t('profile.account.loadError')}</ErrorText>
-                <div className={styles.profileActions}>
-                    <Button size="sm" onClick={load}>
-                        {t('profile.account.retry')}
-                    </Button>
-                </div>
-            </Card>
-        );
+    function applyPlayerClaims(claims) {
+        setData((current) => (current ? { ...current, playerClaims: Array.isArray(claims) ? claims : [] } : current));
+    }
+
+    function claimPlayer(event) {
+        if (event) event.preventDefault();
+        const name = playerClaimName.trim();
+        if (!name || claimBusy) return;
+        setClaimBusy('claim');
+        setClaimError(null);
+        setClaimNotice(null);
+        apiRequest('/api/v2/leaderboards/player/claims', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name }),
+        })
+            .then((next) => {
+                if (!activeRef.current) return;
+                applyPlayerClaims(next.claims);
+                setPlayerClaimName('');
+                setClaimNotice(t('profile.account.playerClaimed'));
+            })
+            .catch((error) => {
+                if (activeRef.current) {
+                    setClaimError(
+                        playerClaimErrorMessage(
+                            error && error.code,
+                            t('profile.account.playerClaimError'),
+                            error && error.limit
+                        )
+                    );
+                }
+            })
+            .finally(() => {
+                if (activeRef.current) setClaimBusy(null);
+            });
+    }
+
+    function unclaimPlayer(name) {
+        if (!name || claimBusy) return;
+        setClaimBusy(name);
+        setClaimError(null);
+        setClaimNotice(null);
+        apiRequest(`/api/v2/leaderboards/player/claims?name=${encodeURIComponent(name)}`, { method: 'DELETE' })
+            .then((next) => {
+                if (!activeRef.current) return;
+                applyPlayerClaims(next.claims);
+                setClaimNotice(t('profile.account.playerUnclaimed'));
+            })
+            .catch(() => {
+                if (activeRef.current) setClaimError(t('profile.account.playerUnclaimError'));
+            })
+            .finally(() => {
+                if (activeRef.current) setClaimBusy(null);
+            });
     }
 
     const profile = data && data.profile;
@@ -335,6 +385,9 @@ export default function AccountProfileSection() {
     const favouriteBuilds = (data && data.favouriteBuilds) || [];
     const featuredLimit = (data && data.featuredLimit) || 3;
     const nicknameLimit = (data && data.nicknameLimit) || 2;
+    const playerClaims = (data && data.playerClaims) || [];
+    const playerClaimLimit = (data && data.playerClaimLimit) || 1;
+    const playerClaimLimitReached = playerClaims.length >= playerClaimLimit;
     const currentNames = collectDraftNames(draft);
     const selectedDisplayName =
         currentNames.find(
@@ -371,9 +424,30 @@ export default function AccountProfileSection() {
         profile && JSON.stringify(normalizedDraft(draft)) !== JSON.stringify(normalizedDraft(draftFromProfile(profile)))
     );
     const displayNamePreview = selectedDisplayName || profile?.name || '';
-    const draftSlug = draft.name.trim() || profile?.name || '';
-    const profileUrlPreview = draftSlug ? `${base}/u/${encodeURIComponent(draftSlug)}` : '';
     const liveProfileUrl = profile ? `${base}/u/${encodeURIComponent(profile.name)}` : '';
+
+    if (loading && !data) {
+        return (
+            <Card as="section" className={styles.settingsCard}>
+                <h2 className={styles.cardTitle}>{t('profile.title')}</h2>
+                <Muted>{t('profile.account.loading')}</Muted>
+            </Card>
+        );
+    }
+
+    if (loadError && !data) {
+        return (
+            <Card as="section" className={styles.settingsCard}>
+                <h2 className={styles.cardTitle}>{t('profile.title')}</h2>
+                <ErrorText>{t('profile.account.loadError')}</ErrorText>
+                <div className={styles.profileActions}>
+                    <Button size="sm" onClick={load}>
+                        {t('profile.account.retry')}
+                    </Button>
+                </div>
+            </Card>
+        );
+    }
 
     if (!profile) {
         return (
@@ -410,18 +484,17 @@ export default function AccountProfileSection() {
                 {deleted && <Muted>{t('profile.account.createNewHint')}</Muted>}
                 <label className={styles.profileField}>
                     <span>{t('profile.account.nameLabel')}</span>
-                    <Input
-                        value={draft.name}
-                        maxLength={maxName}
-                        onChange={(event) => setFlag('name', event.target.value)}
-                        placeholder={namePlaceholder}
-                        aria-label={t('profile.account.nameLabel')}
-                    />
-                    {profileUrlPreview && (
-                        <Muted className={styles.profileFieldHint}>
-                            {t('profile.account.nameHint').replace('{url}', profileUrlPreview)}
-                        </Muted>
-                    )}
+                    <div className={styles.profileUrlInput}>
+                        <span className={styles.profileUrlPrefix}>{base}/u/</span>
+                        <Input
+                            className={styles.profileNameInput}
+                            value={draft.name}
+                            maxLength={maxName}
+                            onChange={(event) => setFlag('name', event.target.value)}
+                            placeholder={namePlaceholder}
+                            aria-label={t('profile.account.nameLabel')}
+                        />
+                    </div>
                 </label>
                 <div className={styles.profileActions}>
                     <Button
@@ -440,7 +513,6 @@ export default function AccountProfileSection() {
         <>
             <Card as="section" className={styles.settingsCard}>
                 <h2 className={styles.cardTitle}>{t('profile.account.overviewTitle')}</h2>
-                <Muted>{t('profile.account.overviewHint')}</Muted>
                 <div className={styles.profileOverview}>
                     <div className={styles.profileOverviewRow}>
                         <span className={styles.profileOverviewLabel}>{t('profile.account.profileUrlLabel')}</span>
@@ -483,16 +555,17 @@ export default function AccountProfileSection() {
                 <Muted>{t('profile.account.namesHint')}</Muted>
                 <label className={styles.profileField}>
                     <span>{t('profile.account.nameLabel')}</span>
-                    <Input
-                        value={draft.name}
-                        maxLength={maxName}
-                        onChange={(event) => setFlag('name', event.target.value)}
-                        placeholder={namePlaceholder}
-                        aria-label={t('profile.account.nameLabel')}
-                    />
-                    <Muted className={styles.profileFieldHint}>
-                        {t('profile.account.nameHint').replace('{url}', profileUrlPreview)}
-                    </Muted>
+                    <div className={styles.profileUrlInput}>
+                        <span className={styles.profileUrlPrefix}>{base}/u/</span>
+                        <Input
+                            className={styles.profileNameInput}
+                            value={draft.name}
+                            maxLength={maxName}
+                            onChange={(event) => setFlag('name', event.target.value)}
+                            placeholder={namePlaceholder}
+                            aria-label={t('profile.account.nameLabel')}
+                        />
+                    </div>
                 </label>
 
                 <div className={`${styles.profileNicknames} ${styles.profileSubSection}`}>
@@ -526,7 +599,6 @@ export default function AccountProfileSection() {
 
                 <div className={`${styles.profileDisplayName} ${styles.profileSubSection}`}>
                     <p className={styles.profileSubTitle}>{t('profile.account.displayNameLabel')}</p>
-                    <Muted>{t('profile.account.displayNameHint')}</Muted>
                     {currentNames.length > 0 ? (
                         currentNames.map((name) => (
                             <label key={name.toLowerCase()} className={styles.themeToggleRow}>
@@ -581,6 +653,60 @@ export default function AccountProfileSection() {
                         </label>
                     ))}
                 </div>
+            </Card>
+
+            <Card as="section" className={styles.settingsCard}>
+                <h2 className={styles.cardTitle}>{t('profile.account.playersTitle')}</h2>
+                <Muted>{t('profile.account.playersHint')}</Muted>
+                <p className={styles.profileWarning}>{t('leaderboards.players.claimWarning')}</p>
+                {claimNotice && <SuccessText>{claimNotice}</SuccessText>}
+                {claimError && <ErrorText>{claimError}</ErrorText>}
+                {playerClaims.length > 0 ? (
+                    <div className={styles.profilePlayerList}>
+                        {playerClaims.map((claim) => (
+                            <div key={claim.playerName} className={styles.profilePlayerRow}>
+                                <span className={styles.profilePlayerName}>{claim.playerName}</span>
+                                <Button
+                                    size="sm"
+                                    className={styles.unlinkButton}
+                                    onClick={() => unclaimPlayer(claim.playerName)}
+                                    disabled={Boolean(claimBusy)}
+                                >
+                                    {claimBusy === claim.playerName
+                                        ? t('profile.account.playerUnclaiming')
+                                        : t('profile.account.playerUnclaim')}
+                                </Button>
+                            </div>
+                        ))}
+                    </div>
+                ) : (
+                    <Muted>{t('profile.account.playersEmpty')}</Muted>
+                )}
+                <form className={styles.profilePlayerForm} onSubmit={claimPlayer}>
+                    <Input
+                        variant="compact"
+                        type="text"
+                        value={playerClaimName}
+                        onChange={(event) => {
+                            setPlayerClaimName(event.target.value);
+                            setClaimError(null);
+                            setClaimNotice(null);
+                        }}
+                        placeholder={t('profile.account.playerNamePlaceholder')}
+                        aria-label={t('profile.account.playerNameLabel')}
+                        disabled={Boolean(claimBusy) || playerClaimLimitReached}
+                    />
+                    <Button
+                        type="submit"
+                        size="sm"
+                        disabled={Boolean(claimBusy) || !playerClaimName.trim() || playerClaimLimitReached}
+                    >
+                        {claimBusy === 'claim' ? t('profile.account.playerClaiming') : t('profile.account.playerClaim')}
+                    </Button>
+                </form>
+                <Muted className={styles.profileFieldHint}>
+                    <Link href={`${base}/leaderboards/players`}>{t('profile.account.playersSearchLink')}</Link>
+                </Muted>
             </Card>
 
             <Card as="section" className={styles.settingsCard}>
@@ -685,7 +811,7 @@ export default function AccountProfileSection() {
                         <Muted>{dirty ? t('profile.account.unsaved') : t('profile.account.savedState')}</Muted>
                     )}
                 </div>
-                <Button variant="primary" onClick={saveProfile} disabled={busy === 'save'}>
+                <Button variant="primary" onClick={saveProfile} disabled={!dirty || busy === 'save'}>
                     {busy === 'save' ? t('profile.account.saving') : t('profile.account.save')}
                 </Button>
             </div>

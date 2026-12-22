@@ -786,13 +786,60 @@
     font-size: 0.82rem;
 }
 
+.profileUrlInput {
+    display: flex;
+    align-items: center;
+    height: 42px;
+    padding: 0 12px;
+    background: var(--glass-1);
+    border: 2px solid var(--glass-border);
+    color: var(--text-1);
+    font-size: 16px;
+    box-sizing: border-box;
+    transition: border-color 120ms ease;
+}
+
+.profileUrlInput:focus-within {
+    border-color: var(--accent-line, var(--control-border-hover));
+}
+
+.profileUrlPrefix {
+    flex: 0 0 auto;
+    color: var(--text-2);
+    white-space: nowrap;
+}
+
+.profileUrlInput .profileNameInput {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-1);
+    font: inherit;
+    font-size: 16px;
+    border-radius: 0;
+    outline: none;
+    box-shadow: none;
+}
+
+.profileUrlInput .profileNameInput:focus {
+    outline: none;
+    border: 0;
+    box-shadow: none;
+}
+
 .profileOverview {
     display: flex;
     flex-direction: column;
     gap: 0.45rem;
     padding: 0.75rem 0.85rem;
     border: 2px solid var(--glass-border);
-    background: var(--glass-2);
+    background: var(--glass-1);
+    box-shadow: var(--shadow-elevated);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
 }
 
 .profileOverviewRow {
@@ -842,7 +889,10 @@
 .profileNotice {
     padding: 0.6rem 0.75rem;
     border: 1px solid var(--glass-border);
-    background: var(--glass-2);
+    background: var(--glass-1);
+    box-shadow: var(--shadow-elevated);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
 }
 
 .profileOptionList {
@@ -857,7 +907,10 @@
     gap: 0.65rem;
     padding: 0.6rem 0.7rem;
     border: 2px solid var(--glass-border);
-    background: var(--glass-2);
+    background: var(--glass-1);
+    box-shadow: var(--shadow-elevated);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
     cursor: pointer;
     transition: border-color 120ms ease;
 }
@@ -896,6 +949,52 @@
     gap: 0.45rem;
 }
 
+.profileWarning {
+    margin: 0;
+    color: color-mix(in srgb, #ff6b6b 72%, var(--text-2));
+    font-size: 0.85rem;
+    line-height: 1.4;
+}
+
+.profilePlayerList {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.profilePlayerRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    padding: 0.45rem 0.65rem;
+    border: 2px solid var(--glass-border);
+    background: var(--glass-1);
+    box-shadow: var(--shadow-elevated);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+}
+
+.profilePlayerName {
+    min-width: 0;
+    color: var(--text-1);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.profilePlayerForm {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.profilePlayerForm input {
+    flex: 1 1 220px;
+    min-width: 0;
+}
+
 .profileSaveBar {
     display: flex;
     align-items: center;
@@ -904,18 +1003,28 @@
     flex-wrap: wrap;
     margin-top: 1rem;
     padding: 0.75rem 1rem;
-    border: 2px solid var(--glass-border);
+    border: 2px solid transparent;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    transition:
+        border-color 150ms ease,
+        background-color 150ms ease,
+        box-shadow 150ms ease;
+}
+
+.profileSaveBar:hover,
+.profileSaveBarDirty {
+    border-color: var(--glass-border);
     background: var(--glass-1);
     box-shadow: var(--shadow-elevated);
 }
 
-.profileSaveBarDirty {
+.profileSaveBarDirty,
+.profileSaveBarDirty:hover {
     position: sticky;
     bottom: 12px;
     z-index: 5;
     border-color: color-mix(in srgb, var(--accent, #9c59d1) 55%, var(--glass-border));
-    background: var(--surface-1, #111);
-    box-shadow: var(--shadow-elevated);
 }
 
 .profileSaveStatus {
@@ -928,7 +1037,10 @@
     gap: 0.35rem;
     padding: 0.6rem;
     border: 2px solid var(--glass-border);
-    background: var(--glass-2);
+    background: var(--glass-1);
+    box-shadow: var(--shadow-elevated);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
 }
 
 .featuredSelectedRow {
@@ -972,7 +1084,10 @@
     gap: 0.5rem;
     padding: 0.85rem;
     border: 2px solid var(--glass-border);
-    background: var(--glass-2);
+    background: var(--glass-1);
+    box-shadow: var(--shadow-elevated);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
 }
 
 .profileDeletedTitle {
