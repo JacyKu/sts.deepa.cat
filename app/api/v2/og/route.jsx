@@ -171,41 +171,49 @@ async function getAvatarDataUrl(url) {
     return dataUrl;
 }
 
-// Parses the spritesheet maps + CSS positions once; crops 64x64 item textures on demand.
+function parseSpritePositions(raw) {
+    const positions = {};
+    const parsed = JSON.parse(raw);
+    for (const [key, value] of Object.entries(parsed || {})) {
+        const [x, y] = Array.isArray(value) ? value : [value && value.x, value && value.y];
+        const px = Number(x);
+        const py = Number(y);
+        if (Number.isFinite(px) && Number.isFinite(py)) {
+            positions[key] = { x: Math.abs(px), y: Math.abs(py) };
+        }
+    }
+    return positions;
+}
+
+// Parses the spritesheet maps + position data once; crops 64x64 item textures on demand.
 async function getSpriteInfo() {
     if (spriteInfoCache) return spriteInfoCache;
 
     const base = path.join(process.cwd(), 'public', 'spritesheets');
-    const [mapRaw, cssRaw, sheet, mcCssRaw, mcSheet] = await Promise.all([
+    const [mapRaw, cssRaw, positionsRaw, sheet, mcPositionsRaw, mcSheet] = await Promise.all([
         fs.readFile(path.join(base, 'itemsheet-map.json'), 'utf8'),
         fs.readFile(path.join(base, '_itemsheet.css'), 'utf8'),
+        fs.readFile(path.join(base, 'itemsheet-positions.json'), 'utf8'),
         fs.readFile(path.join(base, 'itemsheet.webp')),
-        fs.readFile(path.join(base, '_minecraft.css'), 'utf8'),
+        fs.readFile(path.join(base, 'minecraft-positions.json'), 'utf8'),
         fs.readFile(path.join(base, 'minecraft.webp')),
     ]);
 
     const map = JSON.parse(mapRaw);
-    const positions = {};
-    // `px` is optional: the generator writes the first cell as `0 0`.
-    const re = /\.monumenta-([\w-]+)\s*\{\s*background-position:\s*(-?\d+)(?:px)?\s+(-?\d+)(?:px)?/g;
-    let match;
-    while ((match = re.exec(cssRaw))) {
-        positions[match[1]] = { x: Math.abs(Number(match[2])), y: Math.abs(Number(match[3])) };
-    }
+    const positions = parseSpritePositions(positionsRaw);
 
     // Tokens whose sprite lives on the animated sheet (strips of frames).
+    // Static item positions are not listed in the stylesheet, only in the
+    // position JSON above.
     const animTokens = new Set();
     const animRe =
         /\.monumenta-([\w-]+)\s*\{\s*background-position:[^}]*background-image:\s*url\("\.\/itemsheet-anim\.(?:png|webp)"\)/g;
+    let match;
     while ((match = animRe.exec(cssRaw))) {
         animTokens.add(match[1]);
     }
 
-    const mcPositions = {};
-    const mcRe = /\.minecraft-([\w-]+)\s*\{\s*background-position:\s*(-?\d+)(?:px)?\s+(-?\d+)(?:px)?/g;
-    while ((match = mcRe.exec(mcCssRaw))) {
-        mcPositions[match[1]] = { x: Math.abs(Number(match[2])), y: Math.abs(Number(match[3])) };
-    }
+    const mcPositions = parseSpritePositions(mcPositionsRaw);
 
     spriteInfoCache = { map, positions, animTokens, sheet, mcPositions, mcSheet };
     return spriteInfoCache;

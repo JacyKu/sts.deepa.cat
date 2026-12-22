@@ -5,7 +5,7 @@ import DeferredStylesheet from './deferredStylesheet';
 
 // Routes that render item/charm/buff sprites. Every other page skips the
 // sprite stylesheets entirely instead of downloading and parsing them.
-const SPRITE_ROUTE_PREFIXES = ['/items', '/builder', '/b', '/builds', '/compare', '/custom-items', '/database'];
+const SPRITE_ROUTE_PREFIXES = ['/items', '/builder', '/b', '/builds', '/compare', '/custom-items', '/database', '/u'];
 
 function usesSpriteStyles(pathname) {
     const path = String(pathname || '/').replace(/^\/sts(?=\/|$)/, '') || '/';
