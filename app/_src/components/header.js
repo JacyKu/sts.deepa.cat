@@ -728,10 +728,10 @@ export function HeaderNav() {
         {
             key: 'runestones',
             label: t('header.navRunestones'),
-            href: base + '/cards',
+            href: base + '/runestones',
             links: [
-                { href: base + '/cards', label: t('header.cards'), tag: t('header.new') },
-                { href: base + '/cards/deck', label: t('header.deckBuilder'), tag: t('header.new') },
+                { href: base + '/runestones', label: t('header.cards'), tag: t('header.new') },
+                { href: base + '/runestones/builder', label: t('header.deckBuilder'), tag: t('header.new') },
             ],
         },
     ];

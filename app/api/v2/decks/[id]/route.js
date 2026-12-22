@@ -52,7 +52,7 @@ export async function GET(request, { params }) {
         canEdit: !row.deleted_at && (isOwner || isCreator) && revision === currentRevision,
         savedToAccount: Boolean(row.user_id),
         deleted: Boolean(row.deleted_at),
-        url: `/cards/deck/${row.id}`,
+        url: `/runestones/builder/${row.id}`,
     });
 }
 

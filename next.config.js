@@ -6,6 +6,15 @@ const nextConfig = {
     experimental: {
         proxyClientMaxBodySize: 90 * 1024 * 1024,
     },
+    async redirects() {
+        return [
+            { source: '/cards', destination: '/runestones', permanent: true },
+            { source: '/cards/deck', destination: '/runestones/builder', permanent: true },
+            { source: '/cards/deck/:id', destination: '/runestones/builder/:id', permanent: true },
+            { source: '/runestones/deck', destination: '/runestones/builder', permanent: true },
+            { source: '/runestones/deck/:id', destination: '/runestones/builder/:id', permanent: true },
+        ];
+    },
     async headers() {
         return [
             {

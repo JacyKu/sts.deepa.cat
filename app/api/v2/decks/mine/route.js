@@ -22,7 +22,7 @@ export async function GET() {
             state: row.parsedState,
             cardCount,
             savedToAccount: true,
-            url: `/cards/deck/${row.id}?v=${revision}`,
+            url: `/runestones/builder/${row.id}?v=${revision}`,
         };
     });
     return NextResponse.json({ decks });

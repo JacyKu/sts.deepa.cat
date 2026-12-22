@@ -87,7 +87,7 @@ export async function POST(request) {
         savedToAccount: Boolean(user),
         name: deckName,
         version: savedRow ? savedRow.revision || 1 : null,
-        url: `/cards/deck/${result.id}`,
+        url: `/runestones/builder/${result.id}`,
     });
     if (result.creatorToken) {
         const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim();

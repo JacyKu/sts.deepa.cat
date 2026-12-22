@@ -202,7 +202,7 @@ function parseDeckCommand(value) {
 function parseDeckReference(value) {
     const text = String(value || '').trim();
     if (!text) return null;
-    const urlMatch = text.match(/\/cards\/deck\/([A-Za-z0-9]{4,16})(?:[?#]([^\s#]*))?/i);
+    const urlMatch = text.match(/(?:\/runestones\/builder|\/cards\/deck)\/([A-Za-z0-9]{4,16})(?:[?#]([^\s#]*))?/i);
     if (urlMatch) {
         let revision = null;
         const query = urlMatch[2] || '';
@@ -670,12 +670,12 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
 
     function updateAddressBar(id, version) {
         if (typeof window === 'undefined') return;
-        const url = id ? `/cards/deck/${id}${version ? `?v=${version}` : ''}` : '/cards/deck';
+        const url = id ? `/runestones/builder/${id}${version ? `?v=${version}` : ''}` : '/runestones/builder';
         window.history.replaceState(null, '', url);
     }
 
     function serverDeckUrl(id, version) {
-        return `${window.location.origin}/cards/deck/${id}${version ? `?v=${version}` : ''}`;
+        return `${window.location.origin}/runestones/builder/${id}${version ? `?v=${version}` : ''}`;
     }
 
     async function saveDeckToServer() {
@@ -1098,7 +1098,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                         <>
                             <a
                                 href={`/api/auth/discord/login?next=${encodeURIComponent(
-                                    activeDeckId ? `/cards/deck/${activeDeckId}` : '/cards/deck'
+                                    activeDeckId ? `/runestones/builder/${activeDeckId}` : '/runestones/builder'
                                 )}`}
                             >
                                 Log in

@@ -204,7 +204,7 @@ export default function DecksPage() {
                                     <>
                                         <Link
                                             className={styles.name}
-                                            href={`${base}/cards/deck/${deck.id}?v=${deck.revision || 1}`}
+                                            href={`${base}/runestones/builder/${deck.id}?v=${deck.revision || 1}`}
                                         >
                                             {deck.name || 'Unnamed deck'}
                                         </Link>
