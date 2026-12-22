@@ -8,10 +8,12 @@ import { MyPagesTabs } from './databaseTabs';
 import { getStsBase } from '../utils/base';
 import { filterBadWords } from '../utils/badWords';
 import { formatDateString } from '../utils/dateFormat';
+import RedXOverlay, { useRedX } from './redXOverlay';
 import { Button, ErrorText, Input, Muted, Page, Title } from './ui';
 
 export default function DecksPage() {
     const base = getStsBase();
+    const { showRedX, triggerRedX } = useRedX();
     const [authChecked, setAuthChecked] = React.useState(false);
     const [user, setUser] = React.useState(null);
     const [decks, setDecks] = React.useState([]);
@@ -88,6 +90,7 @@ export default function DecksPage() {
             });
             const data = await response.json().catch(() => null);
             if (!response.ok || !data) {
+                if (data?.error === 'profanity') triggerRedX();
                 setNotice(
                     data?.error === 'profanity'
                         ? 'Deck name contains blocked words.'
@@ -176,6 +179,7 @@ export default function DecksPage() {
                                             value={renameValue}
                                             onChange={(event) => {
                                                 const { cleaned, found } = filterBadWords(event.target.value);
+                                                if (found) triggerRedX();
                                                 setRenameValue((found ? cleaned : event.target.value).slice(0, 60));
                                             }}
                                             maxLength={60}
@@ -248,6 +252,7 @@ export default function DecksPage() {
                     })}
                 </div>
             )}
+            <RedXOverlay show={showRedX} />
         </Page>
     );
 }

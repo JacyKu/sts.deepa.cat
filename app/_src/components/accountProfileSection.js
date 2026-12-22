@@ -6,6 +6,7 @@ import styles from '../styles/Account.module.css';
 import { useTranslation } from './useTranslation';
 import { getStsBase } from '../utils/base';
 import { filterBadWords } from '../utils/badWords';
+import RedXOverlay, { useRedX } from './redXOverlay';
 import { Badge, Button, Card, ErrorText, Input, Muted, SuccessText, Tabs } from './ui';
 
 const MAX_NAME = 24;
@@ -103,6 +104,7 @@ async function apiRequest(url, options) {
 export default function AccountProfileSection() {
     const t = useTranslation();
     const base = getStsBase();
+    const { showRedX, triggerRedX } = useRedX();
     const [data, setData] = React.useState(null);
     const [draft, setDraft] = React.useState(emptyDraft);
     const [loading, setLoading] = React.useState(true);
@@ -180,6 +182,7 @@ export default function AccountProfileSection() {
                 return true;
             })
             .catch((error) => {
+                if (error && error.code === 'profanity') triggerRedX();
                 if (activeRef.current) setActionError(errorMessage(error && error.code, fallbackError));
                 return false;
             })
@@ -277,11 +280,13 @@ export default function AccountProfileSection() {
 
     function updateName(value) {
         const { cleaned, found } = filterBadWords(value);
+        if (found) triggerRedX();
         setFlag('name', found ? cleaned : value);
     }
 
     function updateNickname(index, value) {
         const { cleaned, found } = filterBadWords(value);
+        if (found) triggerRedX();
         clearMessages();
         setDraft((current) => {
             const nicknames = [...current.nicknames];
@@ -513,6 +518,7 @@ export default function AccountProfileSection() {
                         {busy === 'create' ? t('profile.account.creating') : t('profile.account.create')}
                     </Button>
                 </div>
+                <RedXOverlay show={showRedX} />
             </Card>
         );
     }
@@ -823,6 +829,7 @@ export default function AccountProfileSection() {
                     {busy === 'save' ? t('profile.account.saving') : t('profile.account.save')}
                 </Button>
             </div>
+            <RedXOverlay show={showRedX} />
         </>
     );
 }

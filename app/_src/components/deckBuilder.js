@@ -6,6 +6,7 @@ import styles from '../styles/DeckBuilder.module.css';
 import cardStyles from '../styles/Cards.module.css';
 import KeywordTooltipLayer from './keywordTooltip';
 import { filterBadWords } from '../utils/badWords';
+import RedXOverlay, { useRedX } from './redXOverlay';
 import { Button, ErrorText, Input, Muted, Page, selectStyles, selectTheme } from './ui';
 import { RunestoneAssetVersionProvider, useRunestoneAssetUrl } from './runestoneAssetVersion';
 import {
@@ -272,7 +273,7 @@ const DECK_NAME_COMMIT_DELAY = 300;
 // Keeps typing local to the title field and commits the name to the page
 // state after a short idle (or on blur). Setting deckName in the parent on
 // every keystroke re-renders the whole card pool and deck grid.
-function DeckTitleInput({ value, onCommit, onDirty }) {
+function DeckTitleInput({ value, onCommit, onDirty, onFiltered }) {
     const [text, setText] = React.useState(value);
     const timerRef = React.useRef(null);
     const latestRef = React.useRef(value);
@@ -313,6 +314,7 @@ function DeckTitleInput({ value, onCommit, onDirty }) {
                 value={text}
                 onChange={(event) => {
                     const { cleaned, found } = filterBadWords(event.target.value);
+                    if (found) onFiltered?.();
                     const next = (found ? cleaned : event.target.value).slice(0, DECK_NAME_MAX);
                     latestRef.current = next;
                     setText(next);
@@ -337,6 +339,7 @@ function DeckTitleInput({ value, onCommit, onDirty }) {
 
 function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
     const assetUrl = useRunestoneAssetUrl();
+    const { showRedX, triggerRedX } = useRedX();
     const [deck, setDeck] = React.useState({});
     const [deckName, setDeckName] = React.useState('');
     const [standardRules, setStandardRules] = React.useState(true);
@@ -710,6 +713,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
             }
             const data = await response.json().catch(() => null);
             if (!response.ok || !data) {
+                if (data?.error === 'profanity') triggerRedX();
                 showNotice(
                     data?.error === 'profanity'
                         ? 'Deck name contains blocked words.'
@@ -986,7 +990,12 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
         <Page className={styles.page}>
             <div className={styles.headerLayout}>
                 <div className={styles.titleRow}>
-                    <DeckTitleInput value={deckName} onCommit={applyDeckName} onDirty={markDirty} />
+                    <DeckTitleInput
+                        value={deckName}
+                        onCommit={applyDeckName}
+                        onDirty={markDirty}
+                        onFiltered={triggerRedX}
+                    />
                     <div className={styles.identityBar}>
                         <div className={styles.averageLine}>
                             <span className={styles.fieldLabel}>Average mana cost:</span>
@@ -1552,6 +1561,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                 </div>
             ) : null}
             <KeywordTooltipLayer />
+            <RedXOverlay show={showRedX} />
         </Page>
     );
 }

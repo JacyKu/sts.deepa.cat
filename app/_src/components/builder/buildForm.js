@@ -2599,6 +2599,7 @@ export default function BuildForm({
                     if (data && data.error === 'profanity') {
                         profanityHit = true;
                         setPubliciseState('profanity');
+                        triggerRedX();
                         setTimeout(() => setPubliciseState(null), 5000);
                         throw new Error('profanity');
                     }
@@ -2875,6 +2876,7 @@ export default function BuildForm({
                         if (data && data.error === 'profanity') {
                             profanityHit = true;
                             setPubliciseState('profanity');
+                            triggerRedX();
                             setTimeout(() => setPubliciseState(null), 5000);
                             throw new Error('profanity');
                         }
@@ -2952,6 +2954,7 @@ export default function BuildForm({
                     if (data && data.error === 'profanity') {
                         profanityHit = true;
                         setPubliciseState('profanity');
+                        triggerRedX();
                         setTimeout(() => setPubliciseState(null), 5000);
                         throw new Error('profanity');
                     }

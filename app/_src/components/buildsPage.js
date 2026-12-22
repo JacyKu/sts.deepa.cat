@@ -15,6 +15,7 @@ import { isSearchCacheEnabled, BUILDS_FILTERS_CACHE_KEY } from '../utils/cachePr
 import { decodeBuildName } from '../utils/builder/buildUrlCodec';
 import { filterBadWords } from '../utils/badWords';
 import { useTranslation } from './useTranslation';
+import RedXOverlay, { useRedX } from './redXOverlay';
 import { Button, ErrorText, Input, Muted, Page, Title } from './ui';
 import sf from '../styles/SearchForm.module.css';
 import {
@@ -29,7 +30,7 @@ import {
 // Inline rename field with its own local state so typing does not re-render
 // the whole builds list (every BuildCard re-render is expensive). Commits
 // once on Enter or blur; Escape cancels.
-function RenameInput({ initialName, onCommit, onCancel }) {
+function RenameInput({ initialName, onCommit, onCancel, onFiltered }) {
     const [value, setValue] = React.useState(initialName);
     const done = React.useRef(false);
 
@@ -51,6 +52,7 @@ function RenameInput({ initialName, onCommit, onCancel }) {
             value={value}
             onChange={(e) => {
                 const { cleaned, found } = filterBadWords(e.target.value);
+                if (found) onFiltered?.();
                 setValue(found ? cleaned : e.target.value);
             }}
             onKeyDown={(e) => {
@@ -72,6 +74,7 @@ function RenameInput({ initialName, onCommit, onCancel }) {
 
 export default function BuildsPage({ classOptions, specMap, itemGroups, skillOptions = [], skillMap = null }) {
     const t = useTranslation();
+    const { showRedX, triggerRedX } = useRedX();
 
     // Bulk (un)publicising: pick up to 20 builds and flip their visibility in
     // one action ("Select all" fills the batch from the visible list).
@@ -344,8 +347,10 @@ export default function BuildsPage({ classOptions, specMap, itemGroups, skillOpt
             })
             .catch((err) => {
                 if (err && err.status === 409) setError('duplicate');
-                else if (err && err.code === 'profanity') setError('profanity');
-                else setError('rename');
+                else if (err && err.code === 'profanity') {
+                    setError('profanity');
+                    triggerRedX();
+                } else setError('rename');
             });
     }
 
@@ -676,6 +681,7 @@ export default function BuildsPage({ classOptions, specMap, itemGroups, skillOpt
                                                     initialName={displayName(build)}
                                                     onCommit={(name) => submitRename(build, name)}
                                                     onCancel={() => setEditingId(null)}
+                                                    onFiltered={triggerRedX}
                                                 />
                                             ) : (
                                                 <>
@@ -748,6 +754,7 @@ export default function BuildsPage({ classOptions, specMap, itemGroups, skillOpt
                     )}
                 </>
             )}
+            <RedXOverlay show={showRedX} />
         </Page>
     );
 }
