@@ -1145,6 +1145,7 @@
     "header.hideTexturesTooltip": "Replace item textures with plain placeholders - faster scrolling on low-end devices.",
     "header.itemHistory": "Hide change history",
     "header.itemHistoryTooltip": "Hide each item's stat change history inside its tile on the Items page.",
+    "header.myPages": "My Pages",
     "header.navigation": "Navigation",
     "header.new": "New",
     "header.openMenu": "Open {section} menu",

@@ -226,7 +226,7 @@ export function AccountChip({ session }) {
     const setUser = session?.setUser;
     const base = getStsBase();
     const pathname = usePathname();
-    const profileLinks = [base + '/builds', base + '/decks', base + '/custom-items', base + '/builds/favourites'];
+    const profileLinks = [base + '/account/profile', base + '/account', base + '/settings'];
     const activeProfileHref = activeHrefFor(
         profileLinks.map((href) => ({ href })),
         pathname
@@ -366,38 +366,30 @@ export function AccountChip({ session }) {
                                     onPointerLeave={handlePointerLeave}
                                 >
                                     <Link
-                                        className={profileItemClass(base + '/builds')}
-                                        href={base + '/builds'}
-                                        aria-current={activeProfileHref === base + '/builds' ? 'page' : undefined}
+                                        className={profileItemClass(base + '/account')}
+                                        href={base + '/account'}
+                                        aria-current={activeProfileHref === base + '/account' ? 'page' : undefined}
                                         onClick={() => setOpen(false)}
                                     >
-                                        <TranslatableText identifier="auth.myBuilds" />
+                                        {t('auth.myAccount')}
                                     </Link>
                                     <Link
-                                        className={profileItemClass(base + '/decks')}
-                                        href={base + '/decks'}
-                                        aria-current={activeProfileHref === base + '/decks' ? 'page' : undefined}
-                                        onClick={() => setOpen(false)}
-                                    >
-                                        <TranslatableText identifier="auth.myDecks" />
-                                    </Link>
-                                    <Link
-                                        className={profileItemClass(base + '/custom-items')}
-                                        href={base + '/custom-items'}
-                                        aria-current={activeProfileHref === base + '/custom-items' ? 'page' : undefined}
-                                        onClick={() => setOpen(false)}
-                                    >
-                                        <TranslatableText identifier="auth.myItems" />
-                                    </Link>
-                                    <Link
-                                        className={profileItemClass(base + '/builds/favourites')}
-                                        href={base + '/builds/favourites'}
+                                        className={profileItemClass(base + '/account/profile')}
+                                        href={base + '/account/profile'}
                                         aria-current={
-                                            activeProfileHref === base + '/builds/favourites' ? 'page' : undefined
+                                            activeProfileHref === base + '/account/profile' ? 'page' : undefined
                                         }
                                         onClick={() => setOpen(false)}
                                     >
-                                        <TranslatableText identifier="auth.myFavourites" />
+                                        {t('profile.tab')}
+                                    </Link>
+                                    <Link
+                                        className={profileItemClass(base + '/settings')}
+                                        href={base + '/settings'}
+                                        aria-current={activeProfileHref === base + '/settings' ? 'page' : undefined}
+                                        onClick={() => setOpen(false)}
+                                    >
+                                        {t('header.siteSettings')}
                                     </Link>
                                     <button
                                         type="button"
@@ -665,6 +657,7 @@ export function HeaderNav() {
     const t = useTranslation();
     const base = getStsBase();
     const pathname = usePathname();
+    const session = useSessionState();
     const [open, setOpen] = React.useState(false);
     const [openGroup, setOpenGroup] = React.useState(null);
     const menuPortal = useMenuPortal(open, { fullWidthOnMobile: true });
@@ -722,6 +715,20 @@ export function HeaderNav() {
                 { href: base + '/runestones/builder', label: t('header.deckBuilder'), tag: t('header.new') },
             ],
         },
+        ...(session.user
+            ? [
+                  {
+                      key: 'mypages',
+                      label: t('header.myPages'),
+                      links: [
+                          { href: base + '/builds', label: t('auth.myBuilds') },
+                          { href: base + '/decks', label: t('auth.myDecks') },
+                          { href: base + '/custom-items', label: t('auth.myItems') },
+                          { href: base + '/builds/favourites', label: t('auth.myFavourites') },
+                      ],
+                  },
+              ]
+            : []),
     ];
 
     const close = () => setOpen(false);
@@ -866,10 +873,7 @@ export default function Header() {
     const session = useSessionState();
     const t = useTranslation();
     const pathname = usePathname();
-    const activeSettingsHref = activeHrefFor(
-        [{ href: '/account/profile' }, { href: '/account' }, { href: '/moderation' }, { href: '/settings' }],
-        pathname
-    );
+    const activeSettingsHref = activeHrefFor([{ href: '/moderation' }], pathname);
 
     function toggleAnonymize(event) {
         const next = Boolean(event.target.checked);
@@ -1153,30 +1157,6 @@ export default function Header() {
                                 {session.user && (
                                     <div className={styles.navSection}>
                                         <p className={styles.navSectionHeading}>{t('header.quickSettings.account')}</p>
-                                        <Link
-                                            className={`${styles.navMenuItem}${
-                                                activeSettingsHref === '/account' ? ` ${styles.navMenuItemActive}` : ''
-                                            }`}
-                                            href="/account"
-                                            aria-current={activeSettingsHref === '/account' ? 'page' : undefined}
-                                            onClick={closeMenu}
-                                        >
-                                            {t('auth.myAccount')}
-                                        </Link>
-                                        <Link
-                                            className={`${styles.navMenuItem}${
-                                                activeSettingsHref === '/account/profile'
-                                                    ? ` ${styles.navMenuItemActive}`
-                                                    : ''
-                                            }`}
-                                            href="/account/profile"
-                                            aria-current={
-                                                activeSettingsHref === '/account/profile' ? 'page' : undefined
-                                            }
-                                            onClick={closeMenu}
-                                        >
-                                            {t('profile.tab')}
-                                        </Link>
                                         <label className={`${styles.toggle} ${styles.loreToggle}`}>
                                             <input
                                                 type="checkbox"
@@ -1230,9 +1210,9 @@ export default function Header() {
                                         className={`${searchStyles.toggleLabel} ${styles.loreToggle}`}
                                     />
                                 </div>
-                                <div className={`${styles.navSection} ${styles.navSectionLinks}`}>
-                                    <p className={styles.navSectionHeading}>{t('header.quickSettings.site')}</p>
-                                    {session.user && session.user.isModerator && (
+                                {session.user && session.user.isModerator && (
+                                    <div className={`${styles.navSection} ${styles.navSectionLinks}`}>
+                                        <p className={styles.navSectionHeading}>{t('header.quickSettings.site')}</p>
                                         <Link
                                             className={`${styles.navMenuItem}${
                                                 activeSettingsHref === '/moderation'
@@ -1245,18 +1225,8 @@ export default function Header() {
                                         >
                                             {t('moderation.title')}
                                         </Link>
-                                    )}
-                                    <Link
-                                        className={`${styles.navMenuItem}${
-                                            activeSettingsHref === '/settings' ? ` ${styles.navMenuItemActive}` : ''
-                                        }`}
-                                        href="/settings"
-                                        aria-current={activeSettingsHref === '/settings' ? 'page' : undefined}
-                                        onClick={closeMenu}
-                                    >
-                                        {t('header.siteSettings')}
-                                    </Link>
-                                </div>
+                                    </div>
+                                )}
                             </div>
                         </>,
                         document.body
