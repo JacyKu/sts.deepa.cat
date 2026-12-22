@@ -190,15 +190,17 @@ export default function PublicProfileView({ profile }) {
                     </div>
                 )}
                 <div className={styles.headerMain}>
-                    <Title className={styles.profileName}>{profile.name}</Title>
-                    {profile.isOwner && (
-                        <div className={styles.ownerRow}>
-                            <Badge variant="accent">{t('profile.isYou')}</Badge>
-                            <Link href={`${base}/account/profile`} className={styles.manageLink}>
-                                {t('profile.manage')}
-                            </Link>
-                        </div>
-                    )}
+                    <div className={styles.nameRow}>
+                        <Title className={styles.profileName}>{profile.name}</Title>
+                        {profile.isOwner && (
+                            <div className={styles.ownerRow}>
+                                <Badge variant="accent">{t('profile.isYou')}</Badge>
+                                <Link href={`${base}/account/profile`} className={styles.manageLink}>
+                                    {t('profile.manage')}
+                                </Link>
+                            </div>
+                        )}
+                    </div>
                     {profile.minecraft !== null && profile.minecraft !== undefined ? (
                         profile.minecraft.length > 0 ? (
                             <ul className={styles.minecraftList}>
