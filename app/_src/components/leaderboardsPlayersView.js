@@ -10,7 +10,7 @@ import { formatCategory } from '../utils/leaderboardCategory';
 import { isLeaderboardPlayersCacheEnabled, LEADERBOARD_PLAYERS_CACHE_KEY } from '../utils/cachePrefs';
 import SelectInput from './items/selectInput';
 import RankChange from './rankChange';
-import { Badge, Button, ErrorText, Input, Muted, Page, Table, TableWrap, Td, Th, Title } from './ui';
+import { Badge, Button, ErrorText, Input, Muted, Page, SuccessText, Table, TableWrap, Td, Th, Title } from './ui';
 
 function formatNumber(value) {
     const number = Number(value);
@@ -118,6 +118,7 @@ export default function LeaderboardsPlayersView({ initialStatus }) {
     });
     const [claimBusy, setClaimBusy] = React.useState(false);
     const [claimError, setClaimError] = React.useState('');
+    const [claimNotice, setClaimNotice] = React.useState('');
     const [sortBy, setSortBy] = React.useState('category');
     const [categoryFilter, setCategoryFilter] = React.useState('all');
     const [boardFilter, setBoardFilter] = React.useState('all');
@@ -175,6 +176,7 @@ export default function LeaderboardsPlayersView({ initialStatus }) {
 
     React.useEffect(() => {
         setClaimError('');
+        setClaimNotice('');
     }, [result?.name]);
 
     // Restore the last searched player and their results when returning to
@@ -328,6 +330,7 @@ export default function LeaderboardsPlayersView({ initialStatus }) {
         if (!playerName || claimBusy) return;
         setClaimBusy(true);
         setClaimError('');
+        setClaimNotice('');
         try {
             const response = await fetch('/api/v2/leaderboards/player/claims', {
                 method: 'POST',
@@ -340,6 +343,7 @@ export default function LeaderboardsPlayersView({ initialStatus }) {
                 return;
             }
             applyClaims(data);
+            setClaimNotice(t('leaderboards.players.claimed'));
         } catch (e) {
             setClaimError(t('leaderboards.players.claimError'));
         } finally {
@@ -352,6 +356,7 @@ export default function LeaderboardsPlayersView({ initialStatus }) {
         if (!playerName || claimBusy) return;
         setClaimBusy(true);
         setClaimError('');
+        setClaimNotice('');
         try {
             const response = await fetch(`/api/v2/leaderboards/player/claims?name=${encodeURIComponent(playerName)}`, {
                 method: 'DELETE',
@@ -362,6 +367,7 @@ export default function LeaderboardsPlayersView({ initialStatus }) {
                 return;
             }
             applyClaims(data);
+            setClaimNotice(t('leaderboards.players.unclaimed'));
         } catch (e) {
             setClaimError(t('leaderboards.players.unclaimError'));
         } finally {
@@ -553,6 +559,7 @@ export default function LeaderboardsPlayersView({ initialStatus }) {
                                             </>
                                         )}
                                         {claimError ? <ErrorText>{claimError}</ErrorText> : null}
+                                        {claimNotice ? <SuccessText>{claimNotice}</SuccessText> : null}
                                     </div>
                                 ) : null}
                                 {filtersActive ? (
