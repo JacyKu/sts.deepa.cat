@@ -155,6 +155,7 @@
 }
 
 .section {
+    position: relative;
     width: 100%;
 }
 
@@ -228,8 +229,18 @@
     padding: 10px 0 14px;
 }
 
-.sectionBody[hidden] {
-    display: none;
+/* Pre-rendered build dropdowns stay laid out (but clipped and hidden) so the
+   cards, images and text are ready before the first click. */
+.sectionBodyCollapsed {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 0;
+    padding: 0;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
 }
 
 .buildGrid {

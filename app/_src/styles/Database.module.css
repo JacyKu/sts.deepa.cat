@@ -845,6 +845,13 @@
     transition: background-color 120ms ease;
 }
 
+/* Cards pre-rendered inside collapsed profile dropdowns should replay their
+   content animation when the dropdown opens, not while it is hidden. */
+:global([data-profile-collapsed='true']) .skillChip,
+:global([data-profile-collapsed='true']) .itemStripWrap {
+    animation: none;
+}
+
 .skillChip:hover {
     background: color-mix(in srgb, currentColor 19%, var(--glass-2));
 }

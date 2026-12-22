@@ -652,7 +652,7 @@ function BuildCard({ build, user, base, onToggleFavourite, onAddCompare, compare
                         alt=""
                         width={24}
                         height={24}
-                        loading="lazy"
+                        loading={eager ? 'eager' : 'lazy'}
                         decoding="async"
                         onError={(e) => {
                             e.currentTarget.style.display = 'none';
@@ -665,7 +665,7 @@ function BuildCard({ build, user, base, onToggleFavourite, onAddCompare, compare
                         alt=""
                         width={24}
                         height={24}
-                        loading="lazy"
+                        loading={eager ? 'eager' : 'lazy'}
                         decoding="async"
                         onError={(e) => {
                             e.currentTarget.style.display = 'none';
@@ -830,7 +830,7 @@ function BuildCard({ build, user, base, onToggleFavourite, onAddCompare, compare
                                 alt=""
                                 width={24}
                                 height={24}
-                                loading="lazy"
+                                loading={eager ? 'eager' : 'lazy'}
                                 decoding="async"
                             />
                             {build.class}
@@ -855,7 +855,7 @@ function BuildCard({ build, user, base, onToggleFavourite, onAddCompare, compare
                                         alt=""
                                         width={24}
                                         height={24}
-                                        loading="lazy"
+                                        loading={eager ? 'eager' : 'lazy'}
                                         decoding="async"
                                     />
                                     {build.spec}
@@ -898,7 +898,7 @@ function BuildCard({ build, user, base, onToggleFavourite, onAddCompare, compare
                             alt=""
                             width={26}
                             height={26}
-                            loading="lazy"
+                            loading={eager ? 'eager' : 'lazy'}
                             decoding="async"
                             onError={(e) => {
                                 e.currentTarget.style.display = 'none';
@@ -955,7 +955,7 @@ function BuildCard({ build, user, base, onToggleFavourite, onAddCompare, compare
                                 alt=""
                                 width={24}
                                 height={24}
-                                loading="lazy"
+                                loading={eager ? 'eager' : 'lazy'}
                                 decoding="async"
                             />
                         )}

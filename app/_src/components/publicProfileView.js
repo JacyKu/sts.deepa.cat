@@ -25,6 +25,7 @@ function preloadImage(url) {
     const image = new Image();
     preloadedImages.set(url, image);
     image.src = url;
+    if (typeof image.decode === 'function') image.decode().catch(() => {});
 }
 
 function preloadSpriteSheets(base) {
@@ -184,7 +185,12 @@ function ProfileDropdown({ id, title, count = null, children, keepMounted = fals
                 </span>
             </button>
             {keepMounted ? (
-                <div id={`profile-section-${id}`} className={styles.sectionBody} hidden={!open}>
+                <div
+                    id={`profile-section-${id}`}
+                    className={`${styles.sectionBody} ${open ? '' : styles.sectionBodyCollapsed}`}
+                    data-profile-collapsed={open ? undefined : 'true'}
+                    aria-hidden={!open}
+                >
                     {children}
                 </div>
             ) : (
@@ -201,10 +207,12 @@ function ProfileDropdown({ id, title, count = null, children, keepMounted = fals
 export default function PublicProfileView({ profile, skillsVersion, czVersion }) {
     const t = useTranslation();
     const base = getStsBase();
+    const [warmBuilds, setWarmBuilds] = React.useState(false);
     setSiteDataVersions({ skills: skillsVersion || '', cz: czVersion || '' });
 
     // Build/item cards inside the collapsed sections mount only when opened;
-    // warm their sprite map, shared details and images while the page loads.
+    // warm their sprite map, shared details and images while the page loads,
+    // then pre-render the build dropdowns hidden so the first click is instant.
     React.useEffect(() => {
         if (profile.private) return;
         preloadItemSpriteMap();
@@ -229,6 +237,8 @@ export default function PublicProfileView({ profile, skillsVersion, czVersion })
         if (uniqueBuilds.length === 0 && customItems.length > 0) {
             preloadSpriteSheets(base);
         }
+        const timer = window.setTimeout(() => setWarmBuilds(true), 0);
+        return () => window.clearTimeout(timer);
     }, [profile, base]);
 
     if (profile.private) {
@@ -397,7 +407,7 @@ export default function PublicProfileView({ profile, skillsVersion, czVersion })
                     id="public-builds"
                     title={t('profile.sections.publicBuilds')}
                     count={sections.publicBuilds.length}
-                    keepMounted
+                    keepMounted={warmBuilds}
                 >
                     {sections.publicBuilds.length > 0 ? (
                         <BuildGrid builds={sections.publicBuilds} base={base} eager />
@@ -412,7 +422,7 @@ export default function PublicProfileView({ profile, skillsVersion, czVersion })
                     id="favourite-builds"
                     title={t('profile.sections.favouriteBuilds')}
                     count={sections.favouriteBuilds.length}
-                    keepMounted
+                    keepMounted={warmBuilds}
                 >
                     {sections.favouriteBuilds.length > 0 ? (
                         <BuildGrid builds={sections.favouriteBuilds} base={base} eager />
