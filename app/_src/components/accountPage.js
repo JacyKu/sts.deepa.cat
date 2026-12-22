@@ -5,8 +5,7 @@ import styles from '../styles/Account.module.css';
 import { useSessionState } from './header';
 import { useTranslation } from './useTranslation';
 import { formatDateString } from '../utils/dateFormat';
-import { Page, Title, Muted, ErrorText, Button, Card, Tabs } from './ui';
-import AccountProfileSection from './accountProfileSection';
+import { Page, Title, Muted, ErrorText, SuccessText, Button, Card, Tabs } from './ui';
 
 // The signed-in user's account page: Discord identity plus the Minecraft
 // UUIDs linked to it. Linking itself happens in game (/sts link); this
@@ -25,9 +24,15 @@ export default function AccountPage() {
     const [loaded, setLoaded] = React.useState(false);
     const [error, setError] = React.useState(null);
     const [busy, setBusy] = React.useState(null);
-    const [confirmDelete, setConfirmDelete] = React.useState(false);
-    const [deleting, setDeleting] = React.useState(false);
-    const [deleteError, setDeleteError] = React.useState(null);
+    const [profileData, setProfileData] = React.useState(null);
+    const [profileLoaded, setProfileLoaded] = React.useState(false);
+    const [confirmDeleteProfile, setConfirmDeleteProfile] = React.useState(false);
+    const [profileBusy, setProfileBusy] = React.useState(null);
+    const [profileActionError, setProfileActionError] = React.useState(null);
+    const [profileNotice, setProfileNotice] = React.useState(null);
+    const [confirmDeleteAccount, setConfirmDeleteAccount] = React.useState(false);
+    const [deletingAccount, setDeletingAccount] = React.useState(false);
+    const [deleteAccountError, setDeleteAccountError] = React.useState(null);
     const [savingAvatar, setSavingAvatar] = React.useState(false);
     const [avatarError, setAvatarError] = React.useState(null);
     const [copiedUuid, setCopiedUuid] = React.useState(null);
@@ -47,6 +52,28 @@ export default function AccountPage() {
             .catch(() => {
                 setLoaded(true);
             });
+    }, [session.checked, session.user]);
+
+    React.useEffect(() => {
+        if (!session.checked) return;
+        if (!session.user) {
+            setProfileData(null);
+            setProfileLoaded(true);
+            return;
+        }
+        let active = true;
+        fetch('/api/v2/account/profile')
+            .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
+            .then((data) => {
+                if (active) setProfileData(data);
+            })
+            .catch(() => {})
+            .finally(() => {
+                if (active) setProfileLoaded(true);
+            });
+        return () => {
+            active = false;
+        };
     }, [session.checked, session.user]);
 
     function unlink(uuid) {
@@ -158,16 +185,45 @@ export default function AccountPage() {
             .finally(() => setSavingAvatar(false));
     }
 
-    function deleteProfile() {
-        setDeleting(true);
-        setDeleteError(null);
+    function deleteAccount() {
+        setDeletingAccount(true);
+        setDeleteAccountError(null);
         fetch('/api/v2/account/delete', { method: 'POST' })
             .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
             .then(() => {
                 window.location.href = '/';
             })
-            .catch(() => setDeleteError(t('account.errors.delete')))
-            .finally(() => setDeleting(false));
+            .catch(() => setDeleteAccountError(t('account.errors.deleteAccount')))
+            .finally(() => setDeletingAccount(false));
+    }
+
+    function deletePublicProfile() {
+        setProfileBusy('delete');
+        setProfileActionError(null);
+        setProfileNotice(null);
+        fetch('/api/v2/account/profile', { method: 'DELETE' })
+            .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
+            .then((data) => {
+                setProfileData(data);
+                setConfirmDeleteProfile(false);
+                setProfileNotice(t('profile.account.deleted'));
+            })
+            .catch(() => setProfileActionError(t('account.errors.deleteProfile')))
+            .finally(() => setProfileBusy(null));
+    }
+
+    function restorePublicProfile() {
+        setProfileBusy('restore');
+        setProfileActionError(null);
+        setProfileNotice(null);
+        fetch('/api/v2/account/profile/restore', { method: 'POST' })
+            .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
+            .then((data) => {
+                setProfileData(data);
+                setProfileNotice(t('profile.account.restored'));
+            })
+            .catch(() => setProfileActionError(t('profile.account.restoreError')))
+            .finally(() => setProfileBusy(null));
     }
 
     if (!session.checked) {
@@ -175,6 +231,7 @@ export default function AccountPage() {
             <Page variant="narrow" className={styles.settingsPage} data-page-motion-skeleton="">
                 <div className={`${styles.sk} ${styles.skTitle}`} />
                 <div className={styles.skTabRow}>
+                    <div className={`${styles.sk} ${styles.skTab}`} />
                     <div className={`${styles.sk} ${styles.skTab}`} />
                     <div className={`${styles.sk} ${styles.skTab}`} />
                 </div>
@@ -194,6 +251,7 @@ export default function AccountPage() {
                 label={t('account.navigation')}
                 tabs={[
                     { key: 'account', label: t('auth.myAccount') },
+                    { key: 'profile', label: t('profile.tab'), href: '/account/profile' },
                     { key: 'settings', label: t('settings.siteSettings'), href: '/settings' },
                 ]}
             />
@@ -316,8 +374,6 @@ export default function AccountPage() {
                 </Card>
             )}
 
-            {session.user && <AccountProfileSection />}
-
             {session.user && (
                 <Card as="section" className={styles.settingsCard}>
                     <h2 className={styles.cardTitle}>{t('account.profilePicture')}</h2>
@@ -416,32 +472,105 @@ export default function AccountPage() {
             {session.user && (
                 <Card as="section" className={`${styles.settingsCard} ${styles.dangerCard}`}>
                     <h2 className={styles.cardTitle}>{t('account.dangerZone')}</h2>
-                    <Muted>{t('account.deleteDescription')}</Muted>
-                    {deleteError && <ErrorText>{deleteError}</ErrorText>}
-                    {!confirmDelete ? (
-                        <Button
-                            variant="danger"
-                            className={styles.deleteButton}
-                            onClick={() => setConfirmDelete(true)}
-                            disabled={deleting}
-                        >
-                            {t('account.deleteProfile')}
-                        </Button>
-                    ) : (
-                        <div className={styles.confirmRow}>
+
+                    <div className={styles.dangerBlock}>
+                        <h3 className={styles.dangerBlockTitle}>{t('account.deleteProfileTitle')}</h3>
+                        <Muted>{t('account.deleteProfileDescription')}</Muted>
+                        {profileNotice && <SuccessText>{profileNotice}</SuccessText>}
+                        {profileActionError && <ErrorText>{profileActionError}</ErrorText>}
+                        {!profileLoaded ? (
+                            <Muted>{t('profile.account.loading')}</Muted>
+                        ) : profileData && profileData.profile ? (
+                            !confirmDeleteProfile ? (
+                                <Button
+                                    variant="danger"
+                                    className={styles.deleteButton}
+                                    onClick={() => setConfirmDeleteProfile(true)}
+                                    disabled={profileBusy === 'delete'}
+                                >
+                                    {t('account.deleteProfile')}
+                                </Button>
+                            ) : (
+                                <div className={styles.confirmRow}>
+                                    <Button
+                                        variant="danger"
+                                        className={styles.deleteButton}
+                                        onClick={deletePublicProfile}
+                                        disabled={profileBusy === 'delete'}
+                                    >
+                                        {profileBusy === 'delete'
+                                            ? t('account.deletingProfile')
+                                            : t('account.confirmDeleteProfile')}
+                                    </Button>
+                                    <Button
+                                        onClick={() => setConfirmDeleteProfile(false)}
+                                        disabled={profileBusy === 'delete'}
+                                    >
+                                        {t('common.cancel')}
+                                    </Button>
+                                </div>
+                            )
+                        ) : profileData && profileData.deleted ? (
+                            <div className={styles.profileDeleted}>
+                                <p className={styles.profileDeletedTitle}>
+                                    {t('profile.account.deletedTitle').replace('{name}', profileData.deleted.name)}
+                                </p>
+                                <Muted>
+                                    {t('profile.account.deletedHint').replace(
+                                        '{days}',
+                                        String(profileData.restoreDays || 30)
+                                    )}
+                                </Muted>
+                                {profileData.deleted.restoreUntil && (
+                                    <Muted>
+                                        {t('profile.account.restoreUntil').replace(
+                                            '{date}',
+                                            String(profileData.deleted.restoreUntil).slice(0, 10)
+                                        )}
+                                    </Muted>
+                                )}
+                                <div className={styles.profileActions}>
+                                    <Button onClick={restorePublicProfile} disabled={profileBusy === 'restore'}>
+                                        {profileBusy === 'restore'
+                                            ? t('profile.account.restoring')
+                                            : t('profile.account.restore')}
+                                    </Button>
+                                </div>
+                            </div>
+                        ) : (
+                            <Muted>{t('account.noProfile')}</Muted>
+                        )}
+                    </div>
+
+                    <div className={styles.dangerBlock}>
+                        <h3 className={styles.dangerBlockTitle}>{t('account.deleteAccountTitle')}</h3>
+                        <Muted>{t('account.deleteAccountDescription')}</Muted>
+                        {deleteAccountError && <ErrorText>{deleteAccountError}</ErrorText>}
+                        {!confirmDeleteAccount ? (
                             <Button
                                 variant="danger"
                                 className={styles.deleteButton}
-                                onClick={deleteProfile}
-                                disabled={deleting}
+                                onClick={() => setConfirmDeleteAccount(true)}
+                                disabled={deletingAccount}
                             >
-                                {deleting ? t('account.deleting') : t('account.confirmDeleteProfile')}
+                                {t('account.deleteAccount')}
                             </Button>
-                            <Button onClick={() => setConfirmDelete(false)} disabled={deleting}>
-                                {t('common.cancel')}
-                            </Button>
-                        </div>
-                    )}
+                        ) : (
+                            <div className={styles.confirmRow}>
+                                <Button
+                                    variant="danger"
+                                    className={styles.deleteButton}
+                                    onClick={deleteAccount}
+                                    disabled={deletingAccount}
+                                >
+                                    {deletingAccount ? t('account.deletingAccount') : t('account.confirmDeleteAccount')}
+                                </Button>
+                                <Button onClick={() => setConfirmDeleteAccount(false)} disabled={deletingAccount}>
+                                    {t('common.cancel')}
+                                </Button>
+                            </div>
+                        )}
+                    </div>
                 </Card>
             )}
         </Page>

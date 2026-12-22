@@ -61,7 +61,6 @@ export default function AccountProfileSection() {
     const [actionError, setActionError] = React.useState(null);
     const [notice, setNotice] = React.useState(null);
     const [busy, setBusy] = React.useState(null);
-    const [confirmDelete, setConfirmDelete] = React.useState(false);
     const [copied, setCopied] = React.useState(false);
     const activeRef = React.useRef(true);
 
@@ -162,15 +161,6 @@ export default function AccountProfileSection() {
             t('profile.account.saveError'),
             t('profile.account.saved')
         );
-    }
-
-    function deleteProfile() {
-        runAction(
-            'delete',
-            apiRequest('/api/v2/account/profile', { method: 'DELETE' }),
-            t('profile.account.deleteError'),
-            t('profile.account.deleted')
-        ).finally(() => setConfirmDelete(false));
     }
 
     function restoreProfile() {
@@ -372,31 +362,6 @@ export default function AccountProfileSection() {
                         <Button variant="primary" onClick={saveProfile} disabled={busy === 'save'}>
                             {busy === 'save' ? t('profile.account.saving') : t('profile.account.save')}
                         </Button>
-                    </div>
-
-                    <div className={styles.profileDanger}>
-                        {!confirmDelete ? (
-                            <Button
-                                variant="danger"
-                                size="sm"
-                                onClick={() => setConfirmDelete(true)}
-                                disabled={busy === 'delete'}
-                            >
-                                {t('profile.account.delete')}
-                            </Button>
-                        ) : (
-                            <div className={styles.confirmRow}>
-                                <Muted>{t('profile.account.confirmDeleteHint')}</Muted>
-                                <Button variant="danger" size="sm" onClick={deleteProfile} disabled={busy === 'delete'}>
-                                    {busy === 'delete'
-                                        ? t('profile.account.deleting')
-                                        : t('profile.account.confirmDelete')}
-                                </Button>
-                                <Button size="sm" onClick={() => setConfirmDelete(false)}>
-                                    {t('profile.account.cancel')}
-                                </Button>
-                            </div>
-                        )}
                     </div>
                 </>
             )}

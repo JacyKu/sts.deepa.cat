@@ -373,6 +373,7 @@
 
 .confirmRow {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.75rem;
     align-items: center;
 }
@@ -809,8 +810,21 @@
     color: var(--text-1);
 }
 
-.profileDanger {
-    margin-top: 0.5rem;
+.dangerBlock {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.dangerBlock + .dangerBlock {
+    margin-top: 0.75rem;
     padding-top: 0.75rem;
     border-top: 1px solid var(--glass-border);
+}
+
+.dangerBlockTitle {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-1);
 }

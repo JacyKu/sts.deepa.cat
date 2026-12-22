@@ -492,6 +492,7 @@ export default function SettingsPage() {
                 label={t('account.navigation')}
                 tabs={[
                     { key: 'account', label: t('auth.myAccount'), href: '/account' },
+                    { key: 'profile', label: t('profile.tab'), href: '/account/profile' },
                     { key: 'settings', label: t('settings.siteSettings') },
                 ]}
             />
@@ -840,7 +841,8 @@ export default function SettingsPage() {
                             className={styles.fontSelect}
                             style={fontSelectWidth ? { width: `${fontSelectWidth}px` } : undefined}
                         >
-                            <Select classNamePrefix="sts-select"
+                            <Select
+                                classNamePrefix="sts-select"
                                 instanceId="font"
                                 name="font"
                                 options={fontOptions}
@@ -866,7 +868,7 @@ export default function SettingsPage() {
                                 }
                                 isSearchable={false}
                                 menuPosition="absolute"
-                                        menuPlacement="auto"
+                                menuPlacement="auto"
                                 theme={fontSelectTheme}
                                 styles={fontSelectStyles}
                             />
@@ -941,7 +943,8 @@ export default function SettingsPage() {
                     <label className={styles.fontRow}>
                         <span className={styles.fontLabel}>{t('settings.colourBlindMode')}</span>
                         <div className={styles.fontSelect}>
-                            <Select classNamePrefix="sts-select"
+                            <Select
+                                classNamePrefix="sts-select"
                                 instanceId="colorblind"
                                 name="colorblind"
                                 options={cbOptions}
@@ -949,7 +952,7 @@ export default function SettingsPage() {
                                 onChange={(option) => setColorblind(option ? option.value : '')}
                                 isSearchable={false}
                                 menuPosition="absolute"
-                                        menuPlacement="auto"
+                                menuPlacement="auto"
                                 theme={fontSelectTheme}
                                 styles={fontSelectStyles}
                             />
@@ -1040,7 +1043,8 @@ export default function SettingsPage() {
                             {t('settings.infusionInputs.label')}
                         </span>
                         <div className={styles.fontSelect}>
-                            <Select classNamePrefix="sts-select"
+                            <Select
+                                classNamePrefix="sts-select"
                                 instanceId="infusionInputs"
                                 name="infusionInputs"
                                 options={infusionOptions}
@@ -1048,7 +1052,7 @@ export default function SettingsPage() {
                                 onChange={(option) => setInfusionInputValue(option.value)}
                                 isSearchable={false}
                                 menuPosition="absolute"
-                                        menuPlacement="auto"
+                                menuPlacement="auto"
                                 theme={fontSelectTheme}
                                 styles={fontSelectStyles}
                             />
