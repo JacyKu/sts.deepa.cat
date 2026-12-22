@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import styles from '../styles/Account.module.css';
 import { useSessionState } from './header';
 import { useTranslation } from './useTranslation';
@@ -34,6 +35,7 @@ export default function AccountProfilePage() {
                 compact
                 active="profile"
                 label={t('account.navigation')}
+                linkComponent={Link}
                 tabs={[
                     { key: 'account', label: t('auth.myAccount'), href: '/account' },
                     { key: 'profile', label: t('profile.tab') },
