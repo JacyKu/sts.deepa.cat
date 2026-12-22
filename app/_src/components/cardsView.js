@@ -7,6 +7,7 @@ import SelectInput from './items/selectInput';
 import { Button, Input, Muted, Page, Title } from './ui';
 import { RunestoneAssetVersionProvider, useRunestoneAssetUrl } from './runestoneAssetVersion';
 import KeywordTooltipLayer from './keywordTooltip';
+import RunestoneArtMenu from './runestoneArtMenu';
 
 const TIER_ORDER = ['Normal', 'Elite', 'Boss', 'Token'];
 const TYPE_ORDER = ['Mob', 'Artifact', 'Spell'];
@@ -14,6 +15,7 @@ const COST_IMAGE_BASE = '/runestone-cards/cost';
 const ART_IMAGE_BASE = '/runestone-cards/art';
 const BACK_IMAGE = '/runestone-cards/back/card-back.png';
 const UNSPOILER_STORAGE_KEY = 'sts-cards-unspoiler';
+const CARD_ART_STORAGE_KEY = 'sts-cards-art';
 const INITIAL_CARD_COUNT = 48;
 const CARD_LOAD_STEP = 36;
 
@@ -177,12 +179,7 @@ function pushKeywordText(nodes, text) {
             continue;
         }
         nodes.push(
-            <span
-                key={nodes.length}
-                className={styles.keyword}
-                style={{ '--game-color': color }}
-                data-keyword={piece}
-            >
+            <span key={nodes.length} className={styles.keyword} style={{ '--game-color': color }} data-keyword={piece}>
                 {piece}
             </span>
         );
@@ -298,10 +295,11 @@ function prefersReducedMotion() {
     );
 }
 
-const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
+const CardTile = React.memo(function CardTile({ card, flipped, onToggle, selectedAltId, onSelectAlt, onShowFront }) {
     const assetUrl = useRunestoneAssetUrl();
     const t = useTranslation();
     const [cardRef, inView] = useCardInView();
+    const [artMenuOpen, setArtMenuOpen] = React.useState(false);
     const tokens = costTokens(card.cost);
     const costLabel = tokens.map((token) => token.label).join(', ');
     const description = formatDescription(card.description || '');
@@ -364,10 +362,7 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
             const y = ((pending.clientY - rect.top) / rect.height) * 100;
             const tilt = tiltRef.current;
             if (tilt) {
-                tilt.style.transform = `rotateX(${(0.5 - y / 100) * 24}deg) rotateY(${(
-                    x / 100 -
-                    0.5
-                ) * 24}deg)`;
+                tilt.style.transform = `rotateX(${(0.5 - y / 100) * 24}deg) rotateY(${(x / 100 - 0.5) * 24}deg)`;
             }
             const edge = edgeRef.current;
             if (edge) {
@@ -395,131 +390,165 @@ const CardTile = React.memo(function CardTile({ card, flipped, onToggle }) {
         }
     }
 
+    const selectedAlt = (card.alts || []).find((alt) => alt.id === selectedAltId) || null;
+    const cardArtUrl = selectedAlt ? selectedAlt.url : `${ART_IMAGE_BASE}/${card.id}.webp`;
+    const frontStyle = {
+        '--card-accent': card.accent || '#b7a47e',
+        ...(selectedAlt?.fullCard ? { backgroundImage: `url(${assetUrl(selectedAlt.url)})` } : {}),
+    };
+
+    function activateCard() {
+        if (card.alts && card.alts.length > 0) {
+            if (onShowFront) onShowFront(card.id);
+            setArtMenuOpen((open) => !open);
+            return;
+        }
+        onToggle(card.id);
+    }
+
     // The accent comes from the card's API rarity; the flat frame uses it so
     // each rarity keeps its in-game frame colour without any 3D geometry.
     return (
-        <article
-            ref={cardRef}
-            data-keyword-scope=""
-            className={`${styles.card} ${headerClass} ${
-                flipped ? styles.cardFlipped : ''
-            } ${card.rainbow ? styles.cardRainbow : ''}`}
-            style={{ '--card-accent': card.accent || '#b7a47e' }}
-            role="button"
-            tabIndex={0}
-            aria-pressed={flipped}
-            aria-label={flipped ? `Hide ${card.name}` : `Reveal ${card.name}`}
-            onClick={() => onToggle(card.id)}
-            onPointerMove={handlePointerMove}
-            onPointerLeave={handlePointerLeave}
-            onPointerCancel={handlePointerLeave}
-            onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    onToggle(card.id);
-                }
-            }}
-        >
-            {inView ? (
-                <>
-                    <div ref={tiltRef} className={styles.cardTilt}>
-                        <div className={styles.cardInner}>
-                            <div className={styles.cardFront}>
-                                <header className={styles.cardHeader}>
-                                    <h2
-                                        className={`${styles.cardName} ${nameClass}`}
-                                        style={nameColor && nameColor !== 'inherit' ? { '--game-color': nameColor } : undefined}
-                                        title={card.name}
-                                    >
-                                        {card.name}
-                                    </h2>
-                                    <span className={styles.cardCost} role="img" aria-label={costLabel}>
-                                        {tokens.map((token, index) => (
-                                            <img
-                                                key={`${token.file}-${index}`}
-                                                className={styles.costIcon}
-                                                src={assetUrl(`${COST_IMAGE_BASE}/${token.file}.png`)}
-                                                alt=""
-                                                aria-hidden="true"
-                                                loading="lazy"
-                                                decoding="async"
-                                            />
-                                        ))}
-                                    </span>
-                                </header>
-                                <img
-                                    className={styles.cardArt}
-                                    src={assetUrl(`${ART_IMAGE_BASE}/${card.id}.webp`)}
-                                    alt=""
-                                    width={268}
-                                    height={208}
-                                    loading="lazy"
-                                    decoding="async"
-                                />
-                                <div className={styles.cardBody}>
-                                    {description ? (
-                                        <p className={`${styles.cardText} ${textSizeClass}`}>
-                                            <ManaText text={description} />
-                                        </p>
-                                    ) : null}
-                                    <footer className={styles.cardFooter}>
-                                        <span className={`${styles.footerStat} ${styles.footerPower}`}>
-                                            {card.power !== null ? (
-                                                <>
-                                                    <span className={styles.statLabel}>{t('cards.power')}</span>
-                                                    <span className={styles.statValue}>{card.power}</span>
-                                                </>
-                                            ) : null}
+        <>
+            <article
+                ref={cardRef}
+                data-keyword-scope=""
+                className={`${styles.card} ${headerClass} ${
+                    flipped ? styles.cardFlipped : ''
+                } ${card.rainbow ? styles.cardRainbow : ''}`}
+                style={{ '--card-accent': card.accent || '#b7a47e' }}
+                role="button"
+                tabIndex={0}
+                aria-pressed={flipped}
+                aria-label={flipped ? `Hide ${card.name}` : `Reveal ${card.name}`}
+                onClick={activateCard}
+                onPointerMove={handlePointerMove}
+                onPointerLeave={handlePointerLeave}
+                onPointerCancel={handlePointerLeave}
+                onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        activateCard();
+                    }
+                }}
+            >
+                {inView ? (
+                    <>
+                        <div ref={tiltRef} className={styles.cardTilt}>
+                            <div className={styles.cardInner}>
+                                <div
+                                    className={`${styles.cardFront} ${selectedAlt?.fullCard ? styles.cardFullArt : ''}`}
+                                    style={frontStyle}
+                                >
+                                    <header className={styles.cardHeader}>
+                                        <h2
+                                            className={`${styles.cardName} ${nameClass}`}
+                                            style={
+                                                nameColor && nameColor !== 'inherit'
+                                                    ? { '--game-color': nameColor }
+                                                    : undefined
+                                            }
+                                            title={card.name}
+                                        >
+                                            {card.name}
+                                        </h2>
+                                        <span className={styles.cardCost} role="img" aria-label={costLabel}>
+                                            {tokens.map((token, index) => (
+                                                <img
+                                                    key={`${token.file}-${index}`}
+                                                    className={styles.costIcon}
+                                                    src={assetUrl(`${COST_IMAGE_BASE}/${token.file}.png`)}
+                                                    alt=""
+                                                    aria-hidden="true"
+                                                    loading="lazy"
+                                                    decoding="async"
+                                                />
+                                            ))}
                                         </span>
-                                        <div className={styles.cardMeta}>
-                                            <span
-                                                className={styles.cardType}
-                                                style={
-                                                    typeColor && typeColor !== 'inherit'
-                                                        ? { '--game-color': typeColor }
-                                                        : undefined
-                                                }
-                                                title={`${TYPE_HELP[card.type] || ''} ${TIER_HELP[card.tier] || ''}`.trim()}
-                                            >
-                                                {card.tierRaw || `${card.tier} ${card.type}`}
+                                    </header>
+                                    <img
+                                        className={styles.cardArt}
+                                        src={assetUrl(cardArtUrl)}
+                                        alt=""
+                                        width={268}
+                                        height={208}
+                                        loading="lazy"
+                                        decoding="async"
+                                    />
+                                    <div className={styles.cardBody}>
+                                        {description ? (
+                                            <p className={`${styles.cardText} ${textSizeClass}`}>
+                                                <ManaText text={description} />
+                                            </p>
+                                        ) : null}
+                                        <footer className={styles.cardFooter}>
+                                            <span className={`${styles.footerStat} ${styles.footerPower}`}>
+                                                {card.power !== null ? (
+                                                    <>
+                                                        <span className={styles.statLabel}>{t('cards.power')}</span>
+                                                        <span className={styles.statValue}>{card.power}</span>
+                                                    </>
+                                                ) : null}
                                             </span>
-                                            {card.species.length ? (
-                                                <span className={styles.species}>{card.species.join(' · ')}</span>
-                                            ) : null}
-                                        </div>
-                                        <span className={`${styles.footerStat} ${styles.footerHealth}`}>
-                                            {card.health !== null ? (
-                                                <>
-                                                    <span className={styles.statLabel}>{t('cards.health')}</span>
-                                                    <span className={styles.statValue}>{card.health}</span>
-                                                </>
-                                            ) : null}
-                                        </span>
-                                    </footer>
-                                    <span ref={frontGlossRef} className={styles.cardGloss} aria-hidden="true" />
-                                    <span ref={edgeRef} className={styles.cardFlatEdge} aria-hidden="true" />
+                                            <div className={styles.cardMeta}>
+                                                <span
+                                                    className={styles.cardType}
+                                                    style={
+                                                        typeColor && typeColor !== 'inherit'
+                                                            ? { '--game-color': typeColor }
+                                                            : undefined
+                                                    }
+                                                    title={`${TYPE_HELP[card.type] || ''} ${TIER_HELP[card.tier] || ''}`.trim()}
+                                                >
+                                                    {card.tierRaw || `${card.tier} ${card.type}`}
+                                                </span>
+                                                {card.species.length ? (
+                                                    <span className={styles.species}>{card.species.join(' · ')}</span>
+                                                ) : null}
+                                            </div>
+                                            <span className={`${styles.footerStat} ${styles.footerHealth}`}>
+                                                {card.health !== null ? (
+                                                    <>
+                                                        <span className={styles.statLabel}>{t('cards.health')}</span>
+                                                        <span className={styles.statValue}>{card.health}</span>
+                                                    </>
+                                                ) : null}
+                                            </span>
+                                        </footer>
+                                        <span ref={frontGlossRef} className={styles.cardGloss} aria-hidden="true" />
+                                        <span ref={edgeRef} className={styles.cardFlatEdge} aria-hidden="true" />
+                                    </div>
+                                </div>
+                                <div className={styles.cardBack} aria-hidden="true">
+                                    <img
+                                        className={styles.cardBackImage}
+                                        src={assetUrl(BACK_IMAGE)}
+                                        alt=""
+                                        width={320}
+                                        height={480}
+                                        draggable={false}
+                                        loading="lazy"
+                                        decoding="async"
+                                    />
+                                    <span ref={backGlossRef} className={styles.cardGloss} aria-hidden="true" />
                                 </div>
                             </div>
-                            <div className={styles.cardBack} aria-hidden="true">
-                                <img
-                                    className={styles.cardBackImage}
-                                    src={assetUrl(BACK_IMAGE)}
-                                    alt=""
-                                    width={320}
-                                    height={480}
-                                    draggable={false}
-                                    loading="lazy"
-                                    decoding="async"
-                                />
-                                <span ref={backGlossRef} className={styles.cardGloss} aria-hidden="true" />
-                            </div>
                         </div>
-                    </div>
-                </>
-            ) : (
-                <span className={styles.cardPlaceholder} aria-hidden="true" />
-            )}
-        </article>
+                    </>
+                ) : (
+                    <span className={styles.cardPlaceholder} aria-hidden="true" />
+                )}
+            </article>
+            {artMenuOpen ? (
+                <RunestoneArtMenu
+                    card={card}
+                    anchor={cardRef}
+                    selectedAltId={selectedAltId}
+                    onSelect={(altId) => onSelectAlt(card.id, altId)}
+                    onClose={() => setArtMenuOpen(false)}
+                />
+            ) : null}
+        </>
     );
 });
 
@@ -541,11 +570,16 @@ function CardsViewContent({ cards, error = false }) {
     const [unspoiler, setUnspoiler] = React.useState(false);
     const [revealedCards, setRevealedCards] = React.useState(() => new Set());
     const [visibleCount, setVisibleCount] = React.useState(INITIAL_CARD_COUNT);
+    const [selectedArt, setSelectedArt] = React.useState({});
     const loadMoreRef = React.useRef(null);
 
     React.useEffect(() => {
         try {
             setUnspoiler(window.localStorage.getItem(UNSPOILER_STORAGE_KEY) === '1');
+            const storedArt = JSON.parse(window.localStorage.getItem(CARD_ART_STORAGE_KEY) || '{}');
+            if (storedArt && typeof storedArt === 'object' && !Array.isArray(storedArt)) {
+                setSelectedArt(storedArt);
+            }
         } catch {
             // Storage can be unavailable in private browsing; keep the default.
         }
@@ -569,6 +603,34 @@ function CardsViewContent({ cards, error = false }) {
             const next = new Set(current);
             if (next.has(cardId)) next.delete(cardId);
             else next.add(cardId);
+            return next;
+        });
+    }, []);
+
+    const showCardFront = React.useCallback(
+        (cardId) => {
+            setRevealedCards((current) => {
+                const isFront = unspoiler ? !current.has(cardId) : current.has(cardId);
+                if (isFront) return current;
+                const next = new Set(current);
+                if (unspoiler) next.delete(cardId);
+                else next.add(cardId);
+                return next;
+            });
+        },
+        [unspoiler]
+    );
+
+    const selectCardAlt = React.useCallback((cardId, altId) => {
+        setSelectedArt((current) => {
+            const next = { ...current };
+            if (altId) next[cardId] = altId;
+            else delete next[cardId];
+            try {
+                window.localStorage.setItem(CARD_ART_STORAGE_KEY, JSON.stringify(next));
+            } catch {
+                // Ignore storage failures.
+            }
             return next;
         });
     }, []);
@@ -777,6 +839,9 @@ function CardsViewContent({ cards, error = false }) {
                                 card={card}
                                 flipped={unspoiler ? !revealedCards.has(card.id) : revealedCards.has(card.id)}
                                 onToggle={toggleCard}
+                                selectedAltId={selectedArt[card.id] || null}
+                                onSelectAlt={selectCardAlt}
+                                onShowFront={showCardFront}
                             />
                         ))}
                     </div>

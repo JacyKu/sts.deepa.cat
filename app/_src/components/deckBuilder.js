@@ -9,6 +9,7 @@ import { filterBadWords } from '../utils/badWords';
 import RedXOverlay, { useRedX } from './redXOverlay';
 import { Button, ErrorText, Input, Muted, Page, selectStyles, selectTheme } from './ui';
 import { RunestoneAssetVersionProvider, useRunestoneAssetUrl } from './runestoneAssetVersion';
+import RunestoneArtMenu from './runestoneArtMenu';
 import {
     DECK_MAX,
     DECK_MIN,
@@ -343,6 +344,8 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
     const [deck, setDeck] = React.useState({});
     const [deckName, setDeckName] = React.useState('');
     const [standardRules, setStandardRules] = React.useState(true);
+    const [cardArt, setCardArt] = React.useState({});
+    const [artMenu, setArtMenu] = React.useState(null);
     const [saved, setSaved] = React.useState(true);
     const [loaded, setLoaded] = React.useState(false);
     const [notice, setNotice] = React.useState('');
@@ -415,7 +418,17 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
             const count = Math.min(Math.max(0, Math.floor(Number(copies) || 0)), Math.max(1, copyLimit(card)));
             if (count > 0) nextDeck[card.id] = count;
         }
+        const nextCardArt = {};
+        const rawCardArt = payload.cardArt || payload.a;
+        if (rawCardArt && typeof rawCardArt === 'object' && !Array.isArray(rawCardArt)) {
+            for (const [id, altId] of Object.entries(rawCardArt)) {
+                const cardId = Number(id);
+                const value = String(altId || '');
+                if (nextDeck[cardId] && /^[A-Za-z0-9_-]{1,64}$/.test(value)) nextCardArt[cardId] = value;
+            }
+        }
         setDeck(nextDeck);
+        setCardArt(nextCardArt);
         applyDeckName(payload.name ?? payload.n ?? '');
         setStandardRules(payload.standardRules !== false && payload.s !== 0 && payload.s !== false);
         return true;
@@ -483,7 +496,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
     }, []);
 
     React.useEffect(() => {
-        if (!loadedRef.current) return;
+        if (!loadedRef.current || !loaded) return;
         try {
             window.localStorage.setItem(
                 STORAGE_KEY,
@@ -491,12 +504,13 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                     name: deckName,
                     deck,
                     standardRules,
+                    cardArt,
                 })
             );
         } catch {
             // Ignore storage errors.
         }
-    }, [deck, deckName, standardRules]);
+    }, [deck, deckName, standardRules, cardArt, loaded]);
 
     React.useEffect(
         () => () => {
@@ -504,6 +518,28 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
         },
         []
     );
+
+    function selectedAltFor(card) {
+        if (!card?.alts?.length) return null;
+        const altId = cardArt[card.id];
+        if (!altId) return null;
+        return card.alts.find((alt) => alt.id === altId) || null;
+    }
+
+    function openArtMenu(card, anchor) {
+        if (!card?.alts?.length) return;
+        setArtMenu({ card, anchor });
+    }
+
+    function selectCardArt(cardId, altId) {
+        setCardArt((previous) => {
+            const next = { ...previous };
+            if (altId) next[cardId] = altId;
+            else delete next[cardId];
+            return next;
+        });
+        markDirty();
+    }
 
     const entries = React.useMemo(
         () =>
@@ -632,6 +668,14 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
             else following[card.id] = next;
             return following;
         });
+        if (next <= 0) {
+            setCardArt((previous) => {
+                if (!previous[card.id]) return previous;
+                const following = { ...previous };
+                delete following[card.id];
+                return following;
+            });
+        }
         markDirty();
     }
 
@@ -649,6 +693,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
         if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
         setResetConfirm(false);
         setDeck({});
+        setCardArt({});
         applyDeckName('');
         setActiveDeckId(null);
         setDeckRevision(null);
@@ -683,7 +728,11 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
 
     async function saveDeckToServer() {
         const payload = {
-            state: { deck, standardRules },
+            state: {
+                deck,
+                standardRules,
+                ...(Object.keys(cardArt).length > 0 ? { cardArt } : {}),
+            },
             name: deckNameRef.current.trim() || null,
         };
         try {
@@ -1160,17 +1209,51 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                                   : undefined;
                         const description = formatCardDescription(card.description);
                         const canDuplicate = canAddCard(card);
+                        const selectedAlt = selectedAltFor(card);
+                        const hasAlts = Boolean(card.alts?.length);
+                        const slotArtUrl = selectedAlt ? selectedAlt.url : `${ART_IMAGE_BASE}/${card.id}.webp`;
                         return (
                             <div
                                 key={`slot-${index}-${card.id}`}
                                 data-keyword-scope=""
-                                className={`${styles.slot} ${styles.slotCard}`}
-                                style={{ '--slot-accent': card.accent || '#b7a47e' }}
+                                data-slot-card={card.id}
+                                className={`${styles.slot} ${styles.slotCard}${
+                                    selectedAlt?.fullCard ? ` ${styles.slotFullArt}` : ''
+                                }${hasAlts ? ` ${styles.slotHasAlts}` : ''}`}
+                                style={{
+                                    '--slot-accent': card.accent || '#b7a47e',
+                                    ...(selectedAlt?.fullCard
+                                        ? { backgroundImage: `url(${assetUrl(selectedAlt.url)})` }
+                                        : {}),
+                                }}
                                 tabIndex={0}
                                 onMouseEnter={handleSlotHover}
                                 onFocus={handleSlotHover}
+                                onClick={(event) => {
+                                    if (!hasAlts) return;
+                                    if (event.target.closest('button')) return;
+                                    openArtMenu(card, event.currentTarget);
+                                }}
                             >
                                 <div className={styles.slotActions}>
+                                    {hasAlts ? (
+                                        <button
+                                            type="button"
+                                            className={styles.slotArtButton}
+                                            onClick={(event) => {
+                                                event.stopPropagation();
+                                                openArtMenu(
+                                                    card,
+                                                    event.currentTarget.closest('[data-slot-card]') ||
+                                                        event.currentTarget
+                                                );
+                                            }}
+                                            aria-label={`Change art for ${card.name}`}
+                                            title="Change art"
+                                        >
+                                            Art
+                                        </button>
+                                    ) : null}
                                     {canDuplicate ? (
                                         <button
                                             type="button"
@@ -1226,7 +1309,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                                     </div>
                                     <img
                                         className={styles.slotArt}
-                                        src={assetUrl(`${ART_IMAGE_BASE}/${card.id}.webp`)}
+                                        src={assetUrl(slotArtUrl)}
                                         alt=""
                                         loading="lazy"
                                         decoding="async"
@@ -1413,8 +1496,34 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                                     : copies > 0
                                       ? `Add ${card.name} (${copies}/${limit})`
                                       : `Add ${card.name}`;
+                            const selectedAlt = selectedAltFor(card);
+                            const hasAlts = Boolean(card.alts?.length);
+                            const poolArtUrl = selectedAlt ? selectedAlt.url : `${ART_IMAGE_BASE}/${card.id}.webp`;
                             return (
-                                <article key={card.id} className={styles.poolCard} data-keyword-scope="">
+                                <article
+                                    key={card.id}
+                                    className={styles.poolCard}
+                                    data-keyword-scope=""
+                                    data-deck-card-id={card.id}
+                                >
+                                    {hasAlts ? (
+                                        <button
+                                            type="button"
+                                            className={styles.poolCardArtButton}
+                                            onClick={(event) => {
+                                                event.stopPropagation();
+                                                openArtMenu(
+                                                    card,
+                                                    event.currentTarget.closest('[data-deck-card-id]') ||
+                                                        event.currentTarget
+                                                );
+                                            }}
+                                            aria-label={`Change art for ${card.name}`}
+                                            title="Change art"
+                                        >
+                                            Art
+                                        </button>
+                                    ) : null}
                                     <button
                                         type="button"
                                         className={styles.poolCardClick}
@@ -1438,7 +1547,16 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                                             style={{ '--card-accent': card.accent || '#b7a47e' }}
                                         >
                                             {frontVisible ? (
-                                                <div className={`${cardStyles.cardFront} ${styles.poolCardFlatFace}`}>
+                                                <div
+                                                    className={`${cardStyles.cardFront} ${
+                                                        styles.poolCardFlatFace
+                                                    }${selectedAlt?.fullCard ? ` ${cardStyles.cardFullArt}` : ''}`}
+                                                    style={
+                                                        selectedAlt?.fullCard
+                                                            ? { backgroundImage: `url(${assetUrl(selectedAlt.url)})` }
+                                                            : undefined
+                                                    }
+                                                >
                                                     <header className={cardStyles.cardHeader}>
                                                         <h2
                                                             className={`${cardStyles.cardName}${nameSizeClass ? ` ${nameSizeClass}` : ''}`}
@@ -1470,7 +1588,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                                                     </header>
                                                     <img
                                                         className={cardStyles.cardArt}
-                                                        src={assetUrl(`${ART_IMAGE_BASE}/${card.id}.webp`)}
+                                                        src={assetUrl(poolArtUrl)}
                                                         alt=""
                                                         width={268}
                                                         height={208}
@@ -1559,6 +1677,15 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                 <div className={styles.poolAddedToast} role="status" aria-live="polite">
                     + {addedNotice.name} added to deck ({addedNotice.copies}/{addedNotice.limit})
                 </div>
+            ) : null}
+            {artMenu ? (
+                <RunestoneArtMenu
+                    card={artMenu.card}
+                    anchor={artMenu.anchor}
+                    selectedAltId={cardArt[artMenu.card.id] || null}
+                    onSelect={(altId) => selectCardArt(artMenu.card.id, altId)}
+                    onClose={() => setArtMenu(null)}
+                />
             ) : null}
             <KeywordTooltipLayer />
             <RedXOverlay show={showRedX} />

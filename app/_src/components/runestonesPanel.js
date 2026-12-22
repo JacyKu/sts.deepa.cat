@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import React from 'react';
 import Select from 'react-select';
@@ -34,7 +34,12 @@ export default function RunestonesPanel({ t }) {
     const [error, setError] = React.useState('');
     const [notice, setNotice] = React.useState('');
     const [sourceNonce, setSourceNonce] = React.useState(0);
+    const [altFile, setAltFile] = React.useState(null);
+    const [altLabel, setAltLabel] = React.useState('');
+    const [altFullCard, setAltFullCard] = React.useState(false);
+    const [altBusy, setAltBusy] = React.useState('');
     const fileInputRef = React.useRef(null);
+    const altFileInputRef = React.useRef(null);
     const dragRef = React.useRef(null);
 
     const loadStatus = React.useCallback(async () => {
@@ -80,9 +85,8 @@ export default function RunestonesPanel({ t }) {
         if (!cardId) return;
         const sources = status?.sources?.[cardId] || [];
         const saved = status?.positions?.[cardId];
-        const savedVariantExists =
-            saved && sources.some((source) => Number(source.variant) === Number(saved.variant));
-        const nextVariant = savedVariantExists ? Number(saved.variant) : sources[0]?.variant ?? 0;
+        const savedVariantExists = saved && sources.some((source) => Number(source.variant) === Number(saved.variant));
+        const nextVariant = savedVariantExists ? Number(saved.variant) : (sources[0]?.variant ?? 0);
         setVariant(nextVariant);
         if (saved && savedVariantExists) {
             setCrop({ x: saved.x, y: saved.y, width: saved.width, height: saved.height });
@@ -100,8 +104,7 @@ export default function RunestonesPanel({ t }) {
         value: Number(source.variant),
         label: `${t('moderation.runestones.variant')} ${source.variant} (${source.width}×${source.height})`,
     }));
-    const selectedVariantOption =
-        variantOptions.find((option) => Number(option.value) === Number(variant)) || null;
+    const selectedVariantOption = variantOptions.find((option) => Number(option.value) === Number(variant)) || null;
 
     const cropPx = crop
         ? {
@@ -246,9 +249,7 @@ export default function RunestonesPanel({ t }) {
                     height: data.position.height,
                 });
             }
-            setNotice(
-                t(payload.reset ? 'moderation.runestones.positionReset' : 'moderation.runestones.positionSaved')
-            );
+            setNotice(t(payload.reset ? 'moderation.runestones.positionReset' : 'moderation.runestones.positionSaved'));
         } catch (err) {
             setError(err.message || t('moderation.error'));
         } finally {
@@ -266,8 +267,64 @@ export default function RunestonesPanel({ t }) {
         postPosition({ cardId, reset: true });
     }
 
+    async function uploadAlt() {
+        if (!cardId) return;
+        if (!altFile) {
+            setError(t('moderation.runestones.chooseAltFile'));
+            return;
+        }
+        setAltBusy('upload');
+        setError('');
+        setNotice('');
+        try {
+            const form = new FormData();
+            form.append('file', altFile);
+            form.append('cardId', String(cardId));
+            form.append('label', altLabel);
+            form.append('fullCard', altFullCard ? '1' : '0');
+            const response = await fetch('/api/v2/moderation/runestones/alts', {
+                method: 'POST',
+                body: form,
+            });
+            const data = await response.json().catch(() => null);
+            if (!response.ok) throw new Error(data?.error || `HTTP ${response.status}`);
+            if (data?.status) setStatus(data.status);
+            else await loadStatus();
+            setAltFile(null);
+            setAltLabel('');
+            setAltFullCard(false);
+            if (altFileInputRef.current) altFileInputRef.current.value = '';
+            setNotice(t('moderation.runestones.altUploaded'));
+        } catch (err) {
+            setError(err.message || t('moderation.error'));
+        } finally {
+            setAltBusy('');
+        }
+    }
+
+    async function deleteAlt(altId) {
+        setAltBusy(`delete:${altId}`);
+        setError('');
+        setNotice('');
+        try {
+            const response = await fetch(`/api/v2/moderation/runestones/alts?id=${encodeURIComponent(altId)}`, {
+                method: 'DELETE',
+            });
+            const data = await response.json().catch(() => null);
+            if (!response.ok) throw new Error(data?.error || `HTTP ${response.status}`);
+            if (data?.status) setStatus(data.status);
+            else await loadStatus();
+            setNotice(t('moderation.runestones.altDeleted'));
+        } catch (err) {
+            setError(err.message || t('moderation.error'));
+        } finally {
+            setAltBusy('');
+        }
+    }
+
     const importedAt = status?.meta?.importedAt ? new Date(status.meta.importedAt).toLocaleString() : '';
     const artVersion = encodeURIComponent(String(status?.version || ''));
+    const cardAlts = (status?.alts || []).filter((alt) => Number(alt.cardId) === Number(cardId));
 
     return (
         <>
@@ -301,9 +358,7 @@ export default function RunestonesPanel({ t }) {
                         </div>
                     ) : (
                         <p className={styles.rowMeta}>
-                            {loading
-                                ? t('moderation.runestones.loading')
-                                : t('moderation.runestones.noPack')}
+                            {loading ? t('moderation.runestones.loading') : t('moderation.runestones.noPack')}
                         </p>
                     )}
                 </div>
@@ -317,14 +372,10 @@ export default function RunestonesPanel({ t }) {
                         aria-label={t('moderation.runestones.fileLabel')}
                     />
                     <Button onClick={handleUpload} disabled={Boolean(busy) || !selectedFile}>
-                        {busy === 'upload'
-                            ? t('moderation.runestones.importing')
-                            : t('moderation.runestones.import')}
+                        {busy === 'upload' ? t('moderation.runestones.importing') : t('moderation.runestones.import')}
                     </Button>
                     <Button onClick={fetchMonu} disabled={Boolean(busy)}>
-                        {busy === 'monu'
-                            ? t('moderation.runestones.fetching')
-                            : t('moderation.runestones.fetchMonu')}
+                        {busy === 'monu' ? t('moderation.runestones.fetching') : t('moderation.runestones.fetchMonu')}
                     </Button>
                 </div>
                 <p className={styles.rowMeta}>{t('moderation.runestones.fetchHint')}</p>
@@ -387,9 +438,7 @@ export default function RunestonesPanel({ t }) {
                                     ) : null}
                                 </div>
                             ) : (
-                                <p className={styles.rowMeta}>
-                                    {t('moderation.runestones.sourceUnavailable')}
-                                </p>
+                                <p className={styles.rowMeta}>{t('moderation.runestones.sourceUnavailable')}</p>
                             )}
                         </div>
 
@@ -402,9 +451,7 @@ export default function RunestonesPanel({ t }) {
                                         instanceId="mod-runestone-variant"
                                         options={variantOptions}
                                         value={selectedVariantOption}
-                                        onChange={(option) =>
-                                            changeVariant(option ? Number(option.value) : 0)
-                                        }
+                                        onChange={(option) => changeVariant(option ? Number(option.value) : 0)}
                                         isSearchable={false}
                                         menuPosition="absolute"
                                         menuPlacement="auto"
@@ -475,30 +522,100 @@ export default function RunestonesPanel({ t }) {
                             <span>{t('moderation.runestones.cardPreview')}</span>
                             <img
                                 className={styles.runestoneArtPreview}
-                                src={`/runestone-cards/art/${encodeURIComponent(
-                                    cardId
-                                )}.webp?v=${artVersion}`}
+                                src={`/runestone-cards/art/${encodeURIComponent(cardId)}.webp?v=${artVersion}`}
                                 alt=""
                             />
                         </div>
                         <div className={styles.formActions}>
-                            <Button
-                                onClick={savePosition}
-                                disabled={Boolean(busy) || !crop || !selectedSource}
-                            >
+                            <Button onClick={savePosition} disabled={Boolean(busy) || !crop || !selectedSource}>
                                 {busy === 'save'
                                     ? t('moderation.runestones.saving')
                                     : t('moderation.runestones.savePosition')}
                             </Button>
-                            <Button
-                                onClick={resetPosition}
-                                disabled={Boolean(busy) || !selectedSource}
-                            >
+                            <Button onClick={resetPosition} disabled={Boolean(busy) || !selectedSource}>
                                 {busy === 'reset'
                                     ? t('moderation.runestones.resetting')
                                     : t('moderation.runestones.resetPosition')}
                             </Button>
                         </div>
+                    </div>
+                </div>
+            ) : null}
+
+            {cardId ? (
+                <div className={styles.actionPanel}>
+                    <div className={styles.field}>
+                        <span>{t('moderation.runestones.altsTitle')}</span>
+                        <p className={styles.rowMeta}>{t('moderation.runestones.altsHint')}</p>
+                        {cardAlts.length === 0 ? (
+                            <p className={styles.rowMeta}>{t('moderation.runestones.altsEmpty')}</p>
+                        ) : (
+                            <div className={styles.runestoneAltsGrid}>
+                                {cardAlts.map((alt) => (
+                                    <div key={alt.id} className={styles.runestoneAltCard}>
+                                        <div className={styles.runestoneAltPreview}>
+                                            <img src={`${alt.url}?v=${artVersion}`} alt="" />
+                                            {alt.fullCard ? (
+                                                <Badge variant="default" className={styles.runestoneAltBadge}>
+                                                    {t('moderation.runestones.altFullCard')}
+                                                </Badge>
+                                            ) : null}
+                                        </div>
+                                        <div className={styles.runestoneAltMeta}>
+                                            <span className={styles.runestoneAltLabel}>
+                                                {alt.label || `#${alt.id.slice(0, 8)}`}
+                                            </span>
+                                            <Button
+                                                size="sm"
+                                                variant="danger"
+                                                disabled={Boolean(altBusy)}
+                                                onClick={() => deleteAlt(alt.id)}
+                                            >
+                                                {altBusy === `delete:${alt.id}`
+                                                    ? t('moderation.runestones.altDeleting')
+                                                    : t('moderation.runestones.altDelete')}
+                                            </Button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                    <div className={styles.field}>
+                        <span>{t('moderation.runestones.altUploadTitle')}</span>
+                        <div className={styles.runestoneAltForm}>
+                            <input
+                                ref={altFileInputRef}
+                                type="file"
+                                accept="image/*"
+                                className={styles.input}
+                                onChange={(event) => setAltFile(event.target.files?.[0] || null)}
+                                aria-label={t('moderation.runestones.altFileLabel')}
+                            />
+                            <input
+                                type="text"
+                                className={styles.input}
+                                value={altLabel}
+                                maxLength={60}
+                                onChange={(event) => setAltLabel(event.target.value)}
+                                placeholder={t('moderation.runestones.altLabelPlaceholder')}
+                                aria-label={t('moderation.runestones.altLabel')}
+                            />
+                            <label className={styles.toggle}>
+                                <input
+                                    type="checkbox"
+                                    checked={altFullCard}
+                                    onChange={(event) => setAltFullCard(event.target.checked)}
+                                />
+                                {t('moderation.runestones.altFullCard')}
+                            </label>
+                            <Button onClick={uploadAlt} disabled={Boolean(altBusy) || !altFile}>
+                                {altBusy === 'upload'
+                                    ? t('moderation.runestones.altUploading')
+                                    : t('moderation.runestones.altUpload')}
+                            </Button>
+                        </div>
+                        <p className={styles.rowMeta}>{t('moderation.runestones.altFullCardHint')}</p>
                     </div>
                 </div>
             ) : null}

@@ -311,3 +311,70 @@
         grid-template-columns: 1fr;
     }
 }
+
+.runestoneAltsGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 10px;
+}
+
+.runestoneAltCard {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+    background: var(--glass-1);
+    border: 2px solid var(--glass-border);
+}
+
+.runestoneAltPreview {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 120px;
+    background: var(--surface-2);
+    border: 1px solid var(--glass-border);
+}
+
+.runestoneAltPreview img {
+    display: block;
+    max-width: 100%;
+    max-height: 180px;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+
+.runestoneAltBadge {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+}
+
+.runestoneAltMeta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.runestoneAltLabel {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.runestoneAltForm {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.runestoneAltForm .input {
+    flex: 1 1 220px;
+    min-width: 0;
+}

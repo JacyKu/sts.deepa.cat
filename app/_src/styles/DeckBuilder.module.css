@@ -82,7 +82,7 @@
 .headerLayout {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 560px) minmax(0, 1fr);
-    grid-template-areas: "summary title import";
+    grid-template-areas: 'summary title import';
     gap: 16px;
     align-items: start;
     margin-bottom: 12px;
@@ -426,6 +426,42 @@
     font-size: 9px;
     line-height: 1.1;
     text-align: center;
+}
+
+.slotHasAlts {
+    cursor: pointer;
+}
+
+.slotFullArt {
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+.slotFullArt .slotArt {
+    display: none;
+}
+
+.slotFullArt .slotTop {
+    flex: 1;
+}
+
+.slotArtButton {
+    height: 20px;
+    padding: 0 5px;
+    border: 1px solid var(--glass-border);
+    background: color-mix(in srgb, var(--text-1, #fff) 8%, var(--bg-0, #000));
+    color: var(--text-2);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.slotArtButton:hover {
+    border-color: var(--accent-line, var(--accent, #9c59d1));
+    background: color-mix(in srgb, var(--accent, #9c59d1) 18%, var(--bg-0, #000));
+    color: var(--text-1);
 }
 
 .slotCard {
@@ -836,10 +872,34 @@
 }
 
 .poolCard {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 8px;
     min-width: 0;
+}
+
+.poolCardArtButton {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    z-index: 6;
+    height: 24px;
+    padding: 0 7px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-menu, var(--glass-1));
+    color: var(--text-1);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.poolCardArtButton:hover,
+.poolCardArtButton:focus-visible {
+    border-color: var(--accent-line, var(--accent, #9c59d1));
+    background: var(--glass-2);
+    outline: none;
 }
 
 .poolCardClick {
@@ -985,9 +1045,9 @@
     .headerLayout {
         grid-template-columns: 1fr;
         grid-template-areas:
-            "title"
-            "import"
-            "summary";
+            'title'
+            'import'
+            'summary';
         gap: 12px;
     }
 
@@ -1054,7 +1114,8 @@
 html[data-round='true'] .slotCard,
 html[data-round='true'] .slotCard *,
 html[data-round='true'] .poolCardPlus,
-html[data-round='true'] .poolCardCount {
+html[data-round='true'] .poolCardCount,
+html[data-round='true'] .poolCardArtButton {
     border-radius: 0 !important;
 }
 

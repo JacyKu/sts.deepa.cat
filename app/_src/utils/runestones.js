@@ -1,5 +1,6 @@
-export const RUNESTONE_API_URL =
-    process.env.RUNESTONE_API_URL || 'https://api.playmonumenta.com/runestones';
+import { getRunestoneAltUrlMap } from '../../../lib/runestone-assets.js';
+
+export const RUNESTONE_API_URL = process.env.RUNESTONE_API_URL || 'https://api.playmonumenta.com/runestones';
 // Cards change infrequently, so reuse the server-side API response briefly
 // instead of hitting the public API on every request.
 const RUNESTONE_REVALIDATE_SECONDS = 300;
@@ -151,7 +152,16 @@ export async function fetchRunestoneCards() {
         }
 
         const payload = await response.json();
-        const cards = normalizeRunestoneCards(payload);
+        const altsByCard = getRunestoneAltUrlMap();
+        const cards = normalizeRunestoneCards(payload).map((card) => ({
+            ...card,
+            alts: (altsByCard.get(card.id) || []).map((alt) => ({
+                id: alt.id,
+                label: alt.label,
+                url: alt.url,
+                fullCard: alt.fullCard,
+            })),
+        }));
 
         return { cards, error: false };
     } catch (error) {
