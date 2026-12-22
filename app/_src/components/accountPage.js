@@ -6,6 +6,7 @@ import { useSessionState } from './header';
 import { useTranslation } from './useTranslation';
 import { formatDateString } from '../utils/dateFormat';
 import { Page, Title, Muted, ErrorText, Button, Card, Tabs } from './ui';
+import AccountProfileSection from './accountProfileSection';
 
 // The signed-in user's account page: Discord identity plus the Minecraft
 // UUIDs linked to it. Linking itself happens in game (/sts link); this
@@ -314,6 +315,8 @@ export default function AccountPage() {
                     </Muted>
                 </Card>
             )}
+
+            {session.user && <AccountProfileSection />}
 
             {session.user && (
                 <Card as="section" className={styles.settingsCard}>

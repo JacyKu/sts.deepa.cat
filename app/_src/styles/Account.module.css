@@ -762,3 +762,55 @@
     letter-spacing: 0.5px;
     text-transform: uppercase;
 }
+
+/* Public profile section on My Account. */
+.profileActions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.profileField {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    color: var(--text-2);
+    font-size: 0.9rem;
+    max-width: 360px;
+}
+
+.profileSectionToggles,
+.profileFeatured {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.profileSubTitle {
+    margin: 0.4rem 0 0;
+    color: var(--text-1);
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.profileDeleted {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.85rem;
+    border: 2px solid var(--glass-border);
+    background: var(--glass-2);
+}
+
+.profileDeletedTitle {
+    margin: 0;
+    font-weight: 600;
+    color: var(--text-1);
+}
+
+.profileDanger {
+    margin-top: 0.5rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--glass-border);
+}

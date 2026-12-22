@@ -1,0 +1,22 @@
+import { NextResponse } from 'next/server';
+import { setProfileSpecial } from '../../../../../../../lib/profiles';
+import { requireModerator } from '../../../../../../../lib/moderation';
+
+// Moderator-only Special badge assignment:
+//   POST { special: boolean } -> grant or remove the badge on the user's profile
+export const dynamic = 'force-dynamic';
+
+export async function POST(request, { params }) {
+    const { error } = await requireModerator();
+    if (error) return error;
+    const { id } = await params;
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body.special !== 'boolean') {
+        return NextResponse.json({ error: 'special (boolean) required' }, { status: 400 });
+    }
+    const profile = setProfileSpecial(id, body.special);
+    if (!profile) {
+        return NextResponse.json({ error: 'profile not found' }, { status: 404 });
+    }
+    return NextResponse.json({ ok: true, profile });
+}

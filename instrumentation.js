@@ -67,6 +67,23 @@ export async function register() {
         console.error('[sts-builds] failed to start deleted-custom-item purge:', error);
     }
 
+    // Purge soft-deleted profiles whose 30-day restore window has expired.
+    try {
+        const { purgeExpiredDeletedProfiles } = await import('./lib/profiles.js');
+        const purge = () => {
+            try {
+                purgeExpiredDeletedProfiles();
+            } catch (error) {
+                console.error('[profiles] failed to purge deleted profiles:', error);
+            }
+        };
+        purge();
+        const timer = setInterval(purge, 6 * 60 * 60 * 1000);
+        timer.unref?.();
+    } catch (error) {
+        console.error('[profiles] failed to start deleted-profile purge:', error);
+    }
+
     // Keep the player-leaderboard snapshot fresh (daily; env override).
     try {
         const { ensureLeaderboardCache } = await import('./lib/leaderboard-cache.js');
