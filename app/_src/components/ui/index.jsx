@@ -108,7 +108,9 @@ export function Badge({ variant = 'neutral', className = '', children, ...rest }
                 ? styles.badgeWarning
                 : variant === 'accent'
                   ? styles.badgeAccent
-                  : '';
+                  : variant === 'owner'
+                    ? styles.badgeOwner
+                    : '';
     return (
         <span className={cx(styles.badge, variantClass, className)} {...rest}>
             {children}

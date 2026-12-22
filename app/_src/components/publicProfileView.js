@@ -192,8 +192,10 @@ export default function PublicProfileView({ profile }) {
                 <div className={styles.headerMain}>
                     <div className={styles.nameRow}>
                         <Title className={styles.profileName}>{profile.name}</Title>
-                        {profile.isSiteOwner && <Badge variant="accent">{t('profile.badgeOwner')}</Badge>}
-                        {profile.isModerator && <Badge variant="success">{t('profile.badgeModerator')}</Badge>}
+                        {profile.isSiteOwner && <Badge variant="owner">{t('profile.badgeOwner')}</Badge>}
+                        {profile.isModerator && !profile.isSiteOwner && (
+                            <Badge variant="success">{t('profile.badgeModerator')}</Badge>
+                        )}
                         {profile.isOwner && (
                             <div className={styles.ownerRow}>
                                 <Badge variant="accent">{t('profile.isYou')}</Badge>

@@ -273,6 +273,12 @@
     color: var(--accent, #9c59d1);
 }
 
+.badgeOwner {
+    border-color: rgba(245, 196, 81, 0.55);
+    background: rgba(245, 196, 81, 0.14);
+    color: #f5c451;
+}
+
 .tabs {
     display: flex;
     flex-wrap: wrap;
