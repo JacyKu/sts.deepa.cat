@@ -217,11 +217,6 @@ export default function PublicProfileView({ profile }) {
                             </div>
                         )}
                     </div>
-                    {otherNames.length > 0 && (
-                        <Muted className={styles.nicknames}>
-                            {t('profile.nicknames').replace('{names}', otherNames.join(', '))}
-                        </Muted>
-                    )}
                     {profile.createdAt && (
                         <Muted className={styles.profileCreated}>
                             {t('profile.created').replace('{date}', shortDate(profile.createdAt))}
@@ -250,6 +245,13 @@ export default function PublicProfileView({ profile }) {
                         )
                     ) : null}
                 </div>
+                {otherNames.length > 0 && (
+                    <div className={styles.headerSide}>
+                        <Muted className={styles.nicknames}>
+                            {t('profile.nicknames').replace('{names}', otherNames.join(', '))}
+                        </Muted>
+                    </div>
+                )}
             </header>
 
             {overview.length > 0 && (

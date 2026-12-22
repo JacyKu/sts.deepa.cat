@@ -87,6 +87,20 @@
     font-size: 0.9rem;
 }
 
+.headerSide {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.45rem;
+    margin-left: auto;
+    max-width: 100%;
+    text-align: right;
+}
+
+.headerSide .nicknames {
+    overflow-wrap: anywhere;
+}
+
 .minecraftList {
     display: flex;
     flex-wrap: wrap;
@@ -292,6 +306,12 @@
 
     .headerMain {
         align-items: center;
+        text-align: center;
+    }
+
+    .headerSide {
+        align-items: center;
+        margin-left: 0;
         text-align: center;
     }
 
