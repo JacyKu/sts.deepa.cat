@@ -12,10 +12,7 @@ import { formatCategory } from '../utils/leaderboardCategory';
 import { preloadItemSpriteMap } from './useItemSpriteMap';
 import { setSiteDataVersions } from '../utils/siteDataClient';
 import { resolveAvatarUrl } from '../utils/avatarUrl';
-
-function shortDate(value) {
-    return typeof value === 'string' ? value.slice(0, 10) : '';
-}
+import { formatDateString } from '../utils/dateFormat';
 
 const SPRITE_SHEETS = ['itemsheet.webp', 'minecraft.webp', 'charmsheet.webp', 'itemsheet-anim.webp'];
 const preloadedImages = new Map();
@@ -371,7 +368,10 @@ export default function PublicProfileView({ profile, skillsVersion, czVersion })
                         )}
                         {profile.createdAt && (
                             <Muted className={styles.profileCreated}>
-                                {t('profile.created').replace('{date}', shortDate(profile.createdAt))}
+                                {t('profile.created').replace(
+                                    '{date}',
+                                    formatDateString(profile.createdAt, { spaceToT: true })
+                                )}
                             </Muted>
                         )}
                     </div>
@@ -466,7 +466,9 @@ export default function PublicProfileView({ profile, skillsVersion, czVersion })
                                     </Link>
                                     <span className={styles.deckMeta}>
                                         {t('profile.deckCards').replace('{count}', String(deck.cardCount))}
-                                        {deck.updatedAt ? ` · ${shortDate(deck.updatedAt)}` : ''}
+                                        {deck.updatedAt
+                                            ? ` · ${formatDateString(deck.updatedAt, { spaceToT: true })}`
+                                            : ''}
                                     </span>
                                 </li>
                             ))}
