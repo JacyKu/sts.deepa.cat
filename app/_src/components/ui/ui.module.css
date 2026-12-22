@@ -398,7 +398,8 @@
     background: var(--glass-1, rgba(17, 17, 17, 0.9));
 }
 
-.alignRight {
+.table th.alignRight,
+.table td.alignRight {
     text-align: right;
 }
 

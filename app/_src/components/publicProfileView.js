@@ -118,13 +118,19 @@ function LeaderboardSection({ data, t }) {
                             <section key={category} className={styles.leaderGroup}>
                                 <h3 className={styles.leaderTitle}>{category}</h3>
                                 <TableWrap>
-                                    <Table>
+                                    <Table className={styles.leaderTable}>
                                         <thead>
                                             <tr>
                                                 <Th>{t('leaderboards.players.board')}</Th>
-                                                <Th align="right">{t('leaderboards.rank')}</Th>
-                                                <Th align="right">{t('leaderboards.score')}</Th>
-                                                <Th align="right">{t('leaderboards.players.totalPlayers')}</Th>
+                                                <Th align="right" className={styles.leaderRankCol}>
+                                                    {t('leaderboards.rank')}
+                                                </Th>
+                                                <Th align="right" className={styles.leaderScoreCol}>
+                                                    {t('leaderboards.score')}
+                                                </Th>
+                                                <Th align="right" className={styles.leaderPlayersCol}>
+                                                    {t('leaderboards.players.totalPlayers')}
+                                                </Th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -137,9 +143,15 @@ function LeaderboardSection({ data, t }) {
                                                             {board.displayName || board.objective}
                                                         </Link>
                                                     </Td>
-                                                    <Td align="right">{Number(board.rank).toLocaleString()}</Td>
-                                                    <Td align="right">{Number(board.score).toLocaleString()}</Td>
-                                                    <Td align="right">{Number(board.total).toLocaleString()}</Td>
+                                                    <Td align="right" className={styles.leaderRankCol}>
+                                                        {Number(board.rank).toLocaleString()}
+                                                    </Td>
+                                                    <Td align="right" className={styles.leaderScoreCol}>
+                                                        {Number(board.score).toLocaleString()}
+                                                    </Td>
+                                                    <Td align="right" className={styles.leaderPlayersCol}>
+                                                        {Number(board.total).toLocaleString()}
+                                                    </Td>
                                                 </tr>
                                             ))}
                                         </tbody>

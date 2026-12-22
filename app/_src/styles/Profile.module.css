@@ -331,6 +331,26 @@
     color: var(--text-1);
 }
 
+.leaderTable {
+    table-layout: fixed;
+    min-width: 560px;
+}
+
+.leaderRankCol {
+    width: 90px;
+    white-space: nowrap;
+}
+
+.leaderScoreCol {
+    width: 160px;
+    white-space: nowrap;
+}
+
+.leaderPlayersCol {
+    width: 120px;
+    white-space: nowrap;
+}
+
 @media (max-width: 700px) {
     .profileHeader {
         flex-direction: column;
