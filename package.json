@@ -1,7 +1,7 @@
 {
   "name": "sts",
-  "version": "2-dev.3",
-  "sts_version": "2-dev.3",
+  "version": "2-dev.4",
+  "sts_version": "2-dev.4",
   "private": true,
   "engines": {
     "node": ">=26"
