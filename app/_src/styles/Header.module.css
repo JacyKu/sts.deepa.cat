@@ -97,6 +97,7 @@
     white-space: nowrap;
     background: none;
     border: 0;
+    box-shadow: none;
     cursor: pointer;
 }
 
@@ -109,6 +110,7 @@
     color: inherit;
     background: none;
     border: 0;
+    box-shadow: none;
     cursor: pointer;
 }
 
