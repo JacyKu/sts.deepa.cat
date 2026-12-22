@@ -513,6 +513,7 @@ function BuildCard({ build, user, base, onToggleFavourite, onAddCompare, compare
             <div key={i} className={styles.previewRowWrap}>
                 <div
                     className={`${styles.previewRow}${openItem === i ? ` ${styles.previewRowOpen}` : ''}`}
+                    data-route-loading-ignore=""
                     onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();

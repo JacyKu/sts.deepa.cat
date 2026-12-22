@@ -55,7 +55,9 @@ export default function RouteLoadingBar() {
                 setProgress(12);
             });
             bumpTimer = window.setInterval(() => {
-                setProgress((current) => (current >= 90 ? current : Math.min(90, current + Math.max(1.5, (90 - current) * 0.08))));
+                setProgress((current) =>
+                    current >= 90 ? current : Math.min(90, current + Math.max(1.5, (90 - current) * 0.08))
+                );
             }, 180);
             // Never leave the bar stuck if a navigation is cancelled or fails.
             finishTimer = window.setTimeout(finish, 12000);
@@ -76,6 +78,10 @@ export default function RouteLoadingBar() {
                     ? target.closest('button, input, select, textarea, label')
                     : null;
             if (interactive) return;
+            // Non-navigation controls inside a card link (e.g. the build-card
+            // item rows) stop the click in their own handler, but the loading
+            // bar's document listener can still see the original anchor.
+            if (target && target.closest && target.closest('[data-route-loading-ignore]')) return;
             const anchor = target && target.closest ? target.closest('a[href]') : null;
             if (!anchor) return;
             if (anchor.target && anchor.target !== '_self') return;
