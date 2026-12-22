@@ -1004,6 +1004,11 @@
     min-width: 0;
 }
 
+.profilePlayerForm button {
+    height: 38px;
+    min-height: 38px;
+}
+
 .profileSaveBar {
     display: flex;
     align-items: center;
