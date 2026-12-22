@@ -11,7 +11,7 @@ import {
     preferredAuthorAvatar,
     getCardAuthorName,
 } from '../../../../../lib/sts-builds';
-import { computeBuildSummary, hasProfanity } from '../../../../../lib/public-builds';
+import { computeBuildSummary, hasBadWords, hasProfanity } from '../../../../../lib/public-builds';
 import { getDiscordUser, getAnonymousPreference, appUrl } from '../../../../../lib/session';
 import { sanctionBlock } from '../../../../../lib/moderation';
 import { getBuildTokenVersion, getBuildItemHashes } from '../../../../_src/utils/builder/buildUrlCodec';
@@ -90,6 +90,7 @@ export async function PATCH(request, { params }) {
             } else {
                 const name = typeof body.name === 'string' ? body.name.trim() : '';
                 if (!name) return NextResponse.json({ error: 'invalid name' }, { status: 400 });
+                if (hasBadWords(name)) return NextResponse.json({ error: 'profanity' }, { status: 400 });
                 update.name = name;
             }
         }
@@ -224,6 +225,9 @@ export async function PATCH(request, { params }) {
         const name = typeof body.name === 'string' ? body.name.trim() : '';
         if (!name) {
             return NextResponse.json({ error: 'invalid name' }, { status: 400 });
+        }
+        if (hasBadWords(name)) {
+            return NextResponse.json({ error: 'profanity' }, { status: 400 });
         }
         update.name = name;
     }

@@ -13,6 +13,7 @@ import { MyPagesTabs } from './databaseTabs';
 import { getStsBase } from '../utils/base';
 import { isSearchCacheEnabled, BUILDS_FILTERS_CACHE_KEY } from '../utils/cachePrefs';
 import { decodeBuildName } from '../utils/builder/buildUrlCodec';
+import { filterBadWords } from '../utils/badWords';
 import { useTranslation } from './useTranslation';
 import { Button, ErrorText, Input, Muted, Page, Title } from './ui';
 import sf from '../styles/SearchForm.module.css';
@@ -48,7 +49,10 @@ function RenameInput({ initialName, onCommit, onCancel }) {
         <Input
             className={styles.nameInput}
             value={value}
-            onChange={(e) => setValue(e.target.value)}
+            onChange={(e) => {
+                const { cleaned, found } = filterBadWords(e.target.value);
+                setValue(found ? cleaned : e.target.value);
+            }}
             onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                     e.preventDefault();
@@ -322,7 +326,16 @@ export default function BuildsPage({ classOptions, specMap, itemGroups, skillOpt
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ name }),
         })
-            .then((r) => (r.ok ? r.json() : Promise.reject(r)))
+            .then(async (r) => {
+                const data = await r.json().catch(() => null);
+                if (!r.ok) {
+                    const err = new Error('HTTP ' + r.status);
+                    err.status = r.status;
+                    err.code = data && data.error;
+                    throw err;
+                }
+                return data || {};
+            })
             .then((d) => {
                 // The server appends " (2)" when the account already uses the
                 // name, so show the final name it returns.
@@ -331,6 +344,7 @@ export default function BuildsPage({ classOptions, specMap, itemGroups, skillOpt
             })
             .catch((err) => {
                 if (err && err.status === 409) setError('duplicate');
+                else if (err && err.code === 'profanity') setError('profanity');
                 else setError('rename');
             });
     }
@@ -502,13 +516,15 @@ export default function BuildsPage({ classOptions, specMap, itemGroups, skillOpt
                 <ErrorText center onClick={clearError} title={t('common.dismiss')}>
                     <TranslatableText
                         identifier={
-                            error === 'rename'
-                                ? 'builds.renameError'
-                                : error === 'delete'
-                                  ? 'builds.deleteError'
-                                  : error === 'duplicate'
-                                    ? 'builds.duplicateName'
-                                    : 'database.publiciseError'
+                            error === 'profanity'
+                                ? 'builds.profanity'
+                                : error === 'rename'
+                                  ? 'builds.renameError'
+                                  : error === 'delete'
+                                    ? 'builds.deleteError'
+                                    : error === 'duplicate'
+                                      ? 'builds.duplicateName'
+                                      : 'database.publiciseError'
                         }
                     />
                 </ErrorText>
@@ -522,14 +538,15 @@ export default function BuildsPage({ classOptions, specMap, itemGroups, skillOpt
                 <>
                     <div className={dbStyles.sortControl}>
                         <FloatingLabel label={t('database.filters.sort')}>
-                            <Select classNamePrefix="sts-select"
+                            <Select
+                                classNamePrefix="sts-select"
                                 instanceId="my-builds-sort"
                                 options={sortOptions}
                                 value={sortOptions.find((o) => o.value === sort) || null}
                                 onChange={(opt) => setSort(opt ? opt.value : 'top')}
                                 isSearchable={false}
                                 menuPosition="absolute"
-                                        menuPlacement="auto"
+                                menuPlacement="auto"
                                 theme={selectTheme}
                                 styles={selectStyles}
                             />

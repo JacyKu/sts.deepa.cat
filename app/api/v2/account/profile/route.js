@@ -11,6 +11,7 @@ const ERROR_STATUS = {
     invalid_nickname: 400,
     invalid_display_name: 400,
     invalid_featured_build: 400,
+    profanity: 400,
     name_taken: 409,
     already_exists: 409,
     not_found: 404,

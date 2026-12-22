@@ -8,7 +8,7 @@ import {
     getStsUserProfile,
     MOD_BUILD_NAME_MAX,
 } from '../../../../../../lib/sts-builds';
-import { computeBuildSummary, hasProfanity } from '../../../../../../lib/public-builds';
+import { computeBuildSummary, hasBadWords, hasProfanity } from '../../../../../../lib/public-builds';
 import { getItemData, getSkillsData } from '../../../../../_src/utils/itemsData';
 import { requireModerator } from '../../../../../../lib/moderation';
 
@@ -32,6 +32,9 @@ export async function PATCH(request, { params }) {
     if (body && typeof body.name === 'string') {
         if (body.name.length > MOD_BUILD_NAME_MAX) {
             return NextResponse.json({ error: 'name too long' }, { status: 400 });
+        }
+        if (hasBadWords(body.name)) {
+            return NextResponse.json({ error: 'profanity' }, { status: 400 });
         }
         const renamed = renameBuildAsModerator(id, body.name);
         if (!renamed) {

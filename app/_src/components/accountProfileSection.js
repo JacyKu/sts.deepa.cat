@@ -5,6 +5,7 @@ import Link from 'next/link';
 import styles from '../styles/Account.module.css';
 import { useTranslation } from './useTranslation';
 import { getStsBase } from '../utils/base';
+import { filterBadWords } from '../utils/badWords';
 import { Badge, Button, Card, ErrorText, Input, Muted, SuccessText, Tabs } from './ui';
 
 const MAX_NAME = 24;
@@ -159,6 +160,7 @@ export default function AccountProfileSection() {
         if (code === 'name_taken') return t('profile.account.nameTaken');
         if (code === 'already_exists') return t('profile.account.alreadyExists');
         if (code === 'invalid_featured_build') return t('profile.account.featuredInvalid');
+        if (code === 'profanity') return t('profile.account.profanity');
         return fallback;
     }
 
@@ -273,11 +275,17 @@ export default function AccountProfileSection() {
         setDraft((current) => ({ ...current, [key]: value }));
     }
 
+    function updateName(value) {
+        const { cleaned, found } = filterBadWords(value);
+        setFlag('name', found ? cleaned : value);
+    }
+
     function updateNickname(index, value) {
+        const { cleaned, found } = filterBadWords(value);
         clearMessages();
         setDraft((current) => {
             const nicknames = [...current.nicknames];
-            nicknames[index] = value;
+            nicknames[index] = found ? cleaned : value;
             return { ...current, nicknames };
         });
     }
@@ -490,7 +498,7 @@ export default function AccountProfileSection() {
                             className={styles.profileNameInput}
                             value={draft.name}
                             maxLength={maxName}
-                            onChange={(event) => setFlag('name', event.target.value)}
+                            onChange={(event) => updateName(event.target.value)}
                             placeholder={namePlaceholder}
                             aria-label={t('profile.account.nameLabel')}
                         />
@@ -561,7 +569,7 @@ export default function AccountProfileSection() {
                             className={styles.profileNameInput}
                             value={draft.name}
                             maxLength={maxName}
-                            onChange={(event) => setFlag('name', event.target.value)}
+                            onChange={(event) => updateName(event.target.value)}
                             placeholder={namePlaceholder}
                             aria-label={t('profile.account.nameLabel')}
                         />

@@ -5,6 +5,7 @@ import Select from 'react-select';
 import styles from '../styles/DeckBuilder.module.css';
 import cardStyles from '../styles/Cards.module.css';
 import KeywordTooltipLayer from './keywordTooltip';
+import { filterBadWords } from '../utils/badWords';
 import { Button, ErrorText, Input, Muted, Page, selectStyles, selectTheme } from './ui';
 import { RunestoneAssetVersionProvider, useRunestoneAssetUrl } from './runestoneAssetVersion';
 import {
@@ -90,8 +91,9 @@ function pushKeywordText(nodes, text) {
     while ((match = KEYWORD_PATTERN.exec(text))) {
         if (match.index > last) nodes.push(text.slice(last, match.index));
         const word = match[0];
-        const color = KEYWORD_LOOKUP.get(word.toLowerCase())
-            || KEYWORD_COLORS[KEYWORD_NAMES.find((keyword) => keyword.toLowerCase() === word.toLowerCase())];
+        const color =
+            KEYWORD_LOOKUP.get(word.toLowerCase()) ||
+            KEYWORD_COLORS[KEYWORD_NAMES.find((keyword) => keyword.toLowerCase() === word.toLowerCase())];
         nodes.push(
             <span
                 key={`keyword-${nodes.length}`}
@@ -310,7 +312,8 @@ function DeckTitleInput({ value, onCommit, onDirty }) {
                 className={styles.pageTitleInput}
                 value={text}
                 onChange={(event) => {
-                    const next = event.target.value.slice(0, DECK_NAME_MAX);
+                    const { cleaned, found } = filterBadWords(event.target.value);
+                    const next = (found ? cleaned : event.target.value).slice(0, DECK_NAME_MAX);
                     latestRef.current = next;
                     setText(next);
                     onDirty();
@@ -616,10 +619,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
         if (next === current) return;
         if (next > 0 && standardRules) {
             if (card.tier === 'Boss' && bossEntry && bossEntry.card.id !== card.id) return;
-            if (
-                isCorrupted(card) &&
-                entries.some((entry) => entry.card.id !== card.id && isCorrupted(entry.card))
-            ) {
+            if (isCorrupted(card) && entries.some((entry) => entry.card.id !== card.id && isCorrupted(entry.card))) {
                 return;
             }
         }
@@ -710,7 +710,11 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
             }
             const data = await response.json().catch(() => null);
             if (!response.ok || !data) {
-                showNotice(data?.hint || data?.error || 'Could not save deck.');
+                showNotice(
+                    data?.error === 'profanity'
+                        ? 'Deck name contains blocked words.'
+                        : data?.hint || data?.error || 'Could not save deck.'
+                );
                 return null;
             }
             const savedId = data.id || activeDeckId;
@@ -921,7 +925,10 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                 }
                 if (standardRules) {
                     if (card.tier === 'Boss' && bossEntry && bossEntry.card.id !== card.id) return false;
-                    if (isCorrupted(card) && entries.some((entry) => entry.card.id !== card.id && isCorrupted(entry.card))) {
+                    if (
+                        isCorrupted(card) &&
+                        entries.some((entry) => entry.card.id !== card.id && isCorrupted(entry.card))
+                    ) {
                         return false;
                     }
                 }
@@ -978,26 +985,26 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
     return (
         <Page className={styles.page}>
             <div className={styles.headerLayout}>
-            <div className={styles.titleRow}>
-                <DeckTitleInput value={deckName} onCommit={applyDeckName} onDirty={markDirty} />
-                <div className={styles.identityBar}>
-                    <div className={styles.averageLine}>
-                        <span className={styles.fieldLabel}>Average mana cost:</span>
-                        <strong>{averages.average.toFixed(1)}</strong>
-                        {averages.byColor.map((entry) => (
-                            <span key={entry.key} className={styles.averageItem}>
-                                <img
-                                    className={styles.inlineMana}
-                                    src={assetUrl(`${COST_IMAGE_BASE}/${entry.file}.png`)}
-                                    alt={entry.label}
-                                    title={entry.label}
-                                />
-                                {entry.value.toFixed(1)}
-                            </span>
-                        ))}
+                <div className={styles.titleRow}>
+                    <DeckTitleInput value={deckName} onCommit={applyDeckName} onDirty={markDirty} />
+                    <div className={styles.identityBar}>
+                        <div className={styles.averageLine}>
+                            <span className={styles.fieldLabel}>Average mana cost:</span>
+                            <strong>{averages.average.toFixed(1)}</strong>
+                            {averages.byColor.map((entry) => (
+                                <span key={entry.key} className={styles.averageItem}>
+                                    <img
+                                        className={styles.inlineMana}
+                                        src={assetUrl(`${COST_IMAGE_BASE}/${entry.file}.png`)}
+                                        alt={entry.label}
+                                        title={entry.label}
+                                    />
+                                    {entry.value.toFixed(1)}
+                                </span>
+                            ))}
+                        </div>
                     </div>
                 </div>
-            </div>
                 <aside className={styles.sideSummary}>
                     <h2 className={styles.overviewTitle}>Deck summary</h2>
                     <ul className={styles.summaryList}>
@@ -1033,10 +1040,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                             placeholder="/runestonebag import [1,2] or deck link"
                             aria-label="Import deck command or deck link"
                         />
-                        <Button
-                            className={styles.importButton}
-                            onClick={importDeck}
-                        >
+                        <Button className={styles.importButton} onClick={importDeck}>
                             Import
                         </Button>
                     </div>
@@ -1061,26 +1065,22 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                 </div>
             ) : null}
             <div className={styles.topActions}>
-                    <Button
-                        variant="action"
-                        onClick={saveDeck}
-                        disabled={saved || saving}
-                    >
-                        {saving ? 'Saving...' : saved ? 'Saved' : 'Save deck'}
-                    </Button>
-                    <Button variant="action" onClick={copyBuildLink}>
-                        Copy deck link
-                    </Button>
-                    <Button variant="action" onClick={copyDiscordLink}>
-                        Copy link for Discord
-                    </Button>
-                    <Button variant="action" onClick={exportInGameCommand}>
-                        Export in-game cmd
-                    </Button>
-                    <Button variant="reset" onClick={clearDeck}>
-                        {resetConfirm ? 'Confirm' : 'Reset'}
-                    </Button>
-                </div>
+                <Button variant="action" onClick={saveDeck} disabled={saved || saving}>
+                    {saving ? 'Saving...' : saved ? 'Saved' : 'Save deck'}
+                </Button>
+                <Button variant="action" onClick={copyBuildLink}>
+                    Copy deck link
+                </Button>
+                <Button variant="action" onClick={copyDiscordLink}>
+                    Copy link for Discord
+                </Button>
+                <Button variant="action" onClick={exportInGameCommand}>
+                    Export in-game cmd
+                </Button>
+                <Button variant="reset" onClick={clearDeck}>
+                    {resetConfirm ? 'Confirm' : 'Reset'}
+                </Button>
+            </div>
 
             {error ? <ErrorText className={styles.error}>Could not load Runestone cards.</ErrorText> : null}
             {notice ? (
@@ -1110,178 +1110,181 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
             ) : null}
 
             <div className={styles.deckMain}>
-                    {entries.length === 0 ? (
-                        <p className={styles.muted}>
-                            Your deck is empty. Add cards below or click an empty slot to find a card. Normal cards
-                            allow 3 copies; Elite and Boss cards allow 1.
-                        </p>
-                    ) : null}
-                    <div className={styles.deckGrid}>
-                        {Array.from({ length: slotCount }).map((_, index) => {
-                            const card = slotCards[index] || null;
-                            const isBossSlot = index === 0 && !bossEntry;
-                            if (!card) {
-                                const isExtra = index >= DECK_MIN;
-                                return (
-                                    <button
-                                        key={`empty-${index}`}
-                                        type="button"
-                                        className={`${styles.slot} ${styles.slotEmpty}${
-                                            isBossSlot ? ` ${styles.slotBossRequired}` : ''
-                                        }${isExtra ? ` ${styles.slotEmptyExtra}` : ''}`}
-                                        onClick={() => {
-                                            if (isBossSlot) setTierFilter('Boss');
-                                            searchRef.current?.focus();
-                                        }}
-                                        title={isBossSlot ? 'Boss slot (required)' : 'Add a card'}
-                                    >
-                                        <span className={styles.emptyPlus}>+</span>
-                                        {isBossSlot ? <span className={styles.emptyLabel}>Boss</span> : null}
-                                        {isExtra && index === DECK_MIN ? (
-                                            <span className={styles.emptyLabel}>Extra slots</span>
-                                        ) : null}
-                                    </button>
-                                );
-                            }
-                            const headerBackground =
-                                card.type === 'Artifact'
-                                    ? '#ae4c3e'
-                                    : card.tier === 'Normal' && card.type === 'Spell'
-                                      ? '#508ca8'
-                                      : undefined;
-                            const description = formatCardDescription(card.description);
-                            const canDuplicate = canAddCard(card);
+                {entries.length === 0 ? (
+                    <p className={styles.muted}>
+                        Your deck is empty. Add cards below or click an empty slot to find a card. Normal cards allow 3
+                        copies; Elite and Boss cards allow 1.
+                    </p>
+                ) : null}
+                <div className={styles.deckGrid}>
+                    {Array.from({ length: slotCount }).map((_, index) => {
+                        const card = slotCards[index] || null;
+                        const isBossSlot = index === 0 && !bossEntry;
+                        if (!card) {
+                            const isExtra = index >= DECK_MIN;
                             return (
-                                <div
-                                    key={`slot-${index}-${card.id}`}
-                                    data-keyword-scope=""
-                                    className={`${styles.slot} ${styles.slotCard}`}
-                                    style={{ '--slot-accent': card.accent || '#b7a47e' }}
-                                    tabIndex={0}
-                                    onMouseEnter={handleSlotHover}
-                                    onFocus={handleSlotHover}
+                                <button
+                                    key={`empty-${index}`}
+                                    type="button"
+                                    className={`${styles.slot} ${styles.slotEmpty}${
+                                        isBossSlot ? ` ${styles.slotBossRequired}` : ''
+                                    }${isExtra ? ` ${styles.slotEmptyExtra}` : ''}`}
+                                    onClick={() => {
+                                        if (isBossSlot) setTierFilter('Boss');
+                                        searchRef.current?.focus();
+                                    }}
+                                    title={isBossSlot ? 'Boss slot (required)' : 'Add a card'}
                                 >
-                                    <div className={styles.slotActions}>
-                                        {canDuplicate ? (
-                                            <button
-                                                type="button"
-                                                className={styles.slotDuplicate}
-                                                onClick={(event) => {
-                                                    event.stopPropagation();
-                                                    addCard(card);
-                                                }}
-                                                aria-label={`Duplicate ${card.name}`}
-                                                title="Duplicate copy"
-                                            >
-                                                +
-                                            </button>
-                                        ) : null}
+                                    <span className={styles.emptyPlus}>+</span>
+                                    {isBossSlot ? <span className={styles.emptyLabel}>Boss</span> : null}
+                                    {isExtra && index === DECK_MIN ? (
+                                        <span className={styles.emptyLabel}>Extra slots</span>
+                                    ) : null}
+                                </button>
+                            );
+                        }
+                        const headerBackground =
+                            card.type === 'Artifact'
+                                ? '#ae4c3e'
+                                : card.tier === 'Normal' && card.type === 'Spell'
+                                  ? '#508ca8'
+                                  : undefined;
+                        const description = formatCardDescription(card.description);
+                        const canDuplicate = canAddCard(card);
+                        return (
+                            <div
+                                key={`slot-${index}-${card.id}`}
+                                data-keyword-scope=""
+                                className={`${styles.slot} ${styles.slotCard}`}
+                                style={{ '--slot-accent': card.accent || '#b7a47e' }}
+                                tabIndex={0}
+                                onMouseEnter={handleSlotHover}
+                                onFocus={handleSlotHover}
+                            >
+                                <div className={styles.slotActions}>
+                                    {canDuplicate ? (
                                         <button
                                             type="button"
-                                            className={styles.slotRemove}
+                                            className={styles.slotDuplicate}
                                             onClick={(event) => {
                                                 event.stopPropagation();
-                                                adjustCopies(card, -1);
+                                                addCard(card);
                                             }}
-                                            aria-label={`Remove ${card.name}`}
-                                            title="Remove copy"
+                                            aria-label={`Duplicate ${card.name}`}
+                                            title="Duplicate copy"
                                         >
-                                            &times;
+                                            +
                                         </button>
-                                    </div>
-                                    <div className={styles.slotTop}>
-                                        <div
-                                            className={styles.slotHeader}
-                                            style={
-                                                headerBackground
-                                                    ? { background: headerBackground, borderBottomColor: 'rgba(0, 0, 0, 0.25)' }
-                                                    : undefined
-                                            }
+                                    ) : null}
+                                    <button
+                                        type="button"
+                                        className={styles.slotRemove}
+                                        onClick={(event) => {
+                                            event.stopPropagation();
+                                            adjustCopies(card, -1);
+                                        }}
+                                        aria-label={`Remove ${card.name}`}
+                                        title="Remove copy"
+                                    >
+                                        &times;
+                                    </button>
+                                </div>
+                                <div className={styles.slotTop}>
+                                    <div
+                                        className={styles.slotHeader}
+                                        style={
+                                            headerBackground
+                                                ? {
+                                                      background: headerBackground,
+                                                      borderBottomColor: 'rgba(0, 0, 0, 0.25)',
+                                                  }
+                                                : undefined
+                                        }
+                                    >
+                                        <span
+                                            className={styles.slotName}
+                                            style={{
+                                                ...(cardNameColor(card) && cardNameColor(card) !== 'inherit'
+                                                    ? { '--game-color': cardNameColor(card) }
+                                                    : {}),
+                                                ...(headerBackground ? { '--game-color-mix': '100%' } : {}),
+                                            }}
+                                            title={card.name}
                                         >
-                                            <span
-                                                className={styles.slotName}
-                                                style={{
-                                                    ...(cardNameColor(card) && cardNameColor(card) !== 'inherit'
-                                                        ? { '--game-color': cardNameColor(card) }
-                                                        : {}),
-                                                    ...(headerBackground ? { '--game-color-mix': '100%' } : {}),
-                                                }}
-                                                title={card.name}
-                                            >
-                                                {card.name}
-                                            </span>
-                                            <ManaCost cost={card.cost} className={styles.slotCost} />
-                                        </div>
-                                        <img
-                                            className={styles.slotArt}
-                                            src={assetUrl(`${ART_IMAGE_BASE}/${card.id}.webp`)}
-                                            alt=""
-                                            loading="lazy"
-                                            decoding="async"
-                                        />
+                                            {card.name}
+                                        </span>
+                                        <ManaCost cost={card.cost} className={styles.slotCost} />
                                     </div>
-                                    <div className={styles.slotDetails}>
-                                        <div className={styles.slotDetailsInner}>
-                                            <div className={styles.slotDetailsContent}>
-                                                {description ? (
-                                                    <p className={styles.slotDescription}>
-                                                        <CardDescription text={description} />
-                                                    </p>
-                                                ) : null}
-                                                <div className={styles.slotFooter}>
-                                                    {card.power != null || card.health != null ? (
-                                                        <div className={styles.slotStatsRow}>
-                                                            {card.power != null ? (
-                                                                <span className={styles.slotStat}>
-                                                                    <span className={styles.slotStatLabel}>Power</span>
-                                                                    <span
-                                                                        className={`${styles.slotStatValue} ${styles.slotPowerValue}`}
-                                                                    >
-                                                                        {card.power}
-                                                                    </span>
+                                    <img
+                                        className={styles.slotArt}
+                                        src={assetUrl(`${ART_IMAGE_BASE}/${card.id}.webp`)}
+                                        alt=""
+                                        loading="lazy"
+                                        decoding="async"
+                                    />
+                                </div>
+                                <div className={styles.slotDetails}>
+                                    <div className={styles.slotDetailsInner}>
+                                        <div className={styles.slotDetailsContent}>
+                                            {description ? (
+                                                <p className={styles.slotDescription}>
+                                                    <CardDescription text={description} />
+                                                </p>
+                                            ) : null}
+                                            <div className={styles.slotFooter}>
+                                                {card.power != null || card.health != null ? (
+                                                    <div className={styles.slotStatsRow}>
+                                                        {card.power != null ? (
+                                                            <span className={styles.slotStat}>
+                                                                <span className={styles.slotStatLabel}>Power</span>
+                                                                <span
+                                                                    className={`${styles.slotStatValue} ${styles.slotPowerValue}`}
+                                                                >
+                                                                    {card.power}
                                                                 </span>
-                                                            ) : (
-                                                                <span />
-                                                            )}
-                                                            {card.health != null ? (
-                                                                <span className={`${styles.slotStat} ${styles.slotStatRight}`}>
-                                                                    <span className={styles.slotStatLabel}>Health</span>
-                                                                    <span
-                                                                        className={`${styles.slotStatValue} ${styles.slotHealthValue}`}
-                                                                    >
-                                                                        {card.health}
-                                                                    </span>
-                                                                </span>
-                                                            ) : (
-                                                                <span />
-                                                            )}
-                                                        </div>
-                                                    ) : null}
-                                                    <div className={styles.slotIdentity}>
-                                                        <span
-                                                            className={styles.slotCardType}
-                                                            style={{ color: TYPE_COLORS[card.type] || 'inherit' }}
-                                                        >
-                                                            {card.tierRaw || `${card.tier} ${card.type}`}
-                                                        </span>
-                                                        {card.species?.length ? (
-                                                            <span className={styles.slotSpecies}>
-                                                                {card.species.join(' / ')}
                                                             </span>
-                                                        ) : null}
+                                                        ) : (
+                                                            <span />
+                                                        )}
+                                                        {card.health != null ? (
+                                                            <span
+                                                                className={`${styles.slotStat} ${styles.slotStatRight}`}
+                                                            >
+                                                                <span className={styles.slotStatLabel}>Health</span>
+                                                                <span
+                                                                    className={`${styles.slotStatValue} ${styles.slotHealthValue}`}
+                                                                >
+                                                                    {card.health}
+                                                                </span>
+                                                            </span>
+                                                        ) : (
+                                                            <span />
+                                                        )}
                                                     </div>
+                                                ) : null}
+                                                <div className={styles.slotIdentity}>
+                                                    <span
+                                                        className={styles.slotCardType}
+                                                        style={{ color: TYPE_COLORS[card.type] || 'inherit' }}
+                                                    >
+                                                        {card.tierRaw || `${card.tier} ${card.type}`}
+                                                    </span>
+                                                    {card.species?.length ? (
+                                                        <span className={styles.slotSpecies}>
+                                                            {card.species.join(' / ')}
+                                                        </span>
+                                                    ) : null}
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
-                            );
-                        })}
-                    </div>
-                    <p className={styles.helpText}>
-                        Empty slots after 27 cards add rows up to {DECK_MAX} cards.
-                    </p>
+                            </div>
+                        );
+                    })}
                 </div>
+                <p className={styles.helpText}>Empty slots after 27 cards add rows up to {DECK_MAX} cards.</p>
+            </div>
 
             <section className={styles.poolSection}>
                 <div className={styles.poolHeader}>
@@ -1378,11 +1381,10 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                             const copies = deck[card.id] || 0;
                             const limit = copyLimit(card);
                             const atLimit = copies >= limit;
-                            const bossConflict = standardRules && card.tier === 'Boss' && bossEntry && bossEntry.card.id !== card.id;
+                            const bossConflict =
+                                standardRules && card.tier === 'Boss' && bossEntry && bossEntry.card.id !== card.id;
                             const corruptedConflict =
-                                standardRules &&
-                                isCorrupted(card) &&
-                                entries.some((entry) => isCorrupted(entry.card));
+                                standardRules && isCorrupted(card) && entries.some((entry) => isCorrupted(entry.card));
                             const canAdd = canAddCard(card);
                             const description = formatCardDescription(card.description);
                             const tokens = costTokensList(card.cost);
@@ -1426,8 +1428,8 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                                             className={`${cardStyles.card} ${styles.poolCardFlat}${headerClass ? ` ${headerClass}` : ''}`}
                                             style={{ '--card-accent': card.accent || '#b7a47e' }}
                                         >
-                                        {frontVisible ? (
-                                            <div className={`${cardStyles.cardFront} ${styles.poolCardFlatFace}`}>
+                                            {frontVisible ? (
+                                                <div className={`${cardStyles.cardFront} ${styles.poolCardFlatFace}`}>
                                                     <header className={cardStyles.cardHeader}>
                                                         <h2
                                                             className={`${cardStyles.cardName}${nameSizeClass ? ` ${nameSizeClass}` : ''}`}
@@ -1440,12 +1442,18 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                                                         >
                                                             {card.name}
                                                         </h2>
-                                                        <span className={cardStyles.cardCost} role="img" aria-label={costLabel}>
+                                                        <span
+                                                            className={cardStyles.cardCost}
+                                                            role="img"
+                                                            aria-label={costLabel}
+                                                        >
                                                             {tokens.map((token, index) => (
                                                                 <img
                                                                     key={`${token.file}-${index}`}
                                                                     className={cardStyles.costIcon}
-                                                                    src={assetUrl(`${COST_IMAGE_BASE}/${token.file}.png`)}
+                                                                    src={assetUrl(
+                                                                        `${COST_IMAGE_BASE}/${token.file}.png`
+                                                                    )}
                                                                     alt={token.label}
                                                                 />
                                                             ))}
@@ -1469,9 +1477,13 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                                                             <CardDescription text={description} />
                                                         </p>
                                                         <footer className={cardStyles.cardFooter}>
-                                                            <span className={`${cardStyles.footerStat} ${cardStyles.footerPower}`}>
+                                                            <span
+                                                                className={`${cardStyles.footerStat} ${cardStyles.footerPower}`}
+                                                            >
                                                                 <span className={cardStyles.statLabel}>Power</span>
-                                                                <span className={cardStyles.statValue}>{card.power ?? 0}</span>
+                                                                <span className={cardStyles.statValue}>
+                                                                    {card.power ?? 0}
+                                                                </span>
                                                             </span>
                                                             <div className={cardStyles.cardMeta}>
                                                                 <span
@@ -1493,18 +1505,25 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                                                                     </span>
                                                                 ) : null}
                                                             </div>
-                                                            <span className={`${cardStyles.footerStat} ${cardStyles.footerHealth}`}>
+                                                            <span
+                                                                className={`${cardStyles.footerStat} ${cardStyles.footerHealth}`}
+                                                            >
                                                                 <span className={cardStyles.statLabel}>Health</span>
-                                                                <span className={cardStyles.statValue}>{card.health ?? 0}</span>
+                                                                <span className={cardStyles.statValue}>
+                                                                    {card.health ?? 0}
+                                                                </span>
                                                             </span>
                                                         </footer>
                                                     </div>
-                                                    
-                                                <span className={`${cardStyles.cardFlatEdge} ${styles.poolCardFlatEdge}`} aria-hidden="true" />
-                                            </div>
-                                        ) : (
-                                            <div className={`${cardStyles.cardBack} ${styles.poolCardFlatFace}`}>
-                                                <img
+
+                                                    <span
+                                                        className={`${cardStyles.cardFlatEdge} ${styles.poolCardFlatEdge}`}
+                                                        aria-hidden="true"
+                                                    />
+                                                </div>
+                                            ) : (
+                                                <div className={`${cardStyles.cardBack} ${styles.poolCardFlatFace}`}>
+                                                    <img
                                                         className={cardStyles.cardBackImage}
                                                         src={assetUrl(BACK_IMAGE)}
                                                         alt=""
@@ -1513,9 +1532,12 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                                                         draggable={false}
                                                         loading="lazy"
                                                     />
-                                                <span className={`${cardStyles.cardFlatEdge} ${styles.poolCardFlatEdge}`} aria-hidden="true" />
-                                            </div>
-                                        )}
+                                                    <span
+                                                        className={`${cardStyles.cardFlatEdge} ${styles.poolCardFlatEdge}`}
+                                                        aria-hidden="true"
+                                                    />
+                                                </div>
+                                            )}
                                         </div>
                                     </button>
                                 </article>

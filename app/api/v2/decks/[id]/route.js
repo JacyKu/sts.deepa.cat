@@ -9,6 +9,7 @@ import {
     updateDeckName,
     updateDeckState,
 } from '../../../../../lib/sts-decks';
+import { hasBadWords } from '../../../../../lib/public-builds';
 import { preferredAuthorAvatar, getCardAuthorName } from '../../../../../lib/sts-builds';
 import { getAnonymousPreference, getDiscordUser } from '../../../../../lib/session';
 import { sanctionBlock } from '../../../../../lib/moderation';
@@ -79,6 +80,7 @@ export async function PATCH(request, { params }) {
             } else {
                 const name = typeof body.name === 'string' ? body.name.trim() : '';
                 if (!name) return NextResponse.json({ error: 'invalid name' }, { status: 400 });
+                if (hasBadWords(name)) return NextResponse.json({ error: 'profanity' }, { status: 400 });
                 update.name = name;
             }
         }
@@ -116,6 +118,7 @@ export async function PATCH(request, { params }) {
     }
     const name = typeof body.name === 'string' ? body.name.trim() : '';
     if (!name) return NextResponse.json({ error: 'invalid name' }, { status: 400 });
+    if (hasBadWords(name)) return NextResponse.json({ error: 'profanity' }, { status: 400 });
     const uniqueName = uniqueDeckName(user.id, name, p.id);
     if (!updateDeckName(p.id, user.id, uniqueName)) {
         return NextResponse.json({ error: 'deck not found or not yours' }, { status: 404 });

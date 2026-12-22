@@ -6,6 +6,7 @@ import styles from '../styles/Builds.module.css';
 import DatabaseSkeleton from './databaseSkeleton';
 import { MyPagesTabs } from './databaseTabs';
 import { getStsBase } from '../utils/base';
+import { filterBadWords } from '../utils/badWords';
 import { formatDateString } from '../utils/dateFormat';
 import { Button, ErrorText, Input, Muted, Page, Title } from './ui';
 
@@ -87,7 +88,11 @@ export default function DecksPage() {
             });
             const data = await response.json().catch(() => null);
             if (!response.ok || !data) {
-                setNotice(data?.error || 'Could not rename that deck.');
+                setNotice(
+                    data?.error === 'profanity'
+                        ? 'Deck name contains blocked words.'
+                        : data?.error || 'Could not rename that deck.'
+                );
                 return;
             }
             setDecks((previous) =>
@@ -169,7 +174,10 @@ export default function DecksPage() {
                                         <Input
                                             className={styles.nameInput}
                                             value={renameValue}
-                                            onChange={(event) => setRenameValue(event.target.value.slice(0, 60))}
+                                            onChange={(event) => {
+                                                const { cleaned, found } = filterBadWords(event.target.value);
+                                                setRenameValue((found ? cleaned : event.target.value).slice(0, 60));
+                                            }}
                                             maxLength={60}
                                             autoFocus
                                             aria-label="Deck name"

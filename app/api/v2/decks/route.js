@@ -8,6 +8,7 @@ import {
     setDeckPublic,
     uniqueDeckName,
 } from '../../../../lib/sts-decks';
+import { hasBadWords } from '../../../../lib/public-builds';
 import { preferredAuthorAvatar, getCardAuthorName } from '../../../../lib/sts-builds';
 import { getAnonymousPreference, getDiscordUser } from '../../../../lib/session';
 import { sanctionBlock } from '../../../../lib/moderation';
@@ -38,6 +39,10 @@ export async function POST(request) {
     const ownerId = user ? user.id : null;
     const copy = Boolean(body.copy);
     const existingId = ownerId && !copy ? findDeckByState(ownerId, canonical) : null;
+    const requestedName = typeof body.name === 'string' ? body.name.trim() : '';
+    if (requestedName && hasBadWords(requestedName)) {
+        return NextResponse.json({ error: 'profanity' }, { status: 400 });
+    }
     const deckName = body.name ? uniqueDeckName(ownerId, body.name, existingId) : null;
 
     if (!existingId) {

@@ -7,7 +7,7 @@ import {
     mergeReferencedCustomItems,
     isDuplicateNameError,
 } from '../../../../../../../../lib/sts-builds';
-import { computeBuildSummary, hasProfanity } from '../../../../../../../../lib/public-builds';
+import { computeBuildSummary, hasBadWords, hasProfanity } from '../../../../../../../../lib/public-builds';
 import { getDiscordUser } from '../../../../../../../../lib/session';
 import { sanctionBlock } from '../../../../../../../../lib/moderation';
 import { getBuildTokenVersion, getBuildItemHashes } from '../../../../../../../_src/utils/builder/buildUrlCodec';
@@ -60,6 +60,9 @@ export async function POST(request, { params }) {
     }
     const storedToken = sanitized.token;
     let restoredName = snapshot.name || null;
+    if (restoredName && hasBadWords(restoredName)) {
+        return NextResponse.json({ error: 'profanity' }, { status: 400 });
+    }
     if (user && restoredName) {
         restoredName = uniqueBuildName(user.id, restoredName, row.id);
     }
@@ -75,8 +78,7 @@ export async function POST(request, { params }) {
         return NextResponse.json({ error: 'profanity' }, { status: 400 });
     }
     const summary = computeBuildSummary(storedToken, summaryData, skillsData);
-    const baseState =
-        snapshot.parsedState && typeof snapshot.parsedState === 'object' ? snapshot.parsedState : {};
+    const baseState = snapshot.parsedState && typeof snapshot.parsedState === 'object' ? snapshot.parsedState : {};
     const state = { ...baseState, token: storedToken };
 
     let restored;
