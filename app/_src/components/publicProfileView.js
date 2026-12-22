@@ -11,6 +11,7 @@ import { getStsBase } from '../utils/base';
 import { formatCategory } from '../utils/leaderboardCategory';
 import { preloadItemSpriteMap } from './useItemSpriteMap';
 import { setSiteDataVersions } from '../utils/siteDataClient';
+import { resolveAvatarUrl } from '../utils/avatarUrl';
 
 function shortDate(value) {
     return typeof value === 'string' ? value.slice(0, 10) : '';
@@ -44,6 +45,10 @@ function preloadBuildCardAssets(builds, base) {
     preloadBuildDetails();
     preloadSpriteSheets(base);
     for (const build of builds) {
+        preloadImage(resolveAvatarUrl(build.authorId, build.authorAvatar));
+        if (typeof build.name === 'string' && /:seahorse:/i.test(build.name)) {
+            preloadImage(`${base}/images/emojis/seahorse.png`);
+        }
         if (build.class) preloadImage(`${base}/images/classes/${build.class.toLowerCase()}.png`);
         if (build.spec) preloadImage(`${base}/images/classes/${build.spec.toLowerCase()}.png`);
         if (build.tree) preloadImage(`${base}/images/cz/${spriteName(build.tree)}.png`);
@@ -211,7 +216,11 @@ export default function PublicProfileView({ profile, skillsVersion, czVersion })
             uniqueBuilds.push(build);
         }
         preloadBuildCardAssets(uniqueBuilds, base);
-        if (uniqueBuilds.length === 0 && Array.isArray(sections.customItems) && sections.customItems.length > 0) {
+        const customItems = Array.isArray(sections.customItems) ? sections.customItems : [];
+        for (const item of customItems) {
+            preloadImage(resolveAvatarUrl(item.userId, item.authorAvatar));
+        }
+        if (uniqueBuilds.length === 0 && customItems.length > 0) {
             preloadSpriteSheets(base);
         }
     }, [profile, base]);
