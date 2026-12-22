@@ -170,9 +170,13 @@ const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? React.useLayou
 function ProfileDropdown({ id, title, count = null, children, keepMounted = false }) {
     const [open, setOpen] = React.useState(false);
 
-    // Opening a dropdown shifts the sections below it. Let PageMotion recapture
-    // its baseline now so the next hover doesn't replay the shift as a FLIP.
+    // Opening a pre-rendered dropdown only toggles its class, so the mutation
+    // observer never sees the layout shift. Recapture PageMotion's baseline
+    // here so the next hover doesn't replay the shift as a FLIP. Dropdowns
+    // that mount their content on open are handled by the observer as usual,
+    // which keeps their reveal animation.
     useIsomorphicLayoutEffect(() => {
+        if (!keepMounted) return;
         window.dispatchEvent(new Event('sts-layout-settled'));
     }, [open, keepMounted]);
 
