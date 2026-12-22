@@ -820,6 +820,12 @@
     font-size: 0.88rem;
 }
 
+/* The site's general badge elevation reads as extra clutter inside the
+   Profile overview summary box. */
+.profileStatusBadge {
+    box-shadow: none !important;
+}
+
 .profileSubSection {
     display: flex;
     flex-direction: column;

@@ -436,7 +436,7 @@ export default function AccountProfileSection() {
                     </div>
                     <div className={styles.profileOverviewRow}>
                         <span className={styles.profileOverviewLabel}>{t('profile.account.statusLabel')}</span>
-                        <Badge variant={draft.isPublic ? 'success' : 'neutral'}>
+                        <Badge variant={draft.isPublic ? 'success' : 'neutral'} className={styles.profileStatusBadge}>
                             {draft.isPublic ? t('profile.account.statusPublic') : t('profile.account.statusPrivate')}
                         </Badge>
                     </div>
