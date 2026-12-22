@@ -192,6 +192,8 @@ export default function PublicProfileView({ profile }) {
                 <div className={styles.headerMain}>
                     <div className={styles.nameRow}>
                         <Title className={styles.profileName}>{profile.name}</Title>
+                        {profile.isSiteOwner && <Badge variant="accent">{t('profile.badgeOwner')}</Badge>}
+                        {profile.isModerator && <Badge variant="success">{t('profile.badgeModerator')}</Badge>}
                         {profile.isOwner && (
                             <div className={styles.ownerRow}>
                                 <Badge variant="accent">{t('profile.isYou')}</Badge>
@@ -201,6 +203,16 @@ export default function PublicProfileView({ profile }) {
                             </div>
                         )}
                     </div>
+                    {Array.isArray(profile.nicknames) && profile.nicknames.length > 0 && (
+                        <Muted className={styles.nicknames}>
+                            {t('profile.nicknames').replace('{names}', profile.nicknames.join(', '))}
+                        </Muted>
+                    )}
+                    {profile.createdAt && (
+                        <Muted className={styles.profileCreated}>
+                            {t('profile.created').replace('{date}', shortDate(profile.createdAt))}
+                        </Muted>
+                    )}
                     {profile.minecraft !== null && profile.minecraft !== undefined ? (
                         profile.minecraft.length > 0 ? (
                             <ul className={styles.minecraftList}>

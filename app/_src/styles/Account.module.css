@@ -865,3 +865,26 @@
     font-weight: 600;
     color: var(--text-1);
 }
+
+.profileNicknames {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.nicknameList {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.nicknameRow {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.nicknameInput {
+    flex: 1;
+    min-width: 0;
+}

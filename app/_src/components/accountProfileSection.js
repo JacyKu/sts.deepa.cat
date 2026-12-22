@@ -18,6 +18,7 @@ function emptyDraft() {
         showDecks: true,
         showCustomItems: true,
         showMinecraft: true,
+        nicknames: [],
         featuredBuilds: [],
     };
 }
@@ -33,6 +34,7 @@ function draftFromProfile(profile) {
         showDecks: profile.showDecks !== false,
         showCustomItems: profile.showCustomItems !== false,
         showMinecraft: profile.showMinecraft !== false,
+        nicknames: Array.isArray(profile.nicknames) ? profile.nicknames : [],
         featuredBuilds: Array.isArray(profile.featuredBuilds) ? profile.featuredBuilds : [],
     };
 }
@@ -104,6 +106,7 @@ export default function AccountProfileSection() {
 
     function errorMessage(code, fallback) {
         if (code === 'invalid_name') return nameInvalid;
+        if (code === 'invalid_nickname') return t('profile.account.nicknameInvalid');
         if (code === 'name_taken') return t('profile.account.nameTaken');
         if (code === 'already_exists') return t('profile.account.alreadyExists');
         if (code === 'invalid_featured_build') return t('profile.account.featuredInvalid');
@@ -160,6 +163,7 @@ export default function AccountProfileSection() {
                     showDecks: draft.showDecks,
                     showCustomItems: draft.showCustomItems,
                     showMinecraft: draft.showMinecraft,
+                    nicknames: draft.nicknames.map((value) => value.trim()).filter(Boolean),
                     featuredBuilds: draft.featuredBuilds,
                 }),
             }),
@@ -191,6 +195,29 @@ export default function AccountProfileSection() {
 
     function setFlag(key, value) {
         setDraft((current) => ({ ...current, [key]: value }));
+    }
+
+    function updateNickname(index, value) {
+        setDraft((current) => {
+            const nicknames = [...current.nicknames];
+            nicknames[index] = value;
+            return { ...current, nicknames };
+        });
+    }
+
+    function addNickname() {
+        setDraft((current) => {
+            const limit = (data && data.nicknameLimit) || 2;
+            if (current.nicknames.length >= limit) return current;
+            return { ...current, nicknames: [...current.nicknames, ''] };
+        });
+    }
+
+    function removeNickname(index) {
+        setDraft((current) => ({
+            ...current,
+            nicknames: current.nicknames.filter((_, i) => i !== index),
+        }));
     }
 
     function toggleFeatured(buildId) {
@@ -233,6 +260,7 @@ export default function AccountProfileSection() {
     const ownBuilds = (data && data.ownBuilds) || [];
     const favouriteBuilds = (data && data.favouriteBuilds) || [];
     const featuredLimit = (data && data.featuredLimit) || 3;
+    const nicknameLimit = (data && data.nicknameLimit) || 2;
     const buildChoiceById = new Map();
     for (const build of [...ownBuilds, ...favouriteBuilds]) {
         if (!buildChoiceById.has(build.id)) buildChoiceById.set(build.id, build);
@@ -327,6 +355,37 @@ export default function AccountProfileSection() {
                             aria-label={t('profile.account.nameLabel')}
                         />
                     </label>
+                    <div className={styles.profileNicknames}>
+                        <p className={styles.profileSubTitle}>{t('profile.account.nicknamesLabel')}</p>
+                        <Muted>
+                            {t('profile.account.nicknamesHint').replace('{count}', String(nicknameLimit + 1))}
+                        </Muted>
+                        {draft.nicknames.length > 0 && (
+                            <div className={styles.nicknameList}>
+                                {draft.nicknames.map((nickname, index) => (
+                                    <div key={index} className={styles.nicknameRow}>
+                                        <Input
+                                            value={nickname}
+                                            maxLength={maxName}
+                                            onChange={(event) => updateNickname(index, event.target.value)}
+                                            placeholder={t('profile.account.nicknamePlaceholder')}
+                                            aria-label={t('profile.account.nicknamePlaceholder')}
+                                            className={styles.nicknameInput}
+                                        />
+                                        <Button size="sm" variant="ghost" onClick={() => removeNickname(index)}>
+                                            {t('profile.account.nicknameRemove')}
+                                        </Button>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                        <div className={styles.profileActions}>
+                            <Button size="sm" onClick={addNickname} disabled={draft.nicknames.length >= nicknameLimit}>
+                                {t('profile.account.nicknameAdd')}
+                            </Button>
+                        </div>
+                    </div>
+
                     <label className={styles.themeToggleRow}>
                         <input
                             type="checkbox"
