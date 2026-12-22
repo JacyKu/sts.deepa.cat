@@ -217,11 +217,6 @@ export default function PublicProfileView({ profile }) {
                             </div>
                         )}
                     </div>
-                    {profile.createdAt && (
-                        <Muted className={styles.profileCreated}>
-                            {t('profile.created').replace('{date}', shortDate(profile.createdAt))}
-                        </Muted>
-                    )}
                     {profile.minecraft !== null && profile.minecraft !== undefined ? (
                         profile.minecraft.length > 0 ? (
                             <ul className={styles.minecraftList}>
@@ -245,11 +240,18 @@ export default function PublicProfileView({ profile }) {
                         )
                     ) : null}
                 </div>
-                {otherNames.length > 0 && (
+                {(otherNames.length > 0 || profile.createdAt) && (
                     <div className={styles.headerSide}>
-                        <Muted className={styles.nicknames}>
-                            {t('profile.nicknames').replace('{names}', otherNames.join(', '))}
-                        </Muted>
+                        {otherNames.length > 0 && (
+                            <Muted className={styles.nicknames}>
+                                {t('profile.nicknames').replace('{names}', otherNames.join(', '))}
+                            </Muted>
+                        )}
+                        {profile.createdAt && (
+                            <Muted className={styles.profileCreated}>
+                                {t('profile.created').replace('{date}', shortDate(profile.createdAt))}
+                            </Muted>
+                        )}
                     </div>
                 )}
             </header>

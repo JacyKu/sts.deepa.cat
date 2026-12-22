@@ -89,15 +89,19 @@
 
 .headerSide {
     display: flex;
+    flex: 0 1 auto;
     flex-direction: column;
     align-items: flex-end;
     gap: 0.45rem;
     margin-left: auto;
+    min-width: 0;
     max-width: 100%;
     text-align: right;
 }
 
-.headerSide .nicknames {
+.headerSide .nicknames,
+.headerSide .profileCreated {
+    max-width: 100%;
     overflow-wrap: anywhere;
 }
 
@@ -305,12 +309,16 @@
     }
 
     .headerMain {
+        flex: 0 1 auto;
         align-items: center;
+        width: 100%;
         text-align: center;
     }
 
     .headerSide {
+        flex: 0 1 auto;
         align-items: center;
+        width: 100%;
         margin-left: 0;
         text-align: center;
     }
