@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import PublicProfileView from '../../_src/components/publicProfileView';
 import { getDiscordUser } from '../../../lib/session';
 import { getProfileByName, getPublicProfileBundle } from '../../../lib/profiles';
+import { getSkillsVersion, getCzVersion } from '../../_src/utils/itemsData';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,5 +43,6 @@ export default async function ProfilePage({ params }) {
     }
     const profile = name ? await getPublicProfileBundle(name, { viewerId: viewer?.id ?? null }) : null;
     if (!profile) notFound();
-    return <PublicProfileView profile={profile} />;
+    const [skillsVersion, czVersion] = await Promise.all([getSkillsVersion(), getCzVersion()]);
+    return <PublicProfileView profile={profile} skillsVersion={skillsVersion} czVersion={czVersion} />;
 }

@@ -4,15 +4,68 @@ import React from 'react';
 import Link from 'next/link';
 import styles from '../styles/Profile.module.css';
 import { Badge, Muted, Page, Table, TableWrap, Td, Th, Title } from './ui';
-import BuildCard from './buildCard';
+import BuildCard, { preloadBuildDetails } from './buildCard';
 import CustomItemCard from './customItems/customItemCard';
 import { useTranslation } from './useTranslation';
 import { getStsBase } from '../utils/base';
 import { formatCategory } from '../utils/leaderboardCategory';
 import { preloadItemSpriteMap } from './useItemSpriteMap';
+import { setSiteDataVersions } from '../utils/siteDataClient';
 
 function shortDate(value) {
     return typeof value === 'string' ? value.slice(0, 10) : '';
+}
+
+const SPRITE_SHEETS = ['itemsheet.webp', 'minecraft.webp', 'charmsheet.webp', 'itemsheet-anim.webp'];
+const preloadedImages = new Map();
+
+function preloadImage(url) {
+    if (!url || preloadedImages.has(url)) return;
+    const image = new Image();
+    preloadedImages.set(url, image);
+    image.src = url;
+}
+
+function preloadSpriteSheets(base) {
+    for (const sheet of SPRITE_SHEETS) preloadImage(`${base}/spritesheets/${sheet}`);
+}
+
+function spriteName(value) {
+    return String(value || '')
+        .toLowerCase()
+        .replace(/ /g, '_')
+        .replace(/'/g, '');
+}
+
+// Build cards only mount when a dropdown opens, so warm the images and shared
+// skill/class data they need during the initial page load instead.
+function preloadBuildCardAssets(builds, base) {
+    if (builds.length === 0) return;
+    preloadBuildDetails();
+    preloadSpriteSheets(base);
+    for (const build of builds) {
+        if (build.class) preloadImage(`${base}/images/classes/${build.class.toLowerCase()}.png`);
+        if (build.spec) preloadImage(`${base}/images/classes/${build.spec.toLowerCase()}.png`);
+        if (build.tree) preloadImage(`${base}/images/cz/${spriteName(build.tree)}.png`);
+        let skills = [];
+        try {
+            const parsed = JSON.parse(build.skillsJson || build.skills_json || '[]');
+            if (Array.isArray(parsed)) skills = parsed;
+        } catch (e) {
+            skills = [];
+        }
+        for (const entry of skills) {
+            if (typeof entry === 'string') {
+                preloadImage(`${base}/images/skills/${spriteName(entry)}.png`);
+                continue;
+            }
+            if (!entry || typeof entry !== 'object') continue;
+            const name = entry.f || entry.n;
+            if (!name) continue;
+            const folder = entry.g === 'c' ? 'cz' : 'skills';
+            preloadImage(`${base}/images/${folder}/${spriteName(name)}.png`);
+        }
+    }
 }
 
 function BuildGrid({ builds, base }) {
@@ -134,15 +187,34 @@ function ProfileDropdown({ id, title, count = null, children }) {
     );
 }
 
-export default function PublicProfileView({ profile }) {
+export default function PublicProfileView({ profile, skillsVersion, czVersion }) {
     const t = useTranslation();
     const base = getStsBase();
+    setSiteDataVersions({ skills: skillsVersion || '', cz: czVersion || '' });
 
     // Build/item cards inside the collapsed sections mount only when opened;
-    // warm the item sprite map on page load so their textures are ready then.
+    // warm their sprite map, shared details and images while the page loads.
     React.useEffect(() => {
-        if (!profile.private) preloadItemSpriteMap();
-    }, [profile.private]);
+        if (profile.private) return;
+        preloadItemSpriteMap();
+        const sections = profile.sections || {};
+        const builds = [
+            ...(profile.featuredBuilds || []),
+            ...(sections.publicBuilds || []),
+            ...(sections.favouriteBuilds || []),
+        ];
+        const uniqueBuilds = [];
+        const seenBuilds = new Set();
+        for (const build of builds) {
+            if (!build || seenBuilds.has(build.id)) continue;
+            seenBuilds.add(build.id);
+            uniqueBuilds.push(build);
+        }
+        preloadBuildCardAssets(uniqueBuilds, base);
+        if (uniqueBuilds.length === 0 && Array.isArray(sections.customItems) && sections.customItems.length > 0) {
+            preloadSpriteSheets(base);
+        }
+    }, [profile, base]);
 
     if (profile.private) {
         return (

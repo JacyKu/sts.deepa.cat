@@ -84,6 +84,10 @@ function formatCzDescription(desc, t) {
         .replace(/key\.\w+/g, (match) => KEYBINDS[match] || match);
 }
 
+export function preloadBuildDetails() {
+    loadBuildDetails();
+}
+
 function loadBuildDetails() {
     if (!buildDetailPromise) {
         buildDetailPromise = Promise.all([loadSkills().catch(() => null), loadCz().catch(() => null)]).then(
