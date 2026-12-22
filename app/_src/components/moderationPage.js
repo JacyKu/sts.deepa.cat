@@ -49,6 +49,7 @@ function UsersPanel({ t, moderatorId }) {
     const [busy, setBusy] = React.useState(false);
     const [moderators, setModerators] = React.useState(null);
     const [modBusyId, setModBusyId] = React.useState(null);
+    const [specialBusyId, setSpecialBusyId] = React.useState(null);
 
     const loadModerators = React.useCallback(() => {
         fetch('/api/v2/moderation/moderators')
@@ -98,6 +99,24 @@ function UsersPanel({ t, moderatorId }) {
             setError(t('moderation.error'));
         } finally {
             setModBusyId(null);
+        }
+    }
+
+    async function changeSpecial(id, special) {
+        setSpecialBusyId(id);
+        setError(null);
+        try {
+            const response = await fetch(`/api/v2/moderation/users/${encodeURIComponent(id)}/special`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ special }),
+            });
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            load(query, page);
+        } catch (e) {
+            setError(t('moderation.error'));
+        } finally {
+            setSpecialBusyId(null);
         }
     }
 
@@ -180,10 +199,16 @@ function UsersPanel({ t, moderatorId }) {
                                             {t('moderation.users.moderator')}
                                         </Badge>
                                     ) : null}
+                                    {row.profile_special === 1 ? (
+                                        <Badge variant="special" className={styles.badgeMod}>
+                                            {t('moderation.users.special')}
+                                        </Badge>
+                                    ) : null}
                                 </span>
                                 <span className={styles.rowMeta}>
                                     {row.id}
-                                    {row.username ? ` · @${row.username}` : ''} · {row.build_count}{' '}
+                                    {row.username ? ` · @${row.username}` : ''}
+                                    {row.profile_name ? ` · /u/${row.profile_name}` : ''} · {row.build_count}{' '}
                                     {t('moderation.counts.builds')} · {row.item_count} {t('moderation.counts.items')} ·{' '}
                                     {t('moderation.joined')} {formatDateString(row.created_at, { spaceToT: true })}
                                 </span>
@@ -263,6 +288,16 @@ function UsersPanel({ t, moderatorId }) {
                                     {row.sanction_kind && (
                                         <Button onClick={() => lift(row.id)} disabled={busy}>
                                             {t('moderation.actions.lift')}
+                                        </Button>
+                                    )}
+                                    {row.profile_id && (
+                                        <Button
+                                            onClick={() => changeSpecial(row.id, row.profile_special !== 1)}
+                                            disabled={busy || specialBusyId === row.id}
+                                        >
+                                            {row.profile_special === 1
+                                                ? t('moderation.users.removeSpecial')
+                                                : t('moderation.users.giveSpecial')}
                                         </Button>
                                     )}
                                     {moderators !== null &&
@@ -663,7 +698,8 @@ function DataPanel({ t }) {
                     <span>{t('moderation.data.scheduleLabel')}</span>
                     <div className={styles.formActions}>
                         <div className={styles.rowSelect}>
-                            <Select classNamePrefix="sts-select"
+                            <Select
+                                classNamePrefix="sts-select"
                                 instanceId="mod-schedule-day"
                                 options={dayOptions}
                                 value={dayOptions.find((option) => option.value === schedule.day) || dayOptions[0]}
@@ -672,14 +708,15 @@ function DataPanel({ t }) {
                                 }
                                 isSearchable={false}
                                 menuPosition="absolute"
-                                        menuPlacement="auto"
+                                menuPlacement="auto"
                                 aria-label={t('moderation.data.dayLabel')}
                                 theme={selectTheme}
                                 styles={selectStyles}
                             />
                         </div>
                         <div className={styles.rowSelect}>
-                            <Select classNamePrefix="sts-select"
+                            <Select
+                                classNamePrefix="sts-select"
                                 instanceId="mod-schedule-hour"
                                 options={hourOptions}
                                 value={hourOptions.find((option) => option.value === schedule.hour) || hourOptions[0]}
@@ -688,7 +725,7 @@ function DataPanel({ t }) {
                                 }
                                 isSearchable={false}
                                 menuPosition="absolute"
-                                        menuPlacement="auto"
+                                menuPlacement="auto"
                                 aria-label={t('moderation.data.hourLabel')}
                                 theme={selectTheme}
                                 styles={selectStyles}
@@ -972,7 +1009,8 @@ function PollsPanel({ t }) {
                     onChange={(e) => setForm({ ...form, title: e.target.value })}
                 />
                 <div className={styles.formActions}>
-                    <Select classNamePrefix="sts-select"
+                    <Select
+                        classNamePrefix="sts-select"
                         instanceId="mod-run"
                         options={runOptions}
                         value={runValue}
@@ -980,7 +1018,7 @@ function PollsPanel({ t }) {
                         isSearchable={false}
                         aria-label={t('moderation.polls.runLabel')}
                         menuPosition="absolute"
-                                        menuPlacement="auto"
+                        menuPlacement="auto"
                         theme={selectTheme}
                         styles={selectStyles}
                     />
@@ -1068,7 +1106,8 @@ function PollsPanel({ t }) {
                                     {poll.status === 'open' ? (
                                         <>
                                             <div className={styles.rowSelect}>
-                                                <Select classNamePrefix="sts-select"
+                                                <Select
+                                                    classNamePrefix="sts-select"
                                                     instanceId={`mod-winner-${poll.id}`}
                                                     options={winnerOptions}
                                                     value={currentWinner}
@@ -1079,7 +1118,7 @@ function PollsPanel({ t }) {
                                                     isSearchable={false}
                                                     aria-label={t('moderation.polls.winnerLabel')}
                                                     menuPosition="absolute"
-                                        menuPlacement="auto"
+                                                    menuPlacement="auto"
                                                     theme={selectTheme}
                                                     styles={selectStyles}
                                                 />
@@ -1187,7 +1226,8 @@ function NotificationsPanel({ t }) {
                 />
                 <div className={styles.formActions}>
                     <div className={styles.rowSelect}>
-                        <Select classNamePrefix="sts-select"
+                        <Select
+                            classNamePrefix="sts-select"
                             instanceId="mod-type"
                             options={NOTIFICATION_TYPES.map((value) => ({
                                 value,
@@ -1198,7 +1238,7 @@ function NotificationsPanel({ t }) {
                             isSearchable={false}
                             aria-label={t('moderation.notifications.typeLabel')}
                             menuPosition="absolute"
-                                        menuPlacement="auto"
+                            menuPlacement="auto"
                             theme={selectTheme}
                             styles={selectStyles}
                         />
@@ -1338,7 +1378,7 @@ export default function ModerationPage({ moderatorId }) {
             {tab === 'users' && <UsersPanel t={t} moderatorId={moderatorId} />}
             {tab === 'builds' && <BuildsPanel t={t} />}
             {tab === 'data' && <DataPanel t={t} />}
-                        {tab === 'runestones' && <RunestonesPanel t={t} />}
+            {tab === 'runestones' && <RunestonesPanel t={t} />}
             {tab === 'leaderboards' && <LeaderboardsPanel t={t} />}
             {tab === 'polls' && <PollsPanel t={t} />}
             {tab === 'notifications' && <NotificationsPanel t={t} />}
