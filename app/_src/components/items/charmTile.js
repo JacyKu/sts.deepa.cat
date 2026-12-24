@@ -10,12 +10,11 @@ import { renderObfuscated } from './obfuscatedText';
 import TranslatableText from '../translatableText';
 import React from 'react';
 import { useLowResource } from '../lowResourceContext';
-import { useBuildList } from './buildListContext';
-import { useBuildListEnabled } from './buildListEnabledContext';
 import { useHideObtainment } from './hideObtainmentContext';
 import { useHideLore } from './hideLoreContext';
 import { useItemFavourites } from './itemFavouritesContext';
 import { getMappedSpriteClass } from '../../utils/items/spritesheetMap';
+import { getSpriteStyle, hasSpriteClass } from '../../utils/items/spritePositions';
 import { useItemSpriteMap } from '../useItemSpriteMap';
 import { locationStyle } from '../../utils/items/locationColor';
 import { CHARM_TRADERS_WIKI, charmTradersFor, wikiHref } from '../../utils/items/charmWiki';
@@ -101,8 +100,6 @@ function CharmTile(data) {
     const { hidden: hideLore } = useHideLore();
     const { useIds: locationIds } = useLocationIds();
     const { show: showCharmTraders } = useCharmTraders();
-    const { items: listItems, toggleItem } = useBuildList();
-    const { enabled: buildListEnabled } = useBuildListEnabled();
     const { favouriteSet, authenticated, enabled, toggle: toggleFavourite } = useItemFavourites();
 
     let formattedCharm = CharmFormatter.formatCharm(item.stats, item.statColors);
@@ -132,7 +129,7 @@ function CharmTile(data) {
     React.useEffect(() => {
         // Prefer the explicit mapping generated from the texture pack.
         const mappedClass = getMappedSpriteClass(spriteMap, item.name);
-        if (mappedClass && doesStyleExist(mappedClass)) {
+        if (mappedClass && (hasSpriteClass(mappedClass) || doesStyleExist(mappedClass))) {
             setBaseBackgroundClass('monumenta-items');
             setCssClass(mappedClass);
             return;
@@ -156,20 +153,6 @@ function CharmTile(data) {
 
     return (
         <div className={`${styles.itemTile} ${data.hidden ? styles.hidden : ''}`}>
-            {buildListEnabled && data.showListButton && (
-                <button
-                    type="button"
-                    className={`${styles.listAddButton}${listItems.includes(item.name) ? ` ${styles.listAddButtonOn}` : ''}`}
-                    onClick={() => toggleItem(item.name, item.type)}
-                    aria-label={
-                        listItems.includes(item.name)
-                            ? `${t('common.remove')} ${item.name} ${t('items.buildList.fromBuildList')}`
-                            : `${t('common.add')} ${item.name} ${t('items.buildList.toBuildList')}`
-                    }
-                >
-                    {listItems.includes(item.name) ? '✓' : '+'}
-                </button>
-            )}
             {enabled && data.showFavouriteButton && (
                 <button
                     type="button"
@@ -208,7 +191,10 @@ function CharmTile(data) {
                 {lowRes ? (
                     <div className={styles.lowResIcon}></div>
                 ) : (
-                    <div className={[baseBackgroundClass, cssClass].join(' ')}></div>
+                    <div
+                        className={[baseBackgroundClass, cssClass].join(' ')}
+                        style={getSpriteStyle(cssClass)}
+                    ></div>
                 )}
             </div>
             <span
@@ -287,7 +273,7 @@ function CharmTile(data) {
                     {item.extras?.notes ? <p className={`${styles.infoText} m-0`}>{`${item.extras.notes}`}</p> : ''}
                 </>
             )}
-            <ItemHistoryPanel records={data.history} currentItem={item} />
+            <ItemHistoryPanel summary={data.history} historyKey={data.historyKey} currentItem={item} />
             {data.authorName ? <TileAuthor name={data.authorName} avatar={data.authorAvatar} /> : null}
         </div>
     );

@@ -9,7 +9,8 @@ import {
     updateDeckName,
     updateDeckState,
 } from '../../../../../lib/sts-decks';
-import { preferredAuthorAvatar } from '../../../../../lib/sts-builds';
+import { hasBadWords } from '../../../../../lib/public-builds';
+import { preferredAuthorAvatar, getCardAuthorName } from '../../../../../lib/sts-builds';
 import { getAnonymousPreference, getDiscordUser } from '../../../../../lib/session';
 import { sanctionBlock } from '../../../../../lib/moderation';
 import { bodyTooLarge, tooLargeJson } from '../../../../../lib/request-guards';
@@ -27,9 +28,8 @@ export async function GET(request, { params }) {
     const user = await getDiscordUser();
     const creatorToken = getCreatorToken(request, p.id);
     const isOwner = Boolean(user && row.user_id && user.id === row.user_id);
-    const isCreator = Boolean(
-        !row.user_id && creatorToken && row.creator_token && creatorToken === row.creator_token
-    );
+    const isCreator = Boolean(!row.user_id && creatorToken && row.creator_token && creatorToken === row.creator_token);
+    const canManageRevisions = !row.deleted_at && (isOwner || isCreator);
     const url = new URL(request.url);
     const requested = url.searchParams.get('v') ? Number(url.searchParams.get('v')) : null;
     let state = row.parsedState;
@@ -54,7 +54,11 @@ export async function GET(request, { params }) {
         canEdit: !row.deleted_at && (isOwner || isCreator) && revision === currentRevision,
         savedToAccount: Boolean(row.user_id),
         deleted: Boolean(row.deleted_at),
-        url: `/cards/deck/${row.id}`,
+        isPublic: row.is_public === 1,
+        anonymous: row.anonymous === 1,
+        canManageRevisions,
+        revisionHistoryPublic: row.revision_history_public === 1,
+        url: `/d/${row.id}`,
     });
 }
 
@@ -81,6 +85,7 @@ export async function PATCH(request, { params }) {
             } else {
                 const name = typeof body.name === 'string' ? body.name.trim() : '';
                 if (!name) return NextResponse.json({ error: 'invalid name' }, { status: 400 });
+                if (hasBadWords(name)) return NextResponse.json({ error: 'profanity' }, { status: 400 });
                 update.name = name;
             }
         }
@@ -97,7 +102,7 @@ export async function PATCH(request, { params }) {
             setDeckPublic(p.id, user.id, creatorToken, {
                 isPublic: Boolean(body.publicise),
                 anonymous,
-                authorName: user.globalName || user.username,
+                authorName: getCardAuthorName(user.id, user.globalName || user.username),
                 authorAvatar: preferredAuthorAvatar(user.id, user.avatar),
             });
         }
@@ -106,6 +111,41 @@ export async function PATCH(request, { params }) {
             ok: true,
             savedToAccount: Boolean(user),
             name: update.name !== undefined ? update.name : savedRow?.name || null,
+            version: savedRow ? savedRow.revision || 1 : null,
+            isPublic: savedRow ? savedRow.is_public === 1 : false,
+            anonymous: savedRow ? savedRow.anonymous === 1 : false,
+        });
+    }
+
+    // Publicise / unpublish (and switch anonymity) without changing the deck
+    // content. Used by the deck builder's Publicise control.
+    if (body.publicise !== undefined) {
+        if (!user) {
+            return NextResponse.json({ error: 'not authenticated' }, { status: 401 });
+        }
+        const row = getDeck(p.id);
+        if (!row) {
+            return NextResponse.json({ error: 'deck not found' }, { status: 404 });
+        }
+        const isPublic = Boolean(body.publicise);
+        if (isPublic && row.name && hasBadWords(row.name)) {
+            return NextResponse.json({ error: 'profanity' }, { status: 400 });
+        }
+        const anonymous = body.anonymous !== undefined ? Boolean(body.anonymous) : await getAnonymousPreference();
+        const updated = setDeckPublic(p.id, user.id, creatorToken, {
+            isPublic,
+            anonymous,
+            authorName: getCardAuthorName(user.id, user.globalName || user.username),
+            authorAvatar: preferredAuthorAvatar(user.id, user.avatar),
+        });
+        if (!updated) {
+            return NextResponse.json({ error: 'deck not found or not yours' }, { status: 403 });
+        }
+        const savedRow = getDeck(p.id);
+        return NextResponse.json({
+            ok: true,
+            isPublic: savedRow ? savedRow.is_public === 1 : isPublic,
+            anonymous: savedRow ? savedRow.anonymous === 1 : anonymous,
             version: savedRow ? savedRow.revision || 1 : null,
         });
     }
@@ -118,6 +158,7 @@ export async function PATCH(request, { params }) {
     }
     const name = typeof body.name === 'string' ? body.name.trim() : '';
     if (!name) return NextResponse.json({ error: 'invalid name' }, { status: 400 });
+    if (hasBadWords(name)) return NextResponse.json({ error: 'profanity' }, { status: 400 });
     const uniqueName = uniqueDeckName(user.id, name, p.id);
     if (!updateDeckName(p.id, user.id, uniqueName)) {
         return NextResponse.json({ error: 'deck not found or not yours' }, { status: 404 });

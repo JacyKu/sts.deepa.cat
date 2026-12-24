@@ -19,7 +19,7 @@ export default function TermsOfServicePage() {
     return (
         <LegalPage
             title="Terms of Service"
-            meta="Last updated: September 21, 2026 | Applies to: https://deepa.cat"
+            meta="Last updated: December 20, 2026 | Applies to: https://deepa.cat"
             sections={[
                 {
                     heading: 'Acceptance of Terms',
@@ -114,14 +114,28 @@ export default function TermsOfServicePage() {
                         <>
                             Our <a href="/privacy">Privacy Policy</a> explains what we store and why. In short: we store
                             your Discord profile data, the content you save, your Minecraft links, and (for security) IP
-                            addresses used for rate limits and Minecraft link confirmation. We do not sell your personal
-                            information and we do not share it with anyone except the service providers listed below and
-                            where the law requires it.
+                            addresses used for rate limits and Minecraft link confirmation. If you enable optional cloud
+                            settings sync, we also store the site preferences you choose to sync with your Discord
+                            account. We do not sell your personal information and we do not share it with anyone except
+                            the service providers listed below and where the law requires it.
                         </>,
                         <>
                             You are responsible for the content you upload and for keeping your account secure. You can
                             delete your account at any time from the account page; moderation records are kept as
                             described in the Privacy Policy.
+                        </>,
+                    ],
+                },
+                {
+                    heading: 'Optional Settings Cloud Sync',
+                    paragraphs: [
+                        <>
+                            The Service offers an optional cloud settings sync feature. It is off by default and
+                            requires logging in with Discord. If you enable it in Settings, the selected site
+                            preferences you choose to sync are stored with your Discord account and applied on other
+                            browsers and devices. You can turn it off at any time in Settings to stop syncing and
+                            remove the cloud-stored copy. Cloud-synced settings are handled as described in our{' '}
+                            <a href="/privacy">Privacy Policy</a>.
                         </>,
                     ],
                 },

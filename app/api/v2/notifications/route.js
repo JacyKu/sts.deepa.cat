@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import crypto from 'node:crypto';
 import { listNotifications, createNotification, NOTIFICATION_TYPES } from '../../../../lib/sts-builds';
-import { notificationsBus } from '../../../../lib/notifications-bus';
+import { publicCacheHeaders } from '../../../../lib/http-cache';
 
 // Site announcements.
 //   GET  /api/v2/notifications        -> { notifications } (public)
@@ -14,7 +14,15 @@ import { notificationsBus } from '../../../../lib/notifications-bus';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-    return NextResponse.json({ notifications: listNotifications() });
+    return NextResponse.json(
+        { notifications: listNotifications() },
+        {
+            headers: publicCacheHeaders(
+                'public, max-age=15, stale-while-revalidate=60',
+                'public, max-age=30, stale-while-revalidate=120'
+            ),
+        }
+    );
 }
 
 export async function POST(request) {
@@ -35,8 +43,6 @@ export async function POST(request) {
     const author = body && typeof body.author === 'string' ? body.author.trim().slice(0, 100) : null;
     const type = body && NOTIFICATION_TYPES.includes(body.type) ? body.type : 'info';
     const notification = createNotification(message, author, type);
-    // Broadcast the fresh list to open SSE clients (/notifications/stream).
-    notificationsBus.emit('change');
     return NextResponse.json({ notification }, { status: 201 });
 }
 

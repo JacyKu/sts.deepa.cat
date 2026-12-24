@@ -1,13 +1,17 @@
-.listSelectorContainer {
-    border-radius: 0;
-    border: 1px solid var(--glass-border);
-    background: var(--glass-1);
-    backdrop-filter: blur(10px);
+.listSelectorContainer[class] {
     display: block;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    padding: 0 !important;
 }
 
 .listSelectorInputs {
-    display: inline-flex;
+    display: flex;
+    align-items: stretch;
     width: 100%;
 }
 
@@ -16,14 +20,28 @@
     flex-flow: row wrap;
 }
 
-.entryInput {
-    width: 85%;
-    background: var(--glass-2);
+.entryInput[class] {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    height: 36px;
+    min-height: 36px;
+    padding: 0 10px;
     border: 1px solid var(--control-border);
+    border-right: 0;
     border-radius: 0;
-    padding: 7px 10px;
-    color: var(--text-1);
+    border-top-right-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+    background: var(--glass-2);
     font-family: monospace;
+    font-size: 14px;
+    box-shadow: none;
+}
+
+.entryInput[class]:focus {
+    border-color: var(--control-border-focus);
+    outline: none;
+    box-shadow: none;
 }
 
 .entry {
@@ -48,22 +66,28 @@
     font-size: 20px;
 }
 
-.button {
-    width: 32px;
-    font-weight: bold;
+.button[class] {
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+    padding: 0;
     border: 1px solid var(--control-border);
+    border-left: 0;
     border-radius: 0;
-    background: var(--glass-1);
-    color: var(--text-1);
-    transition:
-        background-color 150ms ease,
-        transform 75ms ease,
-        border-color 150ms ease;
+    border-top-left-radius: 0 !important;
+    border-bottom-left-radius: 0 !important;
+    background: var(--glass-2);
+    box-shadow: none;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1;
 }
 
-.button:hover {
-    background: var(--glass-2);
-    border-color: var(--control-border-hover);
+.button[class]:hover:not(:disabled) {
+    border-color: var(--accent-line, var(--control-border-hover));
+    background: var(--glass-1);
+    color: var(--accent, #9c59d1);
 }
 
 .button:active {

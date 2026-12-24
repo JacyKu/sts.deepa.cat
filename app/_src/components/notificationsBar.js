@@ -1,16 +1,17 @@
 'use client';
 
 import React from 'react';
+import { usePathname } from 'next/navigation';
 import styles from '../styles/NotificationsBar.module.css';
 import { useTranslation } from './useTranslation';
 import MarkdownText from './markdownText';
 
 // Site-wide announcements, posted by the site owner through the Discord bot
-// (/notify - see apps/discord-bot). Rendered as a full-width bar under the
-// top nav; the type (info/warning/error) picks the color. Updates arrive
-// live over SSE (/api/v2/notifications/stream) - no page reload needed.
+// (/notify - see apps/discord-bot) or moderators. Rendered as a full-width
+// bar under the top nav; the type (info/warning/error) picks the color.
+// Notifications are fetched when a page loads (no persistent stream).
 // Dismissal is remembered per browser (localStorage); creating/removing
-// notifications only happens through the bot, never from the client.
+// notifications never happens from the client.
 const STORAGE_KEY = 'sts-dismissed-notifications';
 const TYPE_CLASS = { info: styles.info, warning: styles.warning, error: styles.error };
 
@@ -25,23 +26,26 @@ function readDismissed() {
 
 export default function NotificationsBar() {
     const t = useTranslation();
+    const pathname = usePathname();
     const [notifications, setNotifications] = React.useState(null);
     const [dismissed, setDismissed] = React.useState(null);
 
     React.useEffect(() => {
-        // EventSource auto-reconnects on dropped connections, so the bar
-        // stays live even after server restarts.
-        const source = new EventSource('/api/v2/notifications/stream');
-        source.onmessage = (event) => {
-            try {
-                const data = JSON.parse(event.data);
-                if (Array.isArray(data.notifications)) setNotifications(data.notifications);
-            } catch (e) {
-                // non-JSON or ping frames; ignore
-            }
+        // Load the announcements for each page view; refreshing or navigating
+        // picks up changes without keeping a live connection open.
+        let cancelled = false;
+        fetch('/api/v2/notifications', { cache: 'no-store' })
+            .then((response) => (response.ok ? response.json() : null))
+            .then((data) => {
+                if (!cancelled && data && Array.isArray(data.notifications)) {
+                    setNotifications(data.notifications);
+                }
+            })
+            .catch(() => {});
+        return () => {
+            cancelled = true;
         };
-        return () => source.close();
-    }, []);
+    }, [pathname]);
 
     React.useEffect(() => {
         setDismissed(readDismissed());

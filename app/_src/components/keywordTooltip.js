@@ -34,10 +34,9 @@ export default function KeywordTooltipLayer() {
             if (!description) return;
 
             clearHideTimer();
-            // Cards tilt when hovered, which can move a keyword out from under
-            // the pointer. Keep the tooltip alive while the pointer stays
-            // within the keyword's card/slot scope instead of flickering.
-            scopeRef.current = keywordEl.closest('[data-keyword-scope]') || keywordEl;
+            // Scope the tooltip to the keyword itself so leaving the keyword
+            // (even while still over the card) dismisses it.
+            scopeRef.current = keywordEl;
 
             const rect = keywordEl.getBoundingClientRect();
             const maxWidth = Math.min(300, window.innerWidth - 24);

@@ -1,14 +1,34 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
+import Select from 'react-select';
 import styles from '../styles/Builds.module.css';
+import dbStyles from '../styles/Database.module.css';
+import sf from '../styles/SearchForm.module.css';
 import DatabaseSkeleton from './databaseSkeleton';
+import FloatingLabel from './items/floatingLabel';
+import { FilterRow, selectTheme, selectStyles } from './builds/filterRow';
+import { MyPagesTabs } from './databaseTabs';
 import { getStsBase } from '../utils/base';
-import { formatDateString } from '../utils/dateFormat';
+import { filterBadWords } from '../utils/badWords';
+import RedXOverlay, { useRedX } from './redXOverlay';
+import { useTranslation } from './useTranslation';
+import { Button, ErrorText, Input, LoginPrompt, Muted, Page, Title } from './ui';
+import { RunestoneAssetVersionProvider } from './runestoneAssetVersion';
+import { DeckCard } from './decksDatabase';
 
-export default function DecksPage() {
+export default function DecksPage({ cards = [], assetVersion }) {
+    return (
+        <RunestoneAssetVersionProvider value={assetVersion}>
+            <DecksPageContent cards={cards} />
+        </RunestoneAssetVersionProvider>
+    );
+}
+
+function DecksPageContent({ cards = [] }) {
+    const t = useTranslation();
     const base = getStsBase();
+    const { showRedX, triggerRedX } = useRedX();
     const [authChecked, setAuthChecked] = React.useState(false);
     const [user, setUser] = React.useState(null);
     const [decks, setDecks] = React.useState([]);
@@ -19,31 +39,114 @@ export default function DecksPage() {
     const [confirmId, setConfirmId] = React.useState(null);
     const [busyId, setBusyId] = React.useState(null);
     const [notice, setNotice] = React.useState('');
+    const cardsById = React.useMemo(
+        () => new Map(cards.map((card) => [Number(card.id), card])),
+        [cards]
+    );
+    const [rows, setRows] = React.useState([{ key: 0, category: null, value: null }]);
+    const [searchName, setSearchName] = React.useState('');
+    const [sort, setSort] = React.useState('updated');
+    const categories = React.useMemo(
+        () => [{ name: 'author', labelKey: 'database.filters.author', type: 'text' }],
+        []
+    );
+    const sortOptions = React.useMemo(
+        () => [
+            { value: 'updated', label: t('database.sort.updated') },
+            { value: 'new', label: t('database.sort.new') },
+            { value: 'name', label: t('database.sort.name') },
+        ],
+        [t]
+    );
+    const deferredSearchName = React.useDeferredValue(searchName);
+    const visibleDecks = React.useMemo(() => {
+        const query = deferredSearchName.trim().toLowerCase();
+        let result = query ? decks.filter((d) => (d.name || '').toLowerCase().includes(query)) : decks;
+        const applied = {};
+        for (const r of rows) {
+            if (!r.category || !r.value || applied[r.category]) continue;
+            applied[r.category] = r.value;
+        }
+        if (applied.author) {
+            const author = applied.author.toLowerCase();
+            result = result.filter((d) => ((d.authorName || '') + ' ').toLowerCase().includes(author));
+        }
+        const decorated = result.map((d) => ({
+            d,
+            updated: Date.parse(d.updatedAt || d.createdAt || 0) || 0,
+            created: Date.parse(d.createdAt || d.updatedAt || 0) || 0,
+        }));
+        decorated.sort((a, b) => {
+            if (sort === 'name') return (a.d.name || '').localeCompare(b.d.name || '');
+            if (sort === 'new') return b.created - a.created;
+            return b.updated - a.updated;
+        });
+        return decorated.map((entry) => entry.d);
+    }, [decks, rows, deferredSearchName, sort]);
 
     React.useEffect(() => {
-        fetch('/api/auth/session')
+        let cancelled = false;
+        fetch('/api/auth/session', { credentials: 'same-origin' })
             .then((response) => (response.ok ? response.json() : null))
             .then((data) => {
-                setUser(data && data.user ? data.user : null);
-                setAuthChecked(true);
+                if (cancelled) return;
+                setUser(data?.user || null);
             })
-            .catch(() => setAuthChecked(true));
+            .catch(() => {
+                if (!cancelled) setUser(null);
+            })
+            .finally(() => {
+                if (!cancelled) setAuthChecked(true);
+            });
+        return () => {
+            cancelled = true;
+        };
     }, []);
-
-    function loadDecks() {
-        setLoaded(false);
-        setError('');
-        fetch('/api/v2/decks/mine', { credentials: 'same-origin' })
-            .then((response) => (response.ok ? response.json() : Promise.reject(new Error('HTTP ' + response.status))))
-            .then((data) => setDecks(Array.isArray(data.decks) ? data.decks : []))
-            .catch(() => setError('Could not load your decks.'))
-            .finally(() => setLoaded(true));
-    }
 
     React.useEffect(() => {
         if (!authChecked || !user) return;
+        let cancelled = false;
+        async function loadDecks() {
+            setLoaded(false);
+            setError('');
+            try {
+                const response = await fetch('/api/v2/decks/mine', { credentials: 'same-origin' });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+                if (!cancelled) setDecks(Array.isArray(data.decks) ? data.decks : []);
+            } catch {
+                if (!cancelled) setError('Could not load your decks.');
+            } finally {
+                if (!cancelled) setLoaded(true);
+            }
+        }
         loadDecks();
+        return () => {
+            cancelled = true;
+        };
     }, [authChecked, user]);
+
+    function addFilterRow() {
+        setRows((prev) => [...prev, { key: Date.now(), category: null, value: null }]);
+    }
+
+    function changeCategory(key, category) {
+        setRows((prev) => prev.map((r) => (r.key === key ? { ...r, category, value: null } : r)));
+    }
+
+    function changeValue(key, value) {
+        setRows((prev) => prev.map((r) => (r.key === key ? { ...r, value: value || null } : r)));
+    }
+
+    function deleteRow(key) {
+        setRows((prev) => prev.filter((r) => r.key !== key));
+    }
+
+    function resetFilters() {
+        setRows([{ key: Date.now(), category: null, value: null }]);
+        setSearchName('');
+        setSort('updated');
+    }
 
     function startRename(deck) {
         setRenamingId(deck.id);
@@ -62,13 +165,18 @@ export default function DecksPage() {
         try {
             const response = await fetch(`/api/v2/decks/${encodeURIComponent(deck.id)}`, {
                 method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
                 credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ name }),
             });
             const data = await response.json().catch(() => null);
             if (!response.ok || !data) {
-                setNotice(data?.error || 'Could not rename that deck.');
+                if (data?.error === 'profanity') triggerRedX();
+                setNotice(
+                    data?.error === 'profanity'
+                        ? 'Deck name contains blocked words.'
+                        : data?.error || 'Could not rename that deck.'
+                );
                 return;
             }
             setDecks((previous) =>
@@ -115,111 +223,171 @@ export default function DecksPage() {
     }
 
     return (
-        <main className={styles.page}>
-            <h1 className={styles.title}>My Decks</h1>
-            <div className={styles.subNav}>
-                <Link className={styles.subNavBtn} href={`${base}/decks`}>
-                    My Decks
-                </Link>
-                <Link className={styles.subNavBtn} href={`${base}/decks/deleted`}>
-                    Recently deleted
-                </Link>
-            </div>
+        <Page>
+            <Title>My Decks</Title>
+            <MyPagesTabs active="decks" />
 
-            {notice ? <p className={styles.muted}>{notice}</p> : null}
-            {error ? <p className={styles.error}>{error}</p> : null}
+            {notice ? <Muted>{notice}</Muted> : null}
+            {error ? <ErrorText>{error}</ErrorText> : null}
 
             {!authChecked ? (
                 <DatabaseSkeleton />
             ) : !user ? (
-                <div className={styles.loginPrompt}>
-                    <p>Log in with Discord to see and manage your saved decks.</p>
-                    <a className={styles.loginBtn} href="/api/auth/discord/login?next=/decks">
-                        Log in with Discord
-                    </a>
-                </div>
+                <LoginPrompt href="/api/auth/discord/login?next=/decks" action="Log in with Discord">
+                    Log in with Discord to see and manage your saved decks.
+                </LoginPrompt>
             ) : !loaded ? (
                 <DatabaseSkeleton />
             ) : error ? null : decks.length === 0 ? (
-                <p className={styles.muted}>You have no saved decks yet. Build one on the deck builder page.</p>
+                <Muted>You have no saved decks yet. Build one on the deck builder page.</Muted>
             ) : (
-                <div className={styles.list}>
-                    {decks.map((deck) => {
-                        const naming = renamingId === deck.id;
-                        const confirming = confirmId === deck.id;
-                        const busy = busyId === deck.id;
-                        return (
-                            <div className={styles.row} key={deck.id}>
-                                {naming ? (
-                                    <>
-                                        <input
-                                            className={styles.nameInput}
-                                            value={renameValue}
-                                            onChange={(event) => setRenameValue(event.target.value.slice(0, 60))}
-                                            maxLength={60}
-                                            autoFocus
-                                            aria-label="Deck name"
-                                            onKeyDown={(event) => {
-                                                if (event.key === 'Enter') submitRename(deck);
-                                                if (event.key === 'Escape') setRenamingId(null);
-                                            }}
-                                        />
-                                        <button
-                                            type="button"
-                                            className={styles.rowBtn}
-                                            disabled={busy}
-                                            onClick={() => submitRename(deck)}
-                                        >
-                                            Save
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className={styles.rowBtn}
-                                            disabled={busy}
-                                            onClick={() => setRenamingId(null)}
-                                        >
-                                            Cancel
-                                        </button>
-                                    </>
-                                ) : (
-                                    <>
-                                        <Link
-                                            className={styles.name}
-                                            href={`${base}/cards/deck/${deck.id}?v=${deck.revision || 1}`}
-                                        >
-                                            {deck.name || 'Unnamed deck'}
-                                        </Link>
-                                        <span className={styles.date}>{deck.cardCount}/45 cards</span>
-                                        <span className={styles.date}>
-                                            {formatDateString(deck.updatedAt, {
-                                                spaceToT: true,
-                                                includeTime: true,
-                                                utc: true,
-                                            })}
-                                        </span>
-                                        <button
-                                            type="button"
-                                            className={styles.rowBtn}
-                                            disabled={busy}
-                                            onClick={() => startRename(deck)}
-                                        >
-                                            Rename
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className={`${styles.rowBtn} ${styles.rowBtnDanger}`}
-                                            disabled={busy}
-                                            onClick={() => removeDeck(deck)}
-                                        >
-                                            {confirming ? 'Confirm delete' : 'Delete'}
-                                        </button>
-                                    </>
-                                )}
-                            </div>
-                        );
-                    })}
-                </div>
+                <>
+                    <div className={dbStyles.sortControl}>
+                        <FloatingLabel label={t('database.filters.sort')}>
+                            <Select
+                                classNamePrefix="sts-select"
+                                instanceId="my-decks-sort"
+                                options={sortOptions}
+                                value={sortOptions.find((o) => o.value === sort) || null}
+                                onChange={(opt) => setSort(opt ? opt.value : 'updated')}
+                                isSearchable={false}
+                                menuPosition="absolute"
+                                menuPlacement="auto"
+                                theme={selectTheme}
+                                styles={selectStyles}
+                            />
+                        </FloatingLabel>
+                    </div>
+                    {rows.length > 0 && (
+                        <div className={dbStyles.rows}>
+                            {rows.map((row) => (
+                                <div className={dbStyles.rowWrap} key={row.key}>
+                                    <FilterRow
+                                        categories={categories}
+                                        row={row}
+                                        onChangeCategory={changeCategory}
+                                        onChangeSlot={() => {}}
+                                        onChangeValue={changeValue}
+                                        onDelete={deleteRow}
+                                        t={t}
+                                        itemGroups={{}}
+                                        slotOptions={[]}
+                                    />
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                    <div className={dbStyles.toolbar}>
+                        <Button className={dbStyles.addBtn} aria-label={t('database.addFilter')} onClick={addFilterRow}>
+                            {t('database.addFilter')}
+                        </Button>
+                    </div>
+                    <Input
+                        variant="search"
+                        className={dbStyles.searchName}
+                        value={searchName}
+                        onChange={(e) => setSearchName(e.target.value)}
+                        placeholder={t('decks.database.search')}
+                        aria-label={t('decks.database.search')}
+                    />
+                    <div className={sf.filterActions}>
+                        <input
+                            type="button"
+                            className={sf.submitButton}
+                            value={t('common.search')}
+                            onClick={() => {}}
+                        />
+                        <input
+                            type="button"
+                            className={sf.warningButton}
+                            value={t('common.reset')}
+                            onClick={resetFilters}
+                        />
+                    </div>
+                    {visibleDecks.length === 0 ? (
+                        <Muted>{t('decks.my.noResults')}</Muted>
+                    ) : (
+                        <div className={dbStyles.grid}>
+                            {visibleDecks.map((deck) => {
+                                const renaming = renamingId === deck.id;
+                                const confirming = confirmId === deck.id;
+                                const busy = busyId === deck.id;
+                                return (
+                                    <div className={styles.cell} key={deck.id}>
+                                        <DeckCard deck={deck} cardsById={cardsById} base={base} t={t}>
+                                            <div className={styles.cardActions} onClick={(event) => event.stopPropagation()}>
+                                                {renaming ? (
+                                                    <>
+                                                        <Input
+                                                            className={styles.nameInput}
+                                                            value={renameValue}
+                                                            onChange={(event) => {
+                                                                const { cleaned, found } = filterBadWords(event.target.value);
+                                                                if (found) triggerRedX();
+                                                                setRenameValue((found ? cleaned : event.target.value).slice(0, 60));
+                                                            }}
+                                                            maxLength={60}
+                                                            autoFocus
+                                                            aria-label="Deck name"
+                                                            onKeyDown={(event) => {
+                                                                if (event.key === 'Enter') {
+                                                                    event.preventDefault();
+                                                                    submitRename(deck);
+                                                                } else if (event.key === 'Escape') {
+                                                                    event.stopPropagation();
+                                                                    setRenamingId(null);
+                                                                }
+                                                            }}
+                                                        />
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            disabled={busy}
+                                                            onClick={() => submitRename(deck)}
+                                                        >
+                                                            Save
+                                                        </Button>
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            variant="ghost"
+                                                            disabled={busy}
+                                                            onClick={() => setRenamingId(null)}
+                                                        >
+                                                            Cancel
+                                                        </Button>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            disabled={busy}
+                                                            onClick={() => startRename(deck)}
+                                                        >
+                                                            Rename
+                                                        </Button>
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            variant="danger"
+                                                            disabled={busy}
+                                                            onClick={() => removeDeck(deck)}
+                                                        >
+                                                            {confirming ? 'Confirm delete' : 'Delete'}
+                                                        </Button>
+                                                    </>
+                                                )}
+                                            </div>
+                                        </DeckCard>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
+                </>
             )}
-        </main>
+            <RedXOverlay show={showRedX} />
+        </Page>
     );
 }

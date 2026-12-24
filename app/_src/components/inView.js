@@ -28,13 +28,14 @@ function getObserver(margin) {
     return entry;
 }
 
-export function useInView(externalRef, { margin = 600 } = {}) {
+export function useInView(externalRef, { margin = 600, eager = false } = {}) {
     const ownRef = React.useRef(null);
     const ref = externalRef || ownRef;
     const [inView, setInView] = React.useState(true);
     const [minHeight, setMinHeight] = React.useState(0);
 
     useIsomorphicLayoutEffect(() => {
+        if (eager) return;
         const el = ref.current;
         if (!el || typeof IntersectionObserver === 'undefined') return;
 
@@ -59,7 +60,10 @@ export function useInView(externalRef, { margin = 600 } = {}) {
             callbacks.delete(el);
             observer.unobserve(el);
         };
-    }, [ref, margin]);
+        // The element changes when a card swaps between its full content and
+        // the offscreen placeholder; re-observe the new node instead of
+        // leaving the placeholder unobserved after a page transition.
+    }, [ref, margin, eager, inView]);
 
     // Stable identity so a consumer keyed on the returned object (or passing it
     // down) does not see a new object on every parent render.

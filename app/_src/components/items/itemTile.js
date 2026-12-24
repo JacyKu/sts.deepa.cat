@@ -9,15 +9,14 @@ import { useLocationIds } from './locationIdsContext';
 import styles from '../../styles/Items.module.css';
 import TranslatableText from '../translatableText';
 import React from 'react';
-import { getMappedSpriteClass, isKnownSpriteToken } from '../../utils/items/spritesheetMap';
+import { getMappedSpriteClass, isKnownSpriteToken, normalizeSpriteToken } from '../../utils/items/spritesheetMap';
+import { getSpriteStyle } from '../../utils/items/spritePositions';
 import { useItemSpriteMap } from '../useItemSpriteMap';
 import { getMinecraftTextureKey } from '../../utils/items/minecraftFallback';
 import { locationStyle } from '../../utils/items/locationColor';
 import { useHideLore } from './hideLoreContext';
 import { useHideObtainment } from './hideObtainmentContext';
 import { useLowResource } from '../lowResourceContext';
-import { useBuildList } from './buildListContext';
-import { useBuildListEnabled } from './buildListEnabledContext';
 import { useItemFavourites } from './itemFavouritesContext';
 import { useTranslation } from '../useTranslation';
 
@@ -63,6 +62,35 @@ function doesNameContainNonASCII(name) {
     return false;
 }
 
+function resolveSpriteClasses(item, name, spriteMap) {
+    // Custom items carry their chosen texture directly; regular items go
+    // through the sprite map (preferred) or the legacy name heuristic.
+    // A token that no longer exists in the map (dropped by a later
+    // spritesheet import) falls back to the name-based mapping.
+    const tokenClass =
+        item.textureToken && (!spriteMap || isKnownSpriteToken(spriteMap, item.textureToken))
+            ? `monumenta-${normalizeSpriteToken(item.textureToken)}`
+            : null;
+    if (tokenClass) {
+        return { baseBackgroundClass: 'monumenta-items', cssClass: tokenClass };
+    }
+    const mappedClass = getMappedSpriteClass(spriteMap, name) || getMappedSpriteClass(spriteMap, item.name);
+    if (mappedClass) {
+        return { baseBackgroundClass: 'monumenta-items', cssClass: mappedClass };
+    }
+
+    // While the sprite map is still loading, fall back to the legacy class-name heuristic.
+    if (!spriteMap) {
+        return { baseBackgroundClass: 'monumenta-items', cssClass: getItemsheetClass(item.name) };
+    }
+
+    // Otherwise, default to a minecraft texture.
+    return {
+        baseBackgroundClass: 'minecraft',
+        cssClass: `minecraft-${getMinecraftTextureKey(item['base_item'])}`,
+    };
+}
+
 function ItemTile(data) {
     const item = data.item;
     const t = useTranslation();
@@ -70,11 +98,7 @@ function ItemTile(data) {
     const { hidden: hideObtainment } = useHideObtainment();
     const { useIds: locationIds } = useLocationIds();
     const { lowRes } = useLowResource();
-    const { items: listItems, toggleItem } = useBuildList();
-    const { enabled: buildListEnabled } = useBuildListEnabled();
     const { favouriteSet, authenticated, enabled, toggle: toggleFavourite } = useItemFavourites();
-    const [cssClass, setCssClass] = React.useState(getItemsheetClass(item.name));
-    const [baseBackgroundClass, setBaseBackgroundClass] = React.useState('monumenta-items');
     const spriteMap = useItemSpriteMap();
 
     // If the item name has accented characters, they are actually not present in the item's name property,
@@ -83,55 +107,13 @@ function ItemTile(data) {
         item.name = data.name;
     }
 
-    React.useEffect(() => {
-        // Custom items carry their chosen texture directly; regular items go
-        // through the sprite map (preferred) or the legacy name heuristic.
-        // A token that no longer exists in the map (dropped by a later
-        // spritesheet import) falls back to the name-based mapping.
-        const tokenClass =
-            item.textureToken && (!spriteMap || isKnownSpriteToken(spriteMap, item.textureToken))
-                ? `monumenta-${item.textureToken}`
-                : null;
-        if (tokenClass) {
-            setBaseBackgroundClass('monumenta-items');
-            setCssClass(tokenClass);
-            return;
-        }
-        const mappedClass = getMappedSpriteClass(spriteMap, data.name) || getMappedSpriteClass(spriteMap, item.name);
-        if (mappedClass) {
-            setBaseBackgroundClass('monumenta-items');
-            setCssClass(mappedClass);
-            return;
-        }
-
-        // While the sprite map is still loading, fall back to the legacy class-name heuristic.
-        if (!spriteMap) {
-            setBaseBackgroundClass('monumenta-items');
-            setCssClass(getItemsheetClass(item.name));
-            return;
-        }
-
-        // Otherwise, default to a minecraft texture.
-        setBaseBackgroundClass('minecraft');
-        setCssClass(`minecraft-${getMinecraftTextureKey(item['base_item'])}`);
-    }, [item, spriteMap]);
+    // Resolve during render rather than in an effect: the old state/effect
+    // painted the wrong (heuristic) sprite first and re-rendered the tile once
+    // the map resolved, which showed up as a flash on the first item pick.
+    const { baseBackgroundClass, cssClass } = resolveSpriteClasses(item, data.name, spriteMap);
 
     return (
         <div className={`${styles.itemTile} ${data.hidden ? styles.hidden : ''}`}>
-            {buildListEnabled && data.showListButton && (
-                <button
-                    type="button"
-                    className={`${styles.listAddButton}${listItems.includes(item.name) ? ` ${styles.listAddButtonOn}` : ''}`}
-                    onClick={() => toggleItem(item.name, item.type)}
-                    aria-label={
-                        listItems.includes(item.name)
-                            ? `${t('common.remove')} ${item.name} ${t('items.buildList.fromBuildList')}`
-                            : `${t('common.add')} ${item.name} ${t('items.buildList.toBuildList')}`
-                    }
-                >
-                    {listItems.includes(item.name) ? '✓' : '+'}
-                </button>
-            )}
             {enabled && data.showFavouriteButton && (
                 <button
                     type="button"
@@ -170,7 +152,10 @@ function ItemTile(data) {
                 {lowRes ? (
                     <div className={styles.lowResIcon}></div>
                 ) : (
-                    <div className={[baseBackgroundClass, cssClass].join(' ')}></div>
+                    <div
+                        className={[baseBackgroundClass, cssClass].join(' ')}
+                        style={getSpriteStyle(cssClass)}
+                    ></div>
                 )}
             </div>
             <span
@@ -216,7 +201,7 @@ function ItemTile(data) {
                     {item.extras?.notes ? <p className={`${styles.infoText} m-0`}>{item.extras.notes}</p> : ''}
                 </>
             )}
-            <ItemHistoryPanel records={data.history} currentItem={item} />
+            <ItemHistoryPanel summary={data.history} historyKey={data.historyKey} currentItem={item} />
             {data.authorName ? <TileAuthor name={data.authorName} avatar={data.authorAvatar} /> : null}
         </div>
     );

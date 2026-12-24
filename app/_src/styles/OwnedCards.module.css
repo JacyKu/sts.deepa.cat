@@ -1,0 +1,87 @@
+.count {
+    width: 100%;
+    max-width: 1100px;
+    margin: 14px auto 0;
+    color: var(--text-2);
+    font-size: 13px;
+    text-align: center;
+}
+
+.error {
+    display: block;
+    width: 100%;
+    max-width: 1100px;
+    margin: 12px auto 0;
+    text-align: center;
+}
+
+.empty {
+    margin: 30px auto;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 20px;
+    width: 100%;
+    max-width: 1100px;
+    margin: 18px auto 0;
+    align-items: start;
+}
+
+.cardItem {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.cardPreview {
+    display: block;
+    width: 100%;
+}
+
+.cardPreview > * {
+    width: 100%;
+}
+
+.cardAction {
+    min-width: 116px;
+}
+
+@media (max-width: 700px) {
+    .grid {
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 14px;
+    }
+}
+
+.contentWrap {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    overflow-x: clip;
+}
+
+.content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+}
+
+.outgoingContent {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    pointer-events: none;
+}
+

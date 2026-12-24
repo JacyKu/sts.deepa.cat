@@ -13,6 +13,7 @@ import {
     uniqueBuildName,
     mergeReferencedCustomItems,
     getStsUserProfile,
+    getCardAuthorName,
     isDuplicateNameError,
     verifyModToken,
 } from '../../../../../lib/sts-builds';
@@ -20,7 +21,7 @@ import { createUploadedCustomItems, findUnknownItemNames } from '../../../../../
 import { getBuildTokenVersion, getBuildItemHashes } from '../../../../_src/utils/builder/buildUrlCodec';
 import { sanitizeBuildTokenForStorage } from '../../../../_src/utils/builder/buildTokenGuard';
 import { getItemData, getSkillsData } from '../../../../_src/utils/itemsData';
-import { computeBuildSummary } from '../../../../../lib/public-builds';
+import { computeBuildSummary, hasBadWords } from '../../../../../lib/public-builds';
 import { getMinecraftProfile } from '../../../../../lib/minecraft-profile';
 import {
     consumeRateLimit,
@@ -83,6 +84,9 @@ export async function POST(request) {
     const storedToken = sanitized.token;
 
     const name = typeof body?.name === 'string' && body.name.trim() ? body.name.trim().slice(0, BUILD_NAME_MAX) : null;
+    if (name && hasBadWords(name)) {
+        return NextResponse.json({ error: 'profanity' }, { status: 400 });
+    }
     const tokenVersion = getBuildTokenVersion(storedToken);
 
     // Delve infusion preferences picked in the armoury ("Preferred Delve
@@ -198,7 +202,7 @@ export async function POST(request) {
             const profile = discord ? null : await getMinecraftProfile(body.uuid).catch(() => null);
             createdItems = createUploadedCustomItems({
                 userId: link.discord_id,
-                authorName: discord ? discord.name : profile ? profile.name : null,
+                authorName: discord ? getCardAuthorName(link.discord_id, discord.name) : profile ? profile.name : null,
                 authorAvatar: discord ? discord.avatar : null,
                 items: allowed,
                 itemData,

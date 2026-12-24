@@ -1,20 +1,28 @@
 import Select, { components } from 'react-select';
 import { createPortal } from 'react-dom';
+import dynamic from 'next/dynamic';
 import SelectInput from '../items/selectInput';
 import FloatingLabel from '../items/floatingLabel';
 import CheckboxWithLabel from '../items/checkboxWithLabel';
-import ItemTile from '../items/itemTile';
-import MasterworkableItemTile from '../items/masterworkableItemTile';
-import CharmTile from '../items/charmTile';
-import ConsumableTile from '../items/consumableTile';
+
+// Tile components bring in the sprite-position table. A blank builder does not
+// render any tiles, so load them on demand instead of shipping that table in
+// the initial route bundle.
+const ItemTile = dynamic(() => import('../items/itemTile'));
+const MasterworkableItemTile = dynamic(() => import('../items/masterworkableItemTile'));
+const CharmTile = dynamic(() => import('../items/charmTile'));
+const ConsumableTile = dynamic(() => import('../items/consumableTile'));
 import BuildImportBar from './buildImportBar';
+import { Button } from '../ui';
 import SavedSetsPanel from './savedSetsPanel';
+import BuildRevisionHistory from './buildRevisionHistory';
 import BuilderHeader from '../items/builderHeader';
 import MarkdownText from '../markdownText';
 import MarkdownToolbar from '../markdownToolbar';
 import styles from '../../styles/Items.module.css';
 import React from 'react';
 import { getStsBase } from '../../utils/base';
+import { startPointerDrag } from '../../utils/pointerDrag';
 
 import Stats from '../../utils/builder/stats';
 import TranslatableText from '../translatableText';
@@ -45,7 +53,6 @@ import {
     setHiddenStatCards as setHiddenStatCardsPreference,
 } from '../../utils/statCardPrefs';
 import { loadSkills, loadCz } from '../../utils/siteDataClient';
-import { useBuilderLayout } from '../builderLayoutContext';
 import { computePotionEffects } from '../../utils/builder/potionEffects';
 import RevisionNotice from '../revisionNotice';
 import {
@@ -61,38 +68,107 @@ import { getEnabledSkillCalcs, setEnabledSkillCalcs } from '../../utils/skillCal
 import {
     builderPotionsValue,
     getBuilderPotions,
-    isBuilderPotionsEnabled,
     setBuilderPotions,
-    setBuilderPotionsEnabled,
 } from '../../utils/builderPotionPrefs';
 import charmSelectorStyles from '../../styles/CharmSelector.module.css';
 
-// Whether the viewport is desktop-width (>= 992px). The experimental
-// "New Layout" only applies on desktop; mobile always keeps the standard
-// layout regardless of the setting.
-function useIsDesktop() {
-    const [isDesktop, setIsDesktop] = React.useState(false);
-    React.useEffect(() => {
-        const mq = window.matchMedia('(min-width: 992px)');
-        const update = () => setIsDesktop(mq.matches);
-        update();
-        mq.addEventListener('change', update);
-        return () => mq.removeEventListener('change', update);
-    }, []);
-    return isDesktop;
-}
+const StatCardFloatingContext = React.createContext(false);
 
 // Stat card heading with a hover explanation of the card's contents. Reuses the
-// site's item-tooltip styling so it looks like the other hints.
+// site's item-tooltip styling so it looks like the other hints. In the floating
+// dock the tooltip is portaled to <body> so the dock's horizontal scroll
+// container cannot clip it.
 function StatCardTitle({ identifier, hint }) {
     const t = useTranslation();
+    const floating = React.useContext(StatCardFloatingContext);
+    const anchorRef = React.useRef(null);
+    const [tooltip, setTooltip] = React.useState(null);
+    const tooltipText = t(hint);
+
+    React.useEffect(() => {
+        if (!tooltip) return undefined;
+        const hide = () => setTooltip(null);
+        window.addEventListener('scroll', hide, { passive: true });
+        window.addEventListener('resize', hide);
+        return () => {
+            window.removeEventListener('scroll', hide);
+            window.removeEventListener('resize', hide);
+        };
+    }, [tooltip]);
+
+    function showTooltip() {
+        if (!floating || !anchorRef.current) return;
+        const rect = anchorRef.current.getBoundingClientRect();
+        const half = Math.min(150, (window.innerWidth - 16) / 2);
+        const left = Math.min(
+            Math.max(rect.left + rect.width / 2, half + 8),
+            window.innerWidth - half - 8
+        );
+        setTooltip({ left, top: Math.max(8, rect.top - 6) });
+    }
+
     return (
         <h5 className="text-center fw-bold mb-1">
-            <span className={styles.enchantTooltip}>
+            <span
+                ref={anchorRef}
+                className={styles.enchantTooltip}
+                onMouseEnter={floating ? showTooltip : undefined}
+                onMouseLeave={floating ? () => setTooltip(null) : undefined}
+            >
                 <TranslatableText identifier={identifier} />
-                <span className={styles.enchantTooltipText}>{t(hint)}</span>
+                {!floating && <span className={styles.enchantTooltipText}>{tooltipText}</span>}
             </span>
+            {floating &&
+                tooltip &&
+                typeof document !== 'undefined' &&
+                createPortal(
+                    <span
+                        className={styles.builderStatDockTooltip}
+                        style={{ left: tooltip.left, top: tooltip.top }}
+                        role="tooltip"
+                    >
+                        {tooltipText}
+                    </span>,
+                    document.body
+                )}
         </h5>
+    );
+}
+
+const COLLAPSE_SECTION_MS = 300;
+
+function CollapsibleSection({ open, className = '', children }) {
+    const [rendered, setRendered] = React.useState(open);
+    const [expanded, setExpanded] = React.useState(open);
+
+    React.useEffect(() => {
+        let frame = 0;
+        let timer = 0;
+        if (open) {
+            setRendered(true);
+            frame = requestAnimationFrame(() => setExpanded(true));
+        } else {
+            setExpanded(false);
+            if (rendered) timer = window.setTimeout(() => setRendered(false), COLLAPSE_SECTION_MS);
+        }
+        return () => {
+            if (frame) cancelAnimationFrame(frame);
+            if (timer) window.clearTimeout(timer);
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [open]);
+
+    return (
+        <div
+            className={`${styles.collapseSection}${expanded ? ` ${styles.collapseSectionOpen}` : ''}${
+                className ? ` ${className}` : ''
+            }`}
+            data-page-motion="skip"
+            aria-hidden={!open}
+            inert={open ? undefined : true}
+        >
+            <div className={styles.collapseSectionInner}>{rendered ? children : null}</div>
+        </div>
     );
 }
 
@@ -123,7 +199,7 @@ const infusionSelectStyles = {
 };
 
 const levelSelectStyles = {
-    container: (base) => ({ ...base, width: 56, minWidth: 56, maxWidth: 56 }),
+    container: (base) => ({ ...base, width: 72, minWidth: 72, maxWidth: 72 }),
     control: (base) => ({ ...base, minHeight: 42, height: 42 }),
     valueContainer: (base) => ({
         ...base,
@@ -203,26 +279,6 @@ const DRAFT_KEY = DRAFT_DATA_KEY;
 // has no local row, so the import bar stashes that state in sessionStorage
 // (see utils/builder/importedBuildState) and the builder restores it here.
 
-// Build list (shopping list): items collected on the items page are read from
-// localStorage on mount and equipped into empty slots. Leftovers (misc items,
-// consumables, extra same-slot items) stay in the list for the next import.
-const BUILD_LIST_KEY = 'sts.buildList.v1';
-
-const MAINHAND_TYPES = new Set([
-    'mainhand',
-    'mainhand sword',
-    'mainhand shield',
-    'axe',
-    'pickaxe',
-    'wand',
-    'scythe',
-    'bow',
-    'crossbow',
-    'snowball',
-    'trident',
-    'alchemist bag',
-]);
-const OFFHAND_TYPES = new Set(['offhand', 'offhand shield', 'offhand sword']);
 const EQUIP_SLOTS = ['mainhand', 'offhand', 'helmet', 'chestplate', 'leggings', 'boots'];
 
 // True when any gear slot actually holds an item (vs. the 'None' default).
@@ -257,30 +313,6 @@ function legacyItemName(buildParts, type) {
     }
 }
 
-function resolveItemKey(itemData, displayName) {
-    if (itemData[displayName]) return displayName;
-    return Object.keys(itemData).find((key) => itemData[key].name === displayName) || null;
-}
-
-function readBuildList() {
-    if (typeof window === 'undefined') return [];
-    try {
-        const raw = window.localStorage.getItem(BUILD_LIST_KEY);
-        return raw ? JSON.parse(raw) : [];
-    } catch (e) {
-        return [];
-    }
-}
-
-// The build list only imports when the "Item import" menu toggle is on.
-function isBuildListEnabled() {
-    if (typeof window === 'undefined') return false;
-    try {
-        return window.localStorage.getItem('buildListEnabled') === 'true';
-    } catch (e) {
-        return false;
-    }
-}
 
 // Reorderable skill/ability lists: the custom order (a personal layout
 // preference) is stored in localStorage per class / specialization / tree,
@@ -328,15 +360,18 @@ function applyStoredOrder(items, keyOf, container) {
     });
 }
 
-// Move `fromKey` to `toKey`'s slot in the given (already-sorted) list.
-function moveInOrder(list, keyOf, fromKey, toKey) {
+// Move `fromKey` directly before or after `toKey` in the given (already-
+// sorted) list. The side is decided from where the pointer crosses the target
+// row, so a drop lands at the pointer's position in the list.
+function moveInOrder(list, keyOf, fromKey, toKey, after = false) {
     const next = [...list];
     const from = next.findIndex((it) => keyOf(it) === fromKey);
-    if (from === -1) return next;
-    const [moved] = next.splice(from, 1);
     const to = next.findIndex((it) => keyOf(it) === toKey);
-    if (to === -1) next.push(moved);
-    else next.splice(to, 0, moved);
+    if (from === -1 || to === -1 || from === to) return list;
+    const [moved] = next.splice(from, 1);
+    const target = next.findIndex((it) => keyOf(it) === toKey);
+    if (target === -1) return list;
+    next.splice(after ? target + 1 : target, 0, moved);
     return next;
 }
 
@@ -794,6 +829,45 @@ function recalcBuild(data, itemData) {
     return tempStats;
 }
 
+// The exact FormData entries an untouched builder submits. Initializing the
+// fresh builder with these lets the first render already show the base stats
+// (server-side too), instead of computing and rendering them again in a
+// layout effect after hydration.
+const EMPTY_BUILD_FORM_DATA = {
+    region: '3',
+    class: 'None',
+    mainhand: 'None',
+    offhand: 'None',
+    helmet: 'None',
+    chestplate: 'None',
+    leggings: 'None',
+    boots: 'None',
+    charm: 'None',
+    misc: 'on',
+    health: '100',
+    dr: 'on',
+    drhn: 'on',
+    ehp: 'on',
+    ehpr: 'on',
+    melee: 'on',
+    projectile: 'on',
+    magic: 'on',
+    delveEnabled: '0',
+    infusionsEnabled: '0',
+    tenacity: '0',
+    vitality: '0',
+    vigor: '0',
+    focus: '0',
+    perspicacity: '0',
+    basicInfusionCounts: '{"tenacity":0,"vitality":0,"vigor":0,"focus":0,"perspicacity":0,"acumen":0}',
+    potions: '[]',
+    potionPicker: '',
+};
+
+export function getEmptyBuildStats(itemData) {
+    return recalcBuild(EMPTY_BUILD_FORM_DATA, itemData);
+}
+
 // resolveBasicInfusions below enumerates up to 7^6 item -> infusion
 // assignments, and the total number boxes call it on every keystroke.
 // Identical inputs always produce the identical assignment, so keep the last
@@ -810,7 +884,11 @@ const infusionResolveCache = new Map();
 // settle - the displayed stats lag imperceptibly and the calculation itself
 // is unchanged.
 const statsRecalcPending = { timer: null, itemNames: null, itemData: null, setStats: null, update: null };
-function applyStatsUpdate(itemNames, itemData, setStats, update) {
+function applyStatsUpdate(itemNames, itemData, setStats, update, delay = 120) {
+    if (delay === 0) {
+        applyStatsUpdateNow(itemNames, itemData, setStats, update);
+        return;
+    }
     statsRecalcPending.itemNames = itemNames;
     statsRecalcPending.itemData = itemData;
     statsRecalcPending.setStats = setStats;
@@ -824,7 +902,7 @@ function applyStatsUpdate(itemNames, itemData, setStats, update) {
             s(tempStats);
             u(tempStats);
         });
-    }, 120);
+    }, delay);
 }
 
 // The immediate variant, used when restoring a build/draft: that work runs in a
@@ -1208,6 +1286,9 @@ export default function BuildForm({
     buildId,
     revision,
     revisionNotice,
+    canManageRevisions,
+    revisionHistoryPublic,
+    buildPath,
     canPublicise,
     isPublic,
     isAnonymous,
@@ -1234,7 +1315,7 @@ export default function BuildForm({
         if (!Number.isFinite(full)) return undefined;
         return `${t(identifier)}: ${Number(full.toFixed(6))}${percent ? '%' : ''}`;
     };
-    const [stats, setStats] = React.useState({});
+    const [stats, setStats] = React.useState(() => (build ? {} : getEmptyBuildStats(itemData)));
     const [charms, setCharms] = React.useState([]);
     const { favouriteSet } = useItemFavourites();
     const { enabled: maxMasterworkDefault } = useMaxMasterwork();
@@ -1269,6 +1350,13 @@ export default function BuildForm({
     });
     const [publiciseState, setPubliciseState] = React.useState(null); // null | 'saving' | 'error' | 'profanity'
     const [ownsBuild, setOwnsBuild] = React.useState(Boolean(canPublicise));
+    const [canManageRevisionsState, setCanManageRevisionsState] = React.useState(
+        Boolean(canManageRevisions)
+    );
+    const [revisionHistoryPublicState, setRevisionHistoryPublicState] = React.useState(
+        Boolean(revisionHistoryPublic)
+    );
+    const [activeBuildPath, setActiveBuildPath] = React.useState(buildPath || '');
     const [favState, setFavState] = React.useState(null); // null | {favourite, count}
     const [favBusy, setFavBusy] = React.useState(false);
     const [resetConfirm, setResetConfirm] = React.useState(false);
@@ -1317,14 +1405,13 @@ export default function BuildForm({
     // each add; the picks render as item cards below it. The toggle before the
     // title turns the preview off without clearing the picks.
     const [potions, setPotions] = React.useState([]);
-    const [potionsEnabled, setPotionsEnabledState] = React.useState(true);
+    const [potionsOpen, setPotionsOpen] = React.useState(false);
     React.useEffect(() => {
         // Loaded after mount so the server render has no selection; the list
-        // and the enabled flag are applied by the restore calculation (which
-        // reads the stored preferences).
+        // is applied by the restore calculation (which reads the stored
+        // preferences).
         const stored = getBuilderPotions();
         if (stored.length > 0) setPotions(stored);
-        setPotionsEnabledState(isBuilderPotionsEnabled());
     }, []);
 
     // Skill/spec calculation toggles: every calculation starts off and the row
@@ -1367,6 +1454,7 @@ export default function BuildForm({
     // Saved skill/delve sets modal ("copy skills from a build" + apply saved
     // sets); opened by the "Skill sets" button under the import bar.
     const [setsOpen, setSetsOpen] = React.useState(false);
+    const [historyOpen, setHistoryOpen] = React.useState(false);
     // While the dialog is open: lock the page behind it (touch scroll would
     // otherwise chain to the builder) and let Escape close it.
     React.useEffect(() => {
@@ -1468,37 +1556,131 @@ export default function BuildForm({
     // Drag-to-reorder of skill/ability lists. dragState drives styling; the
     // ref holds the in-flight drag so handlers never read stale state.
     // dragTarget tracks which row the pointer is over (drop highlight).
+    // Pointer events are used instead of HTML5 drag-and-drop so it works with
+    // mouse, touch and pen (including mobile).
     const [dragState, setDragState] = React.useState(null); // { container, key }
     const dragStateRef = React.useRef(null);
     const [dragTarget, setDragTarget] = React.useState(null); // { container, key }
     const dragTargetRef = React.useRef(null);
     const [orderVersion, setOrderVersion] = React.useState(0);
+    const dragCleanupRef = React.useRef(null);
 
-    function startSkillDrag(container, key, e) {
-        if (e.dataTransfer) {
-            e.dataTransfer.setData('text/plain', `${container}:${key}`);
-            e.dataTransfer.effectAllowed = 'move';
-            // Custom drag image: a ghost copy of the whole row (the default
-            // is just the tiny handle, which feels unresponsive).
-            const handle = e.currentTarget;
-            const row = handle.closest(`.${styles.skillRow}`) || handle;
-            if (row) {
-                const ghost = row.cloneNode(true);
-                ghost.style.position = 'fixed';
-                ghost.style.left = '-9999px';
-                ghost.style.top = '-9999px';
-                ghost.style.width = `${row.offsetWidth}px`;
-                ghost.style.pointerEvents = 'none';
-                ghost.style.opacity = '0.85';
-                document.body.appendChild(ghost);
-                e.dataTransfer.setDragImage(ghost, 24, 18);
-                requestAnimationFrame(() => ghost.remove());
-            }
+    React.useEffect(
+        () => () => {
+            if (dragCleanupRef.current) dragCleanupRef.current();
+        },
+        []
+    );
+
+    function startSkillDrag(container, key, e, sortedList, keyOf) {
+        if (!container || !sortedList) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (dragStateRef.current) return;
+        e.preventDefault();
+        const handle = e.currentTarget;
+        const row = handle.closest('[data-drag-row]') || handle;
+        let ghost = null;
+        if (row) {
+            ghost = row.cloneNode(true);
+            // The ghost is visual only: it must not look like a drop target.
+            ghost.removeAttribute('data-drag-row');
+            ghost.removeAttribute('data-drag-container');
+            ghost.removeAttribute('data-drag-key');
+            ghost.setAttribute('aria-hidden', 'true');
+            ghost.style.position = 'fixed';
+            ghost.style.left = `${e.clientX - 24}px`;
+            ghost.style.top = `${e.clientY - 18}px`;
+            ghost.style.width = `${row.offsetWidth}px`;
+            ghost.style.pointerEvents = 'none';
+            ghost.style.opacity = '0.85';
+            ghost.style.zIndex = '9999';
+            ghost.style.margin = '0';
+            document.body.appendChild(ghost);
         }
-        dragStateRef.current = { container, key };
+        const d = {
+            container,
+            key,
+            keys: sortedList.map(keyOf),
+            pointerId: e.pointerId,
+            ghost,
+        };
+        dragStateRef.current = d;
         dragTargetRef.current = null;
         setDragState({ container, key });
         setDragTarget(null);
+
+        const findTargetRow = (x, y) => {
+            const el = document.elementFromPoint(x, y);
+            const target = el && el.closest ? el.closest('[data-drag-row]') : null;
+            if (!target || target.dataset.dragContainer !== container) return null;
+            return target;
+        };
+
+        const onMove = (event) => {
+            if (!dragStateRef.current || event.pointerId !== d.pointerId) return;
+            if (d.ghost) {
+                d.ghost.style.left = `${event.clientX - 24}px`;
+                d.ghost.style.top = `${event.clientY - 18}px`;
+            }
+            // Auto-scroll the page while hovering near its edges.
+            const MARGIN = 80;
+            if (event.clientY < MARGIN) window.scrollBy(0, -18);
+            else if (event.clientY > window.innerHeight - MARGIN) window.scrollBy(0, 18);
+
+            const targetRow = findTargetRow(event.clientX, event.clientY);
+            if (!targetRow) {
+                if (dragTargetRef.current) {
+                    dragTargetRef.current = null;
+                    setDragTarget(null);
+                }
+                return;
+            }
+            const targetKeyStr = targetRow.dataset.dragKey;
+            const current = dragStateRef.current;
+            if (!current) return;
+            const targetKey = current.keys.find((k) => String(k) === targetKeyStr);
+            if (targetKey !== undefined && String(current.key) !== targetKeyStr) {
+                // In a wrapping grid the rows flow left to right when they fit
+                // side by side; on narrow screens they stack full-width. Use the
+                // matching axis to decide before/after the target row.
+                const rect = targetRow.getBoundingClientRect();
+                const parentWidth = targetRow.parentElement ? targetRow.parentElement.getBoundingClientRect().width : 0;
+                const horizontal = parentWidth > 0 && rect.width < parentWidth * 0.75;
+                const after = horizontal
+                    ? event.clientX > rect.left + rect.width / 2
+                    : event.clientY > rect.top + rect.height / 2;
+                const next = moveInOrder(current.keys, (k) => k, current.key, targetKey, after);
+                if (next !== current.keys) {
+                    current.keys = next;
+                    writeOrder(current.container, next);
+                    setOrderVersion((v) => v + 1);
+                }
+            }
+            const overKey = targetKey !== undefined ? targetKey : targetKeyStr;
+            if (dragTargetRef.current?.key !== overKey) {
+                dragTargetRef.current = { container, key: overKey };
+                setDragTarget({ container, key: overKey });
+            }
+        };
+
+        const finish = () => {
+            if (dragStateRef.current !== d) return;
+            endSkillDrag();
+        };
+        const onBlur = () => finish();
+
+        dragCleanupRef.current = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', finish);
+            window.removeEventListener('pointercancel', finish);
+            window.removeEventListener('blur', onBlur);
+            dragCleanupRef.current = null;
+            if (d.ghost) d.ghost.remove();
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', finish);
+        window.addEventListener('pointercancel', finish);
+        window.addEventListener('blur', onBlur);
     }
 
     function endSkillDrag() {
@@ -1506,36 +1688,7 @@ export default function BuildForm({
         dragTargetRef.current = null;
         setDragState(null);
         setDragTarget(null);
-    }
-
-    // On drag-over a row in the same container, move the dragged item to that
-    // row's slot and persist the new order (triggers a re-render via orderVersion).
-    function skillDragOver(e, container, key, sortedList, keyOf) {
-        const d = dragStateRef.current;
-        if (!d || d.container !== container) return;
-        e.preventDefault();
-        e.dataTransfer.dropEffect = 'move';
-        // Highlight the row currently under the pointer.
-        if (dragTargetRef.current?.key !== key) {
-            dragTargetRef.current = { container, key };
-            setDragTarget({ container, key });
-        }
-        if (d.key !== key) {
-            const next = moveInOrder(sortedList, keyOf, d.key, key);
-            writeOrder(container, next.map(keyOf));
-            setOrderVersion((v) => v + 1);
-        }
-        // Auto-scroll the page while hovering near its edges.
-        const MARGIN = 80;
-        if (e.clientY < MARGIN) window.scrollBy(0, -18);
-        else if (e.clientY > window.innerHeight - MARGIN) window.scrollBy(0, 18);
-    }
-
-    function skillDragLeave(key) {
-        if (dragTargetRef.current?.key === key) {
-            dragTargetRef.current = null;
-            setDragTarget(null);
-        }
+        if (dragCleanupRef.current) dragCleanupRef.current();
     }
 
     // Called by HealthControls once the slider/number box is released or the
@@ -1812,7 +1965,7 @@ export default function BuildForm({
         const currentLevel = Math.min(Math.max(Number(delvePoints[slot]) || 0, 1), DELVE_POINT_MAX_PER_SLOT);
         return (
             <div className={styles.delveSlotRow}>
-                <Select
+                <Select classNamePrefix="sts-select"
                     instanceId={`delve-${slot}`}
                     name={`delveInfusion-${slot}`}
                     isDisabled={!hasItem}
@@ -1824,13 +1977,14 @@ export default function BuildForm({
                     onMenuClose={() => setTip(null)}
                     placeholder={t('builder.infusions.placeholder')}
                     menuPosition="absolute"
+                                        menuPlacement="auto"
                     theme={infusionSelectTheme}
                     styles={infusionSelectStyles}
                     components={delveSelectComponents}
                     formatOptionLabel={delveFormatOptionLabel}
                 />
                 {cur && (
-                    <Select
+                    <Select classNamePrefix="sts-select"
                         instanceId={`delveLevel-${slot}`}
                         name={`delveLevel-${slot}`}
                         isSearchable={false}
@@ -1838,6 +1992,7 @@ export default function BuildForm({
                         value={levelOpts.find((o) => o.value === currentLevel) || levelOpts[levelOpts.length - 1]}
                         onChange={(opt) => delveLevelChanged(slot, opt.value)}
                         menuPosition="absolute"
+                                        menuPlacement="auto"
                         theme={infusionSelectTheme}
                         styles={levelSelectStyles}
                         aria-label={`${cur} ${t('builder.infusions.level')}`}
@@ -2071,7 +2226,7 @@ export default function BuildForm({
         }));
         return (
             <div className={styles.delveSlotRow}>
-                <Select
+                <Select classNamePrefix="sts-select"
                     instanceId={`basic-${slot}`}
                     name={`basicInfusion-${slot}`}
                     isDisabled={!hasItem}
@@ -2083,13 +2238,14 @@ export default function BuildForm({
                     onMenuClose={() => setTip(null)}
                     placeholder={t('builder.infusions.placeholder')}
                     menuPosition="absolute"
+                                        menuPlacement="auto"
                     theme={infusionSelectTheme}
                     styles={infusionSelectStyles}
                     components={basicSelectComponents}
                     formatOptionLabel={basicFormatOptionLabel}
                 />
                 {cur && (
-                    <Select
+                    <Select classNamePrefix="sts-select"
                         instanceId={`basicLevel-${slot}`}
                         name={`basicLevel-${slot}`}
                         isSearchable={false}
@@ -2097,6 +2253,7 @@ export default function BuildForm({
                         value={levelOpts.find((o) => o.value === cur.level) || levelOpts[levelOpts.length - 1]}
                         onChange={(opt) => changeBasicLevel(slot, opt.value)}
                         menuPosition="absolute"
+                                        menuPlacement="auto"
                         theme={infusionSelectTheme}
                         styles={levelSelectStyles}
                         aria-label={`${cur.name} ${t('builder.infusions.level')}`}
@@ -2442,6 +2599,7 @@ export default function BuildForm({
                     if (data && data.error === 'profanity') {
                         profanityHit = true;
                         setPubliciseState('profanity');
+                        triggerRedX();
                         setTimeout(() => setPubliciseState(null), 5000);
                         throw new Error('profanity');
                     }
@@ -2641,6 +2799,10 @@ export default function BuildForm({
         setActiveBuildId(null);
         setBuildRevision(1);
         setOwnsBuild(false);
+        setCanManageRevisionsState(false);
+        setRevisionHistoryPublicState(false);
+        setActiveBuildPath('');
+        setHistoryOpen(false);
         setPublicState({ isPublic: false, anonymous: false });
         setReplica(true);
         savedSnapshotRef.current = null;
@@ -2677,7 +2839,7 @@ export default function BuildForm({
             notes: notesDraft.trim() ? notesDraft : null,
             // Ask for a fresh row even though this state already has one (the
             // build being copied): the name comes back numbered if needed.
-            ...(asCopy ? { copy: true } : {}),
+            ...(asCopy || (activeBuildId && !canManageRevisionsState) ? { copy: true } : {}),
         };
         // Signed-in users can publicise / post anonymously straight from the
         // save button; the flags ride along with the save.
@@ -2691,7 +2853,7 @@ export default function BuildForm({
         // The account's own build is updated in place; an explicit fork (or an
         // unsaved build) POSTs a fresh snapshot link instead. Anonymous builds
         // are authorized by the creator cookie; a 403 forks (see above).
-        if (activeBuildId && !forking) {
+        if (activeBuildId && !forking && canManageRevisionsState) {
             setSaveState('saving');
             setSavedAnonymous(false);
             return fetch(`/api/v2/builds/${activeBuildId}`, {
@@ -2714,6 +2876,7 @@ export default function BuildForm({
                         if (data && data.error === 'profanity') {
                             profanityHit = true;
                             setPubliciseState('profanity');
+                            triggerRedX();
                             setTimeout(() => setPubliciseState(null), 5000);
                             throw new Error('profanity');
                         }
@@ -2736,6 +2899,7 @@ export default function BuildForm({
                         (result.version ? `?v=${result.version}` : '');
                     if (attach) {
                         setShowRevisionNotice(false);
+                        setCanManageRevisionsState(true);
                         // The row got saved to (or claimed onto) the signed-in
                         // account: reveal the publicise/anonymity options.
                         if (result.savedToAccount) setOwnsBuild(true);
@@ -2790,6 +2954,7 @@ export default function BuildForm({
                     if (data && data.error === 'profanity') {
                         profanityHit = true;
                         setPubliciseState('profanity');
+                        triggerRedX();
                         setTimeout(() => setPubliciseState(null), 5000);
                         throw new Error('profanity');
                     }
@@ -2809,8 +2974,11 @@ export default function BuildForm({
                 const link = window.location.origin + getStsBase() + d.url + (d.version ? `?v=${d.version}` : '');
                 if (attach) {
                     setShowRevisionNotice(false);
+                    setCanManageRevisionsState(true);
+                    setRevisionHistoryPublicState(false);
                     // Remember the row so later edits update it instead of forking.
                     setActiveBuildId(d.id);
+                    if (d.url) setActiveBuildPath(d.url);
                     if (d.version) setBuildRevision(d.version);
                     if (d.savedToAccount) setOwnsBuild(true);
                     // The replica got its own build; from here on it is that build.
@@ -2916,21 +3084,36 @@ export default function BuildForm({
             .catch(() => setNotesSaveState('error'));
     }
 
+    // Skill/CZ data is large (skills is ~1.7 MB decoded). Only fetch it when a
+    // class or a CZ region/ability actually needs it, so opening the builder
+    // does not trigger a background parse and full-form re-render right away.
+    const needsSkillsData = gameClass !== 'none' || sharedSet?.kind === 'skills';
     React.useEffect(() => {
+        if (!needsSkillsData || skillsData) return undefined;
+        let cancelled = false;
         loadSkills()
             .then((d) => {
-                if (d && Array.isArray(d.classes)) setSkillsData(d);
+                if (!cancelled && d && Array.isArray(d.classes)) setSkillsData(d);
             })
             .catch(() => {});
-    }, []);
+        return () => {
+            cancelled = true;
+        };
+    }, [needsSkillsData, skillsData]);
 
+    const needsCzData = regionValue === 2 || Object.keys(czAbilities).length > 0;
     React.useEffect(() => {
+        if (!needsCzData || czData) return undefined;
+        let cancelled = false;
         loadCz()
             .then((d) => {
-                if (d && Array.isArray(d.trees)) setCzData(d);
+                if (!cancelled && d && Array.isArray(d.trees)) setCzData(d);
             })
             .catch(() => {});
-    }, []);
+        return () => {
+            cancelled = true;
+        };
+    }, [needsCzData, czData]);
 
     // Prismatic abilities only exist in Celestial Zenith (Ring); drop them when
     // planning a Darkest Depths (Isles) build, once the data is known.
@@ -3357,109 +3540,6 @@ export default function BuildForm({
         else applySkillPayload(sharedSet.payload);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [sharedSet, parentLoaded, skillsData]);
-
-    // Import the build list (items collected on the items page) into empty
-    // slots; charms append within the 12-power budget. Equipped items are
-    // removed from the list, leftovers (misc, consumables, extra same-slot
-    // items) stay for the next import.
-    React.useEffect(() => {
-        if (!parentLoaded) return;
-        if (!isBuildListEnabled()) return;
-        const list = readBuildList();
-        if (list.length === 0) return;
-
-        // Baseline = what the token/draft load will (or already did) put in
-        // the slots. Read it from the decoded token rather than the select
-        // refs: the restore effect's setValue() is an async react-select
-        // state update that hasn't flushed yet when this effect runs.
-        const isLoadedBuild = Boolean(build);
-        const effDraft = effectiveDraft;
-        const loadToken = effDraft ? effDraft.token : build;
-        const itemNames = {
-            mainhand: 'None',
-            offhand: 'None',
-            helmet: 'None',
-            chestplate: 'None',
-            leggings: 'None',
-            boots: 'None',
-        };
-        if (loadToken) {
-            const decoded = decodeBuildParam(loadToken, itemData);
-            if (decoded) {
-                const buildParts = decodeURI(decoded).split('&');
-                for (const type of Object.keys(itemNames)) {
-                    const value = legacyItemName(buildParts, type);
-                    if (value && itemData[value]) itemNames[type] = value;
-                }
-            }
-        }
-        const equipped = new Set();
-        const charmsToAdd = [];
-        let addedPower = 0;
-
-        for (const entry of list) {
-            const displayName = typeof entry === 'string' ? entry : entry.name;
-            let key = resolveItemKey(itemData, displayName);
-            if (!key) continue;
-            // resolveItemKey returns the first matching variant key, which is
-            // the lowest masterwork ("X-1"). With the "Max masterwork"
-            // setting on, import at the highest variant instead - otherwise
-            // the imported tile would start at masterwork 1 regardless.
-            if (maxMasterworkDefault) {
-                const variants = Object.keys(itemData).filter(
-                    (k) => itemData[k].name === displayName && /-\d+$/.test(k)
-                );
-                if (variants.length > 1) {
-                    const highest = Math.max(...variants.map((k) => Number(k.split('-').at(-1))));
-                    key = variants.find((k) => Number(k.split('-').at(-1)) === highest) || key;
-                }
-            }
-            const info = itemData[key];
-            const type = String(info.type || '').toLowerCase();
-            const slot = MAINHAND_TYPES.has(type)
-                ? 'mainhand'
-                : OFFHAND_TYPES.has(type)
-                  ? 'offhand'
-                  : EQUIP_SLOTS.includes(type)
-                    ? type
-                    : null;
-            if (slot && itemNames[slot] === 'None') {
-                itemNames[slot] = key;
-                itemRefs[slot].current.setValue({ value: key, label: removeMasterworkFromName(key) });
-                equipped.add(displayName);
-            } else if (type === 'charm' && info.power && addedPower + info.power <= 12) {
-                addedPower += info.power;
-                charmsToAdd.push(info);
-                equipped.add(displayName);
-            }
-        }
-
-        if (equipped.size > 0) {
-            if (charmsToAdd.length > 0) {
-                setCharms((current) => {
-                    let budget = 12 - current.reduce((sum, c) => sum + (c.power || 0), 0);
-                    const next = [...current];
-                    for (const charm of charmsToAdd) {
-                        if (charm.power && charm.power <= budget) {
-                            next.push(charm);
-                            budget -= charm.power;
-                        }
-                    }
-                    return next;
-                });
-            }
-            applyStatsUpdate(itemNames, itemData, setStats, update);
-            const leftovers = list.filter((entry) => {
-                const name = typeof entry === 'string' ? entry : entry.name;
-                return !equipped.has(name);
-            });
-            try {
-                if (leftovers.length === 0) window.localStorage.removeItem(BUILD_LIST_KEY);
-                else window.localStorage.setItem(BUILD_LIST_KEY, JSON.stringify(leftovers));
-            } catch (e) {}
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [parentLoaded, maxMasterworkDefault]);
 
     // Autosave the working state as a session draft (debounced) so an
     // accidental reload or a switch to another page doesn't lose it. Unsaved
@@ -3899,14 +3979,6 @@ export default function BuildForm({
         recalcBuildStats({ potions: JSON.stringify(next) });
     }
 
-    // Turn the preview on/off without touching the picks; remembered per
-    // browser like the selection itself.
-    function togglePotionsEnabled(enabled) {
-        setPotionsEnabledState(enabled);
-        setBuilderPotionsEnabled(enabled);
-        recalcBuildStats({ potions: enabled ? JSON.stringify(potions) : '[]' });
-    }
-
     // --- Experimental skill/spec calculations ---
     // Entries for the row below the stat toggles: calculations for skills that
     // have at least one point (and for the current spec's passives).
@@ -3980,27 +4052,20 @@ export default function BuildForm({
     // the build is rendered: the saved link, the OG embed and the public
     // database cards.
     const charmDragRef = React.useRef(null);
+    const charmMoveRef = React.useRef(null);
     const [charmDragging, setCharmDragging] = React.useState(null);
 
-    function startCharmDrag(name, e) {
-        if (e.dataTransfer) {
-            e.dataTransfer.setData('text/plain', `charm:${name}`);
-            e.dataTransfer.effectAllowed = 'move';
-            const row = e.currentTarget.closest(`.${styles.charmCardWrap}`) || e.currentTarget;
-            if (row) {
-                const ghost = row.cloneNode(true);
-                ghost.style.position = 'fixed';
-                ghost.style.left = '-9999px';
-                ghost.style.top = '-9999px';
-                ghost.style.pointerEvents = 'none';
-                ghost.style.opacity = '0.85';
-                document.body.appendChild(ghost);
-                e.dataTransfer.setDragImage(ghost, 30, 30);
-                requestAnimationFrame(() => ghost.remove());
-            }
-        }
-        charmDragRef.current = name;
-        setCharmDragging(name);
+    function startCharmDrag(name, event) {
+        startPointerDrag(event, {
+            source: event.currentTarget,
+            ignoreSelector: 'button, a, input, select, textarea',
+            onStart: () => {
+                charmDragRef.current = name;
+                setCharmDragging(name);
+            },
+            onMove: ({ clientX, clientY }) => charmMoveRef.current?.(name, clientX, clientY),
+            onEnd: endCharmDrag,
+        });
     }
 
     function endCharmDrag() {
@@ -4008,20 +4073,22 @@ export default function BuildForm({
         setCharmDragging(null);
     }
 
-    function charmDragOver(name, e) {
-        const dragged = charmDragRef.current;
-        if (!dragged || dragged === name) return;
-        e.preventDefault();
-        e.dataTransfer.dropEffect = 'move';
+    function charmPointerMove(dragged, clientX, clientY) {
+        if (!dragged) return;
+        const element = document.elementFromPoint(clientX, clientY);
+        const card = element && element.closest('[data-charm-name]');
+        const targetName = card && card.dataset.charmName;
+        if (!targetName || targetName === dragged) return;
         const names = charms.map((c) => c.name);
         const from = names.indexOf(dragged);
-        const to = names.indexOf(name);
+        const to = names.indexOf(targetName);
         if (from === -1 || to === -1) return;
         const next = [...names];
         next.splice(from, 1);
         next.splice(to, 0, dragged);
         updateCharms(next);
     }
+    charmMoveRef.current = charmPointerMove;
 
     function removeCharm(charm) {
         updateCharms(charms.filter((c) => c.name !== charm.name).map((c) => c.name));
@@ -4048,10 +4115,54 @@ export default function BuildForm({
     // Hidden stat cards (per browser, all shown by default). Loaded after mount
     // so the server render matches.
     const [hiddenStatCards, setHiddenStatCards] = React.useState([]);
+    const [statCardTogglesOpen, setStatCardTogglesOpen] = React.useState(false);
+    const [statTogglesOpen, setStatTogglesOpen] = React.useState(true);
+    const [skillsOpen, setSkillsOpen] = React.useState(true);
+    const [specSkillsOpen, setSpecSkillsOpen] = React.useState(true);
     React.useEffect(() => {
         setHiddenStatCards(getHiddenStatCardsPreference());
     }, []);
     const statCardDragRef = React.useRef(null);
+    const statCardsAnchorRef = React.useRef(null);
+    const [showFloatingStats, setShowFloatingStats] = React.useState(false);
+
+    // Experimental: when the normal stat cards row is outside the visible
+    // content window, keep a compact read-only copy docked to the bottom.
+    // Disabled on narrow/mobile layouts.
+    React.useEffect(() => {
+        let frame = 0;
+        let resizeObserver = null;
+        function update() {
+            frame = 0;
+            const anchor = statCardsAnchorRef.current;
+            const mobile = window.matchMedia('(max-width: 900px)').matches;
+            if (!anchor || mobile) {
+                setShowFloatingStats(false);
+                return;
+            }
+            const rect = anchor.getBoundingClientRect();
+            const nav = document.querySelector('.site-content > nav');
+            const top = nav ? Math.max(0, nav.getBoundingClientRect().bottom) : 0;
+            const outOfView = rect.bottom <= top || rect.top >= window.innerHeight;
+            setShowFloatingStats((prev) => (prev === outOfView ? prev : outOfView));
+        }
+        const schedule = () => {
+            if (!frame) frame = window.requestAnimationFrame(update);
+        };
+        update();
+        window.addEventListener('scroll', schedule, { passive: true });
+        window.addEventListener('resize', schedule);
+        if (typeof ResizeObserver !== 'undefined') {
+            resizeObserver = new ResizeObserver(schedule);
+            if (formRef.current) resizeObserver.observe(formRef.current);
+        }
+        return () => {
+            if (frame) window.cancelAnimationFrame(frame);
+            window.removeEventListener('scroll', schedule);
+            window.removeEventListener('resize', schedule);
+            if (resizeObserver) resizeObserver.disconnect();
+        };
+    }, []);
 
     function toggleStatCardVisibility(key) {
         const next = hiddenStatCards.includes(key)
@@ -4061,42 +4172,36 @@ export default function BuildForm({
         setHiddenStatCardsPreference(next);
     }
 
-    function startStatCardDrag(key, e) {
-        if (e.dataTransfer) {
-            e.dataTransfer.setData('text/plain', `statCard:${key}`);
-            e.dataTransfer.effectAllowed = 'move';
-            const card = e.currentTarget;
-            if (card) {
-                const ghost = card.cloneNode(true);
-                ghost.style.position = 'fixed';
-                ghost.style.left = '-9999px';
-                ghost.style.top = '-9999px';
-                ghost.style.pointerEvents = 'none';
-                ghost.style.opacity = '0.85';
-                document.body.appendChild(ghost);
-                e.dataTransfer.setDragImage(ghost, 30, 30);
-                requestAnimationFrame(() => ghost.remove());
-            }
-        }
-        statCardDragRef.current = key;
+    function startStatCardDrag(key, event) {
+        startPointerDrag(event, {
+            source: event.currentTarget,
+            ignoreSelector: 'button, a, input, select, textarea',
+            onStart: () => {
+                statCardDragRef.current = key;
+            },
+            onMove: ({ clientX, clientY }) => statCardPointerMove(key, clientX, clientY),
+            onEnd: endStatCardDrag,
+        });
     }
 
     function endStatCardDrag() {
         statCardDragRef.current = null;
     }
 
-    function statCardDragOver(key, e) {
-        const dragged = statCardDragRef.current;
-        if (!dragged || dragged === key) return;
-        e.preventDefault();
-        e.dataTransfer.dropEffect = 'move';
-        const from = statCardOrder.indexOf(dragged);
-        const to = statCardOrder.indexOf(key);
-        if (from === -1 || to === -1) return;
-        const next = [...statCardOrder];
-        next.splice(from, 1);
-        next.splice(to, 0, dragged);
-        setStatCardOrder(next);
+    function statCardPointerMove(dragged, clientX, clientY) {
+        const element = document.elementFromPoint(clientX, clientY);
+        const card = element && element.closest('[data-stat-card-key]');
+        const targetKey = card && card.dataset.statCardKey;
+        if (!dragged || !targetKey || targetKey === dragged) return;
+        setStatCardOrder((prev) => {
+            const from = prev.indexOf(dragged);
+            const to = prev.indexOf(targetKey);
+            if (from === -1 || to === -1 || from === to) return prev;
+            const next = [...prev];
+            const [moved] = next.splice(from, 1);
+            next.splice(to, 0, moved);
+            return next;
+        });
     }
 
     function statCardOrderStyle(key) {
@@ -4121,7 +4226,9 @@ export default function BuildForm({
             if (entries[i][0] == actionMeta.name) entries[i][1] = newValue.value;
         }
         const itemNames = Object.fromEntries(entries);
-        applyStatsUpdate(itemNames, itemData, setStats, update);
+        // An item pick is a single deliberate action, so don't sit on the
+        // 120ms coalescing delay before showing the equipped tile and stats.
+        applyStatsUpdate(itemNames, itemData, setStats, update, 0);
     }
 
     function classChanged(newValue, actionMeta) {
@@ -4289,15 +4396,7 @@ export default function BuildForm({
         [itemData, equippedCharmNames]
     );
 
-    const { newLayout } = useBuilderLayout();
-    const isDesktop = useIsDesktop();
-    const splitLayout = newLayout && isDesktop;
-
-    // The six equipment slot inputs. In the New Layout they render as a left
-    // column in rows of two (mainhand/offhand, helmet/chestplate, leggings/
-    // boots); otherwise they sit in the normal flow above the item tiles.
-    // The cells use the module class instead of bootstrap cols in the split
-    // layout - bootstrap's col-* grid rules break the 2-column grid.
+    // The six equipment slot inputs sit in the normal flow above the item tiles.
     const decodedBuild = React.useMemo(() => decodeBuildParam(build, itemData), [build, itemData]);
     // Splitting the decoded URL is done for every slot by getEquipName; do it
     // once per decoded build instead of six times per render.
@@ -4334,7 +4433,7 @@ export default function BuildForm({
         [itemData, favouriteSet]
     );
 
-    const slotCellClass = splitLayout ? `${styles.slotCell} text-center` : 'col-6 col-md-3 col-lg-2 text-center';
+    const slotCellClass = 'col-6 col-md-3 col-lg-2 text-center';
     const slotsSection = (
         <div className={`${styles.equipSlots} row justify-content-center mb-1`}>
             <div className={slotCellClass}>
@@ -4349,7 +4448,6 @@ export default function BuildForm({
                 ></SelectInput>
                 {delveOpen && delveSlotSelects('mainhand')}
                 {basicOpen && infusionInputMode !== 'total' && basicSlotSelects('mainhand')}
-                {splitLayout && renderEquippedTile('mainhand')}
             </div>
             <div className={slotCellClass}>
                 <TranslatableText identifier="items.type.offhand"></TranslatableText>
@@ -4363,7 +4461,6 @@ export default function BuildForm({
                 ></SelectInput>
                 {delveOpen && delveSlotSelects('offhand')}
                 {basicOpen && infusionInputMode !== 'total' && basicSlotSelects('offhand')}
-                {splitLayout && renderEquippedTile('offhand')}
             </div>
             <div className={slotCellClass}>
                 <TranslatableText identifier="items.type.helmet"></TranslatableText>
@@ -4377,7 +4474,6 @@ export default function BuildForm({
                 ></SelectInput>
                 {delveOpen && delveSlotSelects('helmet')}
                 {basicOpen && infusionInputMode !== 'total' && basicSlotSelects('helmet')}
-                {splitLayout && renderEquippedTile('helmet')}
             </div>
             <div className={slotCellClass}>
                 <TranslatableText identifier="items.type.chestplate"></TranslatableText>
@@ -4391,7 +4487,6 @@ export default function BuildForm({
                 ></SelectInput>
                 {delveOpen && delveSlotSelects('chestplate')}
                 {basicOpen && infusionInputMode !== 'total' && basicSlotSelects('chestplate')}
-                {splitLayout && renderEquippedTile('chestplate')}
             </div>
             <div className={slotCellClass}>
                 <TranslatableText identifier="items.type.leggings"></TranslatableText>
@@ -4405,7 +4500,6 @@ export default function BuildForm({
                 ></SelectInput>
                 {delveOpen && delveSlotSelects('leggings')}
                 {basicOpen && infusionInputMode !== 'total' && basicSlotSelects('leggings')}
-                {splitLayout && renderEquippedTile('leggings')}
             </div>
             <div className={slotCellClass}>
                 <TranslatableText identifier="items.type.boots"></TranslatableText>
@@ -4419,16 +4513,12 @@ export default function BuildForm({
                 ></SelectInput>
                 {delveOpen && delveSlotSelects('boots')}
                 {basicOpen && infusionInputMode !== 'total' && basicSlotSelects('boots')}
-                {splitLayout && renderEquippedTile('boots')}
             </div>
         </div>
     );
 
-    // Equipped item tiles: show up right below the slot inputs (in the New
-    // Layout they sit under the slots in the left column).
-    // The equipped item tile for one slot (or null when nothing is equipped
-    // there). In the New Layout each tile renders inside its own slot cell,
-    // directly below that slot's dropdown.
+    // Equipped item tile for one slot (or null when nothing is equipped
+    // there). Tiles show up right below the slot inputs.
     function renderEquippedTile(type) {
         if (!checkExists(type, stats, itemData)) return null;
         const tileName = stats.itemNames[type];
@@ -4474,11 +4564,10 @@ export default function BuildForm({
                 {charms.map((charm) => (
                     <div className={`col-auto ${styles.builderCol}`} key={charm.name}>
                         <div
+                            data-charm-name={charm.name}
                             className={`${styles.charmCardWrap}${charmDragging === charm.name ? ` ${styles.charmDragging}` : ''}`}
-                            draggable
-                            onDragStart={(e) => startCharmDrag(charm.name, e)}
-                            onDragOver={(e) => charmDragOver(charm.name, e)}
-                            onDragEnd={endCharmDrag}
+                            onPointerDown={(e) => startCharmDrag(charm.name, e)}
+                            onDragStart={(e) => e.preventDefault()}
                         >
                             <CharmTile name={charm.name} item={charm} showFavouriteButton></CharmTile>
                             <button
@@ -4501,24 +4590,35 @@ export default function BuildForm({
     // printed on the card, like the items page). The picker clears after each
     // add; the × on a card removes it.
     const potionsSection = (
-        <>
-            <div className="row mb-1">
-                <div className="col-12">
-                    <div className={`${charmSelectorStyles.listSelectorContainer} p-1`}>
-                        <p className={`${charmSelectorStyles.name} m-0 mb-1`}>
-                            <label className={styles.potionEnable}>
-                                <input
-                                    type="checkbox"
-                                    checked={potionsEnabled}
-                                    onChange={(e) => togglePotionsEnabled(e.target.checked)}
-                                    aria-label={t('builder.potions.enable')}
-                                />
-                            </label>
-                            <TranslatableText identifier="builder.potions.select"></TranslatableText>
-                            <span className={styles.experimentalBadge}>{t('items.changes.experimental')}</span>
-                        </p>
-                        <div className={`${charmSelectorStyles.listSelectorInputs} justify-content-center`}>
-                            {potionsEnabled && (
+        <div className={`${styles.toggleRow} ${styles.potionsToggleRow} row justify-content-center pt-1 mb-1 g-1`}>
+            <button
+                type="button"
+                className={styles.statCardsToggleButton}
+                onClick={() => setPotionsOpen((open) => !open)}
+                aria-expanded={potionsOpen}
+                aria-controls="potions-dropdown-body"
+            >
+                <span
+                    className={`${styles.statCardsToggleChevron}${
+                        potionsOpen ? ` ${styles.statCardsToggleChevronOpen}` : ''
+                    }`}
+                    aria-hidden="true"
+                >
+                    &#9656;
+                </span>
+                <TranslatableText identifier="builder.potions.select" />
+            </button>
+            <div
+                id="potions-dropdown-body"
+                className={`${styles.statCardsToggleBody}${
+                    potionsOpen ? ` ${styles.statCardsToggleBodyOpen}` : ''
+                }`}
+                inert={potionsOpen ? undefined : true}
+            >
+                <div className={`${styles.statCardsToggleInner} ${styles.potionsDropdownInner}`}>
+                    <div className={styles.potionsDropdownContent}>
+                        <div className={`${charmSelectorStyles.listSelectorContainer} p-1`}>
+                            <div className={`${charmSelectorStyles.listSelectorInputs} justify-content-center`}>
                                 <span className={charmSelectorStyles.entryInput}>
                                     <SelectInput
                                         name="potionPicker"
@@ -4527,37 +4627,33 @@ export default function BuildForm({
                                         sortableStats={potionNames}
                                     />
                                 </span>
-                            )}
+                            </div>
+                        </div>
+                        <div className="row justify-content-center mb-1">
+                            {selectedPotionItems.map((item) => (
+                                <div className={`col-auto ${styles.builderCol}`} key={item.name}>
+                                    <div className={styles.charmCardWrap}>
+                                        <ConsumableTile item={item} />
+                                        <button
+                                            type="button"
+                                            className={styles.charmRemoveButton}
+                                            onClick={() => removePotion(item.name)}
+                                            aria-label={`${t('common.remove')} ${item.name}`}
+                                            title={t('builder.potions.remove')}
+                                        >
+                                            &times;
+                                        </button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                        <div className={`${styles.potionNote} mb-1`}>
+                            <TranslatableText identifier="builder.potions.notSaved"></TranslatableText>
                         </div>
                     </div>
                 </div>
             </div>
-            {potionsEnabled && (
-                <>
-                    <div className="row justify-content-center mb-1">
-                        {selectedPotionItems.map((item) => (
-                            <div className={`col-auto ${styles.builderCol}`} key={item.name}>
-                                <div className={styles.charmCardWrap}>
-                                    <ConsumableTile item={item} />
-                                    <button
-                                        type="button"
-                                        className={styles.charmRemoveButton}
-                                        onClick={() => removePotion(item.name)}
-                                        aria-label={`${t('common.remove')} ${item.name}`}
-                                        title={t('builder.potions.remove')}
-                                    >
-                                        ×
-                                    </button>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                    <p className={`${styles.potionNote} mb-1`}>
-                        <TranslatableText identifier="builder.potions.notSaved"></TranslatableText>
-                    </p>
-                </>
-            )}
-        </>
+        </div>
     );
 
     // Collapsible charm stat summary (stays with the charm section).
@@ -4599,249 +4695,9 @@ export default function BuildForm({
     );
 
     // The sections that follow the stats in the default flow: situational
-    // stat toggles, the health slider and the notes. In the New Layout they
-    // render centered below the two columns, together with the charms.
+    // stat toggles, the health slider and the notes.
     // Per-type totals for the number boxes (always the items' sums).
     const infusionTotals = basicInfusionTotals();
-
-    const tailSections = (
-        <>
-            <div className="row justify-content-center pt-1 mb-1 g-1">
-                <TranslatableText
-                    identifier="builder.misc.situationals"
-                    className="text-center mb-1"
-                ></TranslatableText>
-                {generateSituationalCheckboxes(
-                    itemsToDisplay,
-                    checkboxChanged,
-                    delveOpen ? delveInfusions : null,
-                    stackInputs,
-                    changeStackInput,
-                    t
-                )}
-            </div>
-            <div className="d-flex justify-content-center flex-wrap align-items-start mb-1">
-                <HealthControls
-                    value={statInputs.health}
-                    onSchedule={scheduleStatsRecalc}
-                    onCommit={commitHealthInput}
-                    currentHealth={itemsToDisplay.currentHealth}
-                    healthFinal={itemsToDisplay.healthFinal}
-                />
-                {/* Normal infusion number boxes: one per infusion type, each
-                    showing the levels the items carry. Editing one re-shares
-                    the items across every type that has levels (see
-                    changeSyncedInfusion), so a total the items cannot hold
-                    settles lower instead of raising the stats. Hidden while
-                    the Infusions toggle is off, like the picks themselves, and
-                    when Settings -> Infusion inputs is set to per-item. */}
-                {basicOpen && infusionInputMode !== 'item' && (
-                    <div className="d-flex flex-wrap justify-content-center align-items-start">
-                        {BASIC_INFUSION_BOX_KEYS.map((key) => (
-                            <div className="text-center mx-2" key={key}>
-                                <p className="mb-1" style={{ textTransform: 'capitalize' }}>
-                                    {key}
-                                </p>
-                                <input
-                                    type="number"
-                                    min="0"
-                                    max={BASIC_INFUSION_LEVEL_CAP}
-                                    value={infusionTotals[key] || 0}
-                                    onChange={(event) => changeSyncedInfusion(key, event.target.value)}
-                                    className={styles.infusionLevelInput}
-                                    aria-label={`${key} infusion level`}
-                                />
-                            </div>
-                        ))}
-                    </div>
-                )}
-                {/* Basic infusion totals (per-slot + global levels) live in
-                    hidden inputs so the stat calculation (Stats reads
-                    formData.tenacity/vitality/vigor/focus/perspicacity) and
-                    the saved build token keep working without visible inputs.
-                    The enabled flags let the toggles above turn the effects
-                    off without dropping the picks. */}
-                <input type="hidden" name="delveEnabled" value={delveOpen ? '1' : '0'} />
-                <input type="hidden" name="infusionsEnabled" value={basicOpen ? '1' : '0'} />
-                <input type="hidden" name="tenacity" value={statInputs.tenacity} />
-                <input type="hidden" name="vitality" value={statInputs.vitality} />
-                <input type="hidden" name="vigor" value={statInputs.vigor} />
-                <input type="hidden" name="focus" value={statInputs.focus} />
-                <input type="hidden" name="perspicacity" value={statInputs.perspicacity} />
-                {/* How many items carry each basic infusion type; the Stats
-                    engine uses it for Understanding's per-item amplifier. */}
-                <input
-                    type="hidden"
-                    name="basicInfusionCounts"
-                    value={JSON.stringify(basicInfusionCounts(basicInfusions))}
-                />
-                {/* Selected potion/food buffs; the stat calculation and its
-                    cache signature read this like the other inputs. */}
-                <input type="hidden" name="potions" value={potionsEnabled ? JSON.stringify(potions) : '[]'} />
-            </div>
-            <div className="row pt-1">
-                <span className="text-center text-danger fs-2 fw-bold">
-                    {stats.corruption > 1 ? (
-                        <TranslatableText identifier="builder.errors.corruption"></TranslatableText>
-                    ) : (
-                        ''
-                    )}
-                </span>
-            </div>
-            <div className="row py-1">
-                <span className="text-center text-danger fs-2 fw-bold">
-                    {stats.twoHanded && !stats.weightless && stats.itemNames.offhand != 'None' ? (
-                        <TranslatableText identifier="builder.errors.twoHanded"></TranslatableText>
-                    ) : (
-                        ''
-                    )}
-                </span>
-            </div>
-            {potionsSection}
-            <div className="row mb-1 justify-content-center">
-                <div className="col-auto">
-                    <label className={`${styles.delveToggle} ${multipliersOpen ? styles.delveToggleActive : ''}`}>
-                        <input
-                            type="checkbox"
-                            checked={multipliersOpen}
-                            onChange={(e) => setMultipliersOpen(e.target.checked)}
-                            aria-label={t('builder.misc.extraMultipliers')}
-                        />
-                        {t('builder.misc.multipliers')}
-                    </label>
-                </div>
-            </div>
-            <div className="row mb-1 justify-content-center" style={multipliersOpen ? undefined : { display: 'none' }}>
-                <div className="col-12 col-md-6 col-lg-2">
-                    <ListSelector
-                        key={`damage-${multiplierListKey}`}
-                        update={damageMultipliersChanged}
-                        translatableName="builder.multipliers.damage"
-                        description={t('builder.multipliers.damage.description')}
-                    ></ListSelector>
-                </div>
-                <div className="col-12 col-md-6 col-lg-2">
-                    <ListSelector
-                        key={`resistance-${multiplierListKey}`}
-                        update={resistanceMultipliersChanged}
-                        translatableName="builder.multipliers.resistance"
-                        description={t('builder.multipliers.resistance.description')}
-                    ></ListSelector>
-                </div>
-                <div className="col-12 col-md-6 col-lg-2">
-                    <ListSelector
-                        key={`health-${multiplierListKey}`}
-                        update={healthMultipliersChanged}
-                        translatableName="builder.multipliers.health"
-                        description={t('builder.multipliers.health.description')}
-                    ></ListSelector>
-                </div>
-                <div className="col-12 col-md-6 col-lg-2">
-                    <ListSelector
-                        key={`speed-${multiplierListKey}`}
-                        update={speedMultipliersChanged}
-                        translatableName="builder.multipliers.speed"
-                        description={t('builder.multipliers.speed.description')}
-                    ></ListSelector>
-                </div>
-                <div className="col-12 col-md-6 col-lg-2">
-                    <ListSelector
-                        key={`attackSpeed-${multiplierListKey}`}
-                        update={attackSpeedMultipliersChanged}
-                        translatableName="builder.multipliers.attackSpeed"
-                        description={t('builder.multipliers.attackSpeed.description')}
-                    ></ListSelector>
-                </div>
-            </div>
-
-            {/* Notes: a signed-in feature. Owner edits on their short link,
-                        logged-in users can jot them on the builder (saved together
-                        with the build), everyone sees them on shared links. */}
-            {(canEditNotes === true ||
-                (canEditNotes === undefined && loggedIn === true) ||
-                (canEditNotes === false && notes)) && (
-                <div className="row justify-content-center mt-3">
-                    <div className="col-12 col-lg-8 col-xl-6">
-                        {canEditNotes === false ? (
-                            <div className={styles.buildNotesBody}>
-                                <MarkdownText text={notes} />
-                            </div>
-                        ) : (
-                            <>
-                                <MarkdownToolbar
-                                    textareaRef={notesInputRef}
-                                    value={notesDraft}
-                                    onChange={updateNotesDraft}
-                                />
-                                <textarea
-                                    ref={notesInputRef}
-                                    className={styles.buildNotesInput}
-                                    value={notesDraft}
-                                    onChange={(e) => updateNotesDraft(e.target.value)}
-                                    placeholder={t('builder.notes.placeholder')}
-                                    rows={3}
-                                    maxLength={500}
-                                />
-                                <div className={styles.buildNotesActions}>
-                                    {canEditNotes ? (
-                                        <>
-                                            <button
-                                                type="button"
-                                                className={styles.shareButton}
-                                                onClick={saveNotes}
-                                                disabled={notesSaveState === 'saving'}
-                                            >
-                                                {notesSaveState === 'saving'
-                                                    ? t('builder.notes.saving')
-                                                    : notesSaveState === 'saved'
-                                                      ? t('builder.notes.saved')
-                                                      : t('builder.notes.saveNotes')}
-                                            </button>
-                                            {notesSaveState === 'saved' && (
-                                                <span className={styles.buildNotesSaved}>
-                                                    {t('builder.notes.savedMessage')}
-                                                </span>
-                                            )}
-                                            {notesSaveState === 'error' && (
-                                                <span className={styles.importError}>
-                                                    {t('builder.notes.saveError')}
-                                                </span>
-                                            )}
-                                        </>
-                                    ) : (
-                                        <span className={styles.buildNotesHint}>{t('builder.notes.hint')}</span>
-                                    )}
-                                </div>
-                            </>
-                        )}
-                    </div>
-                </div>
-            )}
-            {tip &&
-                createPortal(
-                    <div className={styles.infusionTip} style={{ left: tip.left, top: tip.top }}>
-                        <span style={{ fontWeight: 600 }}>{tip.info.name}</span>
-                        {tip.info.effect && <span style={{ display: 'block', marginTop: 3 }}>{tip.info.effect}</span>}
-                    </div>,
-                    document.body
-                )}
-        </>
-    );
-
-    // Copy/save only makes sense once something is actually built (a build
-    // with no gear and no charms would just create an empty share link).
-    const buildContentReady = formHasEquippedItem(formRef.current) || charms.length > 0;
-
-    // Summary shown on the collapsed region/class dropdown on phones.
-    const selectedRegionLabel =
-        czOpen && regionValue === 2
-            ? t('builder.regions.darkestDepths')
-            : czOpen && regionValue === 3
-              ? t('builder.regions.celestialZenith')
-              : (regions.find((region) => region.value === regionValue) || {}).label || '';
-    const selectedClassLabel =
-        gameClass && gameClass !== 'none' ? gameClass.charAt(0).toUpperCase() + gameClass.slice(1) : '';
-    const regionClassSummary = [selectedRegionLabel, selectedClassLabel, spec].filter(Boolean).join(' · ');
 
     const specPassiveChip = specPassiveInfo
         ? (() => {
@@ -4899,6 +4755,801 @@ export default function BuildForm({
           })()
         : null;
 
+    const tailSections = (
+        <>
+            <div
+                className={`${styles.toggleRow} ${styles.statTogglesRow} row justify-content-center pt-1 mb-1 g-1`}
+                data-page-motion="skip"
+            >
+                <button
+                    type="button"
+                    className={styles.statCardsToggleButton}
+                    onClick={() => setStatTogglesOpen((open) => !open)}
+                    aria-expanded={statTogglesOpen}
+                    aria-controls="stat-toggles"
+                >
+                    <span
+                        className={`${styles.statCardsToggleChevron}${
+                            statTogglesOpen ? ` ${styles.statCardsToggleChevronOpen}` : ''
+                        }`}
+                        aria-hidden="true"
+                    >
+                        &#9656;
+                    </span>
+                    <TranslatableText identifier="builder.misc.situationals" />
+                </button>
+                <div
+                    id="stat-toggles"
+                    className={`${styles.statCardsToggleBody}${
+                        statTogglesOpen ? ` ${styles.statCardsToggleBodyOpen}` : ''
+                    }`}
+                    inert={statTogglesOpen ? undefined : true}
+                >
+                    <div className={`${styles.statCardsToggleInner} ${styles.statTogglesDropdownInner}`}>
+                        <div className={`${styles.statTogglesOptions} row justify-content-center g-1`}>
+                            {generateSituationalCheckboxes(
+                                itemsToDisplay,
+                                checkboxChanged,
+                                delveOpen ? delveInfusions : null,
+                                stackInputs,
+                                changeStackInput,
+                                t
+                            )}
+                        </div>
+                        {(skillCalcRow.length > 0 || specPassiveInfo) && (
+                            <div className={styles.classCalcGroup}>
+                                <span className={styles.classCalcTitle}>
+                                    <TranslatableText identifier="builder.skillCalcs.title" />
+                                </span>
+                                <div className={`${styles.classCalcRow} row justify-content-center g-1`}>
+                                    {skillCalcRow.map(({ entry }) => {
+                                    const enabled = enabledSkillCalcs.includes(entry.id);
+                                    const level = skillCalcLevel(entry, skillPoints, specSkillPoints);
+                                    const enhanced = Boolean(enhancements[entry.id]);
+                                    const max = entry.stacks ? skillStackMax(entry, level, charmTotals) : 0;
+                                    const resolved = resolveSkillCalcEntry(entry, level, enhanced, charmTotals);
+                                    const simple = skillCalcTooltips.map.get(entry.id);
+                                    const tooltip = skillCalcTooltipText(entry, resolved, {
+                                    level,
+                                    enhanced,
+                                    simple,
+                                    });
+                                    const stackValue =
+                                    skillStackInputs[entry.id] === undefined ? String(max) : skillStackInputs[entry.id];
+                                    return (
+                                    <div className="col-auto" key={`${entry.id}-${enabled ? 'on' : 'off'}`}>
+                                    <span className={styles.enchantTooltip}>
+                                    <CheckboxWithLabel
+                                    inputName={`skillCalc-${entry.id}`}
+                                    name={entry.label}
+                                    checked={enabled}
+                                    onChange={() => toggleSkillCalc(entry.id)}
+                                    >
+                                    {enabled && entry.stacks && (
+                                    <input
+                                    type="number"
+                                    className={styles.stackInput}
+                                    name={entry.stacks.name}
+                                    min={0}
+                                    max={max}
+                                    step={1}
+                                    value={stackValue}
+                                    onChange={(event) =>
+                                    changeSkillStack(entry.id, max, event.target.value)
+                                    }
+                                    aria-label={entry.stacks.label}
+                                    title={`${entry.stacks.label} (0–${max})`}
+                                    />
+                                    )}
+                                    </CheckboxWithLabel>
+                                    <span className={`${styles.enchantTooltipText} ${styles.skillCalcTooltip}`}>
+                                    {tooltip}
+                                    </span>
+                                    </span>
+                                    </div>
+                                    );
+                                    })}
+                                    {specPassiveChip}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </div>
+            <div className="d-flex justify-content-center flex-wrap align-items-start mb-0">
+                <HealthControls
+                    value={statInputs.health}
+                    onSchedule={scheduleStatsRecalc}
+                    onCommit={commitHealthInput}
+                    currentHealth={itemsToDisplay.currentHealth}
+                    healthFinal={itemsToDisplay.healthFinal}
+                />
+                {/* Normal infusion number boxes: one per infusion type, each
+                    showing the levels the items carry. Editing one re-shares
+                    the items across every type that has levels (see
+                    changeSyncedInfusion), so a total the items cannot hold
+                    settles lower instead of raising the stats. Hidden while
+                    the Infusions toggle is off, like the picks themselves, and
+                    when Settings -> Infusion inputs is set to per-item. */}
+                {basicOpen && infusionInputMode !== 'item' && (
+                    <div className="d-flex flex-wrap justify-content-center align-items-start">
+                        {BASIC_INFUSION_BOX_KEYS.map((key) => (
+                            <div className="text-center mx-2" key={key}>
+                                <p className="mb-1" style={{ textTransform: 'capitalize' }}>
+                                    {key}
+                                </p>
+                                <input
+                                    type="number"
+                                    min="0"
+                                    max={BASIC_INFUSION_LEVEL_CAP}
+                                    value={infusionTotals[key] || 0}
+                                    onChange={(event) => changeSyncedInfusion(key, event.target.value)}
+                                    className={styles.infusionLevelInput}
+                                    aria-label={`${key} infusion level`}
+                                />
+                            </div>
+                        ))}
+                    </div>
+                )}
+                {/* Basic infusion totals (per-slot + global levels) live in
+                    hidden inputs so the stat calculation (Stats reads
+                    formData.tenacity/vitality/vigor/focus/perspicacity) and
+                    the saved build token keep working without visible inputs.
+                    The enabled flags let the toggles above turn the effects
+                    off without dropping the picks. */}
+                <input type="hidden" name="delveEnabled" value={delveOpen ? '1' : '0'} />
+                <input type="hidden" name="infusionsEnabled" value={basicOpen ? '1' : '0'} />
+                <input type="hidden" name="tenacity" value={statInputs.tenacity} />
+                <input type="hidden" name="vitality" value={statInputs.vitality} />
+                <input type="hidden" name="vigor" value={statInputs.vigor} />
+                <input type="hidden" name="focus" value={statInputs.focus} />
+                <input type="hidden" name="perspicacity" value={statInputs.perspicacity} />
+                {/* How many items carry each basic infusion type; the Stats
+                    engine uses it for Understanding's per-item amplifier. */}
+                <input
+                    type="hidden"
+                    name="basicInfusionCounts"
+                    value={JSON.stringify(basicInfusionCounts(basicInfusions))}
+                />
+                {/* Selected potion/food buffs; the stat calculation and its
+                    cache signature read this like the other inputs. */}
+                <input type="hidden" name="potions" value={JSON.stringify(potions)} />
+            </div>
+            {stats.corruption > 1 && (
+                <div className="row pt-1">
+                    <span className="text-center text-danger fs-2 fw-bold">
+                        <TranslatableText identifier="builder.errors.corruption"></TranslatableText>
+                    </span>
+                </div>
+            )}
+            {stats.twoHanded && !stats.weightless && stats.itemNames.offhand != 'None' && (
+                <div className="row py-1">
+                    <span className="text-center text-danger fs-2 fw-bold">
+                        <TranslatableText identifier="builder.errors.twoHanded"></TranslatableText>
+                    </span>
+                </div>
+            )}
+            {potionsSection}
+            <div className={`${styles.toggleRow} ${styles.multipliersToggleRow} row justify-content-center pt-1 mb-1 g-1`}>
+                <button
+                    type="button"
+                    className={styles.statCardsToggleButton}
+                    onClick={() => setMultipliersOpen((open) => !open)}
+                    aria-expanded={multipliersOpen}
+                    aria-controls="multipliers-dropdown-body"
+                >
+                    <span
+                        className={`${styles.statCardsToggleChevron}${
+                            multipliersOpen ? ` ${styles.statCardsToggleChevronOpen}` : ''
+                        }`}
+                        aria-hidden="true"
+                    >
+                        &#9656;
+                    </span>
+                    {t('builder.misc.multipliers')}
+                </button>
+                <div
+                    id="multipliers-dropdown-body"
+                    className={`${styles.statCardsToggleBody}${
+                        multipliersOpen ? ` ${styles.statCardsToggleBodyOpen}` : ''
+                    }`}
+                    inert={multipliersOpen ? undefined : true}
+                >
+                    <div className={`${styles.statCardsToggleInner} ${styles.multipliersDropdownInner}`}>
+                        <div className={styles.multipliersDropdownContent}>
+                            <div className="row mb-1 justify-content-center">
+                                <div className="col-12 col-md-6 col-lg-2">
+                                    <ListSelector
+                                        key={`damage-${multiplierListKey}`}
+                                        update={damageMultipliersChanged}
+                                        translatableName="builder.multipliers.damage"
+                                        description={t('builder.multipliers.damage.description')}
+                                    ></ListSelector>
+                                </div>
+                                <div className="col-12 col-md-6 col-lg-2">
+                                    <ListSelector
+                                        key={`resistance-${multiplierListKey}`}
+                                        update={resistanceMultipliersChanged}
+                                        translatableName="builder.multipliers.resistance"
+                                        description={t('builder.multipliers.resistance.description')}
+                                    ></ListSelector>
+                                </div>
+                                <div className="col-12 col-md-6 col-lg-2">
+                                    <ListSelector
+                                        key={`health-${multiplierListKey}`}
+                                        update={healthMultipliersChanged}
+                                        translatableName="builder.multipliers.health"
+                                        description={t('builder.multipliers.health.description')}
+                                    ></ListSelector>
+                                </div>
+                                <div className="col-12 col-md-6 col-lg-2">
+                                    <ListSelector
+                                        key={`speed-${multiplierListKey}`}
+                                        update={speedMultipliersChanged}
+                                        translatableName="builder.multipliers.speed"
+                                        description={t('builder.multipliers.speed.description')}
+                                    ></ListSelector>
+                                </div>
+                                <div className="col-12 col-md-6 col-lg-2">
+                                    <ListSelector
+                                        key={`attackSpeed-${multiplierListKey}`}
+                                        update={attackSpeedMultipliersChanged}
+                                        translatableName="builder.multipliers.attackSpeed"
+                                        description={t('builder.multipliers.attackSpeed.description')}
+                                    ></ListSelector>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* Notes: a signed-in feature. Owner edits on their short link,
+                        logged-in users can jot them on the builder (saved together
+                        with the build), everyone sees them on shared links. */}
+            {(canEditNotes === true ||
+                (canEditNotes === undefined && loggedIn === true) ||
+                (canEditNotes === false && notes)) && (
+                <div className="row justify-content-center mt-3">
+                    <div className="col-12 col-lg-8 col-xl-6">
+                        {canEditNotes === false ? (
+                            <div className={styles.buildNotesBody}>
+                                <MarkdownText text={notes} />
+                            </div>
+                        ) : (
+                            <>
+                                <MarkdownToolbar
+                                    textareaRef={notesInputRef}
+                                    value={notesDraft}
+                                    onChange={updateNotesDraft}
+                                />
+                                <textarea
+                                    ref={notesInputRef}
+                                    className={styles.buildNotesInput}
+                                    value={notesDraft}
+                                    onChange={(e) => updateNotesDraft(e.target.value)}
+                                    placeholder={t('builder.notes.placeholder')}
+                                    rows={3}
+                                    maxLength={500}
+                                />
+                                <div className={styles.buildNotesActions}>
+                                    {canEditNotes ? (
+                                        <>
+                                            <Button
+                                                variant="action"
+                                                className={styles.shareButton}
+                                                onClick={saveNotes}
+                                                disabled={notesSaveState === 'saving'}
+                                            >
+                                                {notesSaveState === 'saving'
+                                                    ? t('builder.notes.saving')
+                                                    : notesSaveState === 'saved'
+                                                      ? t('builder.notes.saved')
+                                                      : t('builder.notes.saveNotes')}
+                                            </Button>
+                                            {notesSaveState === 'saved' && (
+                                                <span className={styles.buildNotesSaved}>
+                                                    {t('builder.notes.savedMessage')}
+                                                </span>
+                                            )}
+                                            {notesSaveState === 'error' && (
+                                                <span className={styles.importError}>
+                                                    {t('builder.notes.saveError')}
+                                                </span>
+                                            )}
+                                        </>
+                                    ) : (
+                                        <span className={styles.buildNotesHint}>{t('builder.notes.hint')}</span>
+                                    )}
+                                </div>
+                            </>
+                        )}
+                    </div>
+                </div>
+            )}
+            {tip &&
+                createPortal(
+                    <div className={styles.infusionTip} style={{ left: tip.left, top: tip.top }}>
+                        <span style={{ fontWeight: 600 }}>{tip.info.name}</span>
+                        {tip.info.effect && <span style={{ display: 'block', marginTop: 3 }}>{tip.info.effect}</span>}
+                    </div>,
+                    document.body
+                )}
+        </>
+    );
+
+    // Copy/save only makes sense once something is actually built (a build
+    // with no gear and no charms would just create an empty share link).
+    const buildContentReady = formHasEquippedItem(formRef.current) || charms.length > 0;
+
+    // Summary shown on the collapsed region/class dropdown on phones.
+    const selectedRegionLabel =
+        czOpen && regionValue === 2
+            ? t('builder.regions.darkestDepths')
+            : czOpen && regionValue === 3
+              ? t('builder.regions.celestialZenith')
+              : (regions.find((region) => region.value === regionValue) || {}).label || '';
+    const selectedClassLabel =
+        gameClass && gameClass !== 'none' ? gameClass.charAt(0).toUpperCase() + gameClass.slice(1) : '';
+    const regionClassSummary = [selectedRegionLabel, selectedClassLabel, spec].filter(Boolean).join(' · ');
+
+    function renderStatCardsRow(extraRowClass = '', rowRef = null) {
+        return (
+            <div
+                ref={rowRef}
+                className={`row justify-content-center mb-1${
+                    extraRowClass ? ` ${extraRowClass}` : ''
+                }`}
+            >
+                        <div
+                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-1`}
+                            data-stat-card-key="misc"
+                            onPointerDown={(e) => startStatCardDrag('misc', e)}
+                            onDragStart={(e) => e.preventDefault()}
+                            style={statCardOrderStyle('misc')}
+                        >
+                            <StatCardTitle
+                                identifier="builder.statCategories.misc"
+                                hint="builder.statCategories.misc.hint"
+                            />
+                            <h6 className="text-center fw-bold">&nbsp;</h6>
+                            {miscStats.map((stat) =>
+                                itemsToDisplay[stat.type] !== undefined ? (
+                                    <div key={stat.type}>
+                                        <p
+                                            className={`${styles.statRow} mb-0 mt-1`}
+                                            title={statFullTitle(
+                                                stat.name,
+                                                stat.type,
+                                                itemsToDisplay[stat.type],
+                                                stat.percent
+                                            )}
+                                        >
+                                            <b>
+                                                <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
+                                            </b>
+                                            <span className={styles.monoValue}>
+                                                {itemsToDisplay[stat.type]}
+                                                {stat.percent ? '%' : ''}
+                                            </span>
+                                        </p>
+                                    </div>
+                                ) : (
+                                    ''
+                                )
+                            )}
+                        </div>
+                        <div
+                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
+                            data-stat-card-key="health"
+                            onPointerDown={(e) => startStatCardDrag('health', e)}
+                            onDragStart={(e) => e.preventDefault()}
+                            style={statCardOrderStyle('health')}
+                        >
+                            <StatCardTitle
+                                identifier="builder.statCategories.health"
+                                hint="builder.statCategories.health.hint"
+                            />
+                            <h6 className="text-center fw-bold">&nbsp;</h6>
+                            {healthStats.map((stat) => {
+                                // Life Drain only applies while the enchant is
+                                // equipped; hide its rows otherwise.
+                                const hideLifeDrain =
+                                    (stat.type === 'lifeDrainOnCrit' || stat.type === 'lifeDrainOnCritPercent') &&
+                                    !(Number(itemsToDisplay.lifeDrainOnCrit) > 0);
+                                return itemsToDisplay[stat.type] !== undefined && !hideLifeDrain ? (
+                                    <div key={stat.type}>
+                                        <p
+                                            className={`${styles.statRow} mb-0 mt-1`}
+                                            title={statFullTitle(
+                                                stat.name,
+                                                stat.type,
+                                                itemsToDisplay[stat.type],
+                                                stat.percent
+                                            )}
+                                        >
+                                            <b>
+                                                <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
+                                            </b>
+                                            <span className={styles.monoValue}>
+                                                {itemsToDisplay[stat.type]}
+                                                {stat.percent ? '%' : ''}
+                                            </span>
+                                        </p>
+                                    </div>
+                                ) : (
+                                    ''
+                                );
+                            })}
+                        </div>
+                        <div
+                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
+                            data-stat-card-key="dr"
+                            onPointerDown={(e) => startStatCardDrag('dr', e)}
+                            onDragStart={(e) => e.preventDefault()}
+                            style={statCardOrderStyle('dr')}
+                        >
+                            <StatCardTitle
+                                identifier="builder.statCategories.damageReduction"
+                                hint="builder.statCategories.damageReduction.hint"
+                            />
+                            <h6 className="text-center fw-bold">
+                                <TranslatableText identifier="builder.statCategories.damageReduction.sub"></TranslatableText>
+                            </h6>
+                            {DRStats.map((stat) =>
+                                itemsToDisplay[stat.type] !== undefined ? (
+                                    <div key={stat.type}>
+                                        <p
+                                            className={`${styles.statRow} mb-0 mt-1`}
+                                            title={statFullTitle(
+                                                stat.name,
+                                                stat.type,
+                                                itemsToDisplay[stat.type],
+                                                stat.percent
+                                            )}
+                                        >
+                                            <b>
+                                                <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
+                                            </b>
+                                            <span className={styles.monoValue}>
+                                                {itemsToDisplay[stat.type]}
+                                                {stat.percent ? '%' : ''}
+                                            </span>
+                                        </p>
+                                    </div>
+                                ) : (
+                                    ''
+                                )
+                            )}
+                        </div>
+                        <div
+                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
+                            data-stat-card-key="drhn"
+                            onPointerDown={(e) => startStatCardDrag('drhn', e)}
+                            onDragStart={(e) => e.preventDefault()}
+                            style={statCardOrderStyle('drhn')}
+                        >
+                            <StatCardTitle
+                                identifier="builder.statCategories.damageReductionHealthNormalized"
+                                hint="builder.statCategories.damageReductionHealthNormalized.hint"
+                            />
+                            <h6 className="text-center fw-bold">
+                                <TranslatableText identifier="builder.statCategories.damageReductionHealthNormalized.sub"></TranslatableText>
+                            </h6>
+                            {healthNormalizedDRStats.map((stat) =>
+                                itemsToDisplay[stat.type] !== undefined ? (
+                                    <div key={stat.type}>
+                                        <p
+                                            className={`${styles.statRow} mb-0 mt-1`}
+                                            title={statFullTitle(
+                                                stat.name,
+                                                stat.type,
+                                                itemsToDisplay[stat.type],
+                                                stat.percent
+                                            )}
+                                        >
+                                            <b>
+                                                <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
+                                            </b>
+                                            <span className={styles.monoValue}>
+                                                {itemsToDisplay[stat.type]}
+                                                {stat.percent ? '%' : ''}
+                                            </span>
+                                        </p>
+                                    </div>
+                                ) : (
+                                    ''
+                                )
+                            )}
+                        </div>
+                        <div
+                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
+                            data-stat-card-key="ehp"
+                            onPointerDown={(e) => startStatCardDrag('ehp', e)}
+                            onDragStart={(e) => e.preventDefault()}
+                            style={statCardOrderStyle('ehp')}
+                        >
+                            <StatCardTitle
+                                identifier="builder.statCategories.effectiveHealth"
+                                hint="builder.statCategories.effectiveHealth.hint"
+                            />
+                            <h6 className="text-center fw-bold">&nbsp;</h6>
+                            {(() => {
+                                const unstableEHPTypes = ['meleeEHP', 'projectileEHP', 'magicEHP', 'blastEHP'];
+                                let temp = EHPStats.map((stat) => {
+                                    let condition = itemsToDisplay.instability && unstableEHPTypes.includes(stat.type);
+                                    return itemsToDisplay[stat.type] !== undefined ? (
+                                        <div key={stat.type}>
+                                            <p
+                                                title={statFullTitle(
+                                                    stat.name,
+                                                    stat.type,
+                                                    itemsToDisplay[stat.type],
+                                                    stat.percent
+                                                )}
+                                                className={`${styles.statRow} mb-0 mt-1 ${condition ? styles.grayedout : ''}`}
+                                            >
+                                                <b>
+                                                    <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
+                                                </b>
+                                                <span className={styles.monoValue}>
+                                                    {itemsToDisplay[stat.type]}
+                                                    {stat.percent ? '%' : ''}
+                                                </span>
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        ''
+                                    );
+                                });
+                                if (itemsToDisplay.instability) {
+                                    let avg = 0;
+                                    let avgFull = 0;
+                                    unstableEHPTypes.forEach((t) => {
+                                        avg += Number(itemsToDisplay[t]);
+                                        const raw = itemsToDisplay.fullValues && itemsToDisplay.fullValues[t];
+                                        avgFull += raw === undefined ? Number(itemsToDisplay[t]) : Number(raw);
+                                    });
+                                    avg /= 4;
+                                    avgFull /= 4;
+                                    temp.unshift(
+                                        <div key={'unstableEHP'}>
+                                            <p
+                                                className={`${styles.statRow} mb-0 mt-1`}
+                                                title={statFullTitle(
+                                                    'builder.stats.dr-ehp.unstable',
+                                                    'unstableEHP',
+                                                    avgFull,
+                                                    false
+                                                )}
+                                            >
+                                                <b>
+                                                    <TranslatableText
+                                                        identifier={'builder.stats.dr-ehp.unstable'}
+                                                    ></TranslatableText>
+                                                    :{' '}
+                                                </b>
+                                                <span className={styles.monoValue}>{avg.toFixed(2)}</span>
+                                            </p>
+                                        </div>
+                                    );
+                                }
+                                return temp;
+                            })()}
+                        </div>
+                        <div
+                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
+                            data-stat-card-key="ehpr"
+                            onPointerDown={(e) => startStatCardDrag('ehpr', e)}
+                            onDragStart={(e) => e.preventDefault()}
+                            style={statCardOrderStyle('ehpr')}
+                        >
+                            <StatCardTitle
+                                identifier="builder.statCategories.effectiveHealthRegen"
+                                hint="builder.statCategories.effectiveHealthRegen.hint"
+                            />
+                            <h6 className="text-center fw-bold">
+                                <TranslatableText identifier="builder.stats.health.regenPerSecond"></TranslatableText>:{' '}
+                                {itemsToDisplay.regenPerSec}
+                            </h6>
+                            {(() => {
+                                const unstableEHPRTypes = ['meleeEHPR', 'projectileEHPR', 'magicEHPR', 'blastEHPR'];
+                                let temp = EHPRStats.map((stat) => {
+                                    let condition = itemsToDisplay.instability && unstableEHPRTypes.includes(stat.type);
+                                    return itemsToDisplay[stat.type] !== undefined ? (
+                                        <div key={stat.type}>
+                                            <p
+                                                title={statFullTitle(
+                                                    stat.name,
+                                                    stat.type,
+                                                    itemsToDisplay[stat.type],
+                                                    stat.percent
+                                                )}
+                                                className={`${styles.statRow} mb-0 mt-1 ${condition ? styles.grayedout : ''}`}
+                                            >
+                                                <b>
+                                                    <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
+                                                </b>
+                                                <span className={styles.monoValue}>
+                                                    {itemsToDisplay[stat.type]}
+                                                    {stat.percent ? '%' : ''}
+                                                </span>
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        ''
+                                    );
+                                });
+                                if (itemsToDisplay.instability) {
+                                    let avg = 0;
+                                    let avgFull = 0;
+                                    unstableEHPRTypes.forEach((t) => {
+                                        avg += Number(itemsToDisplay[t]);
+                                        const raw = itemsToDisplay.fullValues && itemsToDisplay.fullValues[t];
+                                        avgFull += raw === undefined ? Number(itemsToDisplay[t]) : Number(raw);
+                                    });
+                                    avg /= 4;
+                                    avgFull /= 4;
+                                    temp.unshift(
+                                        <div key={'unstableEHPR'}>
+                                            <p
+                                                className={`${styles.statRow} mb-0 mt-1`}
+                                                title={statFullTitle(
+                                                    'builder.stats.dr-ehp.unstable',
+                                                    'unstableEHPR',
+                                                    avgFull,
+                                                    false
+                                                )}
+                                            >
+                                                <b>
+                                                    <TranslatableText
+                                                        identifier={'builder.stats.dr-ehp.unstable'}
+                                                    ></TranslatableText>
+                                                    :{' '}
+                                                </b>
+                                                <span className={styles.monoValue}>{avg.toFixed(2)}</span>
+                                            </p>
+                                        </div>
+                                    );
+                                }
+                                return temp;
+                            })()}
+                        </div>
+                        <div
+                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
+                            data-stat-card-key="melee"
+                            onPointerDown={(e) => startStatCardDrag('melee', e)}
+                            onDragStart={(e) => e.preventDefault()}
+                            style={statCardOrderStyle('melee')}
+                        >
+                            <StatCardTitle
+                                identifier="builder.statCategories.melee"
+                                hint="builder.statCategories.melee.hint"
+                            />
+                            <h6 className="text-center fw-bold">&nbsp;</h6>
+                            {meleeStats.map((stat) => {
+                                if (
+                                    stat.type == 'classAttackDamagePercent' &&
+                                    itemsToDisplay.classAttackDamagePercent == 100
+                                )
+                                    return '';
+                                return itemsToDisplay[stat.type] !== undefined ? (
+                                    <div key={stat.type}>
+                                        <p
+                                            className={`${styles.statRow} mb-0 mt-1`}
+                                            title={statFullTitle(
+                                                stat.name,
+                                                stat.type,
+                                                itemsToDisplay[stat.type],
+                                                stat.percent
+                                            )}
+                                        >
+                                            <b>
+                                                <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
+                                            </b>
+                                            <span className={styles.monoValue}>
+                                                {itemsToDisplay[stat.type]}
+                                                {stat.percent ? '%' : ''}
+                                            </span>
+                                        </p>
+                                    </div>
+                                ) : (
+                                    ''
+                                );
+                            })}
+                        </div>
+                        <div
+                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
+                            data-stat-card-key="projectile"
+                            onPointerDown={(e) => startStatCardDrag('projectile', e)}
+                            onDragStart={(e) => e.preventDefault()}
+                            style={statCardOrderStyle('projectile')}
+                        >
+                            <StatCardTitle
+                                identifier="builder.statCategories.projectile"
+                                hint="builder.statCategories.projectile.hint"
+                            />
+                            <h6 className="text-center fw-bold">&nbsp;</h6>
+                            {projectileStats.map((stat) => {
+                                if (
+                                    stat.type == 'classProjectileDamagePercent' &&
+                                    itemsToDisplay.classProjectileDamagePercent == 100
+                                )
+                                    return '';
+                                return itemsToDisplay[stat.type] !== undefined ? (
+                                    <div key={stat.type}>
+                                        <p
+                                            className={`${styles.statRow} mb-0 mt-1`}
+                                            title={statFullTitle(
+                                                stat.name,
+                                                stat.type,
+                                                itemsToDisplay[stat.type],
+                                                stat.percent
+                                            )}
+                                        >
+                                            <b>
+                                                <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
+                                            </b>
+                                            <span className={styles.monoValue}>
+                                                {itemsToDisplay[stat.type]}
+                                                {stat.percent ? '%' : ''}
+                                            </span>
+                                        </p>
+                                    </div>
+                                ) : (
+                                    ''
+                                );
+                            })}
+                        </div>
+                        <div
+                            className={`${styles.builderStatCard} ${styles.builderStatCol} col-auto text-center mx-2 my-1 py-2`}
+                            data-stat-card-key="magic"
+                            onPointerDown={(e) => startStatCardDrag('magic', e)}
+                            onDragStart={(e) => e.preventDefault()}
+                            style={statCardOrderStyle('magic')}
+                        >
+                            <StatCardTitle
+                                identifier="builder.statCategories.magic"
+                                hint="builder.statCategories.magic.hint"
+                            />
+                            <h6 className="text-center fw-bold">&nbsp;</h6>
+                            {magicStats.map((stat) => {
+                                if (
+                                    stat.type == 'classMagicDamagePercent' &&
+                                    itemsToDisplay.classMagicDamagePercent == 100
+                                )
+                                    return '';
+                                return itemsToDisplay[stat.type] !== undefined &&
+                                    (stat.type != 'potionDamage' || itemsToDisplay.spellPowerPercent == '100.00') && // only show potion damage if spell power is 100% (default)
+                                    (stat.type != 'spellDamage' || itemsToDisplay.potionDamage == '0.00') ? ( // only show spell damage if potion damage is 0
+                                    <div key={stat.type}>
+                                        <p
+                                            className={`${styles.statRow} mb-0 mt-1`}
+                                            title={statFullTitle(
+                                                stat.name,
+                                                stat.type,
+                                                itemsToDisplay[stat.type],
+                                                stat.percent
+                                            )}
+                                        >
+                                            <b>
+                                                <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
+                                            </b>
+                                            <span className={styles.monoValue}>
+                                                {itemsToDisplay[stat.type]}
+                                                {stat.percent ? '%' : ''}
+                                            </span>
+                                        </p>
+                                    </div>
+                                ) : (
+                                    ''
+                                );
+                            })}
+                        </div>
+            </div>
+        );
+    }
+
     return (
         <form ref={formRef} onSubmit={sendUpdate} onReset={resetForm} id="buildForm">
             {showRevisionNotice && revisionNotice && (
@@ -4936,7 +5587,7 @@ export default function BuildForm({
                         <div className={styles.builderGroupBody} id="builder-region-class">
                             <div className="me-3">
                                 <FloatingLabel label={t('builder.misc.region')}>
-                                    <Select
+                                    <Select classNamePrefix="sts-select"
                                         instanceId="this-is-just-here-so-react-doesnt-yell-at-me"
                                         id="region"
                                         name="region"
@@ -4950,6 +5601,7 @@ export default function BuildForm({
                                                   : regions.find((r) => r.value === regionValue)
                                         }
                                         menuPosition="absolute"
+                                        menuPlacement="auto"
                                         theme={(theme) => ({
                                             ...theme,
                                             borderRadius: 0,
@@ -4986,7 +5638,7 @@ export default function BuildForm({
                             {czOpen ? (
                                 <div className={styles.czTreeSelector}>
                                     <FloatingLabel label={t('builder.misc.tree')}>
-                                        <Select
+                                        <Select classNamePrefix="sts-select"
                                             instanceId="cz-tree"
                                             name="czTree"
                                             options={czTrees.map((t) => ({ value: t.tree, label: t.tree }))}
@@ -4998,6 +5650,7 @@ export default function BuildForm({
                                             onChange={(opt) => setCzSelectedTree(opt.value)}
                                             isSearchable={false}
                                             menuPosition="absolute"
+                                        menuPlacement="auto"
                                             theme={(theme) => ({
                                                 ...theme,
                                                 borderRadius: 0,
@@ -5070,14 +5723,14 @@ export default function BuildForm({
                                 </div>
                             )}
                             <div className="ms-3 d-flex align-items-center">
-                                <button
-                                    type="button"
+                                <Button
+                                    variant="action"
                                     className={styles.detectButton}
                                     onClick={detectFromGear}
                                     title={t('builder.misc.detectHint')}
                                 >
                                     {t('builder.misc.detect')}
-                                </button>
+                                </Button>
                             </div>
                         </div>
                     </div>
@@ -5150,14 +5803,13 @@ export default function BuildForm({
                     </button>
                     <div className={styles.builderImportBody} id="builder-import-sets">
                         <BuildImportBar embedded />
-                        <button
-                            type="button"
+                        <Button
                             className={styles.setsOpenButton}
                             onClick={() => setSetsOpen(true)}
                             aria-haspopup="dialog"
                         >
                             {t('builder.sets.skillSets')}
-                        </button>
+                        </Button>
                     </div>
                 </div>
             </div>
@@ -5194,12 +5846,42 @@ export default function BuildForm({
                 </div>
             )}
 
-            {!czOpen && gameClass != 'none' && (
+            {historyOpen && activeBuildId && (canManageRevisionsState || revisionHistoryPublicState) && (
+                <BuildRevisionHistory
+                    buildId={activeBuildId}
+                    currentRevision={revisionNotice ? revisionNotice.current : buildRevision}
+                    canManage={canManageRevisionsState}
+                    publicHistory={revisionHistoryPublicState}
+                    buildPath={activeBuildPath}
+                    onPublicHistoryChange={setRevisionHistoryPublicState}
+                    hasUnsavedEdits={hasUnsavedEdits}
+                    onClose={() => setHistoryOpen(false)}
+                />
+            )}
+
+            <CollapsibleSection open={!czOpen && gameClass != 'none'} className={styles.skillsSelectionCollapse}>
                 <div className="row justify-content-center pt-1 mb-1">
                     <div className="col-12">
                         <div className={styles.skillsSection}>
+                            <div className={styles.skillsBlock} data-open={skillsOpen ? 'true' : 'false'}>
                             <div className={styles.skillsHeader}>
-                                <span className={styles.skillsTitle}>{t('builder.skills.title')}</span>{' '}
+                                <button
+                                    type="button"
+                                    className={styles.skillsHeadingButton}
+                                    onClick={() => setSkillsOpen((open) => !open)}
+                                    aria-expanded={skillsOpen}
+                                    aria-controls="class-skills-body"
+                                >
+                                    <span
+                                        className={`${styles.skillsToggleChevron}${
+                                            skillsOpen ? ` ${styles.skillsToggleChevronOpen}` : ''
+                                        }`}
+                                        aria-hidden="true"
+                                    >
+                                        &#9656;
+                                    </span>
+                                    <span className={styles.skillsTitle}>{t('builder.skills.title')}</span>
+                                </button>
                                 <span className={styles.skillTotal}>
                                     {Object.values(skillPoints).reduce((sum, pts) => sum + pts, 0)} / {MAX_SKILL_POINTS}{' '}
                                     {t('builder.skills.pointsSpent')}
@@ -5228,6 +5910,14 @@ export default function BuildForm({
                                     {t('builder.skills.clearAll')}
                                 </button>
                             </div>
+                            <div
+                                id="class-skills-body"
+                                className={`${styles.skillsCollapse}${
+                                    skillsOpen ? ` ${styles.skillsCollapseOpen}` : ''
+                                }`}
+                                inert={skillsOpen ? undefined : true}
+                            >
+                                <div className={styles.skillsCollapseInner}>
                             {!skillsData ? (
                                 <div className={styles.skillsLoading}>{t('builder.skills.loading')}</div>
                             ) : (
@@ -5253,30 +5943,23 @@ export default function BuildForm({
                                         return (
                                             <div
                                                 key={skill.scoreboardId}
+                                                data-drag-row=""
+                                                data-drag-container={classOrderContainer || ''}
+                                                data-drag-key={skill.scoreboardId}
                                                 className={`${styles.skillRow} ${dragging ? styles.skillDragging : ''}${over ? ` ${styles.skillDragOver}` : ''}`}
-                                                onDragOver={(e) =>
-                                                    classOrderContainer &&
-                                                    skillDragOver(
-                                                        e,
-                                                        classOrderContainer,
-                                                        skill.scoreboardId,
-                                                        classSkillList,
-                                                        (s) => s.scoreboardId
-                                                    )
-                                                }
-                                                onDragLeave={() => skillDragLeave(skill.scoreboardId)}
-                                                onDrop={(e) => {
-                                                    e.preventDefault();
-                                                    endSkillDrag();
-                                                }}
                                             >
                                                 <span
                                                     className={styles.dragHandle}
-                                                    draggable
-                                                    onDragStart={(e) =>
-                                                        startSkillDrag(classOrderContainer, skill.scoreboardId, e)
+                                                    onPointerDown={(e) =>
+                                                        classOrderContainer &&
+                                                        startSkillDrag(
+                                                            classOrderContainer,
+                                                            skill.scoreboardId,
+                                                            e,
+                                                            classSkillList,
+                                                            (s) => s.scoreboardId
+                                                        )
                                                     }
-                                                    onDragEnd={endSkillDrag}
                                                     title={t('builder.skills.dragToReorder')}
                                                 >
                                                     ⠿
@@ -5352,25 +6035,36 @@ export default function BuildForm({
                                     })}
                                 </div>
                             )}
-                        </div>
-                    </div>
-                </div>
-            )}
-            {(!czOpen && gameClass == 'none') || !spec || currentSpecSkills.length === 0 ? (
-                ''
-            ) : (
-                <div className="row justify-content-center mb-1">
-                    <div className="col-12">
-                        <div className={styles.skillsSection}>
+                                </div>
+                            </div>
+                            </div>
+                            <CollapsibleSection open={Boolean(spec && currentSpecSkills.length > 0)} className={styles.specSkillsCollapse}>
+                                <div className={`${styles.skillsBlock} ${styles.specSkillsBlock}`} data-open={specSkillsOpen ? 'true' : 'false'}>
                             <div className={styles.skillsHeader}>
-                                <span className={styles.skillsTitle}>
-                                    <span className={styles.enchantTooltip}>
-                                        {spec} {t('database.filters.spec')}
-                                        {specPassiveTooltip && (
-                                            <span className={styles.enchantTooltipText}>{specPassiveTooltip}</span>
-                                        )}
+                                <button
+                                    type="button"
+                                    className={styles.skillsHeadingButton}
+                                    onClick={() => setSpecSkillsOpen((open) => !open)}
+                                    aria-expanded={specSkillsOpen}
+                                    aria-controls="spec-skills-body"
+                                >
+                                    <span
+                                        className={`${styles.skillsToggleChevron}${
+                                            specSkillsOpen ? ` ${styles.skillsToggleChevronOpen}` : ''
+                                        }`}
+                                        aria-hidden="true"
+                                    >
+                                        &#9656;
                                     </span>
-                                </span>
+                                    <span className={styles.skillsTitle}>
+                                        <span className={styles.enchantTooltip}>
+                                            {spec} {t('database.filters.spec')}
+                                            {specPassiveTooltip && (
+                                                <span className={styles.enchantTooltipText}>{specPassiveTooltip}</span>
+                                            )}
+                                        </span>
+                                    </span>
+                                </button>
                                 <span className={styles.skillTotal}>
                                     {Object.values(specSkillPoints).reduce((sum, pts) => sum + pts, 0)} /{' '}
                                     {MAX_SPEC_POINTS} {t('builder.skills.specPointsSpent')}
@@ -5380,7 +6074,15 @@ export default function BuildForm({
                                     <span className="text-danger fw-bold">{t('builder.skills.tooManySpecPoints')}</span>
                                 )}
                             </div>
-                            <div className={styles.skillsGrid}>
+                            <div
+                                id="spec-skills-body"
+                                className={`${styles.skillsCollapse}${
+                                    specSkillsOpen ? ` ${styles.skillsCollapseOpen}` : ''
+                                }`}
+                                inert={specSkillsOpen ? undefined : true}
+                            >
+                                <div className={styles.skillsCollapseInner}>
+                            <div className={`${styles.skillsGrid} ${styles.specSkillsGrid}`}>
                                 {specSkillList.map((skill) => {
                                     const maxPoints = skillLevelCount(skill);
                                     if (maxPoints === 0) return '';
@@ -5397,30 +6099,23 @@ export default function BuildForm({
                                     return (
                                         <div
                                             key={skill.scoreboardId}
+                                            data-drag-row=""
+                                            data-drag-container={specOrderContainer || ''}
+                                            data-drag-key={skill.scoreboardId}
                                             className={`${styles.skillRow} ${dragging ? styles.skillDragging : ''}${over ? ` ${styles.skillDragOver}` : ''}`}
-                                            onDragOver={(e) =>
-                                                specOrderContainer &&
-                                                skillDragOver(
-                                                    e,
-                                                    specOrderContainer,
-                                                    skill.scoreboardId,
-                                                    specSkillList,
-                                                    (s) => s.scoreboardId
-                                                )
-                                            }
-                                            onDragLeave={() => skillDragLeave(skill.scoreboardId)}
-                                            onDrop={(e) => {
-                                                e.preventDefault();
-                                                endSkillDrag();
-                                            }}
                                         >
                                             <span
                                                 className={styles.dragHandle}
-                                                draggable
-                                                onDragStart={(e) =>
-                                                    startSkillDrag(specOrderContainer, skill.scoreboardId, e)
+                                                onPointerDown={(e) =>
+                                                    specOrderContainer &&
+                                                    startSkillDrag(
+                                                        specOrderContainer,
+                                                        skill.scoreboardId,
+                                                        e,
+                                                        specSkillList,
+                                                        (s) => s.scoreboardId
+                                                    )
                                                 }
-                                                onDragEnd={endSkillDrag}
                                                 title={t('builder.skills.dragToReorder')}
                                             >
                                                 ⠿
@@ -5472,10 +6167,14 @@ export default function BuildForm({
                                     );
                                 })}
                             </div>
+                                </div>
+                            </div>
+                                </div>
+                            </CollapsibleSection>
                         </div>
                     </div>
                 </div>
-            )}
+            </CollapsibleSection>
             {czOpen && (
                 <div className="row justify-content-center pt-1 mb-1">
                     <div className="col-12">
@@ -5553,35 +6252,28 @@ export default function BuildForm({
                                             return (
                                                 <div
                                                     key={ability.name}
+                                                    data-drag-row=""
+                                                    data-drag-container={czOrderContainer || ''}
+                                                    data-drag-key={ability.name}
                                                     className={`${styles.czSkillRow}${
                                                         triggerTaken && !selected ? ` ${styles.czDisabled}` : ''
                                                     }${dragging ? ` ${styles.skillDragging}` : ''}${
                                                         over ? ` ${styles.skillDragOver}` : ''
                                                     }`}
                                                     title={tooltip}
-                                                    onDragOver={(e) =>
-                                                        czOrderContainer &&
-                                                        skillDragOver(
-                                                            e,
-                                                            czOrderContainer,
-                                                            ability.name,
-                                                            czSkillList,
-                                                            (a) => a.name
-                                                        )
-                                                    }
-                                                    onDragLeave={() => skillDragLeave(ability.name)}
-                                                    onDrop={(e) => {
-                                                        e.preventDefault();
-                                                        endSkillDrag();
-                                                    }}
                                                 >
                                                     <span
                                                         className={styles.dragHandle}
-                                                        draggable
-                                                        onDragStart={(e) =>
-                                                            startSkillDrag(czOrderContainer, ability.name, e)
+                                                        onPointerDown={(e) =>
+                                                            czOrderContainer &&
+                                                            startSkillDrag(
+                                                                czOrderContainer,
+                                                                ability.name,
+                                                                e,
+                                                                czSkillList,
+                                                                (a) => a.name
+                                                            )
                                                         }
-                                                        onDragEnd={endSkillDrag}
                                                         title={t('builder.skills.dragToReorder')}
                                                     >
                                                         ⠿
@@ -5615,10 +6307,10 @@ export default function BuildForm({
                     </div>
                 </div>
             )}
-            <div className="row justify-content-center mb-1">
-                <div className="col-4 col-md-3 col-lg-2 text-center">
-                    <button
-                        type="button"
+            <div className={styles.builderActionRow}>
+                <div className={styles.builderActionCol}>
+                    <Button
+                        variant="action"
                         className={styles.shareButton}
                         id="copyLinkForDiscord"
                         onClick={copyBuildDiscord}
@@ -5630,11 +6322,11 @@ export default function BuildForm({
                             : hasUnsavedEdits()
                               ? t('builder.buttons.copyNewLinkForDiscord')
                               : t('builder.buttons.copyLinkForDiscord')}
-                    </button>
+                    </Button>
                 </div>
-                <div className="col-4 col-md-3 col-lg-2 text-center">
-                    <button
-                        type="button"
+                <div className={styles.builderActionCol}>
+                    <Button
+                        variant="action"
                         className={styles.shareButton}
                         id="copyLink"
                         onClick={copyShareLink}
@@ -5646,11 +6338,11 @@ export default function BuildForm({
                             : hasUnsavedEdits()
                               ? t('builder.buttons.copyNewLink')
                               : t('builder.buttons.copyLink')}
-                    </button>
+                    </Button>
                 </div>
-                <div className="col-4 col-md-3 col-lg-2 text-center">
-                    <button
-                        type="button"
+                <div className={styles.builderActionCol}>
+                    <Button
+                        variant="action"
                         className={styles.shareButton}
                         id="saveBuild"
                         onClick={() => saveBuildToServer(false, replica)}
@@ -5668,12 +6360,12 @@ export default function BuildForm({
                             : hasUnsavedEdits()
                               ? t('builder.buttons.unsaved')
                               : t('builder.buttons.saved')}
-                    </button>
+                    </Button>
                 </div>
                 {activeBuildId && (
-                    <div className="col-4 col-md-3 col-lg-2 text-center">
-                        <button
-                            type="button"
+                    <div className={styles.builderActionCol}>
+                        <Button
+                            variant="action"
                             className={styles.shareButton}
                             id="copyToNewBuild"
                             onClick={copyToNewBuild}
@@ -5681,18 +6373,33 @@ export default function BuildForm({
                             title={t('builder.buttons.copyToNewBuildTitle')}
                         >
                             {t('builder.buttons.copyToNewBuild')}
-                        </button>
+                        </Button>
                     </div>
                 )}
-                <div className="col-4 col-md-3 col-lg-2 text-center">
-                    <input
-                        type="button"
+                {activeBuildId && (canManageRevisionsState || revisionHistoryPublicState) && (
+                    <div className={styles.builderActionCol}>
+                        <Button
+                            variant="action"
+                            className={styles.shareButton}
+                            id="buildRevisionHistory"
+                            onClick={() => setHistoryOpen(true)}
+                            disabled={saveState === 'saving'}
+                            title={t('builder.revisions.description')}
+                        >
+                            {t('builder.revisions.button')}
+                        </Button>
+                    </div>
+                )}
+                <div className={styles.builderActionCol}>
+                    <Button
+                        variant="reset"
                         className={styles.resetButton}
-                        value={resetConfirm ? t('common.confirm') : t('common.reset')}
                         onClick={handleResetClick}
                         aria-label={t('builder.buttons.resetBuild')}
                         title={t('builder.buttons.resetHint')}
-                    />
+                    >
+                        {resetConfirm ? t('common.confirm') : t('common.reset')}
+                    </Button>
                 </div>
             </div>
             <p className={styles.saveStatus} role="status">
@@ -5786,567 +6493,82 @@ export default function BuildForm({
                     )}
                 </div>
             )}
-            <div className={splitLayout ? styles.slotsStatsSplit : styles.slotsStats}>
-                {splitLayout && <aside className={styles.builderSlots}>{slotsSection}</aside>}
+            <div className={styles.slotsStats}>
                 <div className={styles.builderRest}>
-                    {!splitLayout && (
-                        <>
-                            {slotsSection}
-                            {itemTiles}
-                            {regionValue >= 3 && charmsSection}
-                            {regionValue >= 3 && Object.keys(charmTotals).length > 0 && charmStatsSection}
-                        </>
-                    )}
-                    <div className="row justify-content-center pt-1 mb-1 g-1">
-                        <TranslatableText
-                            identifier="builder.misc.statCards"
-                            className="text-center mb-1"
-                        ></TranslatableText>
-                        {STAT_CARD_KEYS.map((key) => {
-                            const visible = !hiddenStatCards.includes(key);
-                            return (
-                                <div className="col-auto" key={`${key}-${visible ? 'on' : 'off'}`}>
-                                    <CheckboxWithLabel
-                                        inputName={key}
-                                        name={
-                                            key === 'drhn'
-                                                ? `${t(STAT_CARD_LABELS[key])} ${t(STAT_CARD_LABELS[key] + '.sub')}`
-                                                : t(STAT_CARD_LABELS[key])
-                                        }
-                                        checked={visible}
-                                        onChange={() => toggleStatCardVisibility(key)}
-                                    />
-                                </div>
-                            );
-                        })}
-                    </div>
-                    {(skillCalcRow.length > 0 || specPassiveInfo) && (
-                        <div className="row justify-content-center pt-1 mb-1 g-1">
-                            <span className="text-center mb-1">
-                                <TranslatableText identifier="builder.skillCalcs.title"></TranslatableText>{' '}
-                                <span className={styles.experimentalBadge}>{t('items.changes.experimental')}</span>
-                            </span>
-                            {skillCalcRow.map(({ entry }) => {
-                                const enabled = enabledSkillCalcs.includes(entry.id);
-                                const level = skillCalcLevel(entry, skillPoints, specSkillPoints);
-                                const enhanced = Boolean(enhancements[entry.id]);
-                                const max = entry.stacks ? skillStackMax(entry, level, charmTotals) : 0;
-                                const resolved = resolveSkillCalcEntry(entry, level, enhanced, charmTotals);
-                                const simple = skillCalcTooltips.map.get(entry.id);
-                                const tooltip = skillCalcTooltipText(entry, resolved, {
-                                    level,
-                                    enhanced,
-                                    simple,
-                                });
-                                const stackValue =
-                                    skillStackInputs[entry.id] === undefined ? String(max) : skillStackInputs[entry.id];
-                                return (
-                                    <div className="col-auto" key={`${entry.id}-${enabled ? 'on' : 'off'}`}>
-                                        <span className={styles.enchantTooltip}>
-                                            <CheckboxWithLabel
-                                                inputName={`skillCalc-${entry.id}`}
-                                                name={entry.label}
-                                                checked={enabled}
-                                                onChange={() => toggleSkillCalc(entry.id)}
-                                            >
-                                                {enabled && entry.stacks && (
-                                                    <input
-                                                        type="number"
-                                                        className={styles.stackInput}
-                                                        name={entry.stacks.name}
-                                                        min={0}
-                                                        max={max}
-                                                        step={1}
-                                                        value={stackValue}
-                                                        onChange={(event) =>
-                                                            changeSkillStack(entry.id, max, event.target.value)
-                                                        }
-                                                        aria-label={entry.stacks.label}
-                                                        title={`${entry.stacks.label} (0–${max})`}
-                                                    />
-                                                )}
-                                            </CheckboxWithLabel>
-                                            <span className={`${styles.enchantTooltipText} ${styles.skillCalcTooltip}`}>
-                                                {tooltip}
-                                            </span>
-                                        </span>
-                                    </div>
-                                );
-                            })}
-                            {specPassiveChip}
-                        </div>
-                    )}
-                    <div
-                        className={
-                            splitLayout
-                                ? `${styles.statsGrid} row justify-content-center mb-1`
-                                : 'row justify-content-center mb-1'
-                        }
-                    >
-                        <div
-                            className={`${styles.builderStatCard} ${styles.builderStatCol} ${splitLayout ? styles.statCell : 'col-auto'} text-center mx-2 my-1 py-1`}
-                            draggable
-                            onDragStart={(e) => startStatCardDrag('misc', e)}
-                            onDragOver={(e) => statCardDragOver('misc', e)}
-                            onDragEnd={endStatCardDrag}
-                            style={statCardOrderStyle('misc')}
-                        >
-                            <StatCardTitle
-                                identifier="builder.statCategories.misc"
-                                hint="builder.statCategories.misc.hint"
-                            />
-                            <h6 className="text-center fw-bold">&nbsp;</h6>
-                            {miscStats.map((stat) =>
-                                itemsToDisplay[stat.type] !== undefined ? (
-                                    <div key={stat.type}>
-                                        <p
-                                            className={`${styles.statRow} mb-0 mt-1`}
-                                            title={statFullTitle(
-                                                stat.name,
-                                                stat.type,
-                                                itemsToDisplay[stat.type],
-                                                stat.percent
-                                            )}
-                                        >
-                                            <b>
-                                                <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
-                                            </b>
-                                            <span className={styles.monoValue}>
-                                                {itemsToDisplay[stat.type]}
-                                                {stat.percent ? '%' : ''}
-                                            </span>
-                                        </p>
-                                    </div>
-                                ) : (
-                                    ''
-                                )
-                            )}
-                        </div>
-                        <div
-                            className={`${styles.builderStatCard} ${styles.builderStatCol} ${splitLayout ? styles.statCell : 'col-auto'} text-center mx-2 my-1 py-2`}
-                            draggable
-                            onDragStart={(e) => startStatCardDrag('health', e)}
-                            onDragOver={(e) => statCardDragOver('health', e)}
-                            onDragEnd={endStatCardDrag}
-                            style={statCardOrderStyle('health')}
-                        >
-                            <StatCardTitle
-                                identifier="builder.statCategories.health"
-                                hint="builder.statCategories.health.hint"
-                            />
-                            <h6 className="text-center fw-bold">&nbsp;</h6>
-                            {healthStats.map((stat) => {
-                                // Life Drain only applies while the enchant is
-                                // equipped; hide its rows otherwise.
-                                const hideLifeDrain =
-                                    (stat.type === 'lifeDrainOnCrit' || stat.type === 'lifeDrainOnCritPercent') &&
-                                    !(Number(itemsToDisplay.lifeDrainOnCrit) > 0);
-                                return itemsToDisplay[stat.type] !== undefined && !hideLifeDrain ? (
-                                    <div key={stat.type}>
-                                        <p
-                                            className={`${styles.statRow} mb-0 mt-1`}
-                                            title={statFullTitle(
-                                                stat.name,
-                                                stat.type,
-                                                itemsToDisplay[stat.type],
-                                                stat.percent
-                                            )}
-                                        >
-                                            <b>
-                                                <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
-                                            </b>
-                                            <span className={styles.monoValue}>
-                                                {itemsToDisplay[stat.type]}
-                                                {stat.percent ? '%' : ''}
-                                            </span>
-                                        </p>
-                                    </div>
-                                ) : (
-                                    ''
-                                );
-                            })}
-                        </div>
-                        <div
-                            className={`${styles.builderStatCard} ${styles.builderStatCol} ${splitLayout ? styles.statCell : 'col-auto'} text-center mx-2 my-1 py-2`}
-                            draggable
-                            onDragStart={(e) => startStatCardDrag('dr', e)}
-                            onDragOver={(e) => statCardDragOver('dr', e)}
-                            onDragEnd={endStatCardDrag}
-                            style={statCardOrderStyle('dr')}
-                        >
-                            <StatCardTitle
-                                identifier="builder.statCategories.damageReduction"
-                                hint="builder.statCategories.damageReduction.hint"
-                            />
-                            <h6 className="text-center fw-bold">
-                                <TranslatableText identifier="builder.statCategories.damageReduction.sub"></TranslatableText>
-                            </h6>
-                            {DRStats.map((stat) =>
-                                itemsToDisplay[stat.type] !== undefined ? (
-                                    <div key={stat.type}>
-                                        <p
-                                            className={`${styles.statRow} mb-0 mt-1`}
-                                            title={statFullTitle(
-                                                stat.name,
-                                                stat.type,
-                                                itemsToDisplay[stat.type],
-                                                stat.percent
-                                            )}
-                                        >
-                                            <b>
-                                                <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
-                                            </b>
-                                            <span className={styles.monoValue}>
-                                                {itemsToDisplay[stat.type]}
-                                                {stat.percent ? '%' : ''}
-                                            </span>
-                                        </p>
-                                    </div>
-                                ) : (
-                                    ''
-                                )
-                            )}
-                        </div>
-                        <div
-                            className={`${styles.builderStatCard} ${styles.builderStatCol} ${splitLayout ? styles.statCell : 'col-auto'} text-center mx-2 my-1 py-2`}
-                            draggable
-                            onDragStart={(e) => startStatCardDrag('drhn', e)}
-                            onDragOver={(e) => statCardDragOver('drhn', e)}
-                            onDragEnd={endStatCardDrag}
-                            style={statCardOrderStyle('drhn')}
-                        >
-                            <StatCardTitle
-                                identifier="builder.statCategories.damageReductionHealthNormalized"
-                                hint="builder.statCategories.damageReductionHealthNormalized.hint"
-                            />
-                            <h6 className="text-center fw-bold">
-                                <TranslatableText identifier="builder.statCategories.damageReductionHealthNormalized.sub"></TranslatableText>
-                            </h6>
-                            {healthNormalizedDRStats.map((stat) =>
-                                itemsToDisplay[stat.type] !== undefined ? (
-                                    <div key={stat.type}>
-                                        <p
-                                            className={`${styles.statRow} mb-0 mt-1`}
-                                            title={statFullTitle(
-                                                stat.name,
-                                                stat.type,
-                                                itemsToDisplay[stat.type],
-                                                stat.percent
-                                            )}
-                                        >
-                                            <b>
-                                                <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
-                                            </b>
-                                            <span className={styles.monoValue}>
-                                                {itemsToDisplay[stat.type]}
-                                                {stat.percent ? '%' : ''}
-                                            </span>
-                                        </p>
-                                    </div>
-                                ) : (
-                                    ''
-                                )
-                            )}
-                        </div>
-                        <div
-                            className={`${styles.builderStatCard} ${styles.builderStatCol} ${splitLayout ? styles.statCell : 'col-auto'} text-center mx-2 my-1 py-2`}
-                            draggable
-                            onDragStart={(e) => startStatCardDrag('ehp', e)}
-                            onDragOver={(e) => statCardDragOver('ehp', e)}
-                            onDragEnd={endStatCardDrag}
-                            style={statCardOrderStyle('ehp')}
-                        >
-                            <StatCardTitle
-                                identifier="builder.statCategories.effectiveHealth"
-                                hint="builder.statCategories.effectiveHealth.hint"
-                            />
-                            <h6 className="text-center fw-bold">&nbsp;</h6>
-                            {(() => {
-                                const unstableEHPTypes = ['meleeEHP', 'projectileEHP', 'magicEHP', 'blastEHP'];
-                                let temp = EHPStats.map((stat) => {
-                                    let condition = itemsToDisplay.instability && unstableEHPTypes.includes(stat.type);
-                                    return itemsToDisplay[stat.type] !== undefined ? (
-                                        <div key={stat.type}>
-                                            <p
-                                                title={statFullTitle(
-                                                    stat.name,
-                                                    stat.type,
-                                                    itemsToDisplay[stat.type],
-                                                    stat.percent
-                                                )}
-                                                className={`${styles.statRow} mb-0 mt-1 ${condition ? styles.grayedout : ''}`}
-                                            >
-                                                <b>
-                                                    <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
-                                                </b>
-                                                <span className={styles.monoValue}>
-                                                    {itemsToDisplay[stat.type]}
-                                                    {stat.percent ? '%' : ''}
-                                                </span>
-                                            </p>
-                                        </div>
-                                    ) : (
-                                        ''
-                                    );
-                                });
-                                if (itemsToDisplay.instability) {
-                                    let avg = 0;
-                                    let avgFull = 0;
-                                    unstableEHPTypes.forEach((t) => {
-                                        avg += Number(itemsToDisplay[t]);
-                                        const raw = itemsToDisplay.fullValues && itemsToDisplay.fullValues[t];
-                                        avgFull += raw === undefined ? Number(itemsToDisplay[t]) : Number(raw);
-                                    });
-                                    avg /= 4;
-                                    avgFull /= 4;
-                                    temp.unshift(
-                                        <div key={'unstableEHP'}>
-                                            <p
-                                                className={`${styles.statRow} mb-0 mt-1`}
-                                                title={statFullTitle(
-                                                    'builder.stats.dr-ehp.unstable',
-                                                    'unstableEHP',
-                                                    avgFull,
-                                                    false
-                                                )}
-                                            >
-                                                <b>
-                                                    <TranslatableText
-                                                        identifier={'builder.stats.dr-ehp.unstable'}
-                                                    ></TranslatableText>
-                                                    :{' '}
-                                                </b>
-                                                <span className={styles.monoValue}>{avg.toFixed(2)}</span>
-                                            </p>
-                                        </div>
-                                    );
-                                }
-                                return temp;
-                            })()}
-                        </div>
-                        <div
-                            className={`${styles.builderStatCard} ${styles.builderStatCol} ${splitLayout ? styles.statCell : 'col-auto'} text-center mx-2 my-1 py-2`}
-                            draggable
-                            onDragStart={(e) => startStatCardDrag('ehpr', e)}
-                            onDragOver={(e) => statCardDragOver('ehpr', e)}
-                            onDragEnd={endStatCardDrag}
-                            style={statCardOrderStyle('ehpr')}
-                        >
-                            <StatCardTitle
-                                identifier="builder.statCategories.effectiveHealthRegen"
-                                hint="builder.statCategories.effectiveHealthRegen.hint"
-                            />
-                            <h6 className="text-center fw-bold">
-                                <TranslatableText identifier="builder.stats.health.regenPerSecond"></TranslatableText>:{' '}
-                                {itemsToDisplay.regenPerSec}
-                            </h6>
-                            {(() => {
-                                const unstableEHPRTypes = ['meleeEHPR', 'projectileEHPR', 'magicEHPR', 'blastEHPR'];
-                                let temp = EHPRStats.map((stat) => {
-                                    let condition = itemsToDisplay.instability && unstableEHPRTypes.includes(stat.type);
-                                    return itemsToDisplay[stat.type] !== undefined ? (
-                                        <div key={stat.type}>
-                                            <p
-                                                title={statFullTitle(
-                                                    stat.name,
-                                                    stat.type,
-                                                    itemsToDisplay[stat.type],
-                                                    stat.percent
-                                                )}
-                                                className={`${styles.statRow} mb-0 mt-1 ${condition ? styles.grayedout : ''}`}
-                                            >
-                                                <b>
-                                                    <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
-                                                </b>
-                                                <span className={styles.monoValue}>
-                                                    {itemsToDisplay[stat.type]}
-                                                    {stat.percent ? '%' : ''}
-                                                </span>
-                                            </p>
-                                        </div>
-                                    ) : (
-                                        ''
-                                    );
-                                });
-                                if (itemsToDisplay.instability) {
-                                    let avg = 0;
-                                    let avgFull = 0;
-                                    unstableEHPRTypes.forEach((t) => {
-                                        avg += Number(itemsToDisplay[t]);
-                                        const raw = itemsToDisplay.fullValues && itemsToDisplay.fullValues[t];
-                                        avgFull += raw === undefined ? Number(itemsToDisplay[t]) : Number(raw);
-                                    });
-                                    avg /= 4;
-                                    avgFull /= 4;
-                                    temp.unshift(
-                                        <div key={'unstableEHPR'}>
-                                            <p
-                                                className={`${styles.statRow} mb-0 mt-1`}
-                                                title={statFullTitle(
-                                                    'builder.stats.dr-ehp.unstable',
-                                                    'unstableEHPR',
-                                                    avgFull,
-                                                    false
-                                                )}
-                                            >
-                                                <b>
-                                                    <TranslatableText
-                                                        identifier={'builder.stats.dr-ehp.unstable'}
-                                                    ></TranslatableText>
-                                                    :{' '}
-                                                </b>
-                                                <span className={styles.monoValue}>{avg.toFixed(2)}</span>
-                                            </p>
-                                        </div>
-                                    );
-                                }
-                                return temp;
-                            })()}
-                        </div>
-                        <div
-                            className={`${styles.builderStatCard} ${styles.builderStatCol} ${splitLayout ? styles.statCell : 'col-auto'} text-center mx-2 my-1 py-2`}
-                            draggable
-                            onDragStart={(e) => startStatCardDrag('melee', e)}
-                            onDragOver={(e) => statCardDragOver('melee', e)}
-                            onDragEnd={endStatCardDrag}
-                            style={statCardOrderStyle('melee')}
-                        >
-                            <StatCardTitle
-                                identifier="builder.statCategories.melee"
-                                hint="builder.statCategories.melee.hint"
-                            />
-                            <h6 className="text-center fw-bold">&nbsp;</h6>
-                            {meleeStats.map((stat) => {
-                                if (
-                                    stat.type == 'classAttackDamagePercent' &&
-                                    itemsToDisplay.classAttackDamagePercent == 100
-                                )
-                                    return '';
-                                return itemsToDisplay[stat.type] !== undefined ? (
-                                    <div key={stat.type}>
-                                        <p
-                                            className={`${styles.statRow} mb-0 mt-1`}
-                                            title={statFullTitle(
-                                                stat.name,
-                                                stat.type,
-                                                itemsToDisplay[stat.type],
-                                                stat.percent
-                                            )}
-                                        >
-                                            <b>
-                                                <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
-                                            </b>
-                                            <span className={styles.monoValue}>
-                                                {itemsToDisplay[stat.type]}
-                                                {stat.percent ? '%' : ''}
-                                            </span>
-                                        </p>
-                                    </div>
-                                ) : (
-                                    ''
-                                );
-                            })}
-                        </div>
-                        <div
-                            className={`${styles.builderStatCard} ${styles.builderStatCol} ${splitLayout ? styles.statCell : 'col-auto'} text-center mx-2 my-1 py-2`}
-                            draggable
-                            onDragStart={(e) => startStatCardDrag('projectile', e)}
-                            onDragOver={(e) => statCardDragOver('projectile', e)}
-                            onDragEnd={endStatCardDrag}
-                            style={statCardOrderStyle('projectile')}
-                        >
-                            <StatCardTitle
-                                identifier="builder.statCategories.projectile"
-                                hint="builder.statCategories.projectile.hint"
-                            />
-                            <h6 className="text-center fw-bold">&nbsp;</h6>
-                            {projectileStats.map((stat) => {
-                                if (
-                                    stat.type == 'classProjectileDamagePercent' &&
-                                    itemsToDisplay.classProjectileDamagePercent == 100
-                                )
-                                    return '';
-                                return itemsToDisplay[stat.type] !== undefined ? (
-                                    <div key={stat.type}>
-                                        <p
-                                            className={`${styles.statRow} mb-0 mt-1`}
-                                            title={statFullTitle(
-                                                stat.name,
-                                                stat.type,
-                                                itemsToDisplay[stat.type],
-                                                stat.percent
-                                            )}
-                                        >
-                                            <b>
-                                                <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
-                                            </b>
-                                            <span className={styles.monoValue}>
-                                                {itemsToDisplay[stat.type]}
-                                                {stat.percent ? '%' : ''}
-                                            </span>
-                                        </p>
-                                    </div>
-                                ) : (
-                                    ''
-                                );
-                            })}
-                        </div>
-                        <div
-                            className={`${styles.builderStatCard} ${styles.builderStatCol} ${splitLayout ? styles.statCell : 'col-auto'} text-center mx-2 my-1 py-2`}
-                            draggable
-                            onDragStart={(e) => startStatCardDrag('magic', e)}
-                            onDragOver={(e) => statCardDragOver('magic', e)}
-                            onDragEnd={endStatCardDrag}
-                            style={statCardOrderStyle('magic')}
-                        >
-                            <StatCardTitle
-                                identifier="builder.statCategories.magic"
-                                hint="builder.statCategories.magic.hint"
-                            />
-                            <h6 className="text-center fw-bold">&nbsp;</h6>
-                            {magicStats.map((stat) => {
-                                if (
-                                    stat.type == 'classMagicDamagePercent' &&
-                                    itemsToDisplay.classMagicDamagePercent == 100
-                                )
-                                    return '';
-                                return itemsToDisplay[stat.type] !== undefined &&
-                                    (stat.type != 'potionDamage' || itemsToDisplay.spellPowerPercent == '100.00') && // only show potion damage if spell power is 100% (default)
-                                    (stat.type != 'spellDamage' || itemsToDisplay.potionDamage == '0.00') ? ( // only show spell damage if potion damage is 0
-                                    <div key={stat.type}>
-                                        <p
-                                            className={`${styles.statRow} mb-0 mt-1`}
-                                            title={statFullTitle(
-                                                stat.name,
-                                                stat.type,
-                                                itemsToDisplay[stat.type],
-                                                stat.percent
-                                            )}
-                                        >
-                                            <b>
-                                                <TranslatableText identifier={stat.name}></TranslatableText>:{' '}
-                                            </b>
-                                            <span className={styles.monoValue}>
-                                                {itemsToDisplay[stat.type]}
-                                                {stat.percent ? '%' : ''}
-                                            </span>
-                                        </p>
-                                    </div>
-                                ) : (
-                                    ''
-                                );
-                            })}
-                        </div>
-                    </div>
-                </div>
-            </div>
-            {splitLayout && (
-                <>
+                    {slotsSection}
+                    {itemTiles}
                     {regionValue >= 3 && charmsSection}
                     {regionValue >= 3 && Object.keys(charmTotals).length > 0 && charmStatsSection}
-                </>
-            )}
+                    <div className={`${styles.toggleRow} ${styles.statCardsToggleRow} row justify-content-center pt-1 mb-1 g-1`}>
+                        <button
+                            type="button"
+                            className={styles.statCardsToggleButton}
+                            onClick={() => setStatCardTogglesOpen((open) => !open)}
+                            aria-expanded={statCardTogglesOpen}
+                            aria-controls="stat-card-toggles"
+                        >
+                            <span
+                                className={`${styles.statCardsToggleChevron}${
+                                    statCardTogglesOpen ? ` ${styles.statCardsToggleChevronOpen}` : ''
+                                }`}
+                                aria-hidden="true"
+                            >
+                                &#9656;
+                            </span>
+                            <TranslatableText identifier="builder.misc.statCards" />
+                        </button>
+                        <div
+                            id="stat-card-toggles"
+                            className={`${styles.statCardsToggleBody}${
+                                statCardTogglesOpen ? ` ${styles.statCardsToggleBodyOpen}` : ''
+                            }`}
+                            inert={statCardTogglesOpen ? undefined : true}
+                        >
+                            <div className={styles.statCardsToggleInner}>
+                                {STAT_CARD_KEYS.map((key) => {
+                                    const visible = !hiddenStatCards.includes(key);
+                                    return (
+                                        <div
+                                            className={styles.statCardsToggleItem}
+                                            key={`${key}-${visible ? 'on' : 'off'}`}
+                                        >
+                                            <CheckboxWithLabel
+                                                inputName={key}
+                                                name={
+                                                    key === 'drhn'
+                                                        ? `${t(STAT_CARD_LABELS[key])} ${t(STAT_CARD_LABELS[key] + '.sub')}`
+                                                        : t(STAT_CARD_LABELS[key])
+                                                }
+                                                checked={visible}
+                                                onChange={() => toggleStatCardVisibility(key)}
+                                            />
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    </div>
+                    {renderStatCardsRow('', statCardsAnchorRef)}
+                </div>
+            </div>
             {tailSections}
+            {showFloatingStats && (
+                <div
+                    className={styles.builderStatDock}
+                    data-builder-stat-dock=""
+                    aria-hidden="true"
+                    onPointerDownCapture={(event) => event.stopPropagation()}
+                >
+                    <span className={styles.builderStatDockBadge}>
+                        {t('builder.statDock.experimental')}
+                    </span>
+                    <div className={styles.builderStatDockScroller}>
+                        <StatCardFloatingContext.Provider value={true}>
+                            {renderStatCardsRow(styles.builderStatDockRow)}
+                        </StatCardFloatingContext.Provider>
+                    </div>
+                </div>
+            )}
         </form>
     );
 }

@@ -3,6 +3,7 @@ import { getItemData, getRawItems } from '../../../_src/utils/itemsData';
 import { countDisplayItems } from '../../../_src/utils/itemList';
 import fs from 'fs';
 import path from 'path';
+import { publicCacheHeaders } from '../../../../lib/http-cache';
 
 let mapCache = null;
 let mapCacheKey = null;
@@ -52,17 +53,26 @@ export async function GET() {
         if (!itemSet.has(name)) orphansInMap.push(name);
     }
 
-    return NextResponse.json({
-        totals: {
-            items: countDisplayItems(itemData),
-            mapped: mappedNames.length,
-            missing: missingFromTexturePack.length,
-            mapOrphans: orphansInMap.length,
-            mappedPercent: itemNames.length ? mappedNames.length / itemNames.length : 0,
+    return NextResponse.json(
+        {
+            totals: {
+                items: countDisplayItems(itemData),
+                mapped: mappedNames.length,
+                missing: missingFromTexturePack.length,
+                mapOrphans: orphansInMap.length,
+                mappedPercent: itemNames.length ? mappedNames.length / itemNames.length : 0,
+            },
+            samples: {
+                missingFirst50: missingFromTexturePack.slice(0, 50),
+                orphansFirst50: orphansInMap.slice(0, 50),
+            },
         },
-        samples: {
-            missingFirst50: missingFromTexturePack.slice(0, 50),
-            orphansFirst50: orphansInMap.slice(0, 50),
-        },
-    });
+        {
+            // The spritesheet map only changes with a data update.
+            headers: publicCacheHeaders(
+                'public, max-age=300, stale-while-revalidate=3600',
+                'public, max-age=600, stale-while-revalidate=7200'
+            ),
+        }
+    );
 }

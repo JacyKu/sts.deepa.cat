@@ -6,7 +6,7 @@ import dbStyles from '../styles/Database.module.css';
 // footer).
 export default function DatabaseSkeleton() {
     return (
-        <div className={dbStyles.skeletonCards}>
+        <div className={dbStyles.skeletonCards} data-page-motion-skeleton="">
             {Array.from({ length: 9 }).map((_, i) => (
                 <div key={i} className={`${styles.skeleton} ${dbStyles.skeletonCard}`}>
                     <div className={dbStyles.skeletonCardTop}>

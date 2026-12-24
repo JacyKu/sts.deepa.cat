@@ -19,8 +19,8 @@
     width: 260px;
     box-sizing: border-box;
     margin: 4px 8px;
-    background: #110110;
-    border: 3px solid #2c0860;
+    background: var(--item-card-background, #110110);
+    border: 3px solid var(--item-card-border, #2c0860);
     border-radius: 0;
     box-shadow: var(--shadow-elevated);
     backdrop-filter: blur(10px);
@@ -42,7 +42,7 @@
 
 :global(html[data-theme='light']) .itemTile,
 :global(html[data-theme='glass-light']) .itemTile {
-    background: #6639622d;
+    background: var(--item-card-background, #6639622d);
 }
 
 .noSituationals {
@@ -136,10 +136,15 @@
     padding: 0 !important;
 }
 
-/* Equipped charm card: the x button overlays the tile's top-right corner. */
+/* Equipped charm card: the x button sits just outside the tile's top-right corner. */
 .charmCardWrap {
     position: relative;
     display: inline-block;
+    touch-action: pan-y;
+}
+
+.builderStatCard {
+    touch-action: pan-y;
 }
 
 /* The charm being dragged reorders the equipped list. */
@@ -149,8 +154,8 @@
 
 .charmRemoveButton {
     position: absolute;
-    top: 10px;
-    left: 14px;
+    top: -3px;
+    right: -3px;
     width: 24px;
     height: 24px;
     display: flex;
@@ -378,23 +383,6 @@
     margin: 6px 0 10px;
 }
 
-.historyLinkRow {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin: -4px 0 8px;
-}
-
-.historyLink {
-    font-size: 13px;
-    color: var(--accent-line, var(--accent, #4a78fc));
-    text-decoration: none;
-}
-
-.historyLink:hover {
-    text-decoration: underline;
-}
-
 .enchants {
     display: flex;
     flex-direction: column;
@@ -524,8 +512,7 @@
    so the default colouring stays readable whichever theme is active. */
 .name,
 .gameText,
-.enchants,
-.checkboxWithLabel {
+.enchants {
     filter: var(--game-text-filter, none);
 }
 
@@ -598,6 +585,21 @@
 
 .enchantTooltip:hover .enchantTooltipText {
     opacity: 1;
+}
+
+/* Quick settings rows are full-width: anchor their tooltip to the row and
+   stretch it to the panel content width so it cannot clip at the window edge. */
+[data-quick-settings] .enchantTooltip {
+    position: static;
+}
+
+[data-quick-settings] .enchantTooltipText {
+    left: 8px;
+    right: 8px;
+    transform: none;
+    width: auto;
+    max-width: none;
+    text-align: left;
 }
 
 .skillCalcTooltip {
@@ -1104,24 +1106,36 @@
     }
 }
 
-.shareButton {
-    margin-block: 0.5vh;
-    margin-inline: 0.25vw;
-    padding: 0.5vh;
-    width: 100%;
-    animation: background-pan 5s linear infinite;
-    background: linear-gradient(to right, #3d3286, #2f4187, #3d3286);
-    background-size: 200%;
-    border: 2px solid rgba(61, 50, 134, 0.95);
-    backdrop-filter: blur(10px);
-    transition:
-        filter 150ms ease,
-        transform 75ms ease;
-    color: var(--text-on-accent);
+.builderActionRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 16px;
+    margin-bottom: 0.25rem;
 }
 
-.shareButton:hover {
-    filter: brightness(125%);
+.builderActionCol {
+    display: flex;
+    justify-content: center;
+    width: min(210px, 100%);
+    max-width: 100%;
+}
+
+@media (max-width: 768px) {
+    .builderActionRow {
+        gap: 6px;
+    }
+
+    .builderActionCol {
+        width: calc(33.333% - 4px);
+    }
+}
+
+.shareButton {
+    margin-block: 0.5vh;
+    width: min(210px, 100%);
 }
 
 .shareButton:active {
@@ -1130,36 +1144,17 @@
 
 .resetButton {
     margin-block: 0.5vh;
-    margin-inline: 0.25vw;
-    padding: 0.5vh;
-    width: 100%;
-    animation: background-pan 5s linear infinite;
-    background: linear-gradient(to right, #8c0b25, #a82a2a, #8c0b25);
-    background-size: 200%;
-    border: 2px solid rgba(140, 11, 37, 0.95);
-    backdrop-filter: blur(10px);
-    transition:
-        filter 150ms ease,
-        transform 75ms ease;
-    color: var(--text-on-accent);
+    width: min(210px, 100%);
 }
 
-/* The builder's "Detect" button: the copy/save buttons' blue (.shareButton),
-   with the same box as the infusion toggles beside it (42px tall, 8px/12px
-   padding) so the row lines up. Its spacing comes from the wrapper's ms-3,
-   exactly like the other controls in the group. */
+.resetButton:active {
+    transform: translateY(1px);
+}
+
+/* The builder's "Detect" button shares the UI-kit action styling and keeps
+   the same 42px box as the infusion toggles beside it. */
 .detectButton {
     height: 42px;
-    padding: 8px 12px;
-    animation: background-pan 5s linear infinite;
-    background: linear-gradient(to right, #3d3286, #2f4187, #3d3286);
-    background-size: 200%;
-    border: 2px solid rgba(61, 50, 134, 0.95);
-    backdrop-filter: blur(10px);
-    transition:
-        filter 150ms ease,
-        transform 75ms ease;
-    color: var(--text-on-accent);
 }
 
 .publiciseRow {
@@ -1249,43 +1244,157 @@
     color: var(--text-1);
 }
 
+.collapseSection {
+    display: grid;
+    grid-template-rows: 0fr;
+    width: 100%;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        grid-template-rows 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 200ms ease,
+        margin-top 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        margin-bottom 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.skillsSelectionCollapse.collapseSectionOpen {
+    margin-bottom: 18px;
+}
+
+.specSkillsCollapse.collapseSectionOpen {
+    margin-top: 16px;
+}
+
+.collapseSectionOpen {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.collapseSectionInner {
+    min-height: 0;
+    overflow: hidden;
+}
+
+.collapseSectionOpen .collapseSectionInner {
+    overflow: visible;
+}
+
 .skillsSection {
-    border: 2px solid var(--glass-border);
-    background: var(--glass-1);
-    padding: 8px;
-    backdrop-filter: blur(10px);
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    backdrop-filter: none;
+}
+
+.skillsBlock {
+    position: relative;
+    min-width: 0;
+}
+
+.skillsBlock:hover,
+.skillsBlock:focus-within {
+    z-index: 5;
 }
 
 .skillsHeader {
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 12px;
+    justify-content: flex-start;
+    gap: 8px 10px;
     flex-wrap: wrap;
-    margin-bottom: 6px;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid color-mix(in srgb, var(--accent, #9c59d1) 25%, var(--glass-border));
+}
+
+.skillsHeadingButton {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.skillsHeadingButton:hover .skillsTitle {
+    color: var(--accent, #9c59d1);
+}
+
+.skillsToggleChevron {
+    display: inline-block;
+    font-size: 14px;
+    line-height: 1;
+    color: var(--text-2);
+    transition: transform 180ms ease;
+}
+
+.skillsToggleChevronOpen {
+    transform: rotate(90deg);
+}
+
+.skillsCollapse {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 160ms ease;
+}
+
+.skillsCollapseOpen {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.skillsCollapseInner {
+    min-height: 0;
+    overflow: hidden;
+}
+
+.skillsCollapseOpen .skillsCollapseInner {
+    overflow: visible;
+}
+
+.skillsBlock[data-open='false'] .skillsHeader {
+    margin-bottom: 0;
 }
 
 .skillsTitle {
-    font-weight: bold;
-    font-size: 18px;
+    font-weight: 700;
+    font-size: 17px;
+    color: var(--text-1);
 }
 
 .skillTotal {
     color: var(--text-2);
-    font-size: 13px;
+    font-size: 12px;
+    white-space: nowrap;
 }
 
 .skillActionButton {
-    padding: 4px 12px;
+    margin-left: auto;
+    padding: 5px 11px;
     border: 2px solid var(--control-border);
     border-radius: 0;
     background: var(--glass-1);
     color: var(--text-1);
-    font-size: 13px;
+    font-size: 12px;
+    font-weight: 600;
     cursor: pointer;
     transition:
         border-color 150ms ease,
-        background-color 150ms ease;
+        background-color 150ms ease,
+        color 150ms ease;
 }
 
 .skillActionButton:hover {
@@ -1295,24 +1404,40 @@
 }
 
 .skillsGrid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    justify-content: center;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+/* Spec skills stay on a single row (three per class spec). */
+.specSkillsGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .skillRow {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 6px 10px;
+    gap: 10px;
+    min-width: 0;
+    padding: 8px 10px;
     border: 2px solid var(--glass-border);
-    background: var(--glass-2);
+    background: color-mix(in srgb, var(--glass-2) 72%, transparent);
     cursor: help;
+    transition:
+        border-color 150ms ease,
+        background-color 150ms ease,
+        box-shadow 150ms ease;
 }
 
 .skillIcon {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    box-sizing: border-box;
+    border: 0;
+    background: transparent;
     image-rendering: pixelated;
+    object-fit: contain;
     flex-shrink: 0;
 }
 
@@ -1328,11 +1453,14 @@
 
 .skillRow:hover {
     border-color: var(--accent-line, var(--control-border-hover));
+    background: var(--glass-2);
 }
 
 .dragHandle {
     cursor: grab;
+    touch-action: none;
     user-select: none;
+    touch-action: none;
     color: var(--text-2);
     font-size: 14px;
     line-height: 1;
@@ -1377,35 +1505,70 @@
 }
 
 .skillName {
-    font-weight: bold;
+    flex: 1 1 auto;
+    min-width: 0;
+    font-weight: 600;
     font-size: 14px;
+    line-height: 1.25;
+    color: var(--text-1);
 }
 
 .skillPoints {
     color: var(--text-2);
-    font-size: 13px;
+    font-size: 12px;
+    font-weight: 700;
     min-width: 34px;
     text-align: right;
     font-family: monospace;
+    white-space: nowrap;
 }
 
 .skillChecks {
     display: flex;
+    flex-shrink: 0;
     gap: 4px;
 }
 
 .skillChecks input {
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
     margin: 0;
     cursor: pointer;
+    transition:
+        background-color 120ms ease,
+        border-color 120ms ease,
+        transform 120ms ease;
+}
+
+.skillChecks input:hover:not(:disabled) {
+    border-color: var(--accent-line, var(--accent, #9c59d1));
+    transform: scale(1.08);
+}
+
+.skillChecks input[type='checkbox']:checked {
+    background-color: var(--accent, #9c59d1);
+    border-color: var(--accent, #9c59d1);
 }
 
 .skillEnhance {
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
     margin: 0;
     cursor: pointer;
+    transition:
+        background-color 120ms ease,
+        border-color 120ms ease,
+        transform 120ms ease;
+}
+
+.skillEnhance:hover:not(:disabled) {
+    border-color: #7ee787;
+    transform: scale(1.08);
+}
+
+.skillEnhance[type='checkbox']:checked {
+    background-color: #7ee787;
+    border-color: #7ee787;
 }
 
 .skillEnhance:disabled {
@@ -1558,21 +1721,11 @@
 }
 
 .importButton {
-    padding: 8px 20px;
-    border: 2px solid var(--control-border);
-    border-radius: 0;
-    background: var(--glass-1);
-    color: var(--text-1);
-    font-weight: bold;
-    cursor: pointer;
-    transition:
-        border-color 150ms ease,
-        background-color 150ms ease;
+    flex-shrink: 0;
+    font-weight: 600;
 }
 
-.importButton:hover {
-    border-color: var(--accent-line, var(--control-border-hover));
-    background: var(--glass-2);
+.importButton:hover:not(:disabled) {
     color: var(--accent, #9c59d1);
 }
 
@@ -1581,39 +1734,6 @@
     font-size: 13px;
     text-align: center;
     margin-top: 4px;
-}
-
-/* Build list ("shopping list"): small + / check button on each item tile. */
-.listAddButton {
-    position: absolute;
-    top: 6px;
-    left: 6px;
-    width: 24px;
-    height: 24px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--glass-2);
-    border: 1px solid var(--control-border);
-    color: var(--text-2);
-    font-size: 14px;
-    line-height: 1;
-    cursor: pointer;
-    z-index: 3;
-    transition:
-        border-color 150ms ease,
-        background-color 150ms ease;
-}
-
-.listAddButton:hover {
-    border-color: var(--control-border-hover);
-    color: var(--text-1);
-}
-
-.listAddButtonOn {
-    background: #2c0860;
-    border-color: #7a4fd0;
-    color: #fff;
 }
 
 /* Item favourites: heart button on item tiles, styled like the database
@@ -1998,10 +2118,15 @@ div.charmTotals {
     background: var(--glass-1);
     border: 2px solid var(--glass-border);
     padding: 20px;
-    box-shadow: var(--shadow-elevated);
+    box-shadow: none;
     display: flex;
     flex-direction: column;
     gap: 12px;
+}
+
+.modalPanel,
+.modalPanel * {
+    box-shadow: none !important;
 }
 
 .modalHeader {
@@ -2060,8 +2185,15 @@ div.builderStatCard {
     font-size: 14px;
 }
 
-.builderStatCard h5 {
+.builderStatCard h5,
+.builderStatCard h6 {
+    width: fit-content;
+    max-width: 100%;
+    margin-left: auto;
+    margin-right: auto;
     font-size: 14px;
+    /* Keep headings centred as a block but left-align lines when they wrap. */
+    text-align: left !important;
 }
 
 .delveToggle {
@@ -2080,23 +2212,6 @@ div.builderStatCard {
 }
 
 .delveToggle input {
-    margin: 0;
-    cursor: pointer;
-    accent-color: #4a78fc;
-}
-
-/* Toggle before the potion picker title (turns the preview on/off). */
-.potionEnable {
-    display: inline-flex;
-    align-items: center;
-    margin-right: 8px;
-    vertical-align: middle;
-    cursor: pointer;
-}
-
-.potionEnable input {
-    width: 16px;
-    height: 16px;
     margin: 0;
     cursor: pointer;
     accent-color: #4a78fc;
@@ -2126,6 +2241,20 @@ div.builderStatCard {
     font-size: 0.8rem;
     text-align: center;
     opacity: 0.85;
+}
+
+.potionsDropdownContent {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+.multipliersDropdownContent {
+    width: 100%;
+}
+
+.statCardsToggleBodyOpen .multipliersDropdownInner {
+    overflow: visible;
 }
 
 /* The stacks/seconds box that lives inside the Scorch, Stamina, Tempo,
@@ -2191,6 +2320,9 @@ div.builderStatCard {
     justify-content: space-between;
     align-items: baseline;
     gap: 8px;
+    /* Stat cards inherit text-center from Bootstrap; wrapped labels should
+       stay left-aligned under their first line. */
+    text-align: left;
 }
 
 .builderStatCard p b {
@@ -2394,29 +2526,8 @@ div.builderStatCard {
     margin: 0;
 }
 
-.resetButton:hover {
-    filter: brightness(125%);
-}
-
-.resetButton:active {
-    transform: translateY(1px);
-}
-
-.detectButton:hover {
-    filter: brightness(125%);
-}
-
 .detectButton:active {
     transform: translateY(1px);
-}
-
-@keyframes background-pan {
-    from {
-        background-position: 0% center;
-    }
-    to {
-        background-position: -200% center;
-    }
 }
 
 /* Phone: two-column stat cards so the builder needs less scrolling. */
@@ -2459,8 +2570,10 @@ div.builderStatCard {
    both directions. That gap is also what separates the toggles from the inputs
    above them once they wrap, and it only sits *between* items - no leading
    margin, so a wrapped row lines up with the controls above it. */
-.builderControls {
-    gap: 16px;
+.builderTopRow > .builderControls {
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: 12px;
 }
 
 /* The same rhythm between the infusion/revelation toggles themselves. */
@@ -2481,12 +2594,35 @@ div.builderStatCard {
     display: block;
 }
 
-/* Experimental "New Layout": the equipment slot inputs go in a column on
-   the left (rows of two), with the item tiles / charms / stats on the
-   right. Only applies on desktop; below 992px (and with the setting off)
-   the builder keeps the standard single-column layout. */
+.toggleRow {
+    width: 100%;
+    max-width: 1120px;
+    margin: 10px auto 14px !important;
+    padding-top: 0 !important;
+    border-top: 0;
+    row-gap: 6px;
+}
+
+.potionsToggleRow {
+    margin-top: 4px !important;
+}
+
+.toggleRow > :first-child {
+    display: block;
+    width: 100%;
+    margin-bottom: 2px !important;
+    padding-bottom: 6px;
+    border-bottom: 2px solid color-mix(in srgb, var(--accent, #9c59d1) 25%, var(--glass-border));
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-1);
+    letter-spacing: 0.01em;
+    text-align: left !important;
+}
+
 .slotsStats {
     display: block;
+    margin-top: 14px;
 }
 
 .builderRest {
@@ -2494,58 +2630,119 @@ div.builderStatCard {
     min-width: 0;
 }
 
-.slotsStatsSplit {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 1rem;
-    max-width: 1440px;
-    margin: 0 auto;
-    align-items: start;
-}
-
-/* The stat cards get the same treatment as the slot inputs in the New
-   Layout: two per row, top to bottom. */
-.statsGrid {
-    display: grid !important;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.25rem 0.75rem;
-    align-items: start;
-}
-
-.statsGrid > .statCell {
-    margin-left: 0 !important;
-    margin-right: 0 !important;
-}
-
-.builderSlots {
-    position: sticky;
-    top: 0.75rem;
-}
-
-/* The slot inputs always stack two per row inside the left column: an
-   explicit 2-column grid, with the cells free of bootstrap's col-* rules. */
-.builderSlots .equipSlots {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.75rem;
-    margin-left: 0;
-    margin-right: 0;
-}
-
-.builderSlots .slotCell {
-    min-width: 0;
-}
-
-/* Center the equipped item tile below its slot dropdown. */
-.builderSlots .slotCell .builderCol {
+.statCardsToggleButton {
     display: flex;
-    justify-content: center;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    width: 100%;
+    margin: 0 0 4px;
+    padding: 4px 10px;
+    border: 0;
+    background: transparent;
+    color: var(--text-1);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    text-align: left !important;
+    cursor: pointer;
+    transition: color 150ms ease;
 }
 
-@media (max-width: 991.98px) {
-    .slotsStatsSplit {
-        display: block;
-    }
+.statCardsToggleButton:hover {
+    color: var(--accent, #9c59d1);
+}
+
+.statCardsToggleChevron {
+    display: inline-block;
+    font-size: 16px;
+    line-height: 1;
+    color: var(--text-2);
+    transition: transform 180ms ease;
+}
+
+.statCardsToggleChevronOpen {
+    transform: rotate(90deg);
+}
+
+.statCardsToggleBody {
+    display: grid;
+    grid-template-rows: 0fr;
+    width: 100%;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 160ms ease;
+}
+
+.statCardsToggleBodyOpen {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.statCardsToggleInner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.statCardsToggleItem {
+    flex: 0 0 auto;
+    max-width: 100%;
+}
+
+.statCardsToggleBodyOpen .potionsDropdownInner {
+    overflow: visible;
+}
+
+.statCardsToggleBodyOpen .statTogglesDropdownInner {
+    overflow: visible;
+}
+
+.statTogglesDropdownInner {
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+}
+
+.statTogglesOptions {
+    width: 100%;
+    margin: 0;
+}
+
+.classCalcGroup {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding-top: 8px;
+    border-top: 1px solid var(--glass-border);
+}
+
+.classCalcTitle {
+    width: 100%;
+    margin-bottom: 4px;
+    padding-bottom: 4px;
+    border-bottom: 2px solid color-mix(in srgb, var(--accent, #9c59d1) 25%, var(--glass-border));
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-1);
+    text-align: left;
+}
+
+.classCalcRow {
+    width: 100%;
+    margin: 0;
+    justify-content: center;
+    row-gap: 6px;
 }
 
 /* Mid screens: the top-row cluster (region/class/spec + toggles) gets a
@@ -2663,6 +2860,12 @@ div.builderStatCard {
     .skillRow,
     .czSkillRow {
         flex: 1 1 100%;
+    }
+
+    /* Keep the point checkboxes (and the enhancement box beside them) aligned
+       to the right edge of the full-width mobile rows. */
+    .skillChecks {
+        margin-left: auto;
     }
 }
 
@@ -2802,33 +3005,19 @@ div.builderStatCard {
 .setsOpenButton {
     margin-top: 6px;
     width: 100%;
-    border: 2px solid var(--glass-border);
-    border-radius: 0;
-    background: var(--glass-1);
-    color: var(--text-1);
-    font-size: 13px;
-    padding: 6px 12px;
-    cursor: pointer;
-    transition:
-        border-color 150ms ease,
-        background-color 150ms ease;
-}
-
-.setsOpenButton:hover {
-    border-color: var(--accent-line, var(--control-border-hover));
-    background: var(--glass-2);
 }
 
 .setsModalBackdrop {
     position: fixed;
     inset: 0;
     z-index: 300;
-    background: rgba(0, 0, 0, 0.6);
+    background: rgba(0, 0, 0, 0.55);
     /* Frost the page behind the dialog (matches the footer/invite modal). */
+    -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
     display: flex;
     overflow-y: auto;
-    padding: 16px;
+    padding: 20px;
 }
 
 /* The dialog mirrors the app's cards (database/custom-item): solid card
@@ -2836,19 +3025,16 @@ div.builderStatCard {
    the title and a close button. */
 .setsModalDialog {
     margin: auto;
-    width: min(1050px, 100%);
-    background: #111111;
+    width: min(1120px, 100%);
+    background: var(--glass-menu);
     border: 2px solid var(--glass-border);
-    box-shadow: var(--shadow-elevated);
-    padding: 18px;
+    box-shadow: none;
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    padding: 24px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
-}
-
-:global(html[data-theme='light']) .setsModalDialog,
-:global(html[data-theme='glass-light']) .setsModalDialog {
-    background: #ffffff;
+    gap: 20px;
 }
 
 .setsModalHead {
@@ -2856,17 +3042,10 @@ div.builderStatCard {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid var(--glass-border);
-}
-
-/* Divider, not a surface: square ends under Round corners. */
-:global(html[data-round='true']) .setsModalHead {
-    border-radius: 0 !important;
 }
 
 .setsModalTitle {
-    font-size: 17px;
+    font-size: 1.5rem;
     font-weight: 600;
     color: var(--text-1);
 }
@@ -2875,11 +3054,11 @@ div.builderStatCard {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 30px;
-    height: 30px;
+    width: 34px;
+    height: 34px;
     padding: 0;
-    border: 2px solid var(--glass-border);
-    background: var(--glass-2);
+    border: 2px solid var(--control-border);
+    background: var(--glass-1);
     color: var(--text-2);
     font-size: 15px;
     line-height: 1;
@@ -2892,7 +3071,7 @@ div.builderStatCard {
 
 .setsModalClose:hover {
     border-color: var(--accent-line, var(--control-border-hover));
-    background: var(--glass-1);
+    background: var(--glass-2);
     color: var(--text-1);
 }
 
@@ -2921,41 +3100,78 @@ div.builderStatCard {
 .setsPanel {
     width: min(1050px, 100%);
     margin: 4px auto 10px;
-    padding: 10px 12px;
+    padding: 16px;
     border: 2px solid var(--glass-border);
     background: var(--glass-1);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
 }
 
 .setsHint {
     margin: 0;
     color: var(--text-2);
     font-size: 13px;
+    line-height: 1.5;
     text-align: center;
 }
 
 .setsColumns {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 16px;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
     align-items: start;
 }
 
 .setsGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
     min-width: 0;
 }
 
+/* Builder skill sets: the copy-from-builds section gets the full top row,
+   with saved skill and infusion sets side by side underneath. */
+.savedSetsColumns > .setsGroup:first-child {
+    grid-column: 1 / -1;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--glass-border);
+}
+
+.savedSetsColumns > .setsGroup:nth-child(3) {
+    padding-left: 24px;
+    border-left: 1px solid var(--glass-border);
+}
+
+/* Column dividers, not surfaces: square ends under Round corners. */
+:global(html[data-round='true']) :is(.savedSetsColumns, .statSetsColumns) > .setsGroup {
+    border-radius: 0 !important;
+}
+
+.savedSetsColumns > .setsGroupWide {
+    grid-column: 1 / -1;
+}
+
+/* Stat sets dialog: item copy and saved sets columns. */
+.statSetsColumns > .setsGroup + .setsGroup {
+    padding-left: 24px;
+    border-left: 1px solid var(--glass-border);
+}
+
 .setsGroupTitle {
-    margin: 0 0 6px;
+    margin: 0 0 2px;
     font-size: 13px;
     font-weight: 700;
     color: var(--text-1);
-    letter-spacing: 0.02em;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
 }
 
 .setsEmpty {
     margin: 2px 0;
+    padding: 4px 0;
     color: var(--text-2);
-    font-size: 12px;
+    font-size: 14px;
+    line-height: 1.5;
     font-style: italic;
 }
 
@@ -2964,18 +3180,19 @@ div.builderStatCard {
    the public database picker). */
 .setsSourceSwitch {
     display: flex;
-    gap: 4px;
-    margin-bottom: 6px;
+    gap: 8px;
+    margin-bottom: 2px;
 }
 
 .setsSourceBtn {
     flex: 1;
-    padding: 3px 8px;
-    border: 2px solid var(--control-border);
+    min-height: 38px;
+    padding: 6px 10px;
+    border: 2px solid var(--glass-border);
     border-radius: 0;
     background: var(--glass-1);
     color: var(--text-2);
-    font-size: 12px;
+    font-size: 13px;
     cursor: pointer;
     transition:
         border-color 150ms ease,
@@ -2989,23 +3206,24 @@ div.builderStatCard {
 }
 
 .setsSourceBtnActive {
-    border-color: var(--accent-line, var(--control-border-hover));
-    background: var(--surface-2);
+    border-color: var(--accent-line, var(--accent, #9c59d1));
+    background: var(--glass-2);
     color: var(--text-1);
     font-weight: 700;
 }
 
-/* The logged-out hint takes the width of the two hidden set columns. */
+/* The logged-out hint takes the full width under the copy-from-builds list. */
 .setsGroupWide {
-    grid-column: span 2;
+    grid-column: 1 / -1;
 }
 
 /* Fixed-height scroll area for the "copy from your builds" list: filtering
    it must not resize the dialog (which would re-center it and make the modal
    jump while searching). */
 .setsBuildList {
-    height: 220px;
+    height: 250px;
     overflow-y: auto;
+    padding-right: 4px;
 }
 
 .setsBuildList .setsList {
@@ -3016,27 +3234,37 @@ div.builderStatCard {
 .setsList {
     list-style: none;
     margin: 0;
-    padding: 0;
-    max-height: 220px;
+    padding: 0 4px 0 0;
+    max-height: 280px;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 8px;
 }
 
 .setsRow {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    padding: 5px 6px;
-    background: var(--surface-2);
+    gap: 14px;
+    padding: 10px 12px;
+    background: var(--glass-2);
     border: 1px solid var(--glass-border);
+    border-radius: var(--round-radius, 0);
+    transition:
+        border-color 150ms ease,
+        background-color 150ms ease;
+}
+
+.setsRow:hover {
+    border-color: var(--control-border-hover);
+    background: var(--glass-1);
 }
 
 .setsRowName {
     min-width: 0;
-    font-size: 12px;
+    font-size: 14px;
+    font-weight: 500;
     color: var(--text-1);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -3045,25 +3273,29 @@ div.builderStatCard {
 
 .setsMeta {
     display: block;
+    margin-top: 3px;
     color: var(--text-2);
-    font-size: 11px;
+    font-size: 12px;
+    font-weight: 400;
 }
 
 .setsRowActions {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 4px;
+    gap: 6px;
     flex-shrink: 0;
 }
 
 .setsBtn {
-    padding: 3px 10px;
+    min-height: 34px;
+    padding: 6px 12px;
     border: 2px solid var(--control-border);
     border-radius: 0;
     background: var(--glass-1);
     color: var(--text-1);
-    font-size: 12px;
+    font-size: 13px;
+    font-weight: 600;
     cursor: pointer;
     flex-shrink: 0;
     transition:
@@ -3072,7 +3304,7 @@ div.builderStatCard {
 }
 
 .setsBtn:hover:not(:disabled) {
-    border-color: var(--accent-line, var(--control-border-hover));
+    border-color: var(--accent-line, var(--accent, #9c59d1));
     background: var(--glass-2);
 }
 
@@ -3081,29 +3313,49 @@ div.builderStatCard {
     opacity: 0.6;
 }
 
+.setsBtnDanger {
+    border-color: color-mix(in srgb, var(--negative, #ce2d27) 65%, var(--control-border));
+    color: var(--negative, #ce2d27);
+}
+
 .setsBtnDanger:hover:not(:disabled) {
-    border-color: #e0526b;
+    border-color: var(--negative, #ce2d27);
+    background: color-mix(in srgb, var(--negative, #ce2d27) 16%, transparent);
 }
 
 .setsSaveRow {
     display: flex;
-    gap: 6px;
-    margin-bottom: 6px;
+    align-items: center;
+    gap: 10px;
+}
+
+.setsSaveRow .setsBtn {
+    min-height: 42px;
+    padding: 0 16px;
 }
 
 .setsInput {
     flex: 1;
     min-width: 0;
-    background: var(--glass-2);
-    border: 1px solid var(--control-border);
+    height: 42px;
+    background: var(--glass-1);
+    border: 2px solid var(--glass-border);
     color: var(--text-1);
-    padding: 5px 8px;
+    padding: 0 12px;
     border-radius: 0;
-    font-size: 12px;
+    font-size: 14px;
+    box-sizing: border-box;
+    transition:
+        border-color 150ms ease,
+        background-color 150ms ease;
+}
+
+.setsInput:hover {
+    border-color: var(--control-border-hover);
 }
 
 .setsInput:focus {
-    border-color: var(--control-border-focus);
+    border-color: var(--accent-line, var(--control-border-focus));
     outline: none;
 }
 
@@ -3127,10 +3379,24 @@ div.builderStatCard {
 @media (max-width: 992px) {
     .setsColumns {
         grid-template-columns: 1fr;
-        gap: 12px;
+        gap: 16px;
     }
 
-    .setsGroupWide {
+    .savedSetsColumns > .setsGroup:first-child {
+        grid-column: auto;
+        padding-bottom: 0;
+        border-bottom: 0;
+    }
+
+    .savedSetsColumns > .setsGroup:nth-child(n + 2),
+    .statSetsColumns > .setsGroup + .setsGroup {
+        padding-top: 16px;
+        padding-left: 0;
+        border-top: 1px solid var(--glass-border);
+        border-left: 0;
+    }
+
+    .savedSetsColumns > .setsGroupWide {
         grid-column: auto;
     }
 }
@@ -3172,4 +3438,126 @@ div.builderStatCard {
     color: var(--text-1);
     font-size: 14px;
     cursor: default;
+}
+
+@media (max-width: 700px) {
+    .skillsGrid,
+    .specSkillsGrid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Experimental floating stat cards: shown over the builder content at the
+   bottom of the window once the normal cards scroll above the sticky top bar. */
+.builderStatDock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 45;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    width: 100%;
+    pointer-events: none;
+    animation: builderStatDockIn 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.builderStatDockBadge {
+    align-self: flex-start;
+    margin-left: 14px;
+    padding: 1px 7px;
+    border: 1px solid var(--accent, #9c59d1);
+    background: var(--glass-1);
+    color: var(--accent, #9c59d1);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.5;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+}
+
+.builderStatDockScroller {
+    width: 100%;
+    overflow-x: auto;
+    pointer-events: auto;
+    scrollbar-width: thin;
+}
+
+.builderStatDock .builderStatDockRow {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: 8px;
+    width: max-content;
+    max-width: none;
+    margin: 0 auto !important;
+    padding: 8px 12px 12px;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    pointer-events: none;
+    scrollbar-width: thin;
+}
+
+.builderStatDockRow > [data-stat-card-key] {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 10px 12px !important;
+    /* Layer the glass fill over itself so the floating cards read as more
+       solid against the content scrolling behind them. */
+    background-color: var(--glass-1);
+    background-image: linear-gradient(var(--glass-1), var(--glass-1));
+}
+
+.builderStatDockTooltip {
+    position: fixed;
+    z-index: 10000;
+    width: max-content;
+    max-width: min(300px, calc(100vw - 16px));
+    padding: 6px 8px;
+    border: 1px solid #45456b;
+    border-radius: 4px;
+    background: #15151f;
+    color: #f0f0f0;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.4;
+    text-align: center;
+    white-space: normal;
+    transform: translate(-50%, -100%);
+    pointer-events: none;
+}
+
+@keyframes builderStatDockIn {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .builderStatDock {
+        animation: none;
+    }
+}
+
+@media (max-width: 900px) {
+    .builderStatDock {
+        display: none !important;
+    }
 }

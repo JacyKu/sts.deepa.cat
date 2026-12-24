@@ -50,6 +50,57 @@ export async function register() {
         console.error('[sts-decks] failed to start deleted-deck purge:', error);
     }
 
+    // Purge soft-deleted custom items whose 30-day restore window expired.
+    try {
+        const { purgeExpiredDeletedCustomItems } = await import('./lib/sts-builds.js');
+        const purge = () => {
+            try {
+                purgeExpiredDeletedCustomItems();
+            } catch (error) {
+                console.error('[sts-builds] failed to purge deleted custom items:', error);
+            }
+        };
+        purge();
+        const timer = setInterval(purge, 6 * 60 * 60 * 1000);
+        timer.unref?.();
+    } catch (error) {
+        console.error('[sts-builds] failed to start deleted-custom-item purge:', error);
+    }
+
+    // Purge soft-deleted profiles whose 30-day restore window has expired.
+    try {
+        const { purgeExpiredDeletedProfiles } = await import('./lib/profiles.js');
+        const purge = () => {
+            try {
+                purgeExpiredDeletedProfiles();
+            } catch (error) {
+                console.error('[profiles] failed to purge deleted profiles:', error);
+            }
+        };
+        purge();
+        const timer = setInterval(purge, 6 * 60 * 60 * 1000);
+        timer.unref?.();
+    } catch (error) {
+        console.error('[profiles] failed to start deleted-profile purge:', error);
+    }
+
+    // Permanently remove accounts whose 30-day restore period has passed.
+    try {
+        const { purgeExpiredDeletedAccounts } = await import('./lib/account-controls.js');
+        const purge = () => {
+            try {
+                purgeExpiredDeletedAccounts();
+            } catch (error) {
+                console.error('[accounts] failed to purge deleted accounts:', error);
+            }
+        };
+        purge();
+        const timer = setInterval(purge, 6 * 60 * 60 * 1000);
+        timer.unref?.();
+    } catch (error) {
+        console.error('[accounts] failed to start deleted-account purge:', error);
+    }
+
     // Keep the player-leaderboard snapshot fresh (daily; env override).
     try {
         const { ensureLeaderboardCache } = await import('./lib/leaderboard-cache.js');

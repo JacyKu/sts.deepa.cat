@@ -1,4 +1,5 @@
 import FavouritesPage from '../../_src/components/favouritesPage';
+import { getBuildFilterData } from '../../_src/utils/buildFilterData';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,6 +18,15 @@ export const metadata = {
     },
 };
 
-export default function MyFavouritesPage() {
-    return <FavouritesPage />;
+export default async function MyFavouritesPage() {
+    const { classOptions, specMap, itemGroups, skillOptions, skillMap } = await getBuildFilterData();
+    return (
+        <FavouritesPage
+            classOptions={classOptions}
+            specMap={specMap}
+            itemGroups={itemGroups}
+            skillOptions={skillOptions}
+            skillMap={skillMap}
+        />
+    );
 }

@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server';
 import {
     ensureLeaderboardCache,
     findPlayerLeaderboards,
+    attachRankHistoryToPlayerBoards,
+    normalizeMinecraftUuid,
+    resolveMinecraftUuidToName,
 } from '../../../../../lib/leaderboard-cache';
 
 export const dynamic = 'force-dynamic';
@@ -28,10 +31,24 @@ export async function GET(request) {
         });
     }
 
+    const uuid = normalizeMinecraftUuid(name);
+    let queryName = name;
+    let resolvedName = null;
+    if (uuid) {
+        resolvedName = await resolveMinecraftUuidToName(uuid);
+        if (!resolvedName) {
+            return NextResponse.json({ error: 'uuid-not-found' }, { status: 404 });
+        }
+        queryName = resolvedName;
+    }
+
+    const enriched = attachRankHistoryToPlayerBoards(findPlayerLeaderboards(queryName), queryName);
     return NextResponse.json({
         ready: true,
-        name,
-        boards: findPlayerLeaderboards(name),
+        name: queryName,
+        boards: enriched.boards,
+        historyDay: enriched.historyDay,
         lastCompletedAt: status.lastCompletedAt,
+        ...(resolvedName ? { resolvedName, resolvedFromUuid: true } : {}),
     });
 }
