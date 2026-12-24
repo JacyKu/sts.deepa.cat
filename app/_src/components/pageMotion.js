@@ -216,6 +216,24 @@ export default function PageMotion() {
             }
         }
 
+        function animateEnterElement(el, current) {
+            if (!current) return;
+            if (current.w < 24 || current.h < 16) return;
+            if (!intersectsViewport(current, window.scrollX, window.scrollY, 40)) return;
+            const style = window.getComputedStyle(el);
+            if (style.display === 'inline' || style.display === 'contents') return;
+            if (style.position === 'fixed' || style.position === 'absolute') return;
+            const hasOwnTransform = style.transform !== 'none';
+            const keyframes = hasOwnTransform
+                ? [{ opacity: 0 }, { opacity: 1 }]
+                : [
+                      { opacity: 0, translate: '0px 6px', scale: '0.985' },
+                      { opacity: 1, translate: '0px 0px', scale: '1' },
+                  ];
+            const animation = el.animate(keyframes, { duration: ENTER_MS, easing: EASE });
+            track(animation);
+        }
+
         function animateAdditions(records, oldRects, newRects) {
             const added = [];
             const addedSet = new Set();
@@ -249,23 +267,39 @@ export default function PageMotion() {
                     parent = parent.parentElement;
                 }
                 if (nested) continue;
-                const current = newRects.get(el);
-                if (!current) continue;
-                if (current.w < 24 || current.h < 16) continue;
-                if (!intersectsViewport(current, window.scrollX, window.scrollY, 40)) continue;
-                const style = window.getComputedStyle(el);
-                if (style.display === 'inline' || style.display === 'contents') continue;
-                if (style.position === 'fixed' || style.position === 'absolute') continue;
-                const hasOwnTransform = style.transform !== 'none';
-                const keyframes = hasOwnTransform
-                    ? [{ opacity: 0 }, { opacity: 1 }]
-                    : [
-                          { opacity: 0, translate: '0px 6px', scale: '0.985' },
-                          { opacity: 1, translate: '0px 0px', scale: '1' },
-                      ];
-                const animation = el.animate(keyframes, { duration: ENTER_MS, easing: EASE });
-                track(animation);
+                animateEnterElement(el, newRects.get(el));
             }
+        }
+
+        // On very large pages (cards/grids with hundreds of nodes) FLIP tracking
+        // is too expensive, but a route change still swaps the whole page root.
+        // Find only those page-level additions so the normal page enter
+        // animation still plays without measuring the rest of the tree.
+        function collectPageRootAdditions(records) {
+            const added = [];
+            const seen = new Set();
+            for (const record of records) {
+                if (record.type !== 'childList') continue;
+                for (const node of record.addedNodes) {
+                    if (node.nodeType !== 1 || seen.has(node) || !root.contains(node)) continue;
+                    const parent = node.parentElement;
+                    const isPageRoot =
+                        node.tagName === 'MAIN' ||
+                        Boolean(parent && parent.hasAttribute && parent.hasAttribute('data-page-slide-root'));
+                    if (!isPageRoot) continue;
+                    seen.add(node);
+                    added.push(node);
+                }
+            }
+            if (added.length <= 1) return added;
+            return added.filter((el) => {
+                let parent = el.parentElement;
+                while (parent && parent !== root) {
+                    if (seen.has(parent)) return false;
+                    parent = parent.parentElement;
+                }
+                return true;
+            });
         }
 
         function animateRemovals(records, oldRects, scrollX, scrollY) {
@@ -335,10 +369,28 @@ export default function PageMotion() {
 
             // Very large pages (hundreds of cards/chips) are interaction-heavy:
             // skip FLIP tracking there so ordinary filtering/scrolling stays
-            // native-speed rather than re-measuring thousands of nodes.
+            // native-speed rather than re-measuring thousands of nodes. Page
+            // root swaps on route changes are still animated individually.
             if (root.getElementsByTagName('*').length > MAX_TRACKED_ELEMENTS) {
-                if (runningAnimations.size > 0) cancelRunning();
                 if (lastRects.size > 0) lastRects = new Map();
+                const pageRoots = collectPageRootAdditions(records);
+                if (pageRoots.length > 0) {
+                    if (runningAnimations.size > 0) cancelRunning();
+                    if (motionDisabled() || records.some(isSkeletonAddition)) return;
+                    if (performance.now() - lastTypingAt < TYPING_QUIET_MS) return;
+                    for (const el of pageRoots) {
+                        if (isSkippedElement(el) || isMotionExcluded(el) || isSkeletonElement(el) || isSlideRoot(el)) {
+                            continue;
+                        }
+                        const rect = el.getBoundingClientRect();
+                        animateEnterElement(el, {
+                            x: rect.left + window.scrollX,
+                            y: rect.top + window.scrollY,
+                            w: rect.width,
+                            h: rect.height,
+                        });
+                    }
+                }
                 return;
             }
 
