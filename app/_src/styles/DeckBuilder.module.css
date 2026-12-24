@@ -428,21 +428,17 @@
     text-align: center;
 }
 
-.slotHasAlts {
-    cursor: pointer;
-}
-
-.slotFullArt {
+.slotCard.slotFullArt {
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
 }
 
-.slotFullArt .slotArt {
+.slotCard.slotFullArt .slotArt {
     display: none;
 }
 
-.slotFullArt .slotTop {
+.slotCard.slotFullArt .slotTop {
     flex: 1;
 }
 

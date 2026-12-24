@@ -10,6 +10,7 @@ import RedXOverlay, { useRedX } from './redXOverlay';
 import { Button, ErrorText, Input, Muted, Page, selectStyles, selectTheme } from './ui';
 import { RunestoneAssetVersionProvider, useRunestoneAssetUrl } from './runestoneAssetVersion';
 import RunestoneArtMenu from './runestoneArtMenu';
+import { readStoredCardArt, writeStoredCardArt } from '../utils/runestoneArtPreferences';
 import {
     DECK_MAX,
     DECK_MIN,
@@ -201,6 +202,14 @@ function parseDeckCommand(value) {
         .filter(Boolean);
     if (tokens.some((token) => !/^\d+$/.test(token))) return null;
     return tokens.map(Number);
+}
+
+// The in-game /runestonebag command only understands the base numeric card
+// ID. Alternative art has its own site-only ID, so never leak that into the
+// import/export command even when a deck has alt art selected.
+function inGameCardId(card) {
+    const id = Number(card?.id);
+    return Number.isInteger(id) && id > 0 ? id : null;
 }
 
 function parseDeckReference(value) {
@@ -418,13 +427,15 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
             const count = Math.min(Math.max(0, Math.floor(Number(copies) || 0)), Math.max(1, copyLimit(card)));
             if (count > 0) nextDeck[card.id] = count;
         }
-        const nextCardArt = {};
+        const nextCardArt = { ...readStoredCardArt() };
         const rawCardArt = payload.cardArt || payload.a;
         if (rawCardArt && typeof rawCardArt === 'object' && !Array.isArray(rawCardArt)) {
             for (const [id, altId] of Object.entries(rawCardArt)) {
                 const cardId = Number(id);
                 const value = String(altId || '');
-                if (nextDeck[cardId] && /^[A-Za-z0-9_-]{1,64}$/.test(value)) nextCardArt[cardId] = value;
+                if (cardById.has(cardId) && /^[A-Za-z0-9_-]{1,64}$/.test(value)) {
+                    nextCardArt[cardId] = value;
+                }
             }
         }
         setDeck(nextDeck);
@@ -536,6 +547,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
             const next = { ...previous };
             if (altId) next[cardId] = altId;
             else delete next[cardId];
+            writeStoredCardArt(next);
             return next;
         });
         markDirty();
@@ -668,14 +680,8 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
             else following[card.id] = next;
             return following;
         });
-        if (next <= 0) {
-            setCardArt((previous) => {
-                if (!previous[card.id]) return previous;
-                const following = { ...previous };
-                delete following[card.id];
-                return following;
-            });
-        }
+        // Removing the last copy keeps the personal art preference for this
+        // card, so adding it again later uses the same choice.
         markDirty();
     }
 
@@ -693,7 +699,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
         if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
         setResetConfirm(false);
         setDeck({});
-        setCardArt({});
+        setCardArt(readStoredCardArt());
         applyDeckName('');
         setActiveDeckId(null);
         setDeckRevision(null);
@@ -843,7 +849,9 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
     function exportInGameCommand() {
         const ids = [];
         for (const { card, copies } of entries) {
-            for (let i = 0; i < copies; i += 1) ids.push(card.id);
+            const id = inGameCardId(card);
+            if (id === null) continue;
+            for (let i = 0; i < copies; i += 1) ids.push(id);
         }
         copyText(`/runestonebag import [${ids.join(',')}]`, 'In-game command copied.');
     }
@@ -854,12 +862,14 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
             const nextDeck = {};
             let total = 0;
             for (const id of commandIds) {
-                const card = cardById.get(id);
+                const card = cardById.get(Number(id));
                 if (!card || total >= DECK_MAX) continue;
+                const baseId = inGameCardId(card);
+                if (baseId === null) continue;
                 const limit = copyLimit(card);
-                const current = nextDeck[card.id] || 0;
+                const current = nextDeck[baseId] || 0;
                 if (limit <= 0 || current >= limit) continue;
-                nextDeck[card.id] = current + 1;
+                nextDeck[baseId] = current + 1;
                 total += 1;
             }
             if (Object.keys(nextDeck).length === 0 && commandIds.length > 0) {
@@ -1210,7 +1220,6 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                         const description = formatCardDescription(card.description);
                         const canDuplicate = canAddCard(card);
                         const selectedAlt = selectedAltFor(card);
-                        const hasAlts = Boolean(card.alts?.length);
                         const slotArtUrl = selectedAlt ? selectedAlt.url : `${ART_IMAGE_BASE}/${card.id}.webp`;
                         return (
                             <div
@@ -1219,7 +1228,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                                 data-slot-card={card.id}
                                 className={`${styles.slot} ${styles.slotCard}${
                                     selectedAlt?.fullCard ? ` ${styles.slotFullArt}` : ''
-                                }${hasAlts ? ` ${styles.slotHasAlts}` : ''}`}
+                                }`}
                                 style={{
                                     '--slot-accent': card.accent || '#b7a47e',
                                     ...(selectedAlt?.fullCard
@@ -1229,31 +1238,8 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                                 tabIndex={0}
                                 onMouseEnter={handleSlotHover}
                                 onFocus={handleSlotHover}
-                                onClick={(event) => {
-                                    if (!hasAlts) return;
-                                    if (event.target.closest('button')) return;
-                                    openArtMenu(card, event.currentTarget);
-                                }}
                             >
                                 <div className={styles.slotActions}>
-                                    {hasAlts ? (
-                                        <button
-                                            type="button"
-                                            className={styles.slotArtButton}
-                                            onClick={(event) => {
-                                                event.stopPropagation();
-                                                openArtMenu(
-                                                    card,
-                                                    event.currentTarget.closest('[data-slot-card]') ||
-                                                        event.currentTarget
-                                                );
-                                            }}
-                                            aria-label={`Change art for ${card.name}`}
-                                            title="Change art"
-                                        >
-                                            Art
-                                        </button>
-                                    ) : null}
                                     {canDuplicate ? (
                                         <button
                                             type="button"

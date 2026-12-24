@@ -987,7 +987,7 @@
     "settings.backdropColour": "Backdrop colour",
     "settings.cloudSync.title": "Cloud sync",
     "settings.cloudSync.label": "Sync settings across devices",
-    "settings.cloudSync.hint": "Syncs your theme and appearance, seasonal toggles, date format, accessibility, quick settings, hidden items, and other site preferences with your Discord account.",
+    "settings.cloudSync.hint": "Syncs your theme and appearance, seasonal toggles, date format, accessibility, quick settings, hidden items, Runestone card art choices, and other site preferences with your Discord account.",
     "settings.cloudSync.loginRequired": "Log in with Discord to sync your settings across devices.",
     "settings.cloudSync.syncing": "Saving settings...",
     "settings.cloudSync.synced": "Settings are synced with your account.",

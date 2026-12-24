@@ -56,6 +56,7 @@ export const SYNCABLE_SETTING_KEYS = [
     'sts.builderPotions',
     'sts.apiChangesShowData',
     'sts-cards-unspoiler',
+    'sts-cards-art',
 ];
 
 export const SYNCABLE_SETTING_PREFIXES = ['sts.order.'];

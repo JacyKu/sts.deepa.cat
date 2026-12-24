@@ -8,6 +8,7 @@ import { Button, Input, Muted, Page, Title } from './ui';
 import { RunestoneAssetVersionProvider, useRunestoneAssetUrl } from './runestoneAssetVersion';
 import KeywordTooltipLayer from './keywordTooltip';
 import RunestoneArtMenu from './runestoneArtMenu';
+import { readStoredCardArt, writeStoredCardArt } from '../utils/runestoneArtPreferences';
 
 const TIER_ORDER = ['Normal', 'Elite', 'Boss', 'Token'];
 const TYPE_ORDER = ['Mob', 'Artifact', 'Spell'];
@@ -15,7 +16,6 @@ const COST_IMAGE_BASE = '/runestone-cards/cost';
 const ART_IMAGE_BASE = '/runestone-cards/art';
 const BACK_IMAGE = '/runestone-cards/back/card-back.png';
 const UNSPOILER_STORAGE_KEY = 'sts-cards-unspoiler';
-const CARD_ART_STORAGE_KEY = 'sts-cards-art';
 const INITIAL_CARD_COUNT = 48;
 const CARD_LOAD_STEP = 36;
 
@@ -576,10 +576,7 @@ function CardsViewContent({ cards, error = false }) {
     React.useEffect(() => {
         try {
             setUnspoiler(window.localStorage.getItem(UNSPOILER_STORAGE_KEY) === '1');
-            const storedArt = JSON.parse(window.localStorage.getItem(CARD_ART_STORAGE_KEY) || '{}');
-            if (storedArt && typeof storedArt === 'object' && !Array.isArray(storedArt)) {
-                setSelectedArt(storedArt);
-            }
+            setSelectedArt(readStoredCardArt());
         } catch {
             // Storage can be unavailable in private browsing; keep the default.
         }
@@ -626,11 +623,7 @@ function CardsViewContent({ cards, error = false }) {
             const next = { ...current };
             if (altId) next[cardId] = altId;
             else delete next[cardId];
-            try {
-                window.localStorage.setItem(CARD_ART_STORAGE_KEY, JSON.stringify(next));
-            } catch {
-                // Ignore storage failures.
-            }
+            writeStoredCardArt(next);
             return next;
         });
     }, []);
