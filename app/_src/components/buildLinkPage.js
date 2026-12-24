@@ -14,8 +14,8 @@ import {
     getSkillsData,
     getSkillsVersion,
     getCzVersion,
-    trimItemDataForBuilder,
 } from '../utils/itemsData';
+import { itemsBootstrapScript, itemsDataUrl } from '../utils/itemsBootstrap';
 import { getLinkPreviewTitle, getLinkPreviewDescription } from '../utils/buildPreview';
 import { stripSeahorseShortcode } from '../utils/buildEmoji';
 import { sanitizeBuildTokenForDisplay } from '../utils/builder/buildTokenGuard';
@@ -146,8 +146,12 @@ export async function BuildLinkPageView(id, revision = null) {
     const isCreator = Boolean(
         user && !row.user_id && creatorToken && creatorToken === row.creator_token
     );
+    const itemsUrl = itemsDataUrl(itemsVersion);
+    const nonce = headersList.get('x-nonce') || undefined;
     return (
         <>
+            <link rel="preload" as="fetch" href={itemsUrl} crossOrigin="use-credentials" />
+            <script nonce={nonce} dangerouslySetInnerHTML={{ __html: itemsBootstrapScript(itemsUrl) }} />
             <BootstrapStyles />
             <BuilderDataView
                 build={displayToken}
@@ -170,7 +174,6 @@ export async function BuildLinkPageView(id, revision = null) {
                 itemsVersion={itemsVersion}
                 skillsVersion={skillsVersion}
                 czVersion={czVersion}
-                initialItemData={trimItemDataForBuilder(baseItemData)}
                 extraItems={extraItems}
             />
         </>

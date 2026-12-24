@@ -3,6 +3,7 @@ import { getItemData, getRawItems } from '../../../_src/utils/itemsData';
 import { countDisplayItems } from '../../../_src/utils/itemList';
 import fs from 'fs';
 import path from 'path';
+import { publicCacheHeaders } from '../../../../lib/http-cache';
 
 let mapCache = null;
 let mapCacheKey = null;
@@ -68,7 +69,10 @@ export async function GET() {
         },
         {
             // The spritesheet map only changes with a data update.
-            headers: { 'Cache-Control': 'public, max-age=300, stale-while-revalidate=3600' },
+            headers: publicCacheHeaders(
+                'public, max-age=300, stale-while-revalidate=3600',
+                'public, max-age=600, stale-while-revalidate=7200'
+            ),
         }
     );
 }

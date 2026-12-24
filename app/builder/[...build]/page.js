@@ -1,12 +1,13 @@
 import { Suspense } from 'react';
+import { headers } from 'next/headers';
 import {
     getItemData,
     getItemDataVersion,
     getSkillsData,
     getSkillsVersion,
     getCzVersion,
-    trimItemDataForBuilder,
 } from '../../_src/utils/itemsData';
+import { itemsBootstrapScript, itemsDataUrl } from '../../_src/utils/itemsBootstrap';
 import { getLinkPreviewTitle, getLinkPreviewDescription } from '../../_src/utils/buildPreview';
 import { referencedCustomItemExtras } from '../../../lib/sts-builds';
 import { getBuildItemHashes } from '../../_src/utils/builder/buildUrlCodec';
@@ -70,33 +71,36 @@ export async function generateMetadata({ params }) {
 export default async function Page({ params }) {
     const p = await params;
     const build = p?.build ? String(p.build).replace(/,/g, '/') : null;
+    const [itemsVersion, headersList] = await Promise.all([getItemDataVersion(), headers()]);
+    const itemsUrl = itemsDataUrl(itemsVersion);
+    const nonce = headersList.get('x-nonce') || undefined;
     return (
         <>
+            <link rel="preload" as="fetch" href={itemsUrl} crossOrigin="use-credentials" />
+            <script nonce={nonce} dangerouslySetInnerHTML={{ __html: itemsBootstrapScript(itemsUrl) }} />
             <BootstrapStyles />
             <Suspense fallback={<BuilderSkeleton />}>
-                <BuilderView build={build} />
+                <BuilderView build={build} itemsVersion={itemsVersion} />
             </Suspense>
         </>
     );
 }
 
-async function BuilderView({ build }) {
+async function BuilderView({ build, itemsVersion }) {
     const user = await getDiscordUser();
     const hashes = getBuildItemHashes(build);
-    const [itemData, itemsVersion, skillsVersion, czVersion, extraItems] = await Promise.all([
+    const [itemData, skillsVersion, czVersion] = await Promise.all([
         getItemData(),
-        getItemDataVersion(),
         getSkillsVersion(),
         getCzVersion(),
-        getItemData().then((itemData) => referencedCustomItemExtras(itemData, user ? user.id : null, hashes)),
     ]);
+    const extraItems = referencedCustomItemExtras(itemData, user ? user.id : null, hashes);
     return (
         <BuilderDataView
             build={build}
             itemsVersion={itemsVersion}
             skillsVersion={skillsVersion}
             czVersion={czVersion}
-            initialItemData={trimItemDataForBuilder(itemData)}
             extraItems={extraItems}
         />
     );

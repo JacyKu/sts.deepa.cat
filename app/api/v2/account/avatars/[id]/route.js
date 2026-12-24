@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getDiscordUser, resolveProfileAvatar } from '../../../../../../lib/session';
 import { sanctionBlock } from '../../../../../../lib/moderation';
 import { getUserAvatar, deleteUserAvatar } from '../../../../../../lib/sts-builds';
+import { publicCacheHeaders } from '../../../../../../lib/http-cache';
 
 // Serves an uploaded profile picture. Public: the picture appears on public
 // build cards, so anyone with the URL may fetch it. The stored mime is always
@@ -16,7 +17,7 @@ export async function GET(_request, { params }) {
     return new NextResponse(new Uint8Array(row.data), {
         headers: {
             'Content-Type': row.mime,
-            'Cache-Control': 'public, max-age=31536000, immutable',
+            ...publicCacheHeaders('public, max-age=31536000, immutable'),
             'X-Content-Type-Options': 'nosniff',
         },
     });

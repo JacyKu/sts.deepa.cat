@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import crypto from 'node:crypto';
 import { listNotifications, createNotification, NOTIFICATION_TYPES } from '../../../../lib/sts-builds';
+import { publicCacheHeaders } from '../../../../lib/http-cache';
 
 // Site announcements.
 //   GET  /api/v2/notifications        -> { notifications } (public)
@@ -13,7 +14,15 @@ import { listNotifications, createNotification, NOTIFICATION_TYPES } from '../..
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-    return NextResponse.json({ notifications: listNotifications() });
+    return NextResponse.json(
+        { notifications: listNotifications() },
+        {
+            headers: publicCacheHeaders(
+                'public, max-age=15, stale-while-revalidate=60',
+                'public, max-age=30, stale-while-revalidate=120'
+            ),
+        }
+    );
 }
 
 export async function POST(request) {

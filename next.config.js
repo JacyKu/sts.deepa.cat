@@ -31,6 +31,32 @@ const nextConfig = {
                     { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
                 ],
             },
+            // Build output and favicon assets: immutable/hashed files can be
+            // cached aggressively in browsers and at the Cloudflare edge.
+            {
+                source: '/_next/static/:path*',
+                headers: [
+                    { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+                    { key: 'CDN-Cache-Control', value: 'public, max-age=31536000, immutable' },
+                    { key: 'Cloudflare-CDN-Cache-Control', value: 'public, max-age=31536000, immutable' },
+                ],
+            },
+            {
+                source: '/favicon/:path*',
+                headers: [
+                    { key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=2592000' },
+                    { key: 'CDN-Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=2592000' },
+                    { key: 'Cloudflare-CDN-Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=2592000' },
+                ],
+            },
+            {
+                source: '/items/:path*',
+                headers: [
+                    { key: 'Cache-Control', value: 'public, max-age=300, stale-while-revalidate=86400' },
+                    { key: 'CDN-Cache-Control', value: 'public, max-age=300, stale-while-revalidate=86400' },
+                    { key: 'Cloudflare-CDN-Cache-Control', value: 'public, max-age=300, stale-while-revalidate=86400' },
+                ],
+            },
             // Versionless static artwork: let browsers and Cloudflare keep it
             // for a long time with background revalidation instead of
             // re-downloading the ~18 MB card-art set on each visit.
@@ -38,24 +64,32 @@ const nextConfig = {
                 source: '/runestone-cards/:path*',
                 headers: [
                     { key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=2592000' },
+                    { key: 'CDN-Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=2592000' },
+                    { key: 'Cloudflare-CDN-Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=2592000' },
                 ],
             },
             {
                 source: '/spritesheets/:path*',
                 headers: [
                     { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
+                    { key: 'CDN-Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
+                    { key: 'Cloudflare-CDN-Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
                 ],
             },
             {
                 source: '/fonts/:path*',
                 headers: [
                     { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+                    { key: 'CDN-Cache-Control', value: 'public, max-age=31536000, immutable' },
+                    { key: 'Cloudflare-CDN-Cache-Control', value: 'public, max-age=31536000, immutable' },
                 ],
             },
             {
                 source: '/images/:path*',
                 headers: [
                     { key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=2592000' },
+                    { key: 'CDN-Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=2592000' },
+                    { key: 'Cloudflare-CDN-Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=2592000' },
                 ],
             },
         ];

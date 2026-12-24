@@ -139,33 +139,54 @@ export function normalizeRunestoneCards(payload) {
     return extractCards(payload).map(normalizeRunestoneCard).filter(Boolean);
 }
 
-export async function fetchRunestoneCards() {
-    try {
-        const response = await fetch(RUNESTONE_API_URL, {
-            headers: { Accept: 'application/json' },
-            next: { revalidate: RUNESTONE_REVALIDATE_SECONDS },
-            signal: AbortSignal.timeout(10000),
-        });
+const RUNESTONE_CACHE_TTL_MS = RUNESTONE_REVALIDATE_SECONDS * 1000;
 
-        if (!response.ok) {
-            throw new Error(`Runestone API returned ${response.status}`);
-        }
+let runestoneCache = null; // { cards, expiresAt }
+let runestoneInFlight = null;
 
-        const payload = await response.json();
-        const altsByCard = getRunestoneAltUrlMap();
-        const cards = normalizeRunestoneCards(payload).map((card) => ({
-            ...card,
-            alts: (altsByCard.get(card.id) || []).map((alt) => ({
-                id: alt.id,
-                label: alt.label,
-                url: alt.url,
-                fullCard: alt.fullCard,
-            })),
-        }));
+async function loadRunestoneCards() {
+    const response = await fetch(RUNESTONE_API_URL, {
+        headers: { Accept: 'application/json' },
+        next: { revalidate: RUNESTONE_REVALIDATE_SECONDS },
+        signal: AbortSignal.timeout(10000),
+    });
 
-        return { cards, error: false };
-    } catch (error) {
-        console.error('[runestones] Could not load cards from the API:', error);
-        return { cards: [], error: true };
+    if (!response.ok) {
+        throw new Error(`Runestone API returned ${response.status}`);
     }
+
+    const payload = await response.json();
+    const altsByCard = getRunestoneAltUrlMap();
+    return normalizeRunestoneCards(payload).map((card) => ({
+        ...card,
+        alts: (altsByCard.get(card.id) || []).map((alt) => ({
+            id: alt.id,
+            label: alt.label,
+            url: alt.url,
+            fullCard: alt.fullCard,
+        })),
+    }));
+}
+
+export async function fetchRunestoneCards() {
+    if (runestoneCache && Date.now() < runestoneCache.expiresAt) {
+        return { cards: runestoneCache.cards, error: false };
+    }
+    if (runestoneInFlight) return runestoneInFlight;
+
+    const staleCards = runestoneCache ? runestoneCache.cards : null;
+    runestoneInFlight = loadRunestoneCards()
+        .then((cards) => {
+            runestoneCache = { cards, expiresAt: Date.now() + RUNESTONE_CACHE_TTL_MS };
+            return { cards, error: false };
+        })
+        .catch((error) => {
+            console.error('[runestones] Could not load cards from the API:', error);
+            if (staleCards) return { cards: staleCards, error: false };
+            return { cards: [], error: true };
+        })
+        .finally(() => {
+            runestoneInFlight = null;
+        });
+    return runestoneInFlight;
 }

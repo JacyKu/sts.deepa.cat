@@ -4,6 +4,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { getItemData } from '../../../../_src/utils/itemsData';
 import { getMinecraftTextureKey } from '../../../../_src/utils/items/minecraftFallback';
+import { publicCacheHeaders } from '../../../../../lib/http-cache';
 
 // Item texture image (used by the Discord bot):
 //   /api/v2/items/texture?name=<item name>
@@ -200,7 +201,10 @@ export async function GET(request) {
     return new NextResponse(body, {
         headers: {
             'Content-Type': contentType,
-            'Cache-Control': 'public, max-age=86400',
+            ...publicCacheHeaders(
+                'public, max-age=86400, stale-while-revalidate=604800',
+                'public, max-age=604800, stale-while-revalidate=2592000'
+            ),
         },
     });
 }
