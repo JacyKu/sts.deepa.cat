@@ -691,11 +691,7 @@ export function HeaderNav() {
             label: t('header.navCommunity'),
             href: base + '/leaderboards',
             links: [
-                {
-                    href: base + '/leaderboards',
-                    label: t('header.leaderboards'),
-                    tag: t('header.new'),
-                },
+                { href: base + '/leaderboards', label: t('header.leaderboards') },
                 { href: base + '/polls', label: t('header.polls') },
             ],
         },
@@ -704,8 +700,22 @@ export function HeaderNav() {
             label: t('header.navRunestones'),
             href: base + '/runestones',
             links: [
-                { href: base + '/runestones', label: t('header.cards'), tag: t('header.new') },
-                { href: base + '/runestones/builder', label: t('header.deckBuilder'), tag: t('header.new') },
+                { href: base + '/runestones', label: t('header.cards') },
+                { href: base + '/runestones/builder', label: t('header.deckBuilder') },
+                {
+                    href: base + '/database/decks',
+                    label: t('header.publicDecks'),
+                    tag: t('header.new'),
+                },
+                ...(session.user
+                    ? [
+                          {
+                              href: base + '/runestones/owned',
+                              label: t('header.ownedCards'),
+                              tag: t('header.new'),
+                          },
+                      ]
+                    : []),
             ],
         },
         ...(session.user

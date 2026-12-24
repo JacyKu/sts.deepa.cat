@@ -100,6 +100,7 @@ export default async function SavedDeckPage({ params, searchParams }) {
         !row.user_id && creatorToken && row.creator_token && creatorToken === row.creator_token
     );
     const canEdit = !row.deleted_at && !isSnapshot && (isOwner || isCreator);
+    const canManageRevisions = !row.deleted_at && (isOwner || isCreator);
 
     return (
         <DeckBuilder
@@ -118,6 +119,8 @@ export default async function SavedDeckPage({ params, searchParams }) {
                 savedToAccount: Boolean(row.user_id),
                 isPublic: row.is_public === 1,
                 anonymous: row.anonymous === 1,
+                canManageRevisions,
+                revisionHistoryPublic: row.revision_history_public === 1,
             }}
         />
     );

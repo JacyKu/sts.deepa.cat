@@ -44,6 +44,17 @@ export function ErrorText({ as: Component = 'p', center = false, className = '',
     );
 }
 
+export function LoginPrompt({ href, action, children }) {
+    return (
+        <div className={styles.loginPrompt}>
+            <p>{children}</p>
+            <Button as="a" href={href}>
+                {action}
+            </Button>
+        </div>
+    );
+}
+
 export function SuccessText({ as: Component = 'p', center = false, className = '', children, ...rest }) {
     return (
         <Component className={cx(styles.success, center && styles.center, className)} {...rest}>

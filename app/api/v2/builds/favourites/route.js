@@ -13,7 +13,15 @@ export async function GET(request) {
     }
     const { searchParams } = new URL(request.url);
     const result = listFavouriteBuilds({
+        class: searchParams.get('class') || null,
+        region: searchParams.get('region') || null,
+        spec: searchParams.get('spec') || null,
+        hasCharms: searchParams.get('has_charms'),
+        author: searchParams.get('author') || null,
         q: searchParams.get('q') || null,
+        item: searchParams.get('item') || null,
+        skill: searchParams.get('skill') || null,
+        sort: searchParams.get('sort') || 'top',
         page: searchParams.get('page') || '1',
         limit: searchParams.get('limit') || '24',
         userId: user.id,

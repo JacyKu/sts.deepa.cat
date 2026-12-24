@@ -46,6 +46,18 @@
     color: var(--text-2, #bababa);
 }
 
+.loginPrompt {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    text-align: center;
+}
+
+.loginPrompt p {
+    margin: 0;
+}
+
 .center {
     text-align: center;
 }

@@ -3,7 +3,7 @@
 import React from 'react';
 import { useRouter } from 'next/navigation';
 import Select from 'react-select';
-import { Button, ErrorText, Input, Muted, Page, SuccessText, Title, selectStyles, selectTheme } from '../ui';
+import { Button, ErrorText, Input, LoginPrompt, Muted, Page, SuccessText, Title, selectStyles, selectTheme } from '../ui';
 import styles from '../../styles/CustomItems.module.css';
 import itemsStyles from '../../styles/Items.module.css';
 import { CustomItemEditorSkeleton } from './customItemsSkeleton';
@@ -498,33 +498,30 @@ export default function CustomItemEditor({ statCategories, baseItemOptions = [],
 
     if (!user) {
         return (
-            <Page as="div" className={styles.page}>
-                <Title center>{t('customItems.title')}</Title>
-                <div className={styles.loginPrompt}>
-                    <p>{t('customItems.loginRequired')}</p>
-                    <Button
-                        as="a"
-                        className={styles.loginBtn}
-                        href={`/api/auth/discord/login?next=${encodeURIComponent(nextPath)}`}
-                    >
-                        {t('auth.loginWithDiscord')}
-                    </Button>
-                </div>
+            <Page>
+                <Title>{t('customItems.title')}</Title>
+                <MyPagesTabs active="custom-items" />
+                <LoginPrompt
+                    href={`/api/auth/discord/login?next=${encodeURIComponent(nextPath)}`}
+                    action={t('auth.loginWithDiscord')}
+                >
+                    {t('customItems.loginRequired')}
+                </LoginPrompt>
             </Page>
         );
     }
 
     if (loadError) {
         return (
-            <Page as="div" className={styles.page}>
-                <main className={styles.main}>
-                    <Title center>{t('customItems.title')}</Title>
-                    <MyPagesTabs active="custom-items" className={styles.myTabs} />
+            <Page>
+                <Title>{t('customItems.title')}</Title>
+                <MyPagesTabs active="custom-items" />
+                <div className={styles.main}>
                     <ErrorText>{t('customItems.loadError')}</ErrorText>
                     <Button as="a" className={styles.addBtn} href={`${base}/custom-items`}>
                         {t('customItems.view.backToItems')}
                     </Button>
-                </main>
+                </div>
             </Page>
         );
     }
@@ -535,24 +532,24 @@ export default function CustomItemEditor({ statCategories, baseItemOptions = [],
 
     if (itemId && notFound) {
         return (
-            <Page as="div" className={styles.page}>
-                <main className={styles.main}>
-                    <Title center>{t('customItems.title')}</Title>
-                    <MyPagesTabs active="custom-items" className={styles.myTabs} />
+            <Page>
+                <Title>{t('customItems.title')}</Title>
+                <MyPagesTabs active="custom-items" />
+                <div className={styles.main}>
                     <Muted>{t('customItems.view.notFound')}</Muted>
                     <Button as="a" className={styles.addBtn} href={`${base}/custom-items`}>
                         {t('customItems.view.backToItems')}
                     </Button>
-                </main>
+                </div>
             </Page>
         );
     }
 
     return (
-        <Page as="div" className={styles.page}>
-            <main className={styles.main}>
-                <Title center>{t('customItems.title')}</Title>
-                <MyPagesTabs active="custom-items" className={styles.myTabs} />
+        <Page>
+            <Title>{t('customItems.title')}</Title>
+            <MyPagesTabs active="custom-items" />
+            <div className={styles.main}>
 
                 <form className={styles.form} onSubmit={saveItem}>
                     <div className={styles.editorHeader}>
@@ -971,7 +968,7 @@ export default function CustomItemEditor({ statCategories, baseItemOptions = [],
                         </div>
                     </div>
                 )}
-            </main>
+            </div>
         </Page>
     );
 }

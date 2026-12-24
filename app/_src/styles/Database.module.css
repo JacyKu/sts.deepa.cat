@@ -152,6 +152,19 @@
     margin-top: 28px;
 }
 
+/* Flex variant for account pages: last rows with fewer than a full row stay
+   centered instead of snapping to the left column. */
+.centeredGrid {
+    width: 100%;
+    max-width: 1320px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: stretch;
+    gap: 14px;
+    margin-top: 28px;
+}
+
 .card {
     position: relative;
     display: flex;

@@ -108,6 +108,69 @@
     width: min(210px, 100%);
 }
 
+.publiciseRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 0 0 14px;
+}
+
+.publiciseBtn {
+    min-height: 34px;
+    padding: 6px 16px;
+    border: 2px solid var(--glass-border);
+    background: var(--glass-1);
+    color: var(--text-1);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+        border-color 150ms ease,
+        background-color 150ms ease,
+        color 150ms ease;
+}
+
+.publiciseBtn:hover:not(:disabled) {
+    border-color: var(--accent-line, var(--control-border-hover));
+    background: var(--glass-2);
+    color: var(--accent, #9c59d1);
+}
+
+.publiciseBtn:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.publiciseOn {
+    border-color: var(--accent, #9c59d1);
+    color: var(--accent, #9c59d1);
+}
+
+.anonCheck {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-2);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.anonCheck input {
+    accent-color: var(--accent, #9c59d1);
+}
+
+.publiciseHint {
+    color: var(--text-2);
+    font-size: 13px;
+}
+
+.publiciseError {
+    color: var(--negative, #ce2d27);
+    font-size: 13px;
+}
+
 .addButton {
     display: inline-flex;
     align-items: center;
@@ -828,6 +891,12 @@
     font-size: 13px;
 }
 
+.ownedPageLink {
+    margin-left: 10px;
+    color: var(--accent-line, var(--accent, #9c59d1));
+    text-decoration: underline;
+}
+
 .filters {
     display: grid;
     grid-template-columns: minmax(210px, 1.5fr) repeat(6, minmax(110px, 1fr)) auto;
@@ -873,6 +942,43 @@
     flex-direction: column;
     gap: 8px;
     min-width: 0;
+}
+
+.poolCardOwnedButton {
+    position: absolute;
+    bottom: -6px;
+    left: -6px;
+    z-index: 6;
+    height: 22px;
+    padding: 0 7px;
+    border: 1px solid var(--glass-border);
+    background: color-mix(in srgb, var(--text-1, #fff) 8%, var(--bg-0, #000));
+    color: var(--text-2);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.poolCardOwnedButton:hover,
+.poolCardOwnedButton:focus-visible {
+    border-color: var(--accent-line, var(--accent, #9c59d1));
+    background: var(--glass-2);
+    color: var(--text-1);
+    outline: none;
+}
+
+.poolCardOwnedButton:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.poolCardOwnedActive {
+    border-color: var(--accent-line, var(--accent, #9c59d1));
+    background: color-mix(in srgb, var(--accent, #9c59d1) 24%, var(--bg-0, #000));
+    color: var(--text-1);
 }
 
 .poolCardArtButton {
@@ -1111,7 +1217,8 @@ html[data-round='true'] .slotCard,
 html[data-round='true'] .slotCard *,
 html[data-round='true'] .poolCardPlus,
 html[data-round='true'] .poolCardCount,
-html[data-round='true'] .poolCardArtButton {
+html[data-round='true'] .poolCardArtButton,
+html[data-round='true'] .poolCardOwnedButton {
     border-radius: 0 !important;
 }
 

@@ -6,7 +6,7 @@ import DatabaseSkeleton from './databaseSkeleton';
 import { MyPagesTabs } from './databaseTabs';
 import { formatDateString } from '../utils/dateFormat';
 import { useTranslation } from './useTranslation';
-import { Button, ErrorText, Muted, Page, Title } from './ui';
+import { Button, ErrorText, LoginPrompt, Muted, Page, Title } from './ui';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -150,9 +150,7 @@ export default function RecentlyDeletedPage() {
     return (
         <Page>
             <Title>{t('deleted.title')}</Title>
-            <div className={styles.subNav}>
-                <MyPagesTabs active="deleted" className={styles.subNavTabs} />
-            </div>
+            <MyPagesTabs active="deleted" />
             <Muted className={styles.deletedDescription}>{t('deleted.description')}</Muted>
 
             {restored && <Muted>{t('builds.deletedRestored').replace('{name}', restored)}</Muted>}
@@ -161,12 +159,9 @@ export default function RecentlyDeletedPage() {
             {!authChecked ? (
                 <DatabaseSkeleton />
             ) : !user ? (
-                <div className={styles.loginPrompt}>
-                    <p>{t('deleted.login')}</p>
-                    <Button as="a" href="/api/auth/discord/login?next=/deleted">
-                        {t('auth.loginWithDiscord')}
-                    </Button>
-                </div>
+                <LoginPrompt href="/api/auth/discord/login?next=/deleted" action={t('auth.loginWithDiscord')}>
+                    {t('deleted.login')}
+                </LoginPrompt>
             ) : error ? (
                 <ErrorText>{t('deleted.loadError')}</ErrorText>
             ) : !loaded ? (

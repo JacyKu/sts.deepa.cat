@@ -10,6 +10,7 @@ import RedXOverlay, { useRedX } from './redXOverlay';
 import { Button, ErrorText, Input, Muted, Page, selectStyles, selectTheme } from './ui';
 import { RunestoneAssetVersionProvider, useRunestoneAssetUrl } from './runestoneAssetVersion';
 import RunestoneArtMenu from './runestoneArtMenu';
+import DeckRevisionHistory from './deckRevisionHistory';
 import { readStoredCardArt, writeStoredCardArt } from '../utils/runestoneArtPreferences';
 import {
     DECK_MAX,
@@ -215,7 +216,7 @@ function inGameCardId(card) {
 function parseDeckReference(value) {
     const text = String(value || '').trim();
     if (!text) return null;
-    const urlMatch = text.match(/(?:\/runestones\/builder|\/cards\/deck)\/([A-Za-z0-9]{4,16})(?:[?#]([^\s#]*))?/i);
+    const urlMatch = text.match(/(?:\/runestones\/builder|\/cards\/deck|\/d)\/([A-Za-z0-9]{4,16})(?:[?#]([^\s#]*))?/i);
     if (urlMatch) {
         let revision = null;
         const query = urlMatch[2] || '';
@@ -363,12 +364,29 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
     const [importText, setImportText] = React.useState('');
     const [activeDeckId, setActiveDeckId] = React.useState(savedDeck?.id || null);
     const [deckRevision, setDeckRevision] = React.useState(savedDeck?.revision || null);
+    const [latestRevision, setLatestRevision] = React.useState(
+        savedDeck?.currentRevision ?? savedDeck?.revision ?? null
+    );
     const [ownsDeck, setOwnsDeck] = React.useState(Boolean(savedDeck?.canEdit));
     const [saving, setSaving] = React.useState(false);
     const [savedAnonymously, setSavedAnonymously] = React.useState(
         Boolean(savedDeck && savedDeck.canEdit && !savedDeck.savedToAccount)
     );
     const [loggedIn, setLoggedIn] = React.useState(false);
+    const [historyOpen, setHistoryOpen] = React.useState(false);
+    const [canManageRevisions, setCanManageRevisions] = React.useState(
+        Boolean(savedDeck?.canManageRevisions)
+    );
+    const [revisionHistoryPublic, setRevisionHistoryPublic] = React.useState(
+        Boolean(savedDeck?.revisionHistoryPublic)
+    );
+    const [isPublic, setIsPublic] = React.useState(Boolean(savedDeck?.isPublic));
+    const [anonymous, setAnonymous] = React.useState(Boolean(savedDeck?.anonymous));
+    const [publiciseState, setPubliciseState] = React.useState(null);
+    const [ownedCardIds, setOwnedCardIds] = React.useState(() => new Set());
+    const [ownedLoaded, setOwnedLoaded] = React.useState(false);
+    const [ownedOnly, setOwnedOnly] = React.useState(false);
+    const [ownedBusyIds, setOwnedBusyIds] = React.useState(() => new Set());
     const [query, setQuery] = React.useState('');
     const [typeFilter, setTypeFilter] = React.useState('all');
     const [tierFilter, setTierFilter] = React.useState('all');
@@ -451,7 +469,12 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
             handled = applyStoredPayload({ ...savedDeck.state, name: savedDeck.name });
             setActiveDeckId(savedDeck.id);
             setDeckRevision(savedDeck.revision ?? null);
+            setLatestRevision(savedDeck.currentRevision ?? savedDeck.revision ?? null);
             setOwnsDeck(Boolean(savedDeck.canEdit));
+            setCanManageRevisions(Boolean(savedDeck.canManageRevisions));
+            setRevisionHistoryPublic(Boolean(savedDeck.revisionHistoryPublic));
+            setIsPublic(Boolean(savedDeck.isPublic));
+            setAnonymous(Boolean(savedDeck.anonymous));
             setSavedAnonymously(Boolean(savedDeck.canEdit && !savedDeck.savedToAccount));
         } else {
             try {
@@ -482,7 +505,14 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
             }
             setActiveDeckId(null);
             setDeckRevision(null);
+            setLatestRevision(null);
             setOwnsDeck(false);
+            setCanManageRevisions(false);
+            setRevisionHistoryPublic(false);
+            setIsPublic(false);
+            setAnonymous(false);
+            setPubliciseState(null);
+            setHistoryOpen(false);
             setSavedAnonymously(false);
         }
         loadedRef.current = true;
@@ -495,16 +525,77 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
         let cancelled = false;
         fetch('/api/auth/session', { credentials: 'same-origin' })
             .then((response) => (response.ok ? response.json() : null))
-            .then((data) => {
-                if (!cancelled) setLoggedIn(Boolean(data?.user));
+            .then(async (data) => {
+                if (cancelled) return;
+                const logged = Boolean(data?.user);
+                setLoggedIn(logged);
+                if (logged && !savedDeck) setAnonymous(Boolean(data?.user?.anonymous));
+                if (!logged) {
+                    setOwnedCardIds(new Set());
+                    setOwnedLoaded(true);
+                    return;
+                }
+                try {
+                    const response = await fetch('/api/v2/account/cards', { credentials: 'same-origin' });
+                    const payload = response.ok ? await response.json() : null;
+                    if (!cancelled && payload) {
+                        setOwnedCardIds(new Set((payload.ownedCardIds || []).map(Number)));
+                    }
+                } catch {
+                    // ignore ownership lookup errors
+                } finally {
+                    if (!cancelled) setOwnedLoaded(true);
+                }
             })
             .catch(() => {
-                // ignore session lookup errors
+                if (!cancelled) {
+                    setLoggedIn(false);
+                    setOwnedLoaded(true);
+                }
             });
         return () => {
             cancelled = true;
         };
     }, []);
+
+    async function toggleOwnedCard(card) {
+        if (!loggedIn) return;
+        const cardId = Number(card.id);
+        if (!Number.isInteger(cardId) || cardId <= 0) return;
+        const nextOwned = !ownedCardIds.has(cardId);
+        setOwnedCardIds((previous) => {
+            const next = new Set(previous);
+            if (nextOwned) next.add(cardId);
+            else next.delete(cardId);
+            return next;
+        });
+        setOwnedBusyIds((previous) => new Set(previous).add(cardId));
+        try {
+            const response = await fetch('/api/v2/account/cards', {
+                method: 'PUT',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ cardId, owned: nextOwned }),
+            });
+            const data = await response.json().catch(() => null);
+            if (!response.ok || !data) throw new Error('failed');
+            setOwnedCardIds(new Set((data.ownedCardIds || []).map(Number)));
+        } catch {
+            setOwnedCardIds((previous) => {
+                const next = new Set(previous);
+                if (nextOwned) next.delete(cardId);
+                else next.add(cardId);
+                return next;
+            });
+            showNotice('Could not update owned cards.');
+        } finally {
+            setOwnedBusyIds((previous) => {
+                const next = new Set(previous);
+                next.delete(cardId);
+                return next;
+            });
+        }
+    }
 
     React.useEffect(() => {
         if (!loadedRef.current || !loaded) return;
@@ -703,7 +794,14 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
         applyDeckName('');
         setActiveDeckId(null);
         setDeckRevision(null);
+        setLatestRevision(null);
         setOwnsDeck(false);
+        setCanManageRevisions(false);
+        setRevisionHistoryPublic(false);
+        setIsPublic(false);
+        setAnonymous(false);
+        setPubliciseState(null);
+        setHistoryOpen(false);
         setSavedAnonymously(false);
         updateAddressBar(null);
         setSaved(false);
@@ -720,6 +818,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
         setDirection('asc');
         setSpoilers(false);
         setOnlyUsable(true);
+        setOwnedOnly(false);
     }
 
     function updateAddressBar(id, version) {
@@ -728,8 +827,8 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
         window.history.replaceState(null, '', url);
     }
 
-    function serverDeckUrl(id, version) {
-        return `${window.location.origin}/runestones/builder/${id}${version ? `?v=${version}` : ''}`;
+    function serverDeckUrl(id) {
+        return `${window.location.origin}/d/${id}`;
     }
 
     async function saveDeckToServer() {
@@ -740,6 +839,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                 ...(Object.keys(cardArt).length > 0 ? { cardArt } : {}),
             },
             name: deckNameRef.current.trim() || null,
+            ...(loggedIn && isPublic ? { publicise: true, anonymous } : {}),
         };
         try {
             let response;
@@ -781,8 +881,12 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
             if (savedId) {
                 setActiveDeckId(savedId);
                 setDeckRevision(version);
+                setLatestRevision(version);
                 setOwnsDeck(true);
+                setCanManageRevisions(true);
                 if (data.name !== undefined && data.name !== null) applyDeckName(data.name);
+                if (data.isPublic !== undefined) setIsPublic(Boolean(data.isPublic));
+                if (data.anonymous !== undefined) setAnonymous(Boolean(data.anonymous));
                 setSavedAnonymously(!data.savedToAccount);
                 updateAddressBar(savedId, version);
             }
@@ -810,6 +914,67 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
         }
     }
 
+    async function setDeckVisibility(nextPublic, nextAnonymous) {
+        if (publiciseState === 'saving') return;
+        if (!loggedIn) {
+            showNotice('Log in with Discord to publish your deck.');
+            return;
+        }
+        if (!activeDeckId) {
+            setIsPublic(nextPublic);
+            setAnonymous(nextAnonymous);
+            setPubliciseState(null);
+            showNotice(
+                nextPublic
+                    ? 'Deck will be added to the Public Deck Database when you save.'
+                    : 'Deck is private.'
+            );
+            return;
+        }
+        if (!ownsDeck) return;
+        setPubliciseState('saving');
+        let profanityHit = false;
+        try {
+            const response = await fetch(`/api/v2/decks/${encodeURIComponent(activeDeckId)}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({ publicise: nextPublic, anonymous: nextAnonymous }),
+            });
+            const data = await response.json().catch(() => null);
+            if (!response.ok || !data) {
+                if (data?.error === 'profanity') {
+                    profanityHit = true;
+                    triggerRedX();
+                    setPubliciseState('profanity');
+                    setTimeout(() => setPubliciseState((state) => (state === 'profanity' ? null : state)), 5000);
+                } else {
+                    setPubliciseState('error');
+                    setTimeout(() => setPubliciseState((state) => (state === 'error' ? null : state)), 5000);
+                }
+                return;
+            }
+            setIsPublic(Boolean(data.isPublic));
+            setAnonymous(Boolean(data.anonymous));
+            if (data.version) {
+                setDeckRevision(data.version);
+                setLatestRevision(data.version);
+                updateAddressBar(activeDeckId, data.version);
+            }
+            setPubliciseState(null);
+            showNotice(
+                data.isPublic
+                    ? 'Deck added to the Public Deck Database.'
+                    : 'Deck removed from the Public Deck Database.'
+            );
+        } catch {
+            if (!profanityHit) {
+                setPubliciseState('error');
+                setTimeout(() => setPubliciseState((state) => (state === 'error' ? null : state)), 5000);
+            }
+        }
+    }
+
     function copyText(text, message) {
         if (navigator.clipboard?.writeText) {
             navigator.clipboard
@@ -830,7 +995,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
             id = result.id;
             version = result.version ?? deckRevision ?? 1;
         }
-        copyText(serverDeckUrl(id, version || 1), 'Deck link copied.');
+        copyText(serverDeckUrl(id), 'Deck link copied.');
     }
 
     async function copyDiscordLink() {
@@ -843,7 +1008,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
             version = result.version ?? deckRevision ?? 1;
         }
         const label = deckNameRef.current.trim() || 'Runestone Deck';
-        copyText(`[${label}](${serverDeckUrl(id, version || 1)})`, 'Discord link copied.');
+        copyText(`[${label}](${serverDeckUrl(id)})`, 'Discord link copied.');
     }
 
     function exportInGameCommand() {
@@ -885,7 +1050,14 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
             ) {
                 setActiveDeckId(null);
                 setDeckRevision(null);
+                setLatestRevision(null);
                 setOwnsDeck(false);
+                setCanManageRevisions(false);
+                setRevisionHistoryPublic(false);
+                setIsPublic(false);
+                setAnonymous(false);
+                setPubliciseState(null);
+                setHistoryOpen(false);
                 setSavedAnonymously(false);
                 updateAddressBar(null);
                 setImportText('');
@@ -913,7 +1085,13 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                     const version = data.revision ?? data.currentRevision ?? 1;
                     setActiveDeckId(data.id);
                     setDeckRevision(version);
+                    setLatestRevision(data.currentRevision ?? version);
                     setOwnsDeck(Boolean(data.canEdit));
+                    setCanManageRevisions(Boolean(data.canManageRevisions));
+                    setRevisionHistoryPublic(Boolean(data.revisionHistoryPublic));
+                    setIsPublic(Boolean(data.isPublic));
+                    setAnonymous(Boolean(data.anonymous));
+                    setPubliciseState(null);
                     setSavedAnonymously(Boolean(data.canEdit && !data.savedToAccount));
                     setImportText('');
                     setSaved(true);
@@ -941,7 +1119,14 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
         if (applyStoredPayload(payload)) {
             setActiveDeckId(null);
             setDeckRevision(null);
+            setLatestRevision(null);
             setOwnsDeck(false);
+            setCanManageRevisions(false);
+            setRevisionHistoryPublic(false);
+            setIsPublic(false);
+            setAnonymous(false);
+            setPubliciseState(null);
+            setHistoryOpen(false);
             setSavedAnonymously(false);
             updateAddressBar(null);
             setImportText('');
@@ -978,6 +1163,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
             ) {
                 return false;
             }
+            if (ownedOnly && !ownedCardIds.has(Number(card.id))) return false;
             if (onlyUsable) {
                 const copies = deck[card.id] || 0;
                 const limit = copyLimit(card);
@@ -1010,6 +1196,8 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
         sort,
         direction,
         onlyUsable,
+        ownedOnly,
+        ownedCardIds,
         bossEntry,
         standardRules,
         validation,
@@ -1145,10 +1333,57 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                 <Button variant="action" onClick={exportInGameCommand}>
                     Export in-game cmd
                 </Button>
+                {activeDeckId && (canManageRevisions || revisionHistoryPublic) ? (
+                    <Button variant="action" onClick={() => setHistoryOpen(true)} disabled={saving}>
+                        Versions
+                    </Button>
+                ) : null}
                 <Button variant="reset" onClick={clearDeck}>
                     {resetConfirm ? 'Confirm' : 'Reset'}
                 </Button>
             </div>
+
+            {loggedIn && !savedDeck?.deleted && (!activeDeckId || ownsDeck) ? (
+                <div className={styles.publiciseRow}>
+                    <button
+                        type="button"
+                        className={`${styles.publiciseBtn}${isPublic ? ` ${styles.publiciseOn}` : ''}`}
+                        onClick={() => setDeckVisibility(!isPublic, anonymous)}
+                        disabled={publiciseState === 'saving' || saving}
+                        title={
+                            isPublic
+                                ? 'Remove your deck from the Public Deck Database.'
+                                : 'Add your deck to the Public Deck Database for others to browse and copy.'
+                        }
+                    >
+                        {publiciseState === 'saving' ? 'Saving...' : isPublic ? 'Make private' : 'Publicise'}
+                    </button>
+                    {isPublic ? (
+                        <label className={styles.anonCheck}>
+                            <input
+                                type="checkbox"
+                                checked={anonymous}
+                                onChange={(event) => setDeckVisibility(true, event.target.checked)}
+                                disabled={publiciseState === 'saving'}
+                            />
+                            Post anonymously
+                        </label>
+                    ) : null}
+                    {!activeDeckId ? (
+                        <span className={styles.publiciseHint}>
+                            The deck will be published when you save it.
+                        </span>
+                    ) : null}
+                    {publiciseState === 'profanity' ? (
+                        <span className={styles.publiciseError}>Deck name contains blocked words.</span>
+                    ) : null}
+                    {publiciseState === 'error' ? (
+                        <span className={styles.publiciseError}>
+                            Could not update the deck&apos;s visibility. Try again.
+                        </span>
+                    ) : null}
+                </div>
+            ) : null}
 
             {error ? <ErrorText className={styles.error}>Could not load Runestone cards.</ErrorText> : null}
             {notice ? (
@@ -1367,7 +1602,15 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
             <section className={styles.poolSection}>
                 <div className={styles.poolHeader}>
                     <h2 className={styles.sectionHeading}>Card pool</h2>
-                    <span className={styles.poolCount}>{poolCards.length} cards</span>
+                    <span className={styles.poolCount}>
+                        {poolCards.length} cards
+                        {loggedIn && ownedLoaded ? ` / ${ownedCardIds.size} owned` : ''}
+                        {loggedIn ? (
+                            <a className={styles.ownedPageLink} href="/runestones/owned">
+                                Manage owned cards
+                            </a>
+                        ) : null}
+                    </span>
                 </div>
                 <div className={styles.filters}>
                     <label className={styles.searchField}>
@@ -1439,6 +1682,16 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                         />
                         Match Boss colours &amp; hide unusable
                     </label>
+                    {loggedIn ? (
+                        <label className={styles.usableToggle}>
+                            <input
+                                type="checkbox"
+                                checked={ownedOnly}
+                                onChange={(event) => setOwnedOnly(event.target.checked)}
+                            />
+                            Owned cards only
+                        </label>
+                    ) : null}
                     <div className={styles.filterButtons}>
                         <Button
                             className={spoilers ? styles.activeButton : undefined}
@@ -1484,6 +1737,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                                       : `Add ${card.name}`;
                             const selectedAlt = selectedAltFor(card);
                             const hasAlts = Boolean(card.alts?.length);
+                            const owned = ownedCardIds.has(Number(card.id));
                             const poolArtUrl = selectedAlt ? selectedAlt.url : `${ART_IMAGE_BASE}/${card.id}.webp`;
                             return (
                                 <article
@@ -1492,6 +1746,23 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                                     data-keyword-scope=""
                                     data-deck-card-id={card.id}
                                 >
+                                    {loggedIn && ownedLoaded ? (
+                                        <button
+                                            type="button"
+                                            className={`${styles.poolCardOwnedButton}${
+                                                owned ? ` ${styles.poolCardOwnedActive}` : ''
+                                            }`}
+                                            onClick={(event) => {
+                                                event.stopPropagation();
+                                                toggleOwnedCard(card);
+                                            }}
+                                            disabled={ownedBusyIds.has(Number(card.id))}
+                                            aria-pressed={owned}
+                                            title={owned ? 'Remove from owned cards' : 'Mark as owned'}
+                                        >
+                                            {owned ? 'Owned' : 'Own'}
+                                        </button>
+                                    ) : null}
                                     {hasAlts ? (
                                         <button
                                             type="button"
@@ -1663,6 +1934,17 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                 <div className={styles.poolAddedToast} role="status" aria-live="polite">
                     + {addedNotice.name} added to deck ({addedNotice.copies}/{addedNotice.limit})
                 </div>
+            ) : null}
+            {historyOpen && activeDeckId ? (
+                <DeckRevisionHistory
+                    deckId={activeDeckId}
+                    currentRevision={latestRevision ?? deckRevision}
+                    canManage={canManageRevisions}
+                    publicHistory={revisionHistoryPublic}
+                    onPublicHistoryChange={setRevisionHistoryPublic}
+                    hasUnsavedEdits={() => !saved}
+                    onClose={() => setHistoryOpen(false)}
+                />
             ) : null}
             {artMenu ? (
                 <RunestoneArtMenu

@@ -2,7 +2,6 @@ import { NextResponse } from 'next/server';
 import { listPublicDecks } from '../../../../../lib/sts-decks';
 import { publicAuthorAvatar } from '../../../../../lib/sts-builds';
 import { getPublicProfileNamesByUserIds } from '../../../../../lib/profiles';
-import { publicCacheHeaders } from '../../../../../lib/http-cache';
 
 // Public Deck Database listing:
 // /api/v2/decks/public?q=&author=&sort=&page=&limit=
@@ -49,13 +48,5 @@ export async function GET(request) {
             url: `/d/${deck.id}`,
         };
     });
-    return NextResponse.json(
-        { decks, hasMore: result.hasMore },
-        {
-            headers: publicCacheHeaders(
-                'public, max-age=0, must-revalidate',
-                'public, max-age=30, stale-while-revalidate=300'
-            ),
-        }
-    );
+    return NextResponse.json({ decks, hasMore: result.hasMore });
 }

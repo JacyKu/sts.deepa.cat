@@ -92,7 +92,9 @@ export async function POST(request) {
         savedToAccount: Boolean(user),
         name: deckName,
         version: savedRow ? savedRow.revision || 1 : null,
-        url: `/runestones/builder/${result.id}`,
+        isPublic: savedRow ? savedRow.is_public === 1 : false,
+        anonymous: savedRow ? savedRow.anonymous === 1 : false,
+        url: `/d/${result.id}`,
     });
     if (result.creatorToken) {
         const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim();

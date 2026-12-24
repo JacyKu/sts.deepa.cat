@@ -28,6 +28,11 @@ export default function DatabaseTabs({ active, tabs, className }) {
                         label: t('database.tabs.customItems'),
                         href: `${base}/database/custom-items`,
                     },
+                    {
+                        key: 'decks',
+                        label: t('database.tabs.decks'),
+                        href: `${base}/database/decks`,
+                    },
                 ]
             }
         />

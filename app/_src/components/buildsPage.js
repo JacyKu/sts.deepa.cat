@@ -16,7 +16,7 @@ import { decodeBuildName } from '../utils/builder/buildUrlCodec';
 import { filterBadWords } from '../utils/badWords';
 import { useTranslation } from './useTranslation';
 import RedXOverlay, { useRedX } from './redXOverlay';
-import { Button, ErrorText, Input, Muted, Page, Title } from './ui';
+import { Button, ErrorText, Input, LoginPrompt, Muted, Page, Title } from './ui';
 import sf from '../styles/SearchForm.module.css';
 import {
     FilterRow,
@@ -502,21 +502,14 @@ export default function BuildsPage({ classOptions, specMap, itemGroups, skillOpt
             <Title>
                 <TranslatableText identifier="builds.title" />
             </Title>
-            <div className={styles.subNav}>
-                <MyPagesTabs active="builds" className={styles.subNavTabs} />
-            </div>
+            <MyPagesTabs active="builds" />
 
             {!authChecked ? (
                 <DatabaseSkeleton />
             ) : !user ? (
-                <div className={styles.loginPrompt}>
-                    <p>
-                        <TranslatableText identifier="builds.loginRequired" />
-                    </p>
-                    <Button as="a" href="/api/auth/discord/login?next=/builds">
-                        <TranslatableText identifier="auth.loginWithDiscord" />
-                    </Button>
-                </div>
+                <LoginPrompt href="/api/auth/discord/login?next=/builds" action={t('auth.loginWithDiscord')}>
+                    <TranslatableText identifier="builds.loginRequired" />
+                </LoginPrompt>
             ) : error ? (
                 <ErrorText center onClick={clearError} title={t('common.dismiss')}>
                     <TranslatableText
@@ -663,7 +656,7 @@ export default function BuildsPage({ classOptions, specMap, itemGroups, skillOpt
                         </Muted>
                     ) : (
                         <InfiniteScroll
-                            className={dbStyles.grid}
+                            className={dbStyles.centeredGrid}
                             hasMore={buildsToShow < visibleBuilds.length}
                             next={() => setBuildsToShow((n) => n + BUILDS_PER_PAGE)}
                         >
