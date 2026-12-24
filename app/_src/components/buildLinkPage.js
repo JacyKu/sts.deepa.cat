@@ -15,12 +15,13 @@ import {
     getSkillsVersion,
     getCzVersion,
 } from '../utils/itemsData';
-import { itemsBootstrapScript, itemsDataUrl } from '../utils/itemsBootstrap';
+import { itemsDataUrl } from '../utils/itemsBootstrap';
 import { getLinkPreviewTitle, getLinkPreviewDescription } from '../utils/buildPreview';
 import { stripSeahorseShortcode } from '../utils/buildEmoji';
 import { sanitizeBuildTokenForDisplay } from '../utils/builder/buildTokenGuard';
 import { BuilderDataView } from './builderDataView';
 import BootstrapStyles from './bootstrapStyles';
+import ItemsBootstrap from './itemsBootstrap';
 import { stsBaseForHost } from '../utils/base';
 
 export const dynamic = 'force-dynamic';
@@ -151,7 +152,7 @@ export async function BuildLinkPageView(id, revision = null) {
     return (
         <>
             <link rel="preload" as="fetch" href={itemsUrl} crossOrigin="use-credentials" />
-            <script nonce={nonce} dangerouslySetInnerHTML={{ __html: itemsBootstrapScript(itemsUrl) }} />
+            <ItemsBootstrap itemsUrl={itemsUrl} nonce={nonce} />
             <BootstrapStyles />
             <BuilderDataView
                 build={displayToken}

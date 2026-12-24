@@ -6,13 +6,14 @@ import {
     getSkillsVersion,
     getCzVersion,
 } from '../_src/utils/itemsData';
-import { itemsBootstrapScript, itemsDataUrl } from '../_src/utils/itemsBootstrap';
+import { itemsDataUrl } from '../_src/utils/itemsBootstrap';
 import { getLinkPreviewTitle, getLinkPreviewDescription, getSetPreviewDescription } from '../_src/utils/buildPreview';
 import { referencedCustomItemExtras, getPublicSkillSet } from '../../lib/sts-builds';
 import { getBuildItemHashes } from '../_src/utils/builder/buildUrlCodec';
 import { getDiscordUser } from '../../lib/session';
 import { BuilderDataView } from '../_src/components/builderDataView';
 import BootstrapStyles from '../_src/components/bootstrapStyles';
+import ItemsBootstrap from '../_src/components/itemsBootstrap';
 
 const keywords = 'Monumenta, Minecraft, MMORPG, Items, Builder';
 
@@ -105,7 +106,7 @@ export default async function Page({ searchParams }) {
     return (
         <>
             <link rel="preload" as="fetch" href={itemsUrl} crossOrigin="use-credentials" />
-            <script nonce={nonce} dangerouslySetInnerHTML={{ __html: itemsBootstrapScript(itemsUrl) }} />
+            <ItemsBootstrap itemsUrl={itemsUrl} nonce={nonce} />
             <BootstrapStyles />
             <BuilderView build={build} setId={setId} itemsVersion={itemsVersion} />
         </>

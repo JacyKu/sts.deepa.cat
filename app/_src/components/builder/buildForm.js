@@ -165,7 +165,7 @@ function CollapsibleSection({ open, className = '', children }) {
             }`}
             data-page-motion="skip"
             aria-hidden={!open}
-            inert={open ? undefined : ''}
+            inert={open ? undefined : true}
         >
             <div className={styles.collapseSectionInner}>{rendered ? children : null}</div>
         </div>
@@ -4613,7 +4613,7 @@ export default function BuildForm({
                 className={`${styles.statCardsToggleBody}${
                     potionsOpen ? ` ${styles.statCardsToggleBodyOpen}` : ''
                 }`}
-                inert={potionsOpen ? undefined : ''}
+                inert={potionsOpen ? undefined : true}
             >
                 <div className={`${styles.statCardsToggleInner} ${styles.potionsDropdownInner}`}>
                     <div className={styles.potionsDropdownContent}>
@@ -4783,7 +4783,7 @@ export default function BuildForm({
                     className={`${styles.statCardsToggleBody}${
                         statTogglesOpen ? ` ${styles.statCardsToggleBodyOpen}` : ''
                     }`}
-                    inert={statTogglesOpen ? undefined : ''}
+                    inert={statTogglesOpen ? undefined : true}
                 >
                     <div className={`${styles.statCardsToggleInner} ${styles.statTogglesDropdownInner}`}>
                         <div className={`${styles.statTogglesOptions} row justify-content-center g-1`}>
@@ -4953,7 +4953,7 @@ export default function BuildForm({
                     className={`${styles.statCardsToggleBody}${
                         multipliersOpen ? ` ${styles.statCardsToggleBodyOpen}` : ''
                     }`}
-                    inert={multipliersOpen ? undefined : ''}
+                    inert={multipliersOpen ? undefined : true}
                 >
                     <div className={`${styles.statCardsToggleInner} ${styles.multipliersDropdownInner}`}>
                         <div className={styles.multipliersDropdownContent}>
@@ -5915,7 +5915,7 @@ export default function BuildForm({
                                 className={`${styles.skillsCollapse}${
                                     skillsOpen ? ` ${styles.skillsCollapseOpen}` : ''
                                 }`}
-                                inert={skillsOpen ? undefined : ''}
+                                inert={skillsOpen ? undefined : true}
                             >
                                 <div className={styles.skillsCollapseInner}>
                             {!skillsData ? (
@@ -6079,7 +6079,7 @@ export default function BuildForm({
                                 className={`${styles.skillsCollapse}${
                                     specSkillsOpen ? ` ${styles.skillsCollapseOpen}` : ''
                                 }`}
-                                inert={specSkillsOpen ? undefined : ''}
+                                inert={specSkillsOpen ? undefined : true}
                             >
                                 <div className={styles.skillsCollapseInner}>
                             <div className={`${styles.skillsGrid} ${styles.specSkillsGrid}`}>
@@ -6522,7 +6522,7 @@ export default function BuildForm({
                             className={`${styles.statCardsToggleBody}${
                                 statCardTogglesOpen ? ` ${styles.statCardsToggleBodyOpen}` : ''
                             }`}
-                            inert={statCardTogglesOpen ? undefined : ''}
+                            inert={statCardTogglesOpen ? undefined : true}
                         >
                             <div className={styles.statCardsToggleInner}>
                                 {STAT_CARD_KEYS.map((key) => {

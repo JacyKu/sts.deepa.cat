@@ -1,6 +1,7 @@
 import { headers } from 'next/headers';
 import { getItemDataVersion, getHistoryVersion } from '../_src/utils/itemsData';
 import { ItemsDataView } from '../_src/components/itemsDataView';
+import ItemsBootstrap from '../_src/components/itemsBootstrap';
 
 export const metadata = {
     title: 'Monumenta Items',
@@ -27,10 +28,9 @@ export default async function Page() {
     const [itemsVersion, historyVersion] = await Promise.all([getItemDataVersion(), getHistoryVersion()]);
     const itemsUrl = `/api/v2/items/all?v=${encodeURIComponent(itemsVersion)}`;
     const nonce = (await headers()).get('x-nonce') || undefined;
-    const bootstrap = `(function(){try{var u=${JSON.stringify(itemsUrl)};var p=fetch(u,{credentials:'include'}).then(function(r){return r.ok?r.json():Promise.reject(new Error('HTTP '+r.status));});window.__stsItemsBootstrap={url:u,promise:p};p.catch(function(){});}catch(e){}})();`;
     return (
         <>
-            <script nonce={nonce} dangerouslySetInnerHTML={{ __html: bootstrap }} />
+            <ItemsBootstrap itemsUrl={itemsUrl} nonce={nonce} />
             <ItemsDataView itemsVersion={itemsVersion} historyVersion={historyVersion} />
         </>
     );
