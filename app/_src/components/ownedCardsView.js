@@ -2,7 +2,11 @@
 
 import React from 'react';
 import styles from '../styles/OwnedCards.module.css';
+import cardStyles from '../styles/Cards.module.css';
 import dbStyles from '../styles/Database.module.css';
+
+const INITIAL_CARD_COUNT = 48;
+const CARD_LOAD_STEP = 36;
 import sf from '../styles/SearchForm.module.css';
 import { Button, ErrorText, Input, LoginPrompt, Muted, Page, Tabs, Title } from './ui';
 import { RunestoneAssetVersionProvider } from './runestoneAssetVersion';
@@ -27,8 +31,10 @@ function OwnedCardsContent({ cards, error = false, loggedIn = false, ownedCardId
     const [outgoing, setOutgoing] = React.useState(null);
     const [query, setQuery] = React.useState('');
     const [saveError, setSaveError] = React.useState('');
+    const [visibleCount, setVisibleCount] = React.useState(INITIAL_CARD_COUNT);
     const contentRef = React.useRef(null);
     const outgoingRef = React.useRef(null);
+    const loadMoreRef = React.useRef(null);
 
     React.useEffect(() => {
         setSelectedArt(readStoredCardArt());
@@ -153,6 +159,32 @@ function OwnedCardsContent({ cards, error = false, loggedIn = false, ownedCardId
         });
     }, [cards, ownedIds, query, showAll]);
 
+    React.useEffect(() => {
+        setVisibleCount(INITIAL_CARD_COUNT);
+    }, [query, showAll]);
+
+    React.useEffect(() => {
+        const node = loadMoreRef.current;
+        if (!node || visibleCount >= visible.length) return undefined;
+        if (typeof IntersectionObserver === 'undefined') {
+            setVisibleCount(visible.length);
+            return undefined;
+        }
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries.some((entry) => entry.isIntersecting)) {
+                    setVisibleCount((current) => Math.min(current + CARD_LOAD_STEP, visible.length));
+                }
+            },
+            { rootMargin: '600px 0px' }
+        );
+        observer.observe(node);
+        return () => observer.disconnect();
+    }, [visibleCount, visible.length]);
+
+    const displayed = visible.slice(0, visibleCount);
+    const hasMore = visibleCount < visible.length;
+
     return (
         <Page>
             <Title>Owned Cards</Title>
@@ -230,8 +262,9 @@ function OwnedCardsContent({ cards, error = false, loggedIn = false, ownedCardId
                                 : 'No owned cards yet. Switch to Add cards to pick some.'}
                         </Muted>
                     ) : (
-                        <div className={styles.grid}>
-                            {visible.map((card) => {
+                        <>
+                            <div className={styles.grid}>
+                                {displayed.map((card) => {
                                 const owned = ownedIds.has(Number(card.id));
                                 const altId = selectedArt[card.id];
                                 const selectedAlt = altId
@@ -266,7 +299,13 @@ function OwnedCardsContent({ cards, error = false, loggedIn = false, ownedCardId
                                     </article>
                                 );
                             })}
-                        </div>
+                            </div>
+                            {hasMore ? (
+                                <div ref={loadMoreRef} className={cardStyles.loadMore}>
+                                    Loading more cards.
+                                </div>
+                            ) : null}
+                        </>
                     )}
                         </div>
                     </div>

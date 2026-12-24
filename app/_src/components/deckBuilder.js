@@ -33,6 +33,8 @@ const ART_IMAGE_BASE = '/runestone-cards/art';
 const BACK_IMAGE = '/runestone-cards/back/card-back.png';
 const STORAGE_KEY = 'sts-runestone-deck-v2';
 const LEGACY_STORAGE_KEY = 'sts-runestone-deck-v1';
+const INITIAL_POOL_CARD_COUNT = 48;
+const POOL_CARD_LOAD_STEP = 36;
 
 const TYPE_COLORS = {
     Mob: '#e6dcc3',
@@ -397,12 +399,14 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
     const [direction, setDirection] = React.useState('asc');
     const [spoilers, setSpoilers] = React.useState(false);
     const [onlyUsable, setOnlyUsable] = React.useState(true);
+    const [visiblePoolCount, setVisiblePoolCount] = React.useState(INITIAL_POOL_CARD_COUNT);
     const loadedRef = React.useRef(false);
     const deckNameRef = React.useRef('');
     const noticeTimer = React.useRef(null);
     const addedNoticeTimer = React.useRef(null);
     const resetTimerRef = React.useRef(null);
     const searchRef = React.useRef(null);
+    const poolLoadMoreRef = React.useRef(null);
 
     const cardById = React.useMemo(() => new Map(cards.map((card) => [card.id, card])), [cards]);
     const allSpecies = React.useMemo(
@@ -1205,6 +1209,52 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
         deck,
     ]);
 
+    // Render the card pool in chunks like the Runestone cards page: a smaller
+    // initial batch keeps the builder responsive and more cards load as the
+    // end of the list scrolls into view.
+    React.useEffect(() => {
+        setVisiblePoolCount(INITIAL_POOL_CARD_COUNT);
+    }, [
+        query,
+        typeFilter,
+        tierFilter,
+        rarityFilter,
+        speciesFilter,
+        keywordFilter,
+        sort,
+        direction,
+        onlyUsable,
+        ownedOnly,
+        standardRules,
+    ]);
+
+    React.useEffect(() => {
+        const node = poolLoadMoreRef.current;
+        if (!node || visiblePoolCount >= poolCards.length) return undefined;
+        if (typeof IntersectionObserver === 'undefined') {
+            setVisiblePoolCount(poolCards.length);
+            return undefined;
+        }
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries.some((entry) => entry.isIntersecting)) {
+                    setVisiblePoolCount((current) =>
+                        Math.min(current + POOL_CARD_LOAD_STEP, poolCards.length)
+                    );
+                }
+            },
+            { rootMargin: '600px 0px' }
+        );
+        observer.observe(node);
+        return () => observer.disconnect();
+    }, [visiblePoolCount, poolCards.length]);
+
+    const displayedPoolCards = React.useMemo(
+        () => poolCards.slice(0, visiblePoolCount),
+        [poolCards, visiblePoolCount]
+    );
+    const hasMorePoolCards = visiblePoolCount < poolCards.length;
+
     const typeOptions = React.useMemo(
         () => [...new Set(cards.map((card) => card.type).filter(Boolean))].sort(),
         [cards]
@@ -1707,8 +1757,9 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                 {poolCards.length === 0 ? (
                     <p className={styles.muted}>No cards match these filters.</p>
                 ) : (
-                    <div className={styles.poolGrid}>
-                        {poolCards.map((card) => {
+                    <>
+                        <div className={styles.poolGrid}>
+                            {displayedPoolCards.map((card) => {
                             const copies = deck[card.id] || 0;
                             const limit = copyLimit(card);
                             const atLimit = copies >= limit;
@@ -1927,7 +1978,13 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                                 </article>
                             );
                         })}
-                    </div>
+                        </div>
+                        {hasMorePoolCards ? (
+                            <div ref={poolLoadMoreRef} className={cardStyles.loadMore}>
+                                Loading more cards.
+                            </div>
+                        ) : null}
+                    </>
                 )}
             </section>
             {addedNotice ? (
