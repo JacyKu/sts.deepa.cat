@@ -156,10 +156,6 @@ function OwnedCardsContent({ cards, error = false, loggedIn = false, ownedCardId
     return (
         <Page>
             <Title>Owned Cards</Title>
-            <Muted center className={styles.description}>
-                Keep track of the Runestone cards you own. Use the card pool in the deck builder to filter by
-                cards you already have.
-            </Muted>
 
             {!loggedIn ? (
                 <LoginPrompt href="/api/auth/discord/login?next=/runestones/owned" action="Log in with Discord">

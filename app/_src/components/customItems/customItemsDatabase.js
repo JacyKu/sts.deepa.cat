@@ -31,6 +31,28 @@ const SORT_OPTIONS = [
     { value: 'new', labelKey: 'database.sort.new' },
 ];
 
+// Placeholder tiles mirroring the public item tiles (same 260px tile, sprite
+// box, text lines and author footer) so loading settles without shifting the
+// grid.
+function CustomItemTileSkeleton() {
+    return (
+        <div className={ci.dbTileWrap}>
+            <div className={`${itemsStyles.itemTile} ${ci.dbTileSkeleton}`} data-page-motion-skeleton="">
+                <div className={`${itemsStyles.skeleton} ${ci.skeletonTileIcon}`} />
+                <div className={`${itemsStyles.skeleton} ${ci.skeletonTileTitle}`} />
+                <div className={`${itemsStyles.skeleton} ${ci.skeletonTileLine}`} />
+                <div className={`${itemsStyles.skeleton} ${ci.skeletonTileLine}`} />
+                <div className={`${itemsStyles.skeleton} ${ci.skeletonTileLineShort}`} />
+                <div className={`${itemsStyles.skeleton} ${ci.skeletonTileLineShort}`} />
+                <div className={ci.skeletonTileAuthor}>
+                    <div className={`${itemsStyles.skeleton} ${ci.skeletonTileAvatar}`} />
+                    <div className={`${itemsStyles.skeleton} ${ci.skeletonTileAuthorLine}`} />
+                </div>
+            </div>
+        </div>
+    );
+}
+
 export default function CustomItemsDatabase() {
     const base = getStsBase();
     const [rows, setRows] = React.useState([{ key: 0, category: null, value: null }]);
@@ -230,13 +252,12 @@ export default function CustomItemsDatabase() {
             {error ? (
                 <ErrorText center>{t('customItems.database.loadError')}</ErrorText>
             ) : items.length === 0 && loading ? (
-                <div className={ci.itemGrid}>
-                    {Array.from({ length: 6 }).map((_, i) => (
-                        <div
-                            key={i}
-                            className={itemsStyles.skeleton}
-                            style={{ width: '100%', minHeight: 200, margin: 0 }}
-                        />
+                <div
+                    className={`${itemsStyles.itemsContainer} ${ci.dbTiles}`}
+                    data-page-motion-skeleton=""
+                >
+                    {Array.from({ length: 12 }).map((_, i) => (
+                        <CustomItemTileSkeleton key={i} />
                     ))}
                 </div>
             ) : items.length === 0 ? (

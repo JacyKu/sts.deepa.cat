@@ -14,7 +14,7 @@ import DatabaseTabs from '../databaseTabs';
 import { MyPagesTabs } from '../databaseTabs';
 import CustomItemCard from './customItemCard';
 import CustomItemHeart from './customItemHeart';
-import { CustomItemCardSkeleton } from './customItemsSkeleton';
+import { CustomItemsListSkeleton } from './customItemsSkeleton';
 import SpookyArt from '../spookyArt';
 import FloatingLabel from '../items/floatingLabel';
 import { FilterRow, selectTheme, selectStyles } from '../builds/filterRow';
@@ -203,11 +203,10 @@ export default function CustomItemsFavouritesPage() {
             )}
 
             {!authChecked || (user && !loaded) ? (
-                <div className={styles.itemGrid}>
-                    {Array.from({ length: 6 }).map((_, i) => (
-                        <CustomItemCardSkeleton key={i} pencil={false} actions={false} />
-                    ))}
-                </div>
+                <CustomItemsListSkeleton
+                    showNewItem={false}
+                    cardProps={{ copy: false, edit: false, actions: false }}
+                />
             ) : !user ? (
                 <LoginPrompt
                     href={`/api/auth/discord/login?next=${encodeURIComponent('/custom-items/favourites')}`}

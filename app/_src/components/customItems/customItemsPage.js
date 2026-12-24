@@ -10,7 +10,7 @@ import itemsStyles from '../../styles/Items.module.css';
 import sf from '../../styles/SearchForm.module.css';
 import FloatingLabel from '../items/floatingLabel';
 import { FilterRow, selectTheme, selectStyles } from '../builds/filterRow';
-import CustomItemsSkeleton, { CustomItemCardSkeleton } from './customItemsSkeleton';
+import CustomItemsSkeleton, { CustomItemsListSkeleton } from './customItemsSkeleton';
 import CustomItemCard from './customItemCard';
 import CustomItemHeart from './customItemHeart';
 import SpookyArt from '../spookyArt';
@@ -282,20 +282,7 @@ export default function CustomItemsPage() {
                 {error === 'visibility' && <ErrorText>{t('customItems.visibilityError')}</ErrorText>}
 
                 {items === null ? (
-                    <div className={styles.itemGrid}>
-                        {Array.from({ length: 6 }).map((_, i) => (
-                            <CustomItemCardSkeleton key={i} />
-                        ))}
-                    </div>
-                ) : items.length === 0 ? (
-                    <Muted>
-                        <SpookyArt
-                            name="spooky_assets_0006"
-                            width={128}
-                            style={{ display: 'block', margin: '0 auto 10px' }}
-                        />
-                        {t('customItems.myItems.empty')}
-                    </Muted>
+                    <CustomItemsListSkeleton />
                 ) : (
                     <>
                         <div className={dbStyles.sortControl}>
@@ -371,7 +358,16 @@ export default function CustomItemsPage() {
                                 {t('customItems.form.newTitle')}
                             </Button>
                         </div>
-                        {visibleItems.length === 0 ? (
+                        {items.length === 0 ? (
+                            <Muted>
+                                <SpookyArt
+                                    name="spooky_assets_0006"
+                                    width={128}
+                                    style={{ display: 'block', margin: '0 auto 10px' }}
+                                />
+                                {t('customItems.myItems.empty')}
+                            </Muted>
+                        ) : visibleItems.length === 0 ? (
                             <Muted>
                                 <SpookyArt
                                     name="spooky_assets_0011"

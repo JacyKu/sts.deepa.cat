@@ -14,7 +14,7 @@ export default function CustomItemSkeleton() {
         <Page as="div" className={styles.page} data-page-motion-skeleton="">
             <main className={styles.main}>
                 <Title center>{t('customItems.view.title')}</Title>
-                <CustomItemCardSkeleton pencil={false} />
+                <CustomItemCardSkeleton copy={false} edit={false} />
             </main>
         </Page>
     );
