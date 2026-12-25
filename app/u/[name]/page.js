@@ -54,7 +54,9 @@ export async function generateMetadata({ params }) {
         if (value === null || value === undefined) continue;
         details.push(`${label}: ${value}`);
     }
-    const description = [pageText.description, details.join(' ? ')].filter(Boolean).join(' ? ');
+    const description = [pageText.description, details.length > 0 ? details.join('\n') : '']
+        .filter(Boolean)
+        .join('\n');
     const title = `${info.displayName} - ${pageText.title}`;
     const imageUrl = info.avatarUrl || '/favicon/favicon.png';
     return {
