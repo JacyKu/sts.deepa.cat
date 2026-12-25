@@ -1,19 +1,22 @@
+import { getPageEmbedText } from '../../../lib/embed-text';
 import FavouritesPage from '../../_src/components/favouritesPage';
 import { getBuildFilterData } from '../../_src/utils/buildFilterData';
 
 export const dynamic = 'force-dynamic';
 
+const embedText = getPageEmbedText('builds-favourites');
+
 export const metadata = {
-    title: 'Favourites',
-    description: 'Your favourited Monumenta builds',
+    title: embedText.title,
+    description: embedText.description,
     openGraph: {
-        title: 'Favourites',
-        description: 'Your favourited Monumenta builds',
+        title: embedText.title,
+        description: embedText.description,
         images: [{ url: '/favicon/favicon.png' }],
     },
     twitter: {
-        title: 'Favourites',
-        description: 'Your favourited Monumenta builds',
+        title: embedText.title,
+        description: embedText.description,
         images: ['/favicon/favicon.png'],
     },
 };

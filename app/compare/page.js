@@ -1,21 +1,24 @@
+import { getPageEmbedText } from '../../lib/embed-text';
 import { Suspense } from 'react';
 import { getItemDataVersion } from '../_src/utils/itemsData';
 import { CompareDataView } from '../_src/components/compareDataView';
 import CompareSkeleton from '../_src/components/compareSkeleton';
 
+const embedText = getPageEmbedText('compare');
+
 export const metadata = {
-    title: 'Build Comparison (Experimental)',
-    description: 'Compare two Monumenta builds: stats, items and charms. Experimental feature.',
+    title: embedText.title,
+    description: embedText.description,
     openGraph: {
         siteName: 'SPARE THE SYMPATHY',
         type: 'website',
-        title: 'Build Comparison (Experimental)',
-        description: 'Compare two Monumenta builds: stats, items and charms. Experimental feature.',
+        title: embedText.title,
+        description: embedText.description,
         images: [{ url: '/favicon/favicon.png' }],
     },
     twitter: {
-        title: 'Build Comparison (Experimental)',
-        description: 'Compare two Monumenta builds: stats, items and charms. Experimental feature.',
+        title: embedText.title,
+        description: embedText.description,
         images: ['/favicon/favicon.png'],
     },
 };

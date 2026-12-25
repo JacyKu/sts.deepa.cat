@@ -1,3 +1,4 @@
+import { getPageEmbedText } from '../../../lib/embed-text';
 import { redirect } from 'next/navigation';
 import { headers, cookies } from 'next/headers';
 import {
@@ -37,7 +38,8 @@ export async function buildLinkMetadata(id, revision = null) {
     // includeDeleted: a deleted build's link and Discord embed keep working.
     const row = getBuild(id, { includeDeleted: true });
     if (!row) {
-        return { title: 'Monumenta Builder', description: 'Make and share Monumenta builds.' };
+        const pageText = getPageEmbedText('builder');
+        return { title: pageText.title, description: pageText.description };
     }
 
     const currentRevision = Number(row.revision) || 1;
@@ -54,7 +56,7 @@ export async function buildLinkMetadata(id, revision = null) {
     const title =
         stripSeahorseShortcode(shown.name) ||
         getLinkPreviewTitle(shown.token, itemData, null, skillsData) ||
-        'Monumenta Builder';
+        getPageEmbedText('builder').title;
     const description = getLinkPreviewDescription(shown.token, itemData, skillsData, shown.parsedState?.infusions);
     // The DB-backed image carries the delve infusions, which the token alone can't.
     // The &v cache-buster is the row's revision: it bumps on every real change

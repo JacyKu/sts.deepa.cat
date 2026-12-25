@@ -1,20 +1,23 @@
+import { getPageEmbedText } from '../../../lib/embed-text';
 import { Suspense } from 'react';
 import { getItemDataVersion, getHistoryVersion } from '../../_src/utils/itemsData';
 import { ApiChangesDataView } from '../../_src/components/apiChangesDataView';
 import ApiChangesSkeleton from '../../_src/components/items/apiChangesSkeleton';
 
+const embedText = getPageEmbedText('items-changes');
+
 export const metadata = {
-    title: 'Monumenta API Changes (Experimental)',
-    description: 'New, removed and changed Monumenta items recorded from the API. Experimental feature.',
+    title: embedText.title,
+    description: embedText.description,
     keywords: 'Monumenta, Minecraft, MMORPG, Items, API, Changes, Nerfs, Buffs',
     openGraph: {
-        title: 'Monumenta API Changes (Experimental)',
-        description: 'New, removed and changed Monumenta items recorded from the API. Experimental feature.',
+        title: embedText.title,
+        description: embedText.description,
         images: [{ url: '/favicon/favicon.png' }],
     },
     twitter: {
-        title: 'Monumenta API Changes (Experimental)',
-        description: 'New, removed and changed Monumenta items recorded from the API. Experimental feature.',
+        title: embedText.title,
+        description: embedText.description,
         images: ['/favicon/favicon.png'],
     },
 };

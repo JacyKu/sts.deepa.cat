@@ -1,3 +1,4 @@
+import { getPageEmbedText } from '../../../lib/embed-text';
 import { Suspense } from 'react';
 import { headers } from 'next/headers';
 import {
@@ -18,6 +19,7 @@ import BootstrapStyles from '../../_src/components/bootstrapStyles';
 import ItemsBootstrap from '../../_src/components/itemsBootstrap';
 
 const keywords = 'Monumenta, Minecraft, MMORPG, Items, Builder';
+const embedText = getPageEmbedText('builder');
 
 export async function generateMetadata({ params }) {
     const p = await params;
@@ -25,18 +27,20 @@ export async function generateMetadata({ params }) {
 
     if (!build) {
         return {
-            title: 'Monumenta Builder',
-            description: 'Make and share Monumenta builds.',
+            title: embedText.title,
+            description: embedText.description,
             keywords,
             openGraph: {
                 siteName: 'SPARE THE SYMPATHY',
                 type: 'website',
-                title: 'Monumenta Builder',
+                title: embedText.title,
+                description: embedText.description,
                 images: [{ url: '/favicon/favicon.png' }],
             },
             twitter: {
                 card: 'summary',
-                title: 'Monumenta Builder',
+                title: embedText.title,
+                description: embedText.description,
                 images: ['/favicon/favicon.png'],
             },
         };

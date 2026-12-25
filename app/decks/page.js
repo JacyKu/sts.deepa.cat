@@ -1,20 +1,23 @@
+import { getPageEmbedText } from '../../lib/embed-text';
 import DecksPage from '../_src/components/decksPage';
 import { getRunestoneAssetVersion } from '../../lib/runestone-assets';
 import { fetchRunestoneCards } from '../_src/utils/runestones';
 
 export const dynamic = 'force-dynamic';
 
+const embedText = getPageEmbedText('decks');
+
 export const metadata = {
-    title: 'My Decks',
-    description: 'Your saved Runestone decks',
+    title: embedText.title,
+    description: embedText.description,
     openGraph: {
-        title: 'My Decks',
-        description: 'Your saved Runestone decks',
+        title: embedText.title,
+        description: embedText.description,
         images: [{ url: '/favicon/favicon.png' }],
     },
     twitter: {
-        title: 'My Decks',
-        description: 'Your saved Runestone decks',
+        title: embedText.title,
+        description: embedText.description,
         images: ['/favicon/favicon.png'],
     },
 };

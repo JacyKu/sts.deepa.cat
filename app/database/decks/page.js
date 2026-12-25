@@ -1,20 +1,23 @@
+import { getPageEmbedText } from '../../../lib/embed-text';
 import DecksDatabase from '../../_src/components/decksDatabase';
 import { getRunestoneAssetVersion } from '../../../lib/runestone-assets';
 import { fetchRunestoneCards } from '../../_src/utils/runestones';
 
 export const dynamic = 'force-dynamic';
 
+const embedText = getPageEmbedText('database-decks');
+
 export const metadata = {
-    title: 'Public Deck Database',
-    description: 'Browse public Runestone decks',
+    title: embedText.title,
+    description: embedText.description,
     openGraph: {
-        title: 'Public Deck Database',
-        description: 'Browse public Runestone decks',
+        title: embedText.title,
+        description: embedText.description,
         images: [{ url: '/favicon/favicon.png' }],
     },
     twitter: {
-        title: 'Public Deck Database',
-        description: 'Browse public Runestone decks',
+        title: embedText.title,
+        description: embedText.description,
         images: ['/favicon/favicon.png'],
     },
 };

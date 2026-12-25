@@ -1,3 +1,4 @@
+import { getPageEmbedText } from '../../lib/embed-text';
 import { headers } from 'next/headers';
 import {
     getItemData,
@@ -16,6 +17,7 @@ import BootstrapStyles from '../_src/components/bootstrapStyles';
 import ItemsBootstrap from '../_src/components/itemsBootstrap';
 
 const keywords = 'Monumenta, Minecraft, MMORPG, Items, Builder';
+const embedText = getPageEmbedText('builder');
 
 export async function generateMetadata({ searchParams }) {
     const sp = await searchParams;
@@ -26,7 +28,7 @@ export async function generateMetadata({ searchParams }) {
     if (!build && sp?.set) {
         const set = getPublicSkillSet(String(sp.set));
         if (set) {
-            const title = `${set.name} - Monumenta Builder`;
+            const title = `${set.name} - ${embedText.title}`;
             const description = getSetPreviewDescription(set, await getSkillsData());
             const imageUrl = '/api/v2/og?set=' + encodeURIComponent(set.id);
             return {
@@ -52,18 +54,20 @@ export async function generateMetadata({ searchParams }) {
 
     if (!build) {
         return {
-            title: 'Monumenta Builder',
-            description: 'Make and share Monumenta builds.',
+            title: embedText.title,
+            description: embedText.description,
             keywords,
             openGraph: {
                 siteName: 'SPARE THE SYMPATHY',
                 type: 'website',
-                title: 'Monumenta Builder',
+                title: embedText.title,
+                description: embedText.description,
                 images: [{ url: '/favicon/favicon.png' }],
             },
             twitter: {
                 card: 'summary',
-                title: 'Monumenta Builder',
+                title: embedText.title,
+                description: embedText.description,
                 images: ['/favicon/favicon.png'],
             },
         };

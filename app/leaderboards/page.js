@@ -1,19 +1,22 @@
+import { getPageEmbedText } from '../../lib/embed-text';
 import LeaderboardsView from '../_src/components/leaderboardsView';
 import { getLeaderboardCacheStatus } from '../../lib/leaderboard-cache';
 
 export const dynamic = 'force-dynamic';
 
+const embedText = getPageEmbedText('leaderboards');
+
 export const metadata = {
-    title: 'Leaderboards',
-    description: 'Browse Monumenta leaderboards and search for players',
+    title: embedText.title,
+    description: embedText.description,
     openGraph: {
-        title: 'Leaderboards',
-        description: 'Browse Monumenta leaderboards and search for players',
+        title: embedText.title,
+        description: embedText.description,
         images: [{ url: '/favicon/favicon.png' }],
     },
     twitter: {
-        title: 'Leaderboards',
-        description: 'Browse Monumenta leaderboards and search for players',
+        title: embedText.title,
+        description: embedText.description,
         images: ['/favicon/favicon.png'],
     },
 };

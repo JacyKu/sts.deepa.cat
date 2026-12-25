@@ -1,3 +1,4 @@
+import { getPageEmbedText } from '../../../lib/embed-text';
 import { getRunestoneAssetVersion } from '../../../lib/runestone-assets';
 import { fetchRunestoneCards } from '../../_src/utils/runestones';
 import { listOwnedCardIds } from '../../../lib/card-collection';
@@ -6,17 +7,19 @@ import OwnedCardsView from '../../_src/components/ownedCardsView';
 
 export const dynamic = 'force-dynamic';
 
+const embedText = getPageEmbedText('runestones-owned');
+
 export const metadata = {
-    title: 'Owned Runestone Cards',
-    description: 'Track the Monumenta Runestone cards you own.',
+    title: embedText.title,
+    description: embedText.description,
     openGraph: {
-        title: 'Owned Runestone Cards',
-        description: 'Track the Monumenta Runestone cards you own.',
+        title: embedText.title,
+        description: embedText.description,
         images: [{ url: '/favicon/favicon.png' }],
     },
     twitter: {
-        title: 'Owned Runestone Cards',
-        description: 'Track the Monumenta Runestone cards you own.',
+        title: embedText.title,
+        description: embedText.description,
         images: ['/favicon/favicon.png'],
     },
 };

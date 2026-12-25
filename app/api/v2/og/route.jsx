@@ -10,6 +10,7 @@ import { getMinecraftTextureKey } from '../../../_src/utils/items/minecraftFallb
 import { displayTier } from '../../../_src/utils/items/tierDisplay';
 import { getBuild, getBuildRevision, getPublicSkillSet } from '../../../../lib/sts-builds';
 import { getDeck, getDeckRevision } from '../../../../lib/sts-decks';
+import { EMBED_CARD_TEXT } from '../../../../lib/embed-text';
 import { fetchRunestoneCards } from '../../../_src/utils/runestones';
 import { parseCost, MANA_COLORS, MANA_INFO, costTokensList } from '../../../_src/utils/runestoneDeck';
 
@@ -427,7 +428,7 @@ function EquipmentGrid({ itemLines, size = 56 }) {
                                         </div>
                                     )}
                                     <div style={{ color: name ? TEXT : DIM, fontWeight: name ? 600 : 400 }}>
-                                        {name || 'None'}
+                                        {name || EMBED_CARD_TEXT.build.labels.none}
                                     </div>
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'center', marginTop: 3 }}>
@@ -484,6 +485,7 @@ function SkillChips({ skills, color, enhancedIds }) {
 }
 
 function SkillPanel({ data }) {
+    const labels = EMBED_CARD_TEXT.skillSet.labels;
     const baseSkills = data.skills || [];
     const specSkills = data.specSkills || [];
     const enhancedIds = new Set((data.enhancements || []).map((e) => (typeof e === 'string' ? e : e.id)));
@@ -498,13 +500,13 @@ function SkillPanel({ data }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
             {baseSkills.length > 0 && (
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    {treeHeader((data.className || 'CLASS').toUpperCase(), true)}
+                    {treeHeader((data.className || labels.class).toUpperCase(), true)}
                     <SkillChips skills={baseSkills} color={SKILL_BASE} enhancedIds={enhancedIds} />
                 </div>
             )}
             {specSkills.length > 0 && (
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    {treeHeader((data.spec || 'SPECIALIZATION').toUpperCase(), false)}
+                    {treeHeader((data.spec || labels.spec).toUpperCase(), false)}
                     <SkillChips skills={specSkills} color={SKILL_SPEC} enhancedIds={enhancedIds} />
                 </div>
             )}
@@ -575,6 +577,7 @@ function InfoItem({ label, value }) {
 // Base-site card, used when a link has no (or an invalid/expired) build/set.
 async function baseCardResponse() {
     const favicon = await getFaviconDataUrl();
+    const brand = EMBED_CARD_TEXT.brand || {};
     return new ImageResponse(
         <div
             style={{
@@ -591,9 +594,9 @@ async function baseCardResponse() {
         >
             {favicon && <img src={favicon} width={96} height={96} style={{ imageRendering: 'pixelated' }} />}
             <div style={{ fontSize: 28, letterSpacing: 8, color: ACCENT, fontWeight: 700, marginTop: 28 }}>
-                Spare the Sympathy
+                {brand.siteName}
             </div>
-            <div style={{ fontSize: 44, fontWeight: 800, color: TEXT, marginTop: 10 }}>Monumenta Builder</div>
+            <div style={{ fontSize: 44, fontWeight: 800, color: TEXT, marginTop: 10 }}>{brand.fallbackTitle}</div>
         </div>,
         { width: 1200, height: 630 }
     );
@@ -604,6 +607,8 @@ async function baseCardResponse() {
 async function setCardResponse(setId, origin) {
     const row = getPublicSkillSet(setId);
     if (!row) return baseCardResponse();
+    const cardText = EMBED_CARD_TEXT.skillSet;
+    const labels = cardText.labels;
 
     const skillsData = await getSkillsData();
     const setData = getSetPreviewData(row, skillsData);
@@ -632,16 +637,16 @@ async function setCardResponse(setId, origin) {
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
                 <EmojiTitle text={row.name} seahorse={seahorse} />
                 <div style={{ fontSize: 12, letterSpacing: 2, color: DIM, fontWeight: 700 }}>
-                    {isDelve ? 'INFUSION SET' : 'SKILL SET'}
+                    {isDelve ? cardText.delveEyebrow : cardText.eyebrow}
                 </div>
             </div>
 
             {!isDelve && (humanClass || row.spec || totalSkillPoints > 0 || totalSpecPoints > 0) && (
                 <div style={{ display: 'flex', gap: 12, marginTop: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                    {humanClass && <InfoItem label="CLASS" value={humanClass} />}
-                    {row.spec && <InfoItem label="SPEC" value={row.spec} />}
-                    {totalSkillPoints > 0 && <InfoItem label="SKILL POINTS" value={String(totalSkillPoints)} />}
-                    {totalSpecPoints > 0 && <InfoItem label="SPEC POINTS" value={String(totalSpecPoints)} />}
+                    {humanClass && <InfoItem label={labels.class} value={humanClass} />}
+                    {row.spec && <InfoItem label={labels.spec} value={row.spec} />}
+                    {totalSkillPoints > 0 && <InfoItem label={labels.skillPoints} value={String(totalSkillPoints)} />}
+                    {totalSpecPoints > 0 && <InfoItem label={labels.specPoints} value={String(totalSpecPoints)} />}
                 </div>
             )}
 
@@ -666,14 +671,14 @@ async function setCardResponse(setId, origin) {
                             fontWeight: 600,
                         }}
                     >
-                        Revelation
+                        {labels.revelation}
                     </div>
                 </div>
             )}
 
             {!isDelve && setData.czAbilities.length > 0 && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginTop: 10 }}>
-                    <div style={{ fontSize: 12, letterSpacing: 2, color: DIM, fontWeight: 700 }}>ABILITIES</div>
+                    <div style={{ fontSize: 12, letterSpacing: 2, color: DIM, fontWeight: 700 }}>{labels.abilities}</div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                         {setData.czAbilities.map((name) => (
                             <div
@@ -718,7 +723,7 @@ async function setCardResponse(setId, origin) {
                     )}
                     <div style={{ fontSize: 14, color: MUTED, fontWeight: 600 }}>{row.authorName}</div>
                     <div style={{ fontSize: 10, letterSpacing: 2, color: DIM, fontWeight: 700, marginLeft: 4 }}>
-                        SET AUTHOR
+                        {labels.author}
                     </div>
                 </div>
             )}
@@ -813,7 +818,9 @@ async function getDeckImageDataUrl(relativePath, width = 160) {
 
 async function deckCardResponse(shownRow) {
     try {
-        const title = shownRow.name || 'Runestone Deck';
+        const cardText = EMBED_CARD_TEXT.deck;
+        const labels = cardText.labels;
+        const title = shownRow.name || cardText.titleFallback;
         let deckState = shownRow.parsedState;
         if (!deckState) {
             try {
@@ -850,7 +857,7 @@ async function deckCardResponse(shownRow) {
         if (counts.total > 0 && sums.nihilo > 0) {
             manaEntries.push({
                 key: 'nihilo',
-                label: 'Nihilo',
+                label: labels.nihilo,
                 letter: 'N',
                 value: sums.nihilo / counts.total,
             });
@@ -877,11 +884,11 @@ async function deckCardResponse(shownRow) {
             }));
         }
         const summaryItems = [
-            { label: 'Normal', value: counts.normal },
-            { label: 'Elites & Bosses', value: counts.elite },
-            { label: 'Artifacts', value: counts.artifact },
-            { label: 'Spells', value: counts.spell },
-            { label: 'Total', value: counts.total, highlight: true },
+            { label: labels.normal, value: counts.normal },
+            { label: labels.elitesAndBosses, value: counts.elite },
+            { label: labels.artifacts, value: counts.artifact },
+            { label: labels.spells, value: counts.spell },
+            { label: labels.deckTotal, value: counts.total, highlight: true },
         ];
         const bossAccent = boss?.accent || '#b7a47e';
         const description = boss ? formatEmbedDescription(boss.description) : '';
@@ -912,7 +919,7 @@ async function deckCardResponse(shownRow) {
                     >
                         <EmojiTitle text={title} seahorse={seahorse} />
                         <div style={{ fontSize: 12, letterSpacing: 2, color: DIM, fontWeight: 700 }}>
-                            RUNESTONE DECK
+                            {cardText.eyebrow}
                         </div>
                     </div>
 
@@ -938,13 +945,13 @@ async function deckCardResponse(shownRow) {
                                         marginBottom: 10,
                                     }}
                                 >
-                                    AVERAGE MANA PER ELEMENT
+                                    {labels.averageMana}
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'flex-start', flexWrap: 'wrap', gap: '14px 0' }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                                         <div style={{ display: 'flex', flexDirection: 'column' }}>
                                             <div style={{ display: 'flex', fontSize: 10, letterSpacing: 1.1, color: DIM, fontWeight: 700 }}>
-                                                TOTAL
+                                                {labels.total}
                                             </div>
                                             <div style={{ display: 'flex', fontSize: 26, fontWeight: 800, lineHeight: 1.05 }}>
                                                 {average.toFixed(1)}
@@ -1015,7 +1022,7 @@ async function deckCardResponse(shownRow) {
                                         marginBottom: 10,
                                     }}
                                 >
-                                    DECK SUMMARY
+                                    {labels.deckSummary}
                                 </div>
                                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px 0' }}>
                                     {summaryItems.map((item, index) => (
@@ -1049,7 +1056,7 @@ async function deckCardResponse(shownRow) {
                                 </div>
                                 {counts.total === 0 ? (
                                     <div style={{ display: 'flex', fontSize: 13, color: MUTED, marginTop: 12 }}>
-                                        This deck is currently empty.
+                                        {labels.emptyDeck}
                                     </div>
                                 ) : null}
                             </div>
@@ -1141,7 +1148,7 @@ async function deckCardResponse(shownRow) {
                                                 fontSize: 14,
                                             }}
                                         >
-                                            No artwork
+                                            {labels.noArtwork}
                                         </div>
                                     )}
                                     <div
@@ -1163,7 +1170,7 @@ async function deckCardResponse(shownRow) {
                                             >
                                                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
                                                     <span style={{ fontSize: 9, letterSpacing: 1, color: DIM, fontWeight: 700 }}>
-                                                        POWER
+                                                        {labels.power}
                                                     </span>
                                                     <span style={{ fontSize: 20, fontWeight: 800, color: '#f7cc3d' }}>
                                                         {boss.power ?? '-'}
@@ -1171,7 +1178,7 @@ async function deckCardResponse(shownRow) {
                                                 </div>
                                                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
                                                     <span style={{ fontSize: 9, letterSpacing: 1, color: DIM, fontWeight: 700 }}>
-                                                        HEALTH
+                                                        {labels.health}
                                                     </span>
                                                     <span style={{ fontSize: 20, fontWeight: 800, color: '#e22727' }}>
                                                         {boss.health ?? '-'}
@@ -1226,10 +1233,10 @@ async function deckCardResponse(shownRow) {
                                     }}
                                 >
                                     <div style={{ display: 'flex', fontSize: 13, letterSpacing: 1.4, fontWeight: 700 }}>
-                                        NO BOSS SELECTED
+                                        {labels.noBoss}
                                     </div>
                                     <div style={{ display: 'flex', fontSize: 12, color: MUTED, marginTop: 8 }}>
-                                        Add a Boss card to preview it here.
+                                        {labels.noBossHint}
                                     </div>
                                 </div>
                             )}
@@ -1347,10 +1354,12 @@ export async function GET(request) {
         const data = getLinkPreviewData(token, itemData, skillsData);
         // Invalid token: the base-site card.
         if (!data) return baseCardResponse();
+        const cardText = EMBED_CARD_TEXT.build;
+        const labels = cardText.labels;
 
         const fontStyle = { fontFamily: 'sans-serif' };
 
-        const title = getEffectiveBuildName(data, null) || 'Monumenta Builder';
+        const title = getEffectiveBuildName(data, null) || cardText.titleFallback;
         const seahorse = /:seahorse:/i.test(title) ? await getSeahorseDataUrl() : null;
         const className = data.className || null;
         const spec = data.spec || null;
@@ -1432,17 +1441,17 @@ export async function GET(request) {
 
                 {hasBuildInfo && (
                     <div style={{ display: 'flex', gap: 12, marginTop: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                        {regionDisplay && <InfoItem label="REGION" value={regionDisplay} />}
-                        {className && <InfoItem label="CLASS" value={className} />}
-                        {spec && <InfoItem label="SPEC" value={spec} />}
-                        {totalSkillPoints > 0 && <InfoItem label="SKILL POINTS" value={String(totalSkillPoints)} />}
-                        {totalSpecPoints > 0 && <InfoItem label="SPEC POINTS" value={String(totalSpecPoints)} />}
+                        {regionDisplay && <InfoItem label={labels.region} value={regionDisplay} />}
+                        {className && <InfoItem label={labels.class} value={className} />}
+                        {spec && <InfoItem label={labels.spec} value={spec} />}
+                        {totalSkillPoints > 0 && <InfoItem label={labels.skillPoints} value={String(totalSkillPoints)} />}
+                        {totalSpecPoints > 0 && <InfoItem label={labels.specPoints} value={String(totalSpecPoints)} />}
                     </div>
                 )}
 
                 {data.ascension > 0 && (
                     <div style={{ display: 'flex', gap: 12, marginTop: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                        <InfoItem label="ASCENSION" value={String(data.ascension)} />
+                        <InfoItem label={labels.ascension} value={String(data.ascension)} />
                     </div>
                 )}
 
@@ -1453,7 +1462,7 @@ export async function GET(request) {
                 {hasCz && data.czAbilities.length > 0 && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginTop: 10 }}>
                         <div style={{ fontSize: 12, letterSpacing: 2, color: DIM, fontWeight: 700 }}>
-                            {region === 2 ? 'DARKEST DEPTHS' : 'CELESTIAL ZENITH'}
+                            {region === 2 ? labels.ddAbilities : labels.czAbilities}
                         </div>
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                             {data.czAbilities.map((name) => (
@@ -1489,7 +1498,7 @@ export async function GET(request) {
                             gap: 8,
                         }}
                     >
-                        <div style={{ fontSize: 13, letterSpacing: 2, color: DIM, fontWeight: 700 }}>EQUIPMENT</div>
+                        <div style={{ fontSize: 13, letterSpacing: 2, color: DIM, fontWeight: 700 }}>{labels.equipment}</div>
                         <EquipmentGrid itemLines={itemLines} size={textureSize} />
                     </div>
 
@@ -1517,7 +1526,7 @@ export async function GET(request) {
                                     fontWeight: 700,
                                 }}
                             >
-                                <span>{`CHARMS ${String(data.charms.totalPower)}/12`}</span>
+                                <span>{`${labels.charms} ${String(data.charms.totalPower)}/12`}</span>
                                 <svg width={12} height={12} viewBox="0 0 576 512">
                                     <path d={STAR_PATH} fill={STAR} />
                                 </svg>
@@ -1588,7 +1597,7 @@ export async function GET(request) {
                         )}
                         <div style={{ fontSize: 14, color: MUTED, fontWeight: 600 }}>{author.name}</div>
                         <div style={{ fontSize: 10, letterSpacing: 2, color: DIM, fontWeight: 700, marginLeft: 4 }}>
-                            BUILD AUTHOR
+                            {labels.author}
                         </div>
                     </div>
                 )}

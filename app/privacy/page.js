@@ -1,16 +1,19 @@
+import { getPageEmbedText } from '../../lib/embed-text';
 import LegalPage from '../_src/components/legalPage';
 
+const embedText = getPageEmbedText('privacy');
+
 export const metadata = {
-    title: 'Privacy Policy',
-    description: 'How Spare the Sympathy stores and uses your data',
+    title: embedText.title,
+    description: embedText.description,
     openGraph: {
-        title: 'Privacy Policy',
-        description: 'How Spare the Sympathy stores and uses your data',
+        title: embedText.title,
+        description: embedText.description,
         images: [{ url: '/favicon/favicon.png' }],
     },
     twitter: {
-        title: 'Privacy Policy',
-        description: 'How Spare the Sympathy stores and uses your data',
+        title: embedText.title,
+        description: embedText.description,
         images: ['/favicon/favicon.png'],
     },
 };

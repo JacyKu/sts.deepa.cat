@@ -1,3 +1,4 @@
+import { EMBED_PAGE_TEXT, getPageEmbedText } from '../lib/embed-text';
 import { headers } from 'next/headers';
 import './globals.css';
 import { LanguageContextProvider } from './_src/components/languageContext';
@@ -43,29 +44,30 @@ import { buildColorblindBootScript, buildLookBootScript } from './_src/utils/the
 // data the UI uses; defensive because localStorage can throw.
 const LOOK_BOOT_SCRIPT = buildLookBootScript();
 const COLORBLIND_BOOT_SCRIPT = buildColorblindBootScript();
+const embedText = getPageEmbedText('home');
 
 export const metadata = {
     title: {
-        default: 'Spare the Sympathy',
-        template: '%s - Spare the Sympathy',
+        default: embedText.title,
+        template: `%s - ${EMBED_PAGE_TEXT.siteName || embedText.title}`,
     },
-    description: 'Monumenta item lookup, build maker and public build database',
+    description: embedText.description,
     // Same env var that pins the Discord OAuth redirect URI: set
     // STS_PUBLIC_BASE_URL per environment (see .env.example) so absolute
     // metadata URLs (OG/Twitter cards) point at the right host everywhere.
     metadataBase: new URL(process.env.STS_PUBLIC_BASE_URL || 'https://sts.deepa.cat'),
     icons: { icon: '/favicon/favicon.ico' },
     openGraph: {
-        siteName: 'Spare the Sympathy',
+        siteName: EMBED_PAGE_TEXT.siteName || embedText.title,
         type: 'website',
-        title: 'Spare the Sympathy',
-        description: 'Monumenta item lookup, build maker and public build database',
+        title: embedText.title,
+        description: embedText.description,
         images: [{ url: '/favicon/favicon.png' }],
     },
     twitter: {
         card: 'summary',
-        title: 'Spare the Sympathy',
-        description: 'Monumenta item lookup, build maker and public build database',
+        title: embedText.title,
+        description: embedText.description,
         images: ['/favicon/favicon.png'],
     },
 };

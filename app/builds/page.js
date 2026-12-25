@@ -1,19 +1,22 @@
+import { getPageEmbedText } from '../../lib/embed-text';
 import BuildsPage from '../_src/components/buildsPage';
 import { getBuildFilterData } from '../_src/utils/buildFilterData';
 
 export const dynamic = 'force-dynamic';
 
+const embedText = getPageEmbedText('builds');
+
 export const metadata = {
-    title: 'My Builds',
-    description: 'Your saved Monumenta builds',
+    title: embedText.title,
+    description: embedText.description,
     openGraph: {
-        title: 'My Builds',
-        description: 'Your saved Monumenta builds',
+        title: embedText.title,
+        description: embedText.description,
         images: [{ url: '/favicon/favicon.png' }],
     },
     twitter: {
-        title: 'My Builds',
-        description: 'Your saved Monumenta builds',
+        title: embedText.title,
+        description: embedText.description,
         images: ['/favicon/favicon.png'],
     },
 };

@@ -1,20 +1,23 @@
+import { getPageEmbedText } from '../../lib/embed-text';
 import { headers } from 'next/headers';
 import { getItemDataVersion, getHistoryVersion } from '../_src/utils/itemsData';
 import { ItemsDataView } from '../_src/components/itemsDataView';
 import ItemsBootstrap from '../_src/components/itemsBootstrap';
 
+const embedText = getPageEmbedText('items');
+
 export const metadata = {
-    title: 'Monumenta Items',
-    description: 'Search Monumenta items, including their stats and lore',
+    title: embedText.title,
+    description: embedText.description,
     keywords: 'Monumenta, Minecraft, MMORPG, Items, Item Guide',
     openGraph: {
-        title: 'Monumenta Items',
-        description: 'Search Monumenta items, including their stats and lore',
+        title: embedText.title,
+        description: embedText.description,
         images: [{ url: '/favicon/favicon.png' }],
     },
     twitter: {
-        title: 'Monumenta Items',
-        description: 'Search Monumenta items, including their stats and lore',
+        title: embedText.title,
+        description: embedText.description,
         images: ['/favicon/favicon.png'],
     },
 };

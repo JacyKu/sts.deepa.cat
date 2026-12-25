@@ -1,16 +1,19 @@
+import { getPageEmbedText } from '../../lib/embed-text';
 import LegalPage from '../_src/components/legalPage';
 
+const embedText = getPageEmbedText('terms');
+
 export const metadata = {
-    title: 'Terms of Service',
-    description: 'Rules for using Spare the Sympathy',
+    title: embedText.title,
+    description: embedText.description,
     openGraph: {
-        title: 'Terms of Service',
-        description: 'Rules for using Spare the Sympathy',
+        title: embedText.title,
+        description: embedText.description,
         images: [{ url: '/favicon/favicon.png' }],
     },
     twitter: {
-        title: 'Terms of Service',
-        description: 'Rules for using Spare the Sympathy',
+        title: embedText.title,
+        description: embedText.description,
         images: ['/favicon/favicon.png'],
     },
 };

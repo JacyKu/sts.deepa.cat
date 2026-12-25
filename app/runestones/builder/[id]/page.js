@@ -1,3 +1,4 @@
+import { getPageEmbedText } from '../../../../lib/embed-text';
 import { getRunestoneAssetVersion } from '../../../../lib/runestone-assets';
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
@@ -15,8 +16,9 @@ function parseRevision(value) {
 }
 
 function deckMetadata(name, deckId, revision) {
-    const title = name ? `${name} - Runestone Deck Builder` : 'Runestone Deck Builder';
-    const description = 'View and edit a Runestone deck.';
+    const pageText = getPageEmbedText('runestones-builder');
+    const title = name ? `${name} - ${pageText.title}` : pageText.title;
+    const description = pageText.description;
     const image = {
         url: `/api/v2/og?deck=${encodeURIComponent(deckId)}&v=${revision}`,
         width: 1200,
@@ -46,7 +48,7 @@ export async function generateMetadata({ params, searchParams }) {
     const p = await params;
     const sp = (await searchParams) || {};
     const row = getDeck(p.id, { includeDeleted: true });
-    if (!row) return { title: 'Runestone Deck Builder' };
+    if (!row) return { title: getPageEmbedText('runestones-builder').title };
     const requested = parseRevision(sp.v);
     const currentRevision = Number(row.revision) || 1;
     let name = row.name || '';
