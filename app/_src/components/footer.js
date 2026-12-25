@@ -76,10 +76,24 @@ function GitHubIcon() {
     );
 }
 
-function CurseForgeIcon() {
+function JavaIcon() {
     return (
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-            <path d="M18.326 9.2145S23.2261 8.4418 24 6.1882h-7.5066V4.4H0l2.0318 2.3576V9.173s5.1267-.2665 7.1098 1.2372c2.7146 2.516-3.053 5.917-3.053 5.917L5.0995 19.6c1.5465-1.4726 4.494-3.3775 9.8983-3.2857-2.0565.65-4.1245 1.6651-5.7344 3.2857h10.9248l-1.0288-3.2726s-7.918-4.6688-.8336-7.1127z" />
+        <svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+        >
+            <path d="M5 9h11v6.5A3.5 3.5 0 0 1 12.5 19h-4A3.5 3.5 0 0 1 5 15.5V9Z" />
+            <path d="M16 10.5h1.75a2.25 2.25 0 0 1 0 4.5H16" />
+            <path d="M8.5 3c0 1.25-1 1.7-1 2.9" />
+            <path d="M12 3c0 1.25-1 1.7-1 2.9" />
+            <path d="M7 21h9" />
         </svg>
     );
 }
@@ -104,6 +118,7 @@ export default function Footer() {
     const t = useTranslation();
     const spooky = useSpookyTheme();
     const [inviteOpen, setInviteOpen] = useState(false);
+    const [modOpen, setModOpen] = useState(false);
     const [inviteUrls, setInviteUrls] = useState(null);
     const [inviteFailed, setInviteFailed] = useState(false);
     const [kofiMugRequested, setKofiMugRequested] = useState(false);
@@ -119,13 +134,16 @@ export default function Footer() {
     }
 
     React.useEffect(() => {
-        if (!inviteOpen) return undefined;
+        if (!inviteOpen && !modOpen) return undefined;
         const onKeyDown = (event) => {
-            if (event.key === 'Escape') setInviteOpen(false);
+            if (event.key === 'Escape') {
+                setInviteOpen(false);
+                setModOpen(false);
+            }
         };
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, [inviteOpen]);
+    }, [inviteOpen, modOpen]);
 
     // The dialog must render OUTSIDE the footer: the footer's backdrop-filter
     // makes it a containing block, so a position:fixed overlay nested inside
@@ -171,16 +189,16 @@ export default function Footer() {
                         >
                             <GitHubIcon />
                         </a>
-                        <a
+                        <button
+                            type="button"
                             className={styles.link}
-                            href="https://www.curseforge.com/minecraft/mc-mods/spare-the-sympathy"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="CurseForge"
-                            title="CurseForge"
+                            onClick={() => setModOpen(true)}
+                            aria-label={t('footer.stsMod')}
+                            title={t('footer.stsMod')}
+                            aria-haspopup="dialog"
                         >
-                            <CurseForgeIcon />
-                        </a>
+                            <JavaIcon />
+                        </button>
                         <a
                             className={styles.link}
                             href="https://ko-fi.com/jkitter"
@@ -284,6 +302,51 @@ export default function Footer() {
                             ) : (
                                 <p className={styles.modalText}>{t('common.loading')}</p>
                             )}
+                        </div>
+                    </div>,
+                    document.body
+                )}
+            {modOpen &&
+                typeof document !== 'undefined' &&
+                createPortal(
+                    <div className={styles.overlay} onClick={() => setModOpen(false)}>
+                        <div
+                            className={styles.modal}
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="sts-mod-modal-title"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <div className={styles.modalHeader}>
+                                <h2 id="sts-mod-modal-title" className={styles.modalTitle}>
+                                    {t('footer.stsModTitle')}
+                                </h2>
+                                <button
+                                    type="button"
+                                    className={styles.modalClose}
+                                    onClick={() => setModOpen(false)}
+                                    aria-label={t('common.close')}
+                                    title={t('common.close')}
+                                >
+                                    &times;
+                                </button>
+                            </div>
+                            <p className={styles.modalText}>{t('footer.stsModDescription')}</p>
+                            <div className={`${styles.modalActions} ${styles.modalActionsSingle}`}>
+                                <a
+                                    className={`${styles.modalAction} ${styles.modalActionPrimary}`}
+                                    href="https://www.curseforge.com/minecraft/mc-mods/spare-the-sympathy"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    <span className={styles.modalActionTitle}>
+                                        {t('footer.stsModDownload')}
+                                    </span>
+                                    <span className={styles.modalActionHint}>
+                                        {t('footer.stsModDownloadHint')}
+                                    </span>
+                                </a>
+                            </div>
                         </div>
                     </div>,
                     document.body

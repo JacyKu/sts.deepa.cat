@@ -3,15 +3,30 @@
 import React from 'react';
 import styles from '../styles/OwnedCards.module.css';
 import cardStyles from '../styles/Cards.module.css';
-import dbStyles from '../styles/Database.module.css';
 
 const INITIAL_CARD_COUNT = 48;
 const CARD_LOAD_STEP = 36;
-import sf from '../styles/SearchForm.module.css';
 import { Button, ErrorText, Input, LoginPrompt, Muted, Page, Tabs, Title } from './ui';
+import SelectInput from './items/selectInput';
 import { RunestoneAssetVersionProvider } from './runestoneAssetVersion';
 import RunestoneCardPreview from './runestoneCardPreview';
 import { readStoredCardArt } from '../utils/runestoneArtPreferences';
+import { useTranslation } from './useTranslation';
+
+const TYPE_ORDER = ['Mob', 'Artifact', 'Spell'];
+const TIER_ORDER = ['Normal', 'Elite', 'Boss', 'Token'];
+const RARITY_ORDER = ['Secret Rare', 'Ultra Rare', 'Rare', 'Common', 'Token'];
+
+function manaValue(cost) {
+    const text = String(cost || '');
+    const numbers = text.match(/\d+/g) || [];
+    return numbers.reduce((total, value) => total + Number(value || 0), 0) + text.replace(/\d/g, '').length;
+}
+
+function rarityRank(card) {
+    const index = RARITY_ORDER.indexOf(card.rarity);
+    return index === -1 ? RARITY_ORDER.length : index;
+}
 
 export default function OwnedCardsView(props) {
     return (
@@ -22,6 +37,7 @@ export default function OwnedCardsView(props) {
 }
 
 function OwnedCardsContent({ cards, error = false, loggedIn = false, ownedCardIds = [] }) {
+    const t = useTranslation();
     const [ownedIds, setOwnedIds] = React.useState(
         () => new Set((ownedCardIds || []).map(Number).filter((id) => Number.isInteger(id) && id > 0))
     );
@@ -30,6 +46,10 @@ function OwnedCardsContent({ cards, error = false, loggedIn = false, ownedCardId
     const [showAll, setShowAll] = React.useState(false);
     const [outgoing, setOutgoing] = React.useState(null);
     const [query, setQuery] = React.useState('');
+    const [type, setType] = React.useState('all');
+    const [tier, setTier] = React.useState('all');
+    const [rarity, setRarity] = React.useState('all');
+    const [sort, setSort] = React.useState('name');
     const [saveError, setSaveError] = React.useState('');
     const [visibleCount, setVisibleCount] = React.useState(INITIAL_CARD_COUNT);
     const contentRef = React.useRef(null);
@@ -139,13 +159,71 @@ function OwnedCardsContent({ cards, error = false, loggedIn = false, ownedCardId
         }
     }
 
+    const typeOptions = React.useMemo(() => {
+        const counts = new Map();
+        for (const card of cards) counts.set(card.type, (counts.get(card.type) || 0) + 1);
+        return [
+            { value: 'all', label: t('cards.allTypes') },
+            ...TYPE_ORDER.filter((name) => counts.has(name)).map((name) => ({
+                value: name,
+                label: `${name} (${counts.get(name)})`,
+            })),
+        ];
+    }, [cards, t]);
+
+    const tierOptions = React.useMemo(() => {
+        const counts = new Map();
+        for (const card of cards) counts.set(card.tier, (counts.get(card.tier) || 0) + 1);
+        return [
+            { value: 'all', label: t('cards.allTiers') },
+            ...TIER_ORDER.filter((name) => counts.has(name)).map((name) => ({
+                value: name,
+                label: `${name} (${counts.get(name)})`,
+            })),
+        ];
+    }, [cards, t]);
+
+    const rarityOptions = React.useMemo(() => {
+        const counts = new Map();
+        for (const card of cards) {
+            if (!card.rarity) continue;
+            counts.set(card.rarity, (counts.get(card.rarity) || 0) + 1);
+        }
+        const known = RARITY_ORDER.filter((name) => counts.has(name));
+        const unknown = [...counts.keys()]
+            .filter((name) => !RARITY_ORDER.includes(name))
+            .sort((a, b) => a.localeCompare(b));
+        return [
+            { value: 'all', label: t('cards.allRarities') },
+            ...[...known, ...unknown].map((name) => ({
+                value: name,
+                label: `${name} (${counts.get(name)})`,
+            })),
+        ];
+    }, [cards, t]);
+
+    const sortOptions = React.useMemo(
+        () => [
+            { value: 'name', label: t('cards.sortName') },
+            { value: 'cost', label: t('cards.sortCost') },
+            { value: 'rarity', label: t('cards.sortRarity') },
+            { value: 'power', label: t('cards.sortPower') },
+            { value: 'health', label: t('cards.sortHealth') },
+        ],
+        [t]
+    );
+
     const visible = React.useMemo(() => {
         const needle = query.trim().toLowerCase().replace(/^#/, '');
+        const idQuery = /^\d+$/.test(needle);
         const filtered = cards.filter((card) => {
             const owned = ownedIds.has(Number(card.id));
             if (!showAll && !owned) return false;
+            if (type !== 'all' && card.type !== type) return false;
+            if (tier !== 'all' && card.tier !== tier) return false;
+            if (rarity !== 'all' && card.rarity !== rarity) return false;
             if (!needle) return true;
-            if (/^\d+$/.test(needle)) return String(card.id) === needle;
+            if (idQuery) return String(card.id) === needle;
             return `${card.id} ${card.name} ${card.description} ${card.type} ${card.tier} ${
                 card.rarity || ''
             } ${(card.species || []).join(' ')}`
@@ -153,15 +231,34 @@ function OwnedCardsContent({ cards, error = false, loggedIn = false, ownedCardId
                 .includes(needle);
         });
         return [...filtered].sort((a, b) => {
-            const ownedDiff = Number(ownedIds.has(Number(b.id))) - Number(ownedIds.has(Number(a.id)));
-            if (ownedDiff !== 0) return ownedDiff;
+            if (sort === 'cost') {
+                return manaValue(a.cost) - manaValue(b.cost) || a.name.localeCompare(b.name);
+            }
+            if (sort === 'rarity') {
+                return rarityRank(a) - rarityRank(b) || a.name.localeCompare(b.name);
+            }
+            if (sort === 'power') {
+                return (b.power ?? -1) - (a.power ?? -1) || a.name.localeCompare(b.name);
+            }
+            if (sort === 'health') {
+                return (b.health ?? -1) - (a.health ?? -1) || a.name.localeCompare(b.name);
+            }
             return a.name.localeCompare(b.name);
         });
-    }, [cards, ownedIds, query, showAll]);
+    }, [cards, ownedIds, showAll, query, type, tier, rarity, sort]);
+
+    const filtersActive = query.trim() !== '' || type !== 'all' || tier !== 'all' || rarity !== 'all';
+
+    function clearFilters() {
+        setQuery('');
+        setType('all');
+        setTier('all');
+        setRarity('all');
+    }
 
     React.useEffect(() => {
         setVisibleCount(INITIAL_CARD_COUNT);
-    }, [query, showAll]);
+    }, [query, type, tier, rarity, sort, showAll]);
 
     React.useEffect(() => {
         const node = loadMoreRef.current;
@@ -227,24 +324,58 @@ function OwnedCardsContent({ cards, error = false, loggedIn = false, ownedCardId
                             />
                         ) : null}
                         <div ref={contentRef} className={styles.content}>
-                    <Input
-                        variant="search"
-                        type="text"
-                        className={dbStyles.searchName}
-                        value={query}
-                        onChange={(event) => setQuery(event.target.value)}
-                        placeholder="Name, text, ID, or species"
-                        aria-label="Search owned cards"
-                    />
-                    <div className={sf.filterActions}>
-                        <input type="button" className={sf.submitButton} value="Search" onClick={() => {}} />
-                        <input
-                            type="button"
-                            className={sf.warningButton}
-                            value="Reset"
-                            onClick={() => setQuery('')}
-                        />
+                    <div className={cardStyles.filters}>
+                        <label className={cardStyles.searchField}>
+                            <Input
+                                className={cardStyles.input}
+                                value={query}
+                                onChange={(event) => setQuery(event.target.value)}
+                                placeholder={t('cards.searchPlaceholder')}
+                                aria-label={t('cards.search')}
+                            />
+                        </label>
+                        <div className={cardStyles.filterField}>
+                            <SelectInput
+                                name="owned-card-type"
+                                floatingLabel={t('cards.type')}
+                                sortableStats={typeOptions}
+                                value={type}
+                                onChange={(option) => setType(option ? option.value : 'all')}
+                            />
+                        </div>
+                        <div className={cardStyles.filterField}>
+                            <SelectInput
+                                name="owned-card-tier"
+                                floatingLabel={t('cards.tier')}
+                                sortableStats={tierOptions}
+                                value={tier}
+                                onChange={(option) => setTier(option ? option.value : 'all')}
+                            />
+                        </div>
+                        <div className={cardStyles.filterField}>
+                            <SelectInput
+                                name="owned-card-rarity"
+                                floatingLabel={t('cards.rarity')}
+                                sortableStats={rarityOptions}
+                                value={rarity}
+                                onChange={(option) => setRarity(option ? option.value : 'all')}
+                            />
+                        </div>
+                        <div className={cardStyles.filterField}>
+                            <SelectInput
+                                name="owned-card-sort"
+                                floatingLabel={t('cards.sort')}
+                                sortableStats={sortOptions}
+                                value={sort}
+                                onChange={(option) => setSort(option ? option.value : 'name')}
+                            />
+                        </div>
                     </div>
+                    {filtersActive ? (
+                        <Button variant="ghost" size="sm" className={cardStyles.clear} onClick={clearFilters}>
+                            {t('cards.clearFilters')}
+                        </Button>
+                    ) : null}
                     <p className={styles.count}>
                         {showAll
                             ? `${ownedIds.size} of ${cards.length} cards owned`
@@ -257,9 +388,11 @@ function OwnedCardsContent({ cards, error = false, loggedIn = false, ownedCardId
                         </ErrorText>
                     ) : visible.length === 0 ? (
                         <Muted center className={styles.empty}>
-                            {showAll
-                                ? 'No cards match that search.'
-                                : 'No owned cards yet. Switch to Add cards to pick some.'}
+                            {filtersActive
+                                ? t('cards.noResults')
+                                : showAll
+                                  ? 'No cards match that search.'
+                                  : 'No owned cards yet. Switch to Add cards to pick some.'}
                         </Muted>
                     ) : (
                         <>

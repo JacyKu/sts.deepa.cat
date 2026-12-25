@@ -245,6 +245,10 @@
     gap: 10px;
 }
 
+.modalActionsSingle {
+    grid-template-columns: 1fr;
+}
+
 .modalAction {
     display: flex;
     flex-direction: column;
