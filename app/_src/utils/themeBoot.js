@@ -257,19 +257,23 @@ export function buildLookBootScript() {
 
 export function buildColorblindBootScript() {
     return `(function () {
-    try {
-        var root = document.documentElement;
-        var mode = root.getAttribute('data-cb');
-        if (!mode) return;
-        var matrices = ${json(CB_MATRICES)};
-        var values = matrices[mode];
-        var filter = document.getElementById('sts-cb-filter');
-        var matrix = filter && filter.querySelector('feColorMatrix');
-        if (values && matrix) {
-            matrix.setAttribute('values', values);
-            root.style.setProperty('filter', 'url(#sts-cb-filter)');
-        }
-    } catch (e) {}
+    function apply() {
+        try {
+            var root = document.documentElement;
+            var mode = root.getAttribute('data-cb');
+            if (!mode) return;
+            var matrices = ${json(CB_MATRICES)};
+            var values = matrices[mode];
+            var filter = document.getElementById('sts-cb-filter');
+            var matrix = filter && filter.querySelector('feColorMatrix');
+            if (values && matrix) {
+                matrix.setAttribute('values', values);
+                root.style.setProperty('filter', 'url(#sts-cb-filter)');
+            }
+        } catch (e) {}
+    }
+    if (document.getElementById('sts-cb-filter')) apply();
+    else document.addEventListener('DOMContentLoaded', apply);
 })();`;
 }
 

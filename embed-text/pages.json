@@ -1,0 +1,190 @@
+{
+    "siteName": "Spare the Sympathy",
+    "defaultEyebrow": "Spare the Sympathy",
+    "defaultFooter": "sts.deepa.cat",
+    "pages": {
+        "home": {
+            "eyebrow": "Spare the Sympathy",
+            "title": "Spare the Sympathy",
+            "description": "Monumenta item lookup, build maker, public build database and much more"
+        },
+        "account": {
+            "eyebrow": "Account",
+            "title": "Account settings",
+            "description": "Manage your account settings"
+        },
+        "account-profile": {
+            "eyebrow": "My Profile",
+            "title": "My Profile",
+            "description": "Manage your public profile"
+        },
+        "account-restore": {
+            "eyebrow": "Account",
+            "title": "Restore your account",
+            "description": "Restore your deleted Spare the Sympathy account"
+        },
+        "builder": {
+            "eyebrow": "Monumenta Builder",
+            "title": "Monumenta Builder",
+            "description": "Create and share Monumenta builds"
+        },
+        "builds": {
+            "eyebrow": "My Pages",
+            "title": "My Builds",
+            "description": "Your saved Monumenta builds"
+        },
+        "builds-favourites": {
+            "eyebrow": "My Pages",
+            "title": "Favourites",
+            "description": "Your favourited Monumenta builds"
+        },
+        "classes-changes": {
+            "eyebrow": "Changes",
+            "title": "Monumenta Class Changes",
+            "description": "New, removed and changed Monumenta classes, skills and specializations recorded from the API"
+        },
+        "compare": {
+            "eyebrow": "Builds",
+            "title": "Build Comparison",
+            "description": "Compare Monumenta builds"
+        },
+        "custom-items": {
+            "eyebrow": "My Pages",
+            "title": "My Items",
+            "description": "Create and manage your custom Monumenta items with existing stats and textures"
+        },
+        "custom-items-new": {
+            "eyebrow": "Custom Items",
+            "title": "New Custom Item",
+            "description": "Create a custom Monumenta item with your existing stats and textures"
+        },
+        "custom-items-edit": {
+            "eyebrow": "Custom Items",
+            "title": "Edit Custom Item",
+            "description": "Edit a custom Monumenta item"
+        },
+        "custom-items-favourites": {
+            "eyebrow": "My Pages",
+            "title": "Favourite Custom Items",
+            "description": "Your favourite custom Monumenta items"
+        },
+        "database": {
+            "eyebrow": "Database",
+            "title": "Public Build Database",
+            "description": "Browse Monumenta builds shared by the community"
+        },
+        "database-custom-items": {
+            "eyebrow": "Database",
+            "title": "Custom Items Database",
+            "description": "Browse public Monumenta custom items shared by the community"
+        },
+        "database-decks": {
+            "eyebrow": "Database",
+            "title": "Public Deck Database",
+            "description": "Browse public Runestone decks shared by the community"
+        },
+        "decks": {
+            "eyebrow": "My Pages",
+            "title": "My Decks",
+            "description": "Your saved Runestone decks"
+        },
+        "deleted": {
+            "eyebrow": "My Pages",
+            "title": "Recently deleted",
+            "description": "Restore builds, decks, and custom items you deleted in the last 30 days"
+        },
+        "items": {
+            "eyebrow": "Database",
+            "title": "Monumenta Items",
+            "description": "Search Monumenta items, including their stats and lore"
+        },
+        "items-changes": {
+            "eyebrow": "Changes",
+            "title": "Monumenta API Changes",
+            "description": "New, removed and changed Monumenta items recorded from the API"
+        },
+        "leaderboards": {
+            "eyebrow": "Community",
+            "title": "Leaderboards",
+            "description": "Browse Monumenta leaderboards and search for players"
+        },
+        "leaderboards-players": {
+            "eyebrow": "Community",
+            "title": "Leaderboard players",
+            "description": "Find a Monumenta player and every leaderboard they are on."
+        },
+        "link": {
+            "eyebrow": "Account",
+            "title": "Link Minecraft profile",
+            "description": "Link your Minecraft profile to your Discord account"
+        },
+        "moderation": {
+            "eyebrow": "Staff",
+            "title": "Moderation",
+            "description": "Moderation tools for site staff"
+        },
+        "polls": {
+            "eyebrow": "Community",
+            "title": "Monumenta polls",
+            "description": "Vote on a name for the most recent class updates, or add your own."
+        },
+        "privacy": {
+            "eyebrow": "Legal",
+            "title": "Privacy Policy",
+            "description": "How Spare the Sympathy stores and uses your data"
+        },
+        "runestones": {
+            "eyebrow": "Runestones",
+            "title": "Runestone Cards",
+            "description": "Browse Monumenta Runestone cards"
+        },
+        "runestones-builder": {
+            "eyebrow": "Runestones",
+            "title": "Runestone Deck Builder",
+            "description": "Build and share Runestone decks"
+        },
+        "runestones-owned": {
+            "eyebrow": "Runestones",
+            "title": "Owned Runestone Cards",
+            "description": "Track the Monumenta Runestone cards you own"
+        },
+        "runestones-changes": {
+            "eyebrow": "Changes",
+            "title": "Monumenta Runestone Changes",
+            "description": "New, removed and changed Monumenta Runestone cards recorded from the API"
+        },
+        "settings": {
+            "eyebrow": "Account",
+            "title": "Site settings",
+            "description": "Site look and behaviour options, saved in your browser or saved to your account"
+        },
+        "terms": {
+            "eyebrow": "Legal",
+            "title": "Terms of Service",
+            "description": "Rules for using Spare the Sympathy"
+        },
+        "profile": {
+            "eyebrow": "Profile",
+            "title": "Player Profile",
+            "description": "View someone's Monumenta builds, decks and leaderboard positions",
+            "labels": {
+                "username": "Username",
+                "joined": "Joined",
+                "publicBuilds": "Public builds",
+                "favouriteBuilds": "Favourite builds",
+                "decks": "Runestone decks",
+                "customItems": "Custom items"
+            }
+        },
+        "poll": {
+            "eyebrow": "Community",
+            "title": "Update Name Poll",
+            "description": "Vote on a name for the next class update, or add your own"
+        },
+        "custom-item": {
+            "eyebrow": "Custom Items",
+            "title": "Custom Item",
+            "description": "A Monumenta custom item shared on the site"
+        }
+    }
+}

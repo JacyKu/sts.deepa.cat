@@ -6,6 +6,8 @@ import styles from '../styles/Profile.module.css';
 import { Badge, Input, Muted, Page, Table, TableWrap, Td, Th, Title } from './ui';
 import BuildCard, { preloadBuildDetails } from './buildCard';
 import CustomItemCard from './customItems/customItemCard';
+import { DeckCard } from './decksDatabase';
+import { RunestoneAssetVersionProvider } from './runestoneAssetVersion';
 import { useTranslation } from './useTranslation';
 import { getStsBase } from '../utils/base';
 import { formatCategory } from '../utils/leaderboardCategory';
@@ -119,16 +121,22 @@ function LeaderboardSection({ data, t }) {
             }),
         }))
         .filter((player) => player.boards.length > 0);
+    const primaryPlayer = players[0];
     return (
         <div className={styles.leaderSection}>
-            <Input
-                variant="search"
-                className={styles.leaderSearch}
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder={t('leaderboards.boardSearchPlaceholder')}
-                aria-label={t('leaderboards.boardSearch')}
-            />
+            <div className={styles.leaderPlayerHeader}>
+                <Muted className={styles.leaderPlayerName}>
+                    {t('profile.leaderboardPlayer')}: <strong>{primaryPlayer.playerName}</strong>
+                </Muted>
+                <Input
+                    variant="search"
+                    className={styles.leaderSearch}
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder={t('leaderboards.boardSearchPlaceholder')}
+                    aria-label={t('leaderboards.boardSearch')}
+                />
+            </div>
             <div className={styles.leaderGroups}>
                 {filteredPlayers.length === 0 ? <Muted>{t('profile.noLeaderboardResults')}</Muted> : null}
                 {filteredPlayers.map((player) => {
@@ -140,9 +148,11 @@ function LeaderboardSection({ data, t }) {
                     }
                     return (
                         <div key={player.playerName} className={styles.leaderPlayer}>
-                            <Muted className={styles.leaderPlayerName}>
-                                {t('profile.leaderboardPlayer')}: <strong>{player.playerName}</strong>
-                            </Muted>
+                            {player.playerName !== primaryPlayer.playerName ? (
+                                <Muted className={styles.leaderPlayerName}>
+                                    {t('profile.leaderboardPlayer')}: <strong>{player.playerName}</strong>
+                                </Muted>
+                            ) : null}
                             {[...groups.entries()].map(([category, boards]) => (
                                 <section key={category} className={styles.leaderGroup}>
                                     <h3 className={styles.leaderTitle}>{category}</h3>
@@ -239,15 +249,20 @@ function ProfileDropdown({ id, title, count = null, children, keepMounted = fals
             {keepMounted ? (
                 <div
                     id={`profile-section-${id}`}
-                    className={`${styles.sectionBody} ${open ? '' : styles.sectionBodyCollapsed}`}
+                    className={`${styles.sectionBody} ${open ? styles.sectionBodyOpen : styles.sectionBodyCollapsed}`}
                     data-profile-collapsed={open ? undefined : 'true'}
+                    data-page-motion="skip"
                     aria-hidden={!open}
                 >
                     {children}
                 </div>
             ) : (
                 open && (
-                    <div id={`profile-section-${id}`} className={styles.sectionBody}>
+                    <div
+                        id={`profile-section-${id}`}
+                        className={`${styles.sectionBody} ${styles.sectionBodyOpen}`}
+                        data-page-motion="skip"
+                    >
                         {children}
                     </div>
                 )
@@ -256,9 +271,13 @@ function ProfileDropdown({ id, title, count = null, children, keepMounted = fals
     );
 }
 
-export default function PublicProfileView({ profile, skillsVersion, czVersion }) {
+export default function PublicProfileView({ profile, skillsVersion, czVersion, cards = [], assetVersion = '' }) {
     const t = useTranslation();
     const base = getStsBase();
+    const cardsById = React.useMemo(
+        () => new Map(cards.map((card) => [Number(card.id), card])),
+        [cards]
+    );
     const [warmBuilds, setWarmBuilds] = React.useState(false);
     setSiteDataVersions({ skills: skillsVersion || '', cz: czVersion || '' });
 
@@ -346,18 +365,18 @@ export default function PublicProfileView({ profile, skillsVersion, czVersion })
             value: sections.favouriteBuilds.length,
         });
     }
-    if (sections.customItems !== null && sections.customItems !== undefined) {
-        overview.push({
-            key: 'customItems',
-            label: t('profile.sections.customItems'),
-            value: sections.customItems.length,
-        });
-    }
     if (sections.decks !== null && sections.decks !== undefined) {
         overview.push({
             key: 'decks',
             label: t('profile.sections.decks'),
             value: sections.decks.length,
+        });
+    }
+    if (sections.customItems !== null && sections.customItems !== undefined) {
+        overview.push({
+            key: 'customItems',
+            label: t('profile.sections.customItems'),
+            value: sections.customItems.length,
         });
     }
     if (sections.leaderboards !== null && sections.leaderboards !== undefined) {
@@ -369,7 +388,8 @@ export default function PublicProfileView({ profile, skillsVersion, czVersion })
     }
 
     return (
-        <Page variant="medium" className={styles.profilePage}>
+        <RunestoneAssetVersionProvider value={assetVersion}>
+            <Page variant="medium" className={styles.profilePage}>
             <header className={styles.profileHeader}>
                 {profile.avatarUrl ? (
                     <img className={styles.avatar} src={profile.avatarUrl} alt="" width="96" height="96" />
@@ -488,6 +508,26 @@ export default function PublicProfileView({ profile, skillsVersion, czVersion })
                 </ProfileDropdown>
             )}
 
+            {sections.decks !== null && sections.decks !== undefined && (
+                <ProfileDropdown id="decks" title={t('profile.sections.decks')} count={sections.decks.length}>
+                    {sections.decks.length > 0 ? (
+                        <div className={styles.deckGrid}>
+                            {sections.decks.map((deck) => (
+                                <DeckCard
+                                    key={deck.id}
+                                    deck={deck}
+                                    cardsById={cardsById}
+                                    base={base}
+                                    t={t}
+                                />
+                            ))}
+                        </div>
+                    ) : (
+                        <Muted>{t('profile.emptyDecks')}</Muted>
+                    )}
+                </ProfileDropdown>
+            )}
+
             {sections.customItems !== null && sections.customItems !== undefined && (
                 <ProfileDropdown
                     id="custom-items"
@@ -511,30 +551,6 @@ export default function PublicProfileView({ profile, skillsVersion, czVersion })
                 </ProfileDropdown>
             )}
 
-            {sections.decks !== null && sections.decks !== undefined && (
-                <ProfileDropdown id="decks" title={t('profile.sections.decks')} count={sections.decks.length}>
-                    {sections.decks.length > 0 ? (
-                        <ul className={styles.deckList}>
-                            {sections.decks.map((deck) => (
-                                <li key={deck.id} className={styles.deckRow}>
-                                    <Link href={`${base}${deck.url}`} className={styles.deckName}>
-                                        {deck.name || t('profile.unnamedDeck')}
-                                    </Link>
-                                    <span className={styles.deckMeta}>
-                                        {t('profile.deckCards').replace('{count}', String(deck.cardCount))}
-                                        {deck.updatedAt
-                                            ? ` · ${formatDateString(deck.updatedAt, { spaceToT: true })}`
-                                            : ''}
-                                    </span>
-                                </li>
-                            ))}
-                        </ul>
-                    ) : (
-                        <Muted>{t('profile.emptyDecks')}</Muted>
-                    )}
-                </ProfileDropdown>
-            )}
-
             {sections.leaderboards !== null && sections.leaderboards !== undefined && (
                 <ProfileDropdown
                     id="leaderboards"
@@ -544,6 +560,7 @@ export default function PublicProfileView({ profile, skillsVersion, czVersion })
                     <LeaderboardSection data={sections.leaderboards} t={t} />
                 </ProfileDropdown>
             )}
-        </Page>
+            </Page>
+        </RunestoneAssetVersionProvider>
     );
 }

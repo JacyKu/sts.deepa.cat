@@ -30,6 +30,7 @@ import SanctionBanner from './_src/components/sanctionBanner';
 import SiteNav from './_src/components/headerTitle';
 import SiteSpriteStyles from './_src/components/siteSpriteStyles';
 import RouteLoadingBar from './_src/components/routeLoadingBar';
+import LayoutBootScripts from './_src/components/layoutBootScripts';
 import PageMotion from './_src/components/pageMotion';
 import PageTransition from './_src/components/pageTransition';
 import CustomScrollbar from './_src/components/customScrollbar';
@@ -87,29 +88,12 @@ export default async function StsLayout({ children }) {
     return (
         <html lang="en" suppressHydrationWarning>
             <head>
-                <script nonce={nonce} dangerouslySetInnerHTML={{ __html: LOOK_BOOT_SCRIPT }} />
-                <script
+                <LayoutBootScripts
                     nonce={nonce}
-                    dangerouslySetInnerHTML={{
-                        // The site-wide snow switch doubles as a default: when a
-                        // moderator changes it, every browser follows the new
-                        // value (off turns snow off for everyone, on turns it
-                        // on). Visitors can still override it in Settings after
-                        // that; the stored switch value makes the reset happen
-                        // exactly once per change.
-                        __html: `try{var c='${snow ? '1' : '0'}';if(localStorage.getItem('sts.snowGlobal')!==c){localStorage.setItem('sts.snowGlobal',c);localStorage.setItem('sts.snowEffects',c==='1'?'true':'false')}}catch(e){}`,
-                    }}
-                />
-                <script
-                    nonce={nonce}
-                    dangerouslySetInnerHTML={{
-                        // Same idea for the Halloween theme: when the theme
-                        // turns on (or the farewell expires) every browser
-                        // follows it, but a visitor can still opt back in
-                        // afterwards. The hidden attribute is applied here so
-                        // the art never flashes before the provider hydrates.
-                        __html: `try{var sc='${spooky ? '1' : '0'}';if(localStorage.getItem('sts.spookyGlobal')!==sc){localStorage.setItem('sts.spookyGlobal',sc);localStorage.setItem('sts.spookyDecorations',sc==='1'?'true':'false')}if(localStorage.getItem('sts.spookyDecorations')!=='true')document.documentElement.setAttribute('data-spooky-hidden','1')}catch(e){}`,
-                    }}
+                    lookScript={LOOK_BOOT_SCRIPT}
+                    colorblindScript={COLORBLIND_BOOT_SCRIPT}
+                    snow={snow}
+                    spooky={spooky}
                 />
             </head>
             <body>
@@ -125,7 +109,6 @@ export default async function StsLayout({ children }) {
                         <feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0 1 0" />
                     </filter>
                 </svg>
-                <script nonce={nonce} dangerouslySetInnerHTML={{ __html: COLORBLIND_BOOT_SCRIPT }} />
                 <SiteSpriteStyles />
                 <SpookyThemeProvider
                     enabled={spooky}

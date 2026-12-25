@@ -3,6 +3,8 @@ import PublicProfileView from '../../_src/components/publicProfileView';
 import { getDiscordUser } from '../../../lib/session';
 import { getProfileByName, getPublicProfileBundle } from '../../../lib/profiles';
 import { getSkillsVersion, getCzVersion } from '../../_src/utils/itemsData';
+import { getRunestoneAssetVersion } from '../../../lib/runestone-assets';
+import { fetchRunestoneCards } from '../../_src/utils/runestones';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,6 +45,18 @@ export default async function ProfilePage({ params }) {
     }
     const profile = name ? await getPublicProfileBundle(name, { viewerId: viewer?.id ?? null }) : null;
     if (!profile) notFound();
-    const [skillsVersion, czVersion] = await Promise.all([getSkillsVersion(), getCzVersion()]);
-    return <PublicProfileView profile={profile} skillsVersion={skillsVersion} czVersion={czVersion} />;
+    const [skillsVersion, czVersion, cardData] = await Promise.all([
+        getSkillsVersion(),
+        getCzVersion(),
+        fetchRunestoneCards(),
+    ]);
+    return (
+        <PublicProfileView
+            profile={profile}
+            skillsVersion={skillsVersion}
+            czVersion={czVersion}
+            cards={cardData.cards}
+            assetVersion={getRunestoneAssetVersion()}
+        />
+    );
 }
