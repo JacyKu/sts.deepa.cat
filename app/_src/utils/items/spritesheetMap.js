@@ -71,13 +71,25 @@ function tierFallbackLookup(map) {
 let tokenSetCache = null;
 let tokenSetCacheMap = null;
 
+// Spritesheet tokens used to carry an 8-char hash suffix. Tokens no longer
+// include it (which compresses much better); strip it so custom items saved
+// with an old token still resolve to the same sprite.
+const LEGACY_TOKEN_SUFFIX = /_[0-9a-f]{8}$/;
+
+export function normalizeSpriteToken(token) {
+    if (typeof token !== 'string') return token;
+    return token.replace(LEGACY_TOKEN_SUFFIX, '');
+}
+
 export function isKnownSpriteToken(map, token) {
     if (!map || !token) return false;
     if (tokenSetCacheMap !== map) {
         tokenSetCache = new Set(Object.values(map));
         tokenSetCacheMap = map;
     }
-    return tokenSetCache.has(token);
+    if (tokenSetCache.has(token)) return true;
+    const normalized = normalizeSpriteToken(token);
+    return normalized !== token && tokenSetCache.has(normalized);
 }
 
 function tierOf(name) {

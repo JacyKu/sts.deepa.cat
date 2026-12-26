@@ -1,20 +1,23 @@
+import { getPageEmbedText } from '../../../lib/embed-text';
 import { Suspense } from 'react';
 import { getSkillsVersion, getClassHistoryVersion } from '../../_src/utils/itemsData';
 import { ClassChangesDataView } from '../../_src/components/classChangesDataView';
 import ClassChangesSkeleton from '../../_src/components/classes/classChangesSkeleton';
 
+const embedText = getPageEmbedText('classes-changes');
+
 export const metadata = {
-    title: 'Monumenta Class Changes (Experimental)',
-    description: 'New, removed and changed Monumenta classes, skills and specializations recorded from the API.',
+    title: embedText.title,
+    description: embedText.description,
     keywords: 'Monumenta, Minecraft, MMORPG, Classes, Skills, API, Changes, Nerfs, Buffs',
     openGraph: {
-        title: 'Monumenta Class Changes (Experimental)',
-        description: 'New, removed and changed Monumenta classes, skills and specializations recorded from the API.',
+        title: embedText.title,
+        description: embedText.description,
         images: [{ url: '/favicon/favicon.png' }],
     },
     twitter: {
-        title: 'Monumenta Class Changes (Experimental)',
-        description: 'New, removed and changed Monumenta classes, skills and specializations recorded from the API.',
+        title: embedText.title,
+        description: embedText.description,
         images: ['/favicon/favicon.png'],
     },
 };

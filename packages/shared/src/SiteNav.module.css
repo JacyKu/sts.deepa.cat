@@ -10,7 +10,15 @@
     padding: 0 32px;
     background: var(--glass-1, #0e0e14);
     border-bottom: 1px solid var(--glass-border, rgba(255, 255, 255, 0.05));
-    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+}
+
+/* Keep a light blur on the sticky top nav even on the opaque themes where
+   general backdrop filters are disabled for scrolling performance. */
+:global(html:not([data-theme='glass']):not([data-theme='glass-light'])) .nav {
+    -webkit-backdrop-filter: blur(8px) !important;
+    backdrop-filter: blur(8px) !important;
 }
 
 .brand {

@@ -1,3 +1,4 @@
+import { EMBED_PAGE_TEXT, getPageEmbedText } from '../lib/embed-text';
 import { headers } from 'next/headers';
 import './globals.css';
 import { LanguageContextProvider } from './_src/components/languageContext';
@@ -6,16 +7,17 @@ import { AnimationsProvider } from './_src/components/animationsContext';
 import { HideLoreProvider } from './_src/components/items/hideLoreContext';
 import { HideObtainmentProvider } from './_src/components/items/hideObtainmentContext';
 import { HideSkinsProvider } from './_src/components/items/hideSkinsContext';
+import { HideUnobtainableProvider } from './_src/components/items/hideUnobtainableContext';
+import { HideNonGearProvider } from './_src/components/items/hideNonGearContext';
+import { HideQuestItemsProvider } from './_src/components/items/hideQuestItemsContext';
 import { LocationIdsProvider } from './_src/components/items/locationIdsContext';
 import { CharmTradersProvider } from './_src/components/items/charmTradersContext';
 import { MaxMasterworkProvider } from './_src/components/items/maxMasterworkContext';
-import { BuildListProvider } from './_src/components/items/buildListContext';
-import { BuildListEnabledProvider } from './_src/components/items/buildListEnabledContext';
-import { BuilderLayoutProvider } from './_src/components/builderLayoutContext';
 import { CardItemsFirstProvider } from './_src/components/items/cardItemsFirstContext';
 import { ItemHistoryProvider } from './_src/components/items/itemHistoryContext';
 import { FavouritesEnabledProvider } from './_src/components/items/favouritesEnabledContext';
 import { ItemFavouritesProvider } from './_src/components/items/itemFavouritesContext';
+import { CloudSettingsProvider } from './_src/components/cloudSettingsContext';
 import Header, { HeaderNav } from './_src/components/header';
 import Footer from './_src/components/footer';
 import SpookyCorners from './_src/components/spookyCorners';
@@ -27,60 +29,45 @@ import NotificationsBar from './_src/components/notificationsBar';
 import DevSiteBanner from './_src/components/devSiteBanner';
 import SanctionBanner from './_src/components/sanctionBanner';
 import SiteNav from './_src/components/headerTitle';
+import SiteSpriteStyles from './_src/components/siteSpriteStyles';
+import RouteLoadingBar from './_src/components/routeLoadingBar';
+import LayoutBootScripts from './_src/components/layoutBootScripts';
+import PageMotion from './_src/components/pageMotion';
+import PageTransition from './_src/components/pageTransition';
+import CustomScrollbar from './_src/components/customScrollbar';
+import { buildColorblindBootScript, buildLookBootScript } from './_src/utils/themeBoot';
 
-// Runs before the first paint: mirrors the stored look (theme colours, round
-// corners, contrast, motion, font) onto <html> so a page never flashes the
-// default theme before the header's effect hydrates. Tiny and defensive -
-// localStorage can throw (private mode), in which case the CSS default wins.
-const LOOK_BOOT_SCRIPT = `
-(function () {
-    try {
-        var root = document.documentElement;
-        var stored = localStorage.getItem('theme');
-        var theme = stored;
-        if (stored === 'round') {
-            theme = 'dark';
-            root.setAttribute('data-round', 'true');
-        }
-        if (!theme) {
-            theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-        }
-        root.setAttribute('data-theme', theme);
-        if (localStorage.getItem('roundStyle') === '1') root.setAttribute('data-round', 'true');
-        var radius = parseInt(localStorage.getItem('roundRadius'), 10);
-        if (isFinite(radius)) root.style.setProperty('--round-radius', Math.max(0, Math.min(24, radius)) + 'px');
-        if (localStorage.getItem('contrast') === '1') root.setAttribute('data-contrast', 'high');
-        if (localStorage.getItem('reduceMotion') === '1') root.setAttribute('data-motion', 'off');
-        var font = localStorage.getItem('font');
-        if (font && ['ubuntu', 'dyslexia', 'minecraft', 'default', 'mono'].indexOf(font) !== -1) {
-            root.setAttribute('data-font', font);
-        }
-    } catch (e) {}
-})();
-`;
+// Runs before the first paint: mirrors the stored look (theme colours,
+// rounded corners, glass scheme/flag/accent, blob layout, contrast, motion,
+// font, colourblind filter) onto <html>/<body> so a page never flashes the
+// default look before the header's effect hydrates. Generated from the same
+// data the UI uses; defensive because localStorage can throw.
+const LOOK_BOOT_SCRIPT = buildLookBootScript();
+const COLORBLIND_BOOT_SCRIPT = buildColorblindBootScript();
+const embedText = getPageEmbedText('home');
 
 export const metadata = {
     title: {
-        default: 'Spare the Sympathy',
-        template: '%s - Spare the Sympathy',
+        default: embedText.title,
+        template: `%s - ${EMBED_PAGE_TEXT.siteName || embedText.title}`,
     },
-    description: 'Monumenta item lookup, build maker and public build database',
+    description: embedText.description,
     // Same env var that pins the Discord OAuth redirect URI: set
     // STS_PUBLIC_BASE_URL per environment (see .env.example) so absolute
     // metadata URLs (OG/Twitter cards) point at the right host everywhere.
     metadataBase: new URL(process.env.STS_PUBLIC_BASE_URL || 'https://sts.deepa.cat'),
     icons: { icon: '/favicon/favicon.ico' },
     openGraph: {
-        siteName: 'Spare the Sympathy',
+        siteName: EMBED_PAGE_TEXT.siteName || embedText.title,
         type: 'website',
-        title: 'Spare the Sympathy',
-        description: 'Monumenta item lookup, build maker and public build database',
+        title: embedText.title,
+        description: embedText.description,
         images: [{ url: '/favicon/favicon.png' }],
     },
     twitter: {
         card: 'summary',
-        title: 'Spare the Sympathy',
-        description: 'Monumenta item lookup, build maker and public build database',
+        title: embedText.title,
+        description: embedText.description,
         images: ['/favicon/favicon.png'],
     },
 };
@@ -103,47 +90,39 @@ export default async function StsLayout({ children }) {
     return (
         <html lang="en" suppressHydrationWarning>
             <head>
-                <script nonce={nonce} dangerouslySetInnerHTML={{ __html: LOOK_BOOT_SCRIPT }} />
-                <script
+                <LayoutBootScripts
                     nonce={nonce}
-                    dangerouslySetInnerHTML={{
-                        // The site-wide snow switch doubles as a default: when a
-                        // moderator changes it, every browser follows the new
-                        // value (off turns snow off for everyone, on turns it
-                        // on). Visitors can still override it in Settings after
-                        // that; the stored switch value makes the reset happen
-                        // exactly once per change.
-                        __html: `try{var c='${snow ? '1' : '0'}';if(localStorage.getItem('sts.snowGlobal')!==c){localStorage.setItem('sts.snowGlobal',c);localStorage.setItem('sts.snowEffects',c==='1'?'true':'false')}}catch(e){}`,
-                    }}
-                />
-                <script
-                    nonce={nonce}
-                    dangerouslySetInnerHTML={{
-                        // Same idea for the Halloween theme: when the theme
-                        // turns on (or the farewell expires) every browser
-                        // follows it, but a visitor can still opt back in
-                        // afterwards. The hidden attribute is applied here so
-                        // the art never flashes before the provider hydrates.
-                        __html: `try{var sc='${spooky ? '1' : '0'}';if(localStorage.getItem('sts.spookyGlobal')!==sc){localStorage.setItem('sts.spookyGlobal',sc);localStorage.setItem('sts.spookyDecorations',sc==='1'?'true':'false')}if(localStorage.getItem('sts.spookyDecorations')!=='true')document.documentElement.setAttribute('data-spooky-hidden','1')}catch(e){}`,
-                    }}
-                />
-                <link rel="preconnect" href="https://fonts.googleapis.com" />
-                <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-                <link
-                    href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&family=Ubuntu+Mono:wght@400;700&display=swap"
-                    rel="stylesheet"
+                    lookScript={LOOK_BOOT_SCRIPT}
+                    colorblindScript={COLORBLIND_BOOT_SCRIPT}
+                    snow={snow}
+                    spooky={spooky}
                 />
             </head>
             <body>
-                <link rel="stylesheet" href={base + '/spritesheets/_minecraft.css'} />
-                <link rel="stylesheet" href={base + '/spritesheets/_itemsheet.css'} />
-                <link rel="stylesheet" href={base + '/spritesheets/_charmsheet.css'} />
+                <svg
+                    id="sts-cb-filter-svg"
+                    width="0"
+                    height="0"
+                    style={{ position: 'absolute', display: 'none' }}
+                    aria-hidden="true"
+                    focusable="false"
+                >
+                    <filter id="sts-cb-filter">
+                        <feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0 1 0" />
+                    </filter>
+                </svg>
+                <SiteSpriteStyles />
                 <SpookyThemeProvider
                     enabled={spooky}
                     ending={spookyState.ending}
                     endedAt={spookyState.endedAt}
                     snow={snow}
                 >
+                    <div className="glass-backdrop" aria-hidden="true">
+                        {Array.from({ length: 6 }, (_, index) => (
+                            <span key={index} className="glass-blob" />
+                        ))}
+                    </div>
                     <SnowFall />
                     <SpookyCorners />
                     <div className="site-content" id="top">
@@ -152,43 +131,47 @@ export default async function StsLayout({ children }) {
                                 <LanguageContextProvider>
                                     <HideLoreProvider>
                                         <HideObtainmentProvider>
-                                            <HideSkinsProvider>
-                                                <LocationIdsProvider>
-                                                    <CharmTradersProvider>
-                                                        <MaxMasterworkProvider>
-                                                            <BuildListProvider>
-                                                                <BuildListEnabledProvider>
-                                                                    <BuilderLayoutProvider>
-                                                                        <CardItemsFirstProvider>
-                                                                            <ItemHistoryProvider>
-                                                                                <FavouritesEnabledProvider>
-                                                                                    <ItemFavouritesProvider>
-                                                                                        <SiteNav
-                                                                                            center={<HeaderNav />}
-                                                                                            brand="Spare the Sympathy"
-                                                                                            brandHref="https://sts.deepa.cat"
-                                                                                        >
-                                                                                            <Header />
-                                                                                        </SiteNav>
-                                                                                        <NotificationsBar />
-                                                                                        <DevSiteBanner />
-                                                                                        <SanctionBanner />
-                                                                                        <div className="site-main">
-                                                                                            {children}
-                                                                                        </div>
-                                                                                        <SpookyFooterArt />
-                                                                                        <Footer />
-                                                                                    </ItemFavouritesProvider>
-                                                                                </FavouritesEnabledProvider>
-                                                                            </ItemHistoryProvider>
-                                                                        </CardItemsFirstProvider>
-                                                                    </BuilderLayoutProvider>
-                                                                </BuildListEnabledProvider>
-                                                            </BuildListProvider>
-                                                        </MaxMasterworkProvider>
-                                                    </CharmTradersProvider>
-                                                </LocationIdsProvider>
-                                            </HideSkinsProvider>
+                                            <HideUnobtainableProvider>
+                                                <HideNonGearProvider>
+                                                    <HideQuestItemsProvider>
+                                                        <HideSkinsProvider>
+                                                    <LocationIdsProvider>
+                                                        <CharmTradersProvider>
+                                                            <MaxMasterworkProvider>
+                                                                <CardItemsFirstProvider>
+                                                                    <ItemHistoryProvider>
+                                                                        <FavouritesEnabledProvider>
+                                                                            <ItemFavouritesProvider>
+                                                                                <CloudSettingsProvider>
+                                                                                <SiteNav
+                                                                                    center={<HeaderNav />}
+                                                                                    brand="Spare the Sympathy"
+                                                                                    brandHref="https://sts.deepa.cat"
+                                                                                >
+                                                                                    <Header />
+                                                                                </SiteNav>
+                                                                                <RouteLoadingBar />
+                                                                                <PageMotion />
+                                                                                <NotificationsBar />
+                                                                                <DevSiteBanner />
+                                                                                <SanctionBanner />
+                                                                                <div className="site-main">
+                                                                                    <PageTransition>{children}</PageTransition>
+                                                                                </div>
+                                                                                <SpookyFooterArt />
+                                                                                <Footer />
+                                                                                </CloudSettingsProvider>
+                                                                            </ItemFavouritesProvider>
+                                                                        </FavouritesEnabledProvider>
+                                                                    </ItemHistoryProvider>
+                                                                </CardItemsFirstProvider>
+                                                            </MaxMasterworkProvider>
+                                                        </CharmTradersProvider>
+                                                    </LocationIdsProvider>
+                                                        </HideSkinsProvider>
+                                                    </HideQuestItemsProvider>
+                                                </HideNonGearProvider>
+                                            </HideUnobtainableProvider>
                                         </HideObtainmentProvider>
                                     </HideLoreProvider>
                                 </LanguageContextProvider>
@@ -196,6 +179,7 @@ export default async function StsLayout({ children }) {
                         </LowResourceProvider>
                     </div>
                 </SpookyThemeProvider>
+                <CustomScrollbar />
             </body>
         </html>
     );

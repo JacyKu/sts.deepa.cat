@@ -1,3 +1,4 @@
+import { getPageEmbedText } from '../../../lib/embed-text';
 import { redirect } from 'next/navigation';
 import { buildLinkMetadata, BuildLinkPageView } from '../../_src/components/buildLinkPage';
 import { getBuildTokenVersion } from '../../_src/utils/builder/buildUrlCodec';
@@ -37,7 +38,8 @@ export async function generateMetadata({ params, searchParams }) {
     const sp = (await searchParams) || {};
     const parsed = parseSlug(p.slug);
     if (!parsed) {
-        return { title: 'Monumenta Builder' };
+        const pageText = getPageEmbedText('builder');
+        return { title: pageText.title, description: pageText.description };
     }
     return buildLinkMetadata(parsed.id, parseRevision(sp.v));
 }

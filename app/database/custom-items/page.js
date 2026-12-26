@@ -1,18 +1,21 @@
+import { getPageEmbedText } from '../../../lib/embed-text';
 import CustomItemsDatabasePage from '../../_src/components/customItems/customItemsDatabase';
 
 export const dynamic = 'force-dynamic';
 
+const embedText = getPageEmbedText('database-custom-items');
+
 export const metadata = {
-    title: 'Custom Items Database',
-    description: 'Browse public custom items',
+    title: embedText.title,
+    description: embedText.description,
     openGraph: {
-        title: 'Custom Items Database',
-        description: 'Browse public custom items',
+        title: embedText.title,
+        description: embedText.description,
         images: [{ url: '/favicon/favicon.png' }],
     },
     twitter: {
-        title: 'Custom Items Database',
-        description: 'Browse public custom items',
+        title: embedText.title,
+        description: embedText.description,
         images: ['/favicon/favicon.png'],
     },
 };

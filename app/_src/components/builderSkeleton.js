@@ -5,7 +5,7 @@ import styles from '../styles/Items.module.css';
 // then stat cards).
 export default function BuilderSkeleton() {
     return (
-        <div className="container-fluid">
+        <div className="container-fluid" data-page-motion-skeleton="">
             <main className={styles.builderPage}>
                 <h1>Monumenta Builder</h1>
                 <div className={styles.skeletonImportBar}>

@@ -1,3 +1,4 @@
+import { getPageEmbedText } from '../../../lib/embed-text';
 import LinkConfirmPage from '../../_src/components/linkConfirmPage';
 import { getPendingLink } from '../../../lib/sts-builds';
 import { getDiscordUser } from '../../../lib/session';
@@ -5,17 +6,19 @@ import { getMinecraftProfile, minecraftAvatarUrl } from '../../../lib/minecraft-
 
 export const dynamic = 'force-dynamic';
 
+const embedText = getPageEmbedText('link');
+
 export const metadata = {
-    title: 'Link Minecraft profile',
-    description: 'Link your Minecraft profile to your Discord account',
+    title: embedText.title,
+    description: embedText.description,
     openGraph: {
-        title: 'Link Minecraft profile',
-        description: 'Link your Minecraft profile to your Discord account',
+        title: embedText.title,
+        description: embedText.description,
         images: [{ url: '/favicon/favicon.png' }],
     },
     twitter: {
-        title: 'Link Minecraft profile',
-        description: 'Link your Minecraft profile to your Discord account',
+        title: embedText.title,
+        description: embedText.description,
         images: ['/favicon/favicon.png'],
     },
 };

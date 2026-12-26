@@ -2,86 +2,76 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 12px;
-    padding-left: 46px;
+    max-width: 100%;
+}
+
+.nameEditWrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+}
+
+.theTextbox {
+    box-sizing: border-box;
+    width: min(480px, 46vw);
+    max-width: 100%;
+    min-width: 200px;
+    height: 42px;
+    margin: 0;
+    padding: 0 64px 0 12px;
+    border: 2px solid var(--control-border);
+    border-radius: 0;
+    background: var(--glass-1);
+    color: var(--text-1);
+    font: inherit;
+    font-size: 1.3rem;
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: left;
+    outline: none;
+    transition:
+        border-color 150ms ease,
+        background-color 150ms ease,
+        box-shadow 150ms ease;
+}
+
+.theTextbox:hover {
+    border-color: var(--control-border-hover);
+}
+
+.theTextbox:focus {
+    border-color: var(--accent-line, var(--control-border-focus));
+    background: var(--glass-2);
+    box-shadow: 0 0 0 1px var(--control-focus-ring);
+}
+
+.nameCounter {
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    padding-left: 8px;
+    border-left: 1px solid var(--glass-border);
+    transform: translateY(-50%);
+    color: var(--text-2);
+    font-size: 11px;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+    user-select: none;
 }
 
 @media (max-width: 900px) {
     .builderHeader {
         justify-self: center;
-    }
-
-    .builderHeaderText,
-    .nameEditWrap {
-        position: relative;
-        display: inline-flex;
-        align-items: center;
-    }
-
-    .nameCounter {
-        position: absolute;
-        right: 4px;
-        bottom: -16px;
-        font-size: 11px;
-        line-height: 1;
-        color: var(--text-2);
-        background: var(--glass-1);
-        border: 1px solid var(--glass-border);
-        padding: 2px 5px;
-        pointer-events: none;
-        user-select: none;
+        max-width: 100%;
     }
 
     .theTextbox {
-        font-size: 1.25rem;
+        width: min(480px, 68vw);
+        max-width: 100%;
+        min-width: 0;
+        height: 40px;
+        font-size: 1.15rem;
     }
-}
-
-.builderHeaderText {
-    display: inline-block;
-    text-align: left;
-    align-self: flex-start;
-    padding: 0 1px;
-    font-size: 1.5rem;
-    margin-top: 0 !important;
-    margin-bottom: 0 !important;
-    /* Moderators can use very long names; wrap instead of stretching the
-       builder header off-screen. */
-    max-width: min(100%, 1100px);
-    overflow-wrap: anywhere;
-    line-height: 1.2;
-}
-
-.builderHeaderEditIcon {
-    max-width: 34px;
-    max-height: 34px;
-    padding: 2px;
-    border: 1px solid var(--glass-border);
-    border-radius: 0;
-    background: var(--glass-1);
-    backdrop-filter: blur(10px);
-    flex-shrink: 0;
-}
-
-.builderHeaderEditIcon:hover {
-    cursor: pointer;
-    background: var(--glass-2);
-}
-
-.builderHeaderEditIcon:active {
-    cursor: pointer;
-    background: unset;
-}
-
-.theTextbox {
-    margin-top: 0;
-    margin-bottom: 0;
-    font-weight: 500;
-    line-height: 1.2;
-    color: var(--text-1);
-    font-size: 1.5rem;
-    border: none;
-    outline: none;
-    height: auto;
-    background: transparent;
 }

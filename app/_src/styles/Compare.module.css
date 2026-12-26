@@ -1,11 +1,3 @@
-.container {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 0 10px 40px;
-}
-
 .togglesPanel {
     display: flex;
     flex-direction: column;
@@ -34,25 +26,11 @@
     gap: 4px 14px;
 }
 
-.pageTitle {
-    font-size: 40px;
-    font-weight: 500;
-    line-height: 48px;
-    text-align: start;
-    color: var(--text-1);
-}
-
 /* "Experimental" chip next to the page title. */
-.experimentalBadge {
-    display: inline-block;
+.experimentalBadge[class] {
     vertical-align: middle;
     margin-left: 12px;
-    padding: 3px 10px;
-    border: 1px solid var(--accent, #9c59d1);
-    background: var(--surface-2);
-    color: var(--accent, #9c59d1);
     font-size: 13px;
-    font-weight: 600;
     line-height: 1.4;
     letter-spacing: 0.5px;
     text-transform: uppercase;
@@ -75,9 +53,10 @@
     gap: 6px;
     flex: 1 1 360px;
     max-width: 520px;
+}
+
+.picker[class] {
     padding: 10px 12px;
-    background: var(--glass-1);
-    border: 2px solid var(--glass-border);
 }
 
 .pickerInputWrap {
@@ -138,15 +117,6 @@
     flex-shrink: 0;
 }
 
-.pickerInput {
-    width: 100%;
-    box-sizing: border-box;
-    padding: 8px 10px;
-    background: var(--glass-2);
-    border: 1px solid var(--control-border);
-    color: var(--text-1);
-}
-
 .pickerTitle {
     font-weight: 700;
     color: var(--text-1);
@@ -163,48 +133,17 @@
 .pickerInput {
     flex: 1;
     min-width: 0;
-    padding: 8px 10px;
-    background: var(--glass-2);
-    border: 1px solid var(--control-border);
-    color: var(--text-1);
-}
-
-.pickerInput::placeholder {
-    color: var(--text-2);
-    opacity: 0.6;
-}
-
-.pickerButton {
-    padding: 8px 16px;
-    border: 2px solid var(--glass-border);
-    background: var(--glass-2);
-    color: var(--text-1);
-    font-weight: bold;
-    cursor: pointer;
-}
-
-.pickerButton:hover:not(:disabled) {
-    border-color: var(--control-border-hover);
-    filter: brightness(115%);
-}
-
-.pickerButton:disabled {
-    opacity: 0.55;
-    cursor: default;
 }
 
 .pickerError {
-    color: #ff8080;
     font-size: 0.85rem;
 }
 
 .pickerOk {
-    color: #80ffaa;
     font-size: 0.85rem;
 }
 
-.hint {
-    color: var(--text-2);
+.hint[class] {
     margin-top: 26px;
 }
 
@@ -221,9 +160,10 @@
 .sidePanel {
     flex: 1 1 380px;
     max-width: 540px;
+}
+
+.sidePanel[class] {
     padding: 12px 14px;
-    background: var(--glass-1);
-    border: 2px solid var(--glass-border);
 }
 
 .sideTitle {
@@ -279,8 +219,10 @@
 .category {
     width: 100%;
     margin: 0;
-    background: var(--glass-1);
-    border: 2px solid var(--glass-border);
+}
+
+.category[class] {
+    padding: 0;
 }
 
 .categoryTitle {

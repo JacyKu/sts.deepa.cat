@@ -1,19 +1,22 @@
+import { getPageEmbedText } from '../../lib/embed-text';
 import DatabasePage from '../_src/components/databasePage';
 import { getBuildFilterData } from '../_src/utils/buildFilterData';
 
 export const dynamic = 'force-dynamic';
 
+const embedText = getPageEmbedText('database');
+
 export const metadata = {
-    title: 'Build Database',
-    description: 'Browse public Monumenta builds',
+    title: embedText.title,
+    description: embedText.description,
     openGraph: {
-        title: 'Build Database',
-        description: 'Browse public Monumenta builds',
+        title: embedText.title,
+        description: embedText.description,
         images: [{ url: '/favicon/favicon.png' }],
     },
     twitter: {
-        title: 'Build Database',
-        description: 'Browse public Monumenta builds',
+        title: embedText.title,
+        description: embedText.description,
         images: ['/favicon/favicon.png'],
     },
 };

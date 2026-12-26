@@ -5,6 +5,8 @@ import { SLOT_BY_TYPE } from './itemSlots';
 
 let groupsCache = null;
 let groupsCacheKey = null;
+let filterDataCache = null;
+let filterDataCacheKey = null;
 
 // Slot -> sorted list of distinct display names. getItemData returns the same
 // object until the data files change, so the reference is a safe cache key.
@@ -36,6 +38,15 @@ async function getItemGroups() {
 // only appear in the full `skillOptions` list (no Class filter selected).
 export async function getBuildFilterData() {
     const [skillsData, czData, itemGroups] = await Promise.all([getSkillsData(), getCzData(), getItemGroups()]);
+    if (
+        filterDataCache &&
+        filterDataCacheKey &&
+        filterDataCacheKey.skillsData === skillsData &&
+        filterDataCacheKey.czData === czData &&
+        filterDataCacheKey.itemGroups === itemGroups
+    ) {
+        return filterDataCache;
+    }
     // A missing/unreadable data file leaves the filter lists empty instead of
     // throwing (the pages keep rendering without filter options).
     const classes = skillsData && Array.isArray(skillsData.classes) ? skillsData.classes : [];
@@ -66,5 +77,7 @@ export async function getBuildFilterData() {
         }
     }
     const skillOptions = [...skillNames].sort((a, b) => a.localeCompare(b));
-    return { classOptions, specMap, itemGroups, skillOptions, skillMap };
+    filterDataCache = { classOptions, specMap, itemGroups, skillOptions, skillMap };
+    filterDataCacheKey = { skillsData, czData, itemGroups };
+    return filterDataCache;
 }

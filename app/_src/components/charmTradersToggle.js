@@ -7,8 +7,8 @@ import { useTranslation } from './useTranslation';
 
 const tooltipStyle = { display: 'inline-flex', alignItems: 'center', gap: 5 };
 
-// "Show charm traders": basic charm tiles list the NPC that sells them and the
-// coordinates from the wiki's charm trader list.
+// "Hide charm traders": checked hides the NPC that sells each basic charm and
+// the coordinates from the wiki's charm trader list.
 export default function CharmTradersToggle({ className } = {}) {
     const { show, setShow } = useCharmTraders();
     const t = useTranslation();
@@ -16,8 +16,8 @@ export default function CharmTradersToggle({ className } = {}) {
         <label className={className || ''}>
             <input
                 type="checkbox"
-                checked={show}
-                onChange={(e) => setShow(e.target.checked)}
+                checked={!show}
+                onChange={(e) => setShow(!e.target.checked)}
                 aria-label={t('settings.charmTraders.label')}
             />
             <span className={itemsStyles.enchantTooltip} style={tooltipStyle}>

@@ -1,16 +1,19 @@
+import { getPageEmbedText } from '../../lib/embed-text';
 import LegalPage from '../_src/components/legalPage';
 
+const embedText = getPageEmbedText('privacy');
+
 export const metadata = {
-    title: 'Privacy Policy',
-    description: 'How Spare the Sympathy stores and uses your data',
+    title: embedText.title,
+    description: embedText.description,
     openGraph: {
-        title: 'Privacy Policy',
-        description: 'How Spare the Sympathy stores and uses your data',
+        title: embedText.title,
+        description: embedText.description,
         images: [{ url: '/favicon/favicon.png' }],
     },
     twitter: {
-        title: 'Privacy Policy',
-        description: 'How Spare the Sympathy stores and uses your data',
+        title: embedText.title,
+        description: embedText.description,
         images: ['/favicon/favicon.png'],
     },
 };
@@ -19,7 +22,7 @@ export default function PrivacyPolicyPage() {
     return (
         <LegalPage
             title="Privacy Policy"
-            meta="Last updated: September 21, 2026 | Applies to: https://deepa.cat"
+            meta="Last updated: December 20, 2026 | Applies to: https://deepa.cat"
             sections={[
                 {
                     heading: 'Introduction',
@@ -71,6 +74,15 @@ export default function PrivacyPolicyPage() {
                             <strong>Moderation records:</strong> When your account is moderated, we store the sanction
                             applied (for example a suspension or a ban), the reason, when it expires, the moderator who
                             applied it, and when it was issued.
+                        </>,
+                        <>
+                            <strong>Optional cloud-synced settings:</strong> If you turn on cloud settings sync while
+                            logged in with Discord, we store the selected site preferences you choose to sync - such as
+                            theme and appearance settings, seasonal effects, date format, accessibility options,
+                            quick-settings toggles, hidden items, and builder/item preferences - with your Discord
+                            account so they can be applied across devices. This feature is off by default, is never
+                            used for advertising or analytics, and is not sold or shared. When multiple devices change
+                            settings, the most recently saved change wins.
                         </>,
                     ],
                 },
@@ -148,7 +160,26 @@ export default function PrivacyPolicyPage() {
                         </>,
                         <>
                             Your other preferences (theme, backdrop, animations, caching, drafts and comparison picks)
-                            are stored in your browser&apos;s local storage and are never sent to us.
+                            are stored in your browser&apos;s local storage and are never sent to us, except for the
+                            selected settings you choose to sync when optional cloud settings sync is enabled.
+                        </>,
+                    ],
+                },
+                {
+                    heading: 'Optional Settings Cloud Sync',
+                    paragraphs: [
+                        <>
+                            Cloud settings sync is an optional feature that is off by default and requires a Discord
+                            login. When you turn it on in Settings, the selected site preferences listed above are
+                            stored on our server with your Discord account so they can be restored on other browsers
+                            and devices. Only preference values are synced - not your builds, custom items, drafts,
+                            search results, or account credentials.
+                        </>,
+                        <>
+                            You can turn cloud sync off at any time in Settings. Doing so stops syncing and removes
+                            the cloud-stored copy of your settings; the settings on that device remain in your browser.
+                            Cloud-synced settings are included in our regular database backups for up to 30 days and
+                            are deleted when you delete your account.
                         </>,
                     ],
                 },
@@ -162,6 +193,10 @@ export default function PrivacyPolicyPage() {
                             deleted when used or within 15 minutes; rate-limit counters and temporary blocks live in
                             server memory and reset by themselves; cached Minecraft heads are re-fetched and replaced
                             over time.
+                        </>,
+                        <>
+                            Cloud-synced settings are kept while cloud settings sync is enabled and are removed when
+                            you turn it off or delete your account.
                         </>,
                         <>
                             Database backups (which include the data above) are kept for a limited period - currently up
@@ -179,8 +214,8 @@ export default function PrivacyPolicyPage() {
                     paragraphs: [
                         <>
                             You can delete your account at any time from the account page. Deleting it removes your
-                            Discord profile data, uploaded pictures, favourites, custom items, saved sets and Minecraft
-                            links. Your builds are kept but become anonymous and are removed from the public database;
+                            Discord profile data, uploaded pictures, favourites, custom items, saved sets, cloud-synced
+                            settings and Minecraft links. Your builds are kept but become anonymous and are removed from the public database;
                             the share links keep working.
                         </>,
                         <>

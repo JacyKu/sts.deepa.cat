@@ -1,3 +1,4 @@
+import { getPageEmbedText } from '../../../lib/embed-text';
 import { redirect } from 'next/navigation';
 import { headers, cookies } from 'next/headers';
 import {
@@ -8,12 +9,20 @@ import {
 } from '../../../lib/sts-builds';
 import { getBuildItemHashes, getBuildTokenVersion } from '../utils/builder/buildUrlCodec';
 import { getDiscordUser } from '../../../lib/session';
-import { getItemData, getItemDataVersion, getSkillsData, getSkillsVersion, getCzVersion } from '../utils/itemsData';
+import {
+    getItemData,
+    getItemDataVersion,
+    getSkillsData,
+    getSkillsVersion,
+    getCzVersion,
+} from '../utils/itemsData';
+import { itemsDataUrl } from '../utils/itemsBootstrap';
 import { getLinkPreviewTitle, getLinkPreviewDescription } from '../utils/buildPreview';
 import { stripSeahorseShortcode } from '../utils/buildEmoji';
 import { sanitizeBuildTokenForDisplay } from '../utils/builder/buildTokenGuard';
 import { BuilderDataView } from './builderDataView';
 import BootstrapStyles from './bootstrapStyles';
+import ItemsBootstrap from './itemsBootstrap';
 import { stsBaseForHost } from '../utils/base';
 
 export const dynamic = 'force-dynamic';
@@ -29,7 +38,8 @@ export async function buildLinkMetadata(id, revision = null) {
     // includeDeleted: a deleted build's link and Discord embed keep working.
     const row = getBuild(id, { includeDeleted: true });
     if (!row) {
-        return { title: 'Monumenta Builder', description: 'Make and share Monumenta builds.' };
+        const pageText = getPageEmbedText('builder');
+        return { title: pageText.title, description: pageText.description };
     }
 
     const currentRevision = Number(row.revision) || 1;
@@ -46,7 +56,7 @@ export async function buildLinkMetadata(id, revision = null) {
     const title =
         stripSeahorseShortcode(shown.name) ||
         getLinkPreviewTitle(shown.token, itemData, null, skillsData) ||
-        'Monumenta Builder';
+        getPageEmbedText('builder').title;
     const description = getLinkPreviewDescription(shown.token, itemData, skillsData, shown.parsedState?.infusions);
     // The DB-backed image carries the delve infusions, which the token alone can't.
     // The &v cache-buster is the row's revision: it bumps on every real change
@@ -109,6 +119,7 @@ export async function BuildLinkPageView(id, revision = null) {
         : row;
     const tokenVersion = getBuildTokenVersion(row.token);
     const latestHref = base + '/b/' + (tokenVersion ? `v${tokenVersion}/${row.id}` : row.id) + '?v=' + currentRevision;
+    const buildPath = tokenVersion ? `/b/v${tokenVersion}/${row.id}` : `/b/${row.id}`;
 
     const hashes = getBuildItemHashes(shownRow.token);
     // All of these are independent; fetch them together instead of awaiting
@@ -138,8 +149,12 @@ export async function BuildLinkPageView(id, revision = null) {
     const isCreator = Boolean(
         user && !row.user_id && creatorToken && creatorToken === row.creator_token
     );
+    const itemsUrl = itemsDataUrl(itemsVersion);
+    const nonce = headersList.get('x-nonce') || undefined;
     return (
         <>
+            <link rel="preload" as="fetch" href={itemsUrl} crossOrigin="use-credentials" />
+            <ItemsBootstrap itemsUrl={itemsUrl} nonce={nonce} />
             <BootstrapStyles />
             <BuilderDataView
                 build={displayToken}
@@ -153,6 +168,9 @@ export async function BuildLinkPageView(id, revision = null) {
                 buildId={row.id}
                 revision={snapshot ? requested : currentRevision}
                 revisionNotice={snapshot ? { requested, current: currentRevision, href: latestHref } : null}
+                canManageRevisions={Boolean(isOwner || (!row.user_id && creatorToken && creatorToken === row.creator_token))}
+                revisionHistoryPublic={row.revision_history_public === 1}
+                buildPath={buildPath}
                 canPublicise={snapshot ? false : isOwner || isCreator}
                 isPublic={row.is_public === 1}
                 isAnonymous={row.anonymous === 1}

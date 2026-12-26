@@ -10,6 +10,7 @@ import Select from 'react-select';
 import DatabaseTabs from '../databaseTabs';
 import InfiniteScroll from '../infiniteScroll';
 import { FilterRow, selectTheme, selectStyles } from '../builds/filterRow';
+import { Button, ErrorText, Input, Muted, Page, Title } from '../ui';
 import FloatingLabel from '../items/floatingLabel';
 import SpookyArt from '../spookyArt';
 import { useTranslation } from '../useTranslation';
@@ -29,6 +30,28 @@ const SORT_OPTIONS = [
     { value: 'top', labelKey: 'database.sort.top' },
     { value: 'new', labelKey: 'database.sort.new' },
 ];
+
+// Placeholder tiles mirroring the public item tiles (same 260px tile, sprite
+// box, text lines and author footer) so loading settles without shifting the
+// grid.
+function CustomItemTileSkeleton() {
+    return (
+        <div className={ci.dbTileWrap}>
+            <div className={`${itemsStyles.itemTile} ${ci.dbTileSkeleton}`} data-page-motion-skeleton="">
+                <div className={`${itemsStyles.skeleton} ${ci.skeletonTileIcon}`} />
+                <div className={`${itemsStyles.skeleton} ${ci.skeletonTileTitle}`} />
+                <div className={`${itemsStyles.skeleton} ${ci.skeletonTileLine}`} />
+                <div className={`${itemsStyles.skeleton} ${ci.skeletonTileLine}`} />
+                <div className={`${itemsStyles.skeleton} ${ci.skeletonTileLineShort}`} />
+                <div className={`${itemsStyles.skeleton} ${ci.skeletonTileLineShort}`} />
+                <div className={ci.skeletonTileAuthor}>
+                    <div className={`${itemsStyles.skeleton} ${ci.skeletonTileAvatar}`} />
+                    <div className={`${itemsStyles.skeleton} ${ci.skeletonTileAuthorLine}`} />
+                </div>
+            </div>
+        </div>
+    );
+}
 
 export default function CustomItemsDatabase() {
     const base = getStsBase();
@@ -156,21 +179,20 @@ export default function CustomItemsDatabase() {
     }
 
     return (
-        <div className={dbStyles.page}>
-            {/* Same title styling as the builds database page so the two
-                pages' header rhythm (title → tabs → content) matches. */}
-            <h1 className={dbStyles.title}>{t('customItems.database.title')}</h1>
+        <Page as="div">
+            <Title>{t('customItems.database.title')}</Title>
             <DatabaseTabs active="custom-items" />
 
             <div className={dbStyles.sortControl}>
                 <FloatingLabel label={t('database.filters.sort')}>
-                    <Select
+                    <Select classNamePrefix="sts-select"
                         instanceId="custom-db-sort"
                         options={sortOptions}
                         value={sortOptions.find((o) => o.value === sort) || null}
                         onChange={(opt) => setSort(opt ? opt.value : 'top')}
                         isSearchable={false}
                         menuPosition="absolute"
+                                        menuPlacement="auto"
                         theme={selectTheme}
                         styles={selectStyles}
                     />
@@ -198,17 +220,17 @@ export default function CustomItemsDatabase() {
             )}
 
             <div className={dbStyles.toolbar}>
-                <input
-                    type="button"
+                <Button
                     className={dbStyles.addBtn}
-                    value={'+ ' + t('common.add')}
                     aria-label={t('customItems.database.addFilter')}
                     onClick={addFilterRow}
-                />
+                >
+                    {t('customItems.database.addFilter')}
+                </Button>
             </div>
 
-            <input
-                type="text"
+            <Input
+                variant="search"
                 className={dbStyles.searchName}
                 value={searchName}
                 onChange={(e) => setSearchName(e.target.value)}
@@ -228,26 +250,25 @@ export default function CustomItemsDatabase() {
             </div>
 
             {error ? (
-                <p className={dbStyles.error}>{t('customItems.database.loadError')}</p>
+                <ErrorText center>{t('customItems.database.loadError')}</ErrorText>
             ) : items.length === 0 && loading ? (
-                <div className={ci.itemGrid}>
-                    {Array.from({ length: 6 }).map((_, i) => (
-                        <div
-                            key={i}
-                            className={itemsStyles.skeleton}
-                            style={{ width: '100%', minHeight: 200, margin: 0 }}
-                        />
+                <div
+                    className={`${itemsStyles.itemsContainer} ${ci.dbTiles}`}
+                    data-page-motion-skeleton=""
+                >
+                    {Array.from({ length: 12 }).map((_, i) => (
+                        <CustomItemTileSkeleton key={i} />
                     ))}
                 </div>
             ) : items.length === 0 ? (
-                <p className={dbStyles.muted}>
+                <Muted center>
                     <SpookyArt
                         name="spooky_assets_0011"
                         width={128}
                         style={{ display: 'block', margin: '0 auto 10px' }}
                     />
                     {t('customItems.database.empty')}
-                </p>
+                </Muted>
             ) : (
                 <>
                     <InfiniteScroll
@@ -336,6 +357,6 @@ export default function CustomItemsDatabase() {
                     </InfiniteScroll>
                 </>
             )}
-        </div>
+        </Page>
     );
 }

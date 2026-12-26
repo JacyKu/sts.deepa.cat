@@ -30,6 +30,7 @@
     margin: 16px 0 0;
     font-size: 15px;
     font-weight: 700;
+    line-height: normal;
     color: var(--text-1, #eee);
 }
 
@@ -62,25 +63,6 @@
     font-size: 15px;
     font-weight: 700;
     color: var(--text-1, #eee);
-}
-
-/* Chip-sized badges, like item chips and run counts. */
-.badge {
-    padding: 2px 8px;
-    font-size: 12px;
-    border: 1px solid var(--glass-border, #444);
-    background: var(--glass-2, rgba(255, 255, 255, 0.06));
-    color: var(--text-2, #bbb);
-    white-space: nowrap;
-}
-
-.statusOpen {
-    border-color: rgba(97, 184, 111, 0.5);
-    color: #7bd89a;
-}
-
-.statusClosed {
-    color: var(--text-2, #888);
 }
 
 .meta {
@@ -178,6 +160,7 @@
     flex: 0 0 auto;
     width: 26px;
     height: 26px;
+    padding: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -310,17 +293,94 @@
     text-decoration: underline;
 }
 
-.muted {
-    margin: 0;
-    color: var(--text-2, #bbb);
-}
-
 .error {
     margin: 8px 0 0;
-    color: #fc5454;
 }
 
 .notice {
     margin: 8px 0 0;
-    color: #7bd89a;
+}
+
+
+.overviewHint {
+    margin: -4px 0 10px;
+    text-align: center;
+}
+
+.overviewCard {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px 14px;
+    background: var(--glass-1, #1d1a24);
+    border: 2px solid var(--glass-border, #444);
+    box-shadow: var(--shadow-elevated);
+    backdrop-filter: blur(10px);
+}
+
+.overviewMain {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1 1 260px;
+    min-width: 0;
+}
+
+.overviewHeading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.pollLink {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-1, #eee);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.pollLink:hover {
+    color: var(--accent-line, var(--accent, #9c59d1));
+    text-decoration: underline;
+}
+
+.overviewMeta {
+    font-size: 13px;
+    color: var(--text-2, #bbb);
+}
+
+.overviewActions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.copyLinkButton {
+    flex: 0 0 auto;
+}
+
+/* Poll row controls stay flat inside their cards instead of inheriting the
+   site-wide button shadow. */
+.pollCard button,
+.overviewCard button,
+.overviewCard a[class*='_button'] {
+    box-shadow: none !important;
+}
+
+.statusBadge {
+    box-shadow: none !important;
+}
+
+.backRow {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto 4px;
+    font-size: 14px;
 }

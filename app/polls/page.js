@@ -1,17 +1,20 @@
+import { getPageEmbedText } from '../../lib/embed-text';
 import PollsPage from '../_src/components/pollsPage';
 
+const embedText = getPageEmbedText('polls');
+
 export const metadata = {
-    title: 'Monumenta Update Name Polls',
-    description: 'Vote on a name for the next Monumenta class update, or add your own.',
+    title: embedText.title,
+    description: embedText.description,
     keywords: 'Monumenta, Minecraft, MMORPG, Class updates, Polls, Voting',
     openGraph: {
-        title: 'Monumenta Update Name Polls',
-        description: 'Vote on a name for the next Monumenta class update, or add your own.',
+        title: embedText.title,
+        description: embedText.description,
         images: [{ url: '/favicon/favicon.png' }],
     },
     twitter: {
-        title: 'Monumenta Update Name Polls',
-        description: 'Vote on a name for the next Monumenta class update, or add your own.',
+        title: embedText.title,
+        description: embedText.description,
         images: ['/favicon/favicon.png'],
     },
 };

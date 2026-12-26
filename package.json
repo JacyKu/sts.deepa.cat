@@ -1,14 +1,18 @@
 {
   "name": "sts",
-  "version": "1.5.1",
-  "sts_version": "1.5.1",
+  "version": "2-dev.5",
+  "sts_version": "2-dev.5",
   "private": true,
+  "engines": {
+    "node": ">=26"
+  },
   "scripts": {
     "dev": "next dev -p 3001",
     "build": "next build",
     "start": "next start -H 127.0.0.1 -p 6678",
     "update:items": "node scripts/update-items.mjs",
     "update:classes": "node scripts/update-classes.mjs",
+    "update:runestones": "node scripts/update-runestones.mjs",
     "update:spritesheet": "node scripts/spritesheetmaker/import-mod-dump.js",
     "update:minecraft-sheet": "node scripts/update-minecraft-sheet.mjs",
     "embed:debug": "node scripts/embed-debug.mjs",
@@ -30,21 +34,21 @@
   "dependencies": {
     "@deepa/shared": "*",
     "aws4fetch": "^1.0.20",
-    "better-sqlite3": "^13.0.1",
-    "cookies-next": "^6.1.1",
-    "iron-session": "^8.0.0",
+    "better-sqlite3": "^13.2.0",
+    "cookies-next": "^6.2.0",
+    "iron-session": "^9.1.1",
     "lz-string": "^1.5.0",
-    "next": "^16.3.8",
+    "next": "^16.5.3",
     "omggif": "^1.0.10",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "react-select": "^5.10.2",
     "sharp": "^0.35.5"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4.0.0",
-    "postcss": "^8.5.0",
-    "tailwindcss": "^4.0.0"
+    "@tailwindcss/postcss": "^4.3.5",
+    "postcss": "^8.5.35",
+    "tailwindcss": "^4.3.5"
   },
   "workspaces": [
     "packages/*"

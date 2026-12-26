@@ -24,7 +24,7 @@ const SelectWithTriggers = (props) => {
     return (
         <div className={`${props.className || ''} ${styles.filterRow}`.trim()}>
             <div className={styles.filterMain}>
-                <Select
+                <Select classNamePrefix="sts-select"
                     className={styles.categorySelect}
                     ref={props.reference}
                     instanceId={props.name}
@@ -33,6 +33,7 @@ const SelectWithTriggers = (props) => {
                     options={options}
                     onChange={(option) => props.onCategoryChange(option ? option.value : null)}
                     menuPosition="absolute"
+                                        menuPlacement="auto"
                     theme={(theme) => ({
                         ...theme,
                         borderRadius: 0,

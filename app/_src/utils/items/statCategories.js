@@ -1,7 +1,7 @@
 // Categorizes the stats that exist in Monumenta (derived from the items.json
 // stat keys, which mirror the plugin's attribute/enchant/curse enums) into the
 // same subcategories the plugin uses for its item lore. Used by the custom
-// item importer to offer a grouped stat dropdown.
+// item editor to offer a grouped stat dropdown.
 
 const SUFFIX_RE = /_(percent|flat|base)$/;
 

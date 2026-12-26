@@ -1,3 +1,4 @@
+import { getPageEmbedText } from '../../lib/embed-text';
 import { Suspense } from 'react';
 import { getItemData } from '../_src/utils/itemsData';
 import { buildStatCategories } from '../_src/utils/items/statCategories';
@@ -5,18 +6,20 @@ import { baseItemOptionsFrom } from '../_src/utils/items/baseItems';
 import CustomItemsPage from '../_src/components/customItems/customItemsPage';
 import CustomItemsSkeleton from '../_src/components/customItems/customItemsSkeleton';
 
+const embedText = getPageEmbedText('custom-items');
+
 export const metadata = {
-    title: 'Custom Items',
-    description: 'Make custom Monumenta items with your own stats and textures',
+    title: embedText.title,
+    description: embedText.description,
     keywords: 'Monumenta, Minecraft, MMORPG, Items, Custom Item',
     openGraph: {
-        title: 'Custom Items',
-        description: 'Make custom Monumenta items with your own stats and textures',
+        title: embedText.title,
+        description: embedText.description,
         images: [{ url: '/favicon/favicon.png' }],
     },
     twitter: {
-        title: 'Custom Items',
-        description: 'Make custom Monumenta items with your own stats and textures',
+        title: embedText.title,
+        description: embedText.description,
         images: ['/favicon/favicon.png'],
     },
 };

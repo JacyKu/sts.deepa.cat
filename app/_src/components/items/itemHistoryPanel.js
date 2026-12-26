@@ -6,6 +6,7 @@ import DiffLine from './itemDiffLine';
 import { useItemHistory } from './itemHistoryContext';
 import { formatDateString } from '../../utils/dateFormat';
 import { diffStats, topLevelDiffs, humanizeField } from '../../utils/items/itemDiff';
+import { loadItemHistoryRecords } from '../../utils/siteDataClient';
 import { useTranslation } from '../useTranslation';
 
 // One archived change: the date plus every stat / field that differs from the
@@ -40,33 +41,70 @@ function VersionRow({ record, afterItem }) {
 
 // Per-item stat history, rendered inside the item tiles on the items page.
 // Collapsed to a one-line summary until clicked, and nothing at all for items
-// that never changed.
-export default function ItemHistoryPanel({ records, currentItem }) {
+// that never changed. The items page only loads counts/latest dates up front;
+// the full change records for an item are fetched the first time its panel is
+// opened, keeping the multi-megabyte archive out of the initial page load.
+export default function ItemHistoryPanel({ summary, historyKey, currentItem }) {
     const t = useTranslation();
     const { enabled: historyEnabled } = useItemHistory();
     const [open, setOpen] = React.useState(false);
+    const [records, setRecords] = React.useState(null);
+    const [loading, setLoading] = React.useState(false);
+    const [loadError, setLoadError] = React.useState(false);
+    const requestId = React.useRef(0);
+
+    React.useEffect(() => {
+        requestId.current += 1;
+        setOpen(false);
+        setRecords(null);
+        setLoading(false);
+        setLoadError(false);
+        return () => {
+            requestId.current += 1;
+        };
+    }, [historyKey]);
+
     // Records are newest-first in the file; keep that order so the most
     // recent change is the first entry, with the current state marked above
     // the list. Each row still diffs its archived state against the next newer
-    // state (or the current item). Memoised: the tile re-renders often and the
-    // sort is over every archived change.
+    // state (or the current item).
     const sorted = React.useMemo(
         () => (Array.isArray(records) ? [...records].sort((a, b) => String(b.at).localeCompare(String(a.at))) : []),
         [records]
     );
-    if (!historyEnabled || !records || records.length === 0) return null;
 
-    const changeCount = sorted.length;
-    const lastAt = records[0].at;
+    if (!historyEnabled || !summary || !summary.count) return null;
+
+    const changeCount = summary.count;
+    const lastAt = summary.lastAt;
+
+    function ensureRecords() {
+        if (records !== null || loading || !historyKey) return;
+        const id = ++requestId.current;
+        setLoading(true);
+        setLoadError(false);
+        loadItemHistoryRecords(historyKey)
+            .then((loaded) => {
+                if (id !== requestId.current) return;
+                setRecords(Array.isArray(loaded) ? loaded : []);
+                setLoading(false);
+            })
+            .catch(() => {
+                if (id !== requestId.current) return;
+                setLoadError(true);
+                setLoading(false);
+            });
+    }
+
+    function toggle() {
+        const next = !open;
+        setOpen(next);
+        if (next) ensureRecords();
+    }
 
     return (
         <div className={styles.itemHistory}>
-            <button
-                type="button"
-                className={styles.itemHistoryToggle}
-                aria-expanded={open}
-                onClick={() => setOpen((o) => !o)}
-            >
+            <button type="button" className={styles.itemHistoryToggle} aria-expanded={open} onClick={toggle}>
                 <span>
                     {changeCount} {changeCount === 1 ? t('items.history.change') : t('items.history.changes')} ·{' '}
                     {t('items.history.last')} {formatDateString(lastAt)}
@@ -80,10 +118,16 @@ export default function ItemHistoryPanel({ records, currentItem }) {
                     <div className={styles.currentRow}>
                         <span className={styles.currentBadge}>{t('items.history.currentStats')}</span>
                     </div>
-                    {sorted.map((record, i) => {
-                        const newerState = i === 0 ? currentItem : sorted[i - 1].item;
-                        return <VersionRow key={record.at + '-' + i} record={record} afterItem={newerState} />;
-                    })}
+                    {loading ? (
+                        <div className={styles.versionRow}>{t('items.history.loading')}</div>
+                    ) : loadError ? (
+                        <div className={styles.versionRow}>{t('items.history.loadFailed')}</div>
+                    ) : (
+                        sorted.map((record, i) => {
+                            const newerState = i === 0 ? currentItem : sorted[i - 1].item;
+                            return <VersionRow key={record.at + '-' + i} record={record} afterItem={newerState} />;
+                        })
+                    )}
                 </div>
             )}
         </div>

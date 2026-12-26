@@ -3,7 +3,8 @@
 import React from 'react';
 import itemsStyles from '../../styles/Items.module.css';
 import styles from '../../styles/History.module.css';
-import { getMappedSpriteClass, isKnownSpriteToken } from '../../utils/items/spritesheetMap';
+import { getMappedSpriteClass, isKnownSpriteToken, normalizeSpriteToken } from '../../utils/items/spritesheetMap';
+import { getSpriteStyle } from '../../utils/items/spritePositions';
 import { useItemSpriteMap } from '../useItemSpriteMap';
 import { getMinecraftTextureKey } from '../../utils/items/minecraftFallback';
 
@@ -38,14 +39,16 @@ function sheetClassFromName(itemName) {
 // heuristic (while the map loads), then the minecraft texture. `compact`
 // renders a smaller icon for dense lists.
 export default function HistoryIcon({ item, name, compact = false }) {
-    const [cssClass, setCssClass] = React.useState(item.textureToken ? `monumenta-${item.textureToken}` : null);
+    const [cssClass, setCssClass] = React.useState(
+        item.textureToken ? `monumenta-${normalizeSpriteToken(item.textureToken)}` : null
+    );
     const [baseClass, setBaseClass] = React.useState('monumenta-items');
     const spriteMap = useItemSpriteMap();
 
     React.useEffect(() => {
         if (item.textureToken && (!spriteMap || isKnownSpriteToken(spriteMap, item.textureToken))) {
             setBaseClass('monumenta-items');
-            setCssClass(`monumenta-${item.textureToken}`);
+            setCssClass(`monumenta-${normalizeSpriteToken(item.textureToken)}`);
             return;
         }
         if (spriteMap) {
@@ -67,7 +70,7 @@ export default function HistoryIcon({ item, name, compact = false }) {
 
     return (
         <div className={compact ? styles.compactIcon : `${itemsStyles.imageIcon} ${styles.groupIcon}`}>
-            <div className={[baseClass, cssClass].join(' ')}></div>
+            <div className={[baseClass, cssClass].join(' ')} style={getSpriteStyle(cssClass)}></div>
         </div>
     );
 }

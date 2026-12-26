@@ -1,3 +1,4 @@
+import { getPageEmbedText } from '../../lib/embed-text';
 import { notFound } from 'next/navigation';
 import { getDiscordUser } from '../../lib/session';
 import { isModerator, sanctionBlockForId } from '../../lib/moderation';
@@ -7,9 +8,11 @@ import ModerationPage from '../_src/components/moderationPage';
 // and every /api/v2/moderation route checks the allowlist again server-side.
 export const dynamic = 'force-dynamic';
 
+const embedText = getPageEmbedText('moderation');
+
 export const metadata = {
-    title: 'Moderation (Experimental)',
-    description: 'Moderation tools for site staff',
+    title: embedText.title,
+    description: embedText.description,
     robots: { index: false, follow: false },
 };
 

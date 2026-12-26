@@ -4,6 +4,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { getItemData } from '../../../../_src/utils/itemsData';
 import { getMinecraftTextureKey } from '../../../../_src/utils/items/minecraftFallback';
+import { publicCacheHeaders } from '../../../../../lib/http-cache';
 
 // Item texture image (used by the Discord bot):
 //   /api/v2/items/texture?name=<item name>
@@ -23,25 +24,26 @@ let spriteInfo = null;
 async function getSpriteInfo() {
     if (spriteInfo) return spriteInfo;
     const base = path.join(process.cwd(), 'public', 'spritesheets');
-    const [mapRaw, cssRaw, sheet, animSheet, mcCssRaw, mcSheet] = await Promise.all([
+    const [mapRaw, cssRaw, animCssRaw, positionsRaw, sheet, animSheet, mcPositionsRaw, mcSheet] = await Promise.all([
         fs.readFile(path.join(base, 'itemsheet-map.json'), 'utf8'),
         fs.readFile(path.join(base, '_itemsheet.css'), 'utf8'),
+        fs.readFile(path.join(base, '_itemsheet-anim.css'), 'utf8'),
+        fs.readFile(path.join(base, 'itemsheet-positions.json'), 'utf8'),
         fs.readFile(path.join(base, 'itemsheet.webp')),
         fs.readFile(path.join(base, 'itemsheet-anim.webp')),
-        fs.readFile(path.join(base, '_minecraft.css'), 'utf8'),
+        fs.readFile(path.join(base, 'minecraft-positions.json'), 'utf8'),
         fs.readFile(path.join(base, 'minecraft.webp')),
     ]);
 
     const map = JSON.parse(mapRaw);
 
-    // Sprite position per token (background-position, negated). `px` is
-    // optional: the generator writes the first cell as `0 0`.
+    // Sprite position per token comes from compact JSON metadata; the CSS only
+    // carries base styles, keyframes and animation/special overrides.
     const positions = {};
-    const re = /\.monumenta-([\w-]+)\s*\{\s*background-position:\s*(-?\d+)(?:px)?\s+(-?\d+)(?:px)?/g;
-    let m;
-    while ((m = re.exec(cssRaw))) {
-        positions[m[1]] = { x: Math.abs(Number(m[2])), y: Math.abs(Number(m[3])) };
+    for (const [token, [x, y]] of Object.entries(JSON.parse(positionsRaw))) {
+        positions[token] = { x: Math.abs(Number(x)), y: Math.abs(Number(y)) };
     }
+    let m;
 
     // Animated textures: the per-item @keyframes strip lists every frame's
     // position (percent of the total duration + x/y offset). Uniform strips
@@ -53,8 +55,9 @@ async function getSpriteInfo() {
     // is matched with a brace-pair pattern - a plain [\s\S]*? would stop at
     // the first frame's closing brace and yield a single-frame animation.
     const animFrames = {};
+    const keyframesRaw = animCssRaw + '\n' + cssRaw;
     const kr = /@keyframes\s+sts-anim-([\w-]+)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g;
-    while ((m = kr.exec(cssRaw))) {
+    while ((m = kr.exec(keyframesRaw))) {
         const frames = [];
         const fr = /(\d+(?:\.\d+)?%)\s*\{\s*background-position:\s*(-?\d+)(?:px)?\s+(-?\d+)(?:px)?/g;
         let f;
@@ -94,9 +97,8 @@ async function getSpriteInfo() {
     }
 
     const mcPositions = {};
-    const mcRe = /\.minecraft-([\w-]+)\s*\{\s*background-position:\s*(-?\d+)(?:px)?\s+(-?\d+)(?:px)?/g;
-    while ((m = mcRe.exec(mcCssRaw))) {
-        mcPositions[m[1]] = { x: Math.abs(Number(m[2])), y: Math.abs(Number(m[3])) };
+    for (const [token, [x, y]] of Object.entries(JSON.parse(mcPositionsRaw))) {
+        mcPositions[token] = { x: Math.abs(Number(x)), y: Math.abs(Number(y)) };
     }
 
     spriteInfo = { map, positions, animFrames, durations, sheet, animSheet, mcPositions, mcSheet };
@@ -199,7 +201,10 @@ export async function GET(request) {
     return new NextResponse(body, {
         headers: {
             'Content-Type': contentType,
-            'Cache-Control': 'public, max-age=86400',
+            ...publicCacheHeaders(
+                'public, max-age=86400, stale-while-revalidate=604800',
+                'public, max-age=604800, stale-while-revalidate=2592000'
+            ),
         },
     });
 }

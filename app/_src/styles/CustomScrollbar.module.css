@@ -1,0 +1,71 @@
+.track {
+    position: fixed;
+    right: 3px;
+    z-index: 48;
+    width: 8px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 160ms ease;
+}
+
+.track::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 3px;
+    width: 2px;
+    border-radius: var(--round-radius, 2px);
+    background: var(--glass-border, rgba(255, 255, 255, 0.12));
+    opacity: 0;
+    transition: opacity 160ms ease;
+    pointer-events: none;
+}
+
+.trackVisible {
+    pointer-events: auto;
+    opacity: 0.72;
+}
+
+.trackVisible:hover,
+.trackDragging {
+    opacity: 0.92;
+}
+
+.trackVisible:hover::before,
+.trackDragging::before {
+    opacity: 0.25;
+}
+
+.thumb {
+    position: absolute;
+    top: 0;
+    left: 1px;
+    width: 6px;
+    box-sizing: border-box;
+    border: none;
+    border-radius: var(--round-radius, 2px);
+    background: rgba(75, 75, 75, 0.34);
+    cursor: grab;
+    touch-action: none;
+    transition:
+        background-color 120ms ease,
+        opacity 160ms ease;
+}
+
+.thumb:hover,
+.thumbDragging {
+    background: rgba(55, 55, 55, 0.5);
+}
+
+.thumbDragging {
+    cursor: grabbing;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .track,
+    .track::before,
+    .thumb {
+        transition: none;
+    }
+}

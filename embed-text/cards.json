@@ -1,0 +1,85 @@
+{
+    "brand": {
+        "siteName": "Spare the Sympathy",
+        "fallbackTitle": "Monumenta Builder",
+        "defaultFooter": "sts.deepa.cat"
+    },
+    "build": {
+        "eyebrow": "Monumenta Build",
+        "titleFallback": "Monumenta Builder",
+        "labels": {
+            "region": "REGION",
+            "class": "CLASS",
+            "spec": "SPEC",
+            "skillPoints": "SKILL POINTS",
+            "specPoints": "SPEC POINTS",
+            "ascension": "ASCENSION",
+            "equipment": "EQUIPMENT",
+            "charms": "CHARMS",
+            "czAbilities": "CELESTIAL ZENITH",
+            "ddAbilities": "DARKEST DEPTHS",
+            "author": "BUILD AUTHOR",
+            "none": "None"
+        }
+    },
+    "skillSet": {
+        "eyebrow": "SKILL SET",
+        "delveEyebrow": "INFUSION SET",
+        "labels": {
+            "class": "CLASS",
+            "spec": "SPEC",
+            "skillPoints": "SKILL POINTS",
+            "specPoints": "SPEC POINTS",
+            "abilities": "ABILITIES",
+            "revelation": "Revelation",
+            "enhancedLegend": "(* is enhanced)",
+            "author": "SET AUTHOR"
+        }
+    },
+    "deck": {
+        "eyebrow": "RUNESTONE DECK",
+        "titleFallback": "Runestone Deck",
+        "labels": {
+            "averageMana": "AVERAGE MANA PER ELEMENT",
+            "total": "TOTAL",
+            "deckSummary": "DECK SUMMARY",
+            "normal": "Normal",
+            "elitesAndBosses": "Elites & Bosses",
+            "artifacts": "Artifacts",
+            "spells": "Spells",
+            "deckTotal": "Total",
+            "emptyDeck": "This deck is currently empty.",
+            "noBoss": "NO BOSS SELECTED",
+            "noBossHint": "Add a Boss card to preview it here.",
+            "noArtwork": "No artwork",
+            "power": "POWER",
+            "health": "HEALTH",
+            "nihilo": "Nihilo"
+        }
+    },
+    "customItem": {
+        "eyebrow": "CUSTOM ITEM",
+        "titleFallback": "Custom Item",
+        "labels": {
+            "stats": "STATS",
+            "author": "ITEM AUTHOR",
+            "noTexture": "No texture"
+        }
+    },
+    "profile": {
+        "eyebrow": "PROFILE",
+        "description": "Monumenta player profile",
+        "footerLabel": "VIEW PROFILE"
+    },
+    "poll": {
+        "eyebrow": "UPDATE NAME POLL",
+        "labels": {
+            "open": "OPEN",
+            "closed": "CLOSED",
+            "votes": "votes",
+            "winner": "WINNER",
+            "noVotes": "No votes yet",
+            "noOptions": "No options yet"
+        }
+    }
+}

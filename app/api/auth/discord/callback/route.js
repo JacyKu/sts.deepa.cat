@@ -8,6 +8,7 @@ import {
     safeRedirectPath,
 } from '../../../../../lib/session';
 import { ensureStsUser } from '../../../../../lib/sts-builds';
+import { getDeletedUserAccount, getUserSessionVersion } from '../../../../../lib/account-controls';
 import { consumeRateLimit, getClientIp, rateLimitResponse } from '../../../../../lib/rate-limit';
 
 export async function GET(request) {
@@ -45,10 +46,18 @@ export async function GET(request) {
 
     try {
         const user = await exchangeDiscordCode(code, redirectUri);
+        ensureStsUser(user.id, user);
         const session = await getSession();
         session.user = user;
+        if (getDeletedUserAccount(user.id)) {
+            session.accountDeleted = true;
+            await session.save();
+            cookieStore.delete('sts-oauth-state');
+            return NextResponse.redirect(appUrl(request.url, '/account/restore'));
+        }
+        session.accountDeleted = false;
+        session.sessionVersion = getUserSessionVersion(user.id);
         await session.save();
-        ensureStsUser(user.id, user);
         cookieStore.delete('sts-oauth-state');
         return NextResponse.redirect(appUrl(request.url, nextPath));
     } catch (e) {

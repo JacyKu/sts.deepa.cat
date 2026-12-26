@@ -1,0 +1,1243 @@
+.page.page {
+    align-items: stretch;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0 auto;
+    padding: 16px 16px 48px;
+    color: var(--text-1);
+}
+
+.titleRow {
+    grid-area: title;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    margin: 0;
+    min-width: 0;
+}
+
+.pageTitleWrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    width: min(480px, 46vw);
+    max-width: 100%;
+}
+
+.pageTitleInput.pageTitleInput {
+    box-sizing: border-box;
+    height: 42px;
+    min-height: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0 64px 0 12px;
+    border: 2px solid var(--control-border);
+    border-radius: 0;
+    background: var(--glass-1);
+    color: var(--text-1);
+    font: inherit;
+    font-size: 1.3rem;
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: left;
+    outline: none;
+    transition:
+        border-color 150ms ease,
+        background-color 150ms ease,
+        box-shadow 150ms ease;
+}
+
+.pageTitleInput.pageTitleInput::placeholder {
+    color: var(--text-2);
+    opacity: 0.75;
+}
+
+.pageTitleInput.pageTitleInput:hover {
+    border-color: var(--control-border-hover);
+}
+
+.pageTitleInput.pageTitleInput:focus {
+    border-color: var(--accent-line, var(--control-border-focus));
+    background: var(--glass-2);
+    box-shadow: 0 0 0 1px var(--control-focus-ring);
+}
+
+.pageTitleCounter {
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    padding-left: 8px;
+    border-left: 1px solid var(--glass-border);
+    transform: translateY(-50%);
+    color: var(--text-2);
+    font-size: 11px;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+    user-select: none;
+}
+
+.headerLayout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 560px) minmax(0, 1fr);
+    grid-template-areas: 'summary title import';
+    gap: 16px;
+    align-items: start;
+    margin-bottom: 12px;
+}
+
+.importBox {
+    grid-area: import;
+    align-self: start;
+    justify-self: end;
+    width: 100%;
+    max-width: 480px;
+}
+
+.topActions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin: 0 0 14px;
+}
+
+.topActions > button {
+    width: min(210px, 100%);
+}
+
+.publiciseRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 0 0 14px;
+}
+
+.publiciseBtn {
+    min-height: 34px;
+    padding: 6px 16px;
+    border: 2px solid var(--glass-border);
+    background: var(--glass-1);
+    color: var(--text-1);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+        border-color 150ms ease,
+        background-color 150ms ease,
+        color 150ms ease;
+}
+
+.publiciseBtn:hover:not(:disabled) {
+    border-color: var(--accent-line, var(--control-border-hover));
+    background: var(--glass-2);
+    color: var(--accent, #9c59d1);
+}
+
+.publiciseBtn:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.publiciseOn {
+    border-color: var(--accent, #9c59d1);
+    color: var(--accent, #9c59d1);
+}
+
+.anonCheck {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-2);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.anonCheck input {
+    accent-color: var(--accent, #9c59d1);
+}
+
+.publiciseHint {
+    color: var(--text-2);
+    font-size: 13px;
+}
+
+.publiciseError {
+    color: var(--negative, #ce2d27);
+    font-size: 13px;
+}
+
+.addButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: 38px;
+    padding: 6px 14px;
+    border: 2px solid var(--control-border);
+    background: var(--glass-1);
+    color: var(--text-1);
+    font: inherit;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+        border-color 150ms ease,
+        background-color 150ms ease;
+}
+
+.addButton:hover:not(:disabled) {
+    border-color: var(--accent-line, var(--control-border-hover));
+    background: var(--glass-2);
+}
+
+.addButton:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.activeButton {
+    border-color: var(--accent-line, var(--accent, #9c59d1));
+    background: var(--glass-2);
+}
+
+.addButton {
+    width: 100%;
+    min-height: 34px;
+    padding: 4px 12px;
+    font-size: 13px;
+}
+
+.importBox,
+.searchField,
+.selectField {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.fieldLabel {
+    color: var(--text-2);
+    font-size: 13px;
+}
+
+.importRow {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+}
+
+.importRow .input {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+}
+
+.importButton {
+    flex-shrink: 0;
+    padding: 6px 20px;
+    font-weight: 600;
+}
+
+.importButton:hover:not(:disabled) {
+    color: var(--accent, #9c59d1);
+}
+
+.importActions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+}
+
+.rulesToggle,
+.usableToggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-1);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.rulesToggle input,
+.usableToggle input {
+    margin: 0;
+}
+
+.input,
+.select {
+    box-sizing: border-box;
+    width: 100%;
+    height: 42px;
+    padding: 0 10px;
+    border: 2px solid var(--glass-border);
+    background: var(--glass-1);
+    color: var(--text-1);
+    font: inherit;
+    font-size: 14px;
+}
+
+.input:hover,
+.select:hover {
+    border-color: var(--control-border-hover);
+}
+
+.input:focus,
+.select:focus {
+    outline: none;
+    border-color: var(--accent-line, var(--control-border-focus));
+}
+
+.notice.notice {
+    margin: 0 auto 10px;
+    color: var(--text-1);
+    font-size: 14px;
+    text-align: center;
+}
+
+.error.error {
+    margin: 0 auto 10px;
+    color: #e0526b;
+    text-align: center;
+}
+
+.errorBanner {
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto 12px;
+    padding: 9px 18px;
+    border: 2px solid rgba(224, 82, 107, 0.55);
+    color: #e0526b;
+    font-size: 14px;
+    line-height: 1.4;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.saveWarning {
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto 12px;
+    padding: 9px 18px;
+    border: 2px solid rgba(224, 165, 82, 0.55);
+    color: var(--text-1);
+    font-size: 14px;
+    line-height: 1.4;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.saveWarning a {
+    color: inherit;
+    text-decoration: underline;
+}
+
+.identityBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 24px;
+    box-sizing: border-box;
+    max-width: 100%;
+    padding: 8px 14px;
+    background: var(--glass-1);
+    border: 2px solid var(--glass-border);
+}
+
+.averageLine .fieldLabel {
+    color: var(--text-1);
+    font-weight: 600;
+}
+
+.averageLine {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.averageItem {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 13px;
+}
+
+.inlineMana {
+    width: 18px;
+    height: 18px;
+    image-rendering: pixelated;
+    vertical-align: middle;
+}
+
+.muted {
+    margin: 4px 0;
+    color: var(--text-2);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.sideSummary {
+    grid-area: summary;
+    position: static;
+    top: auto;
+    align-self: start;
+    justify-self: start;
+    width: 200px;
+    max-width: 100%;
+    min-width: 0;
+    padding: 14px;
+    background: var(--glass-1);
+    border: 2px solid var(--glass-border);
+}
+
+.overviewTitle {
+    margin: 0 0 8px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.summaryList {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.summaryList li {
+    padding: 6px 0;
+    font-size: 14px;
+}
+
+.summaryTotal {
+    margin-top: 4px;
+    padding-top: 8px !important;
+    border-top: 1px solid var(--glass-border);
+}
+
+.gridCount {
+    margin: 10px 0 0;
+    color: var(--text-2);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.deckMain {
+    min-width: 0;
+    margin-top: 14px;
+}
+
+.deckGrid {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.slot {
+    position: relative;
+    box-sizing: border-box;
+    min-height: 152px;
+    padding: 6px;
+    border: 2px solid var(--glass-border);
+    background: var(--glass-1);
+    color: var(--text-1);
+}
+
+.slotEmpty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border-style: dashed;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-2);
+    cursor: pointer;
+}
+
+.slotEmpty:hover {
+    border-color: var(--control-border-hover);
+    background: var(--glass-1);
+    color: var(--text-1);
+}
+
+.slotEmptyExtra {
+    opacity: 0.55;
+}
+
+.slotBossRequired {
+    border-color: rgba(224, 82, 107, 0.65);
+    color: #e0526b;
+}
+
+.emptyPlus {
+    font-size: 18px;
+    line-height: 1;
+}
+
+.emptyLabel {
+    font-size: 9px;
+    line-height: 1.1;
+    text-align: center;
+}
+
+.slotCard.slotFullArt {
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+.slotCard.slotFullArt .slotArt {
+    display: none;
+}
+
+.slotCard.slotFullArt .slotTop {
+    flex: 1;
+}
+
+.slotArtButton {
+    height: 20px;
+    padding: 0 5px;
+    border: 1px solid var(--glass-border);
+    background: color-mix(in srgb, var(--text-1, #fff) 8%, var(--bg-0, #000));
+    color: var(--text-2);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.slotArtButton:hover {
+    border-color: var(--accent-line, var(--accent, #9c59d1));
+    background: color-mix(in srgb, var(--accent, #9c59d1) 18%, var(--bg-0, #000));
+    color: var(--text-1);
+}
+
+.slotCard {
+    --slot-hover-scale: 1.38;
+    --slot-hover-lift: -4px;
+    --slot-hover-shift-x: 0px;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    border-color: var(--slot-accent, var(--glass-border));
+    background: var(--glass-1);
+    transform-origin: top center;
+    will-change: transform;
+    transition:
+        background-color 160ms ease-out,
+        border-color 160ms ease-out,
+        box-shadow 240ms ease-out,
+        transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        z-index 0s linear 260ms;
+}
+
+.slotCard[data-hover-edge='left'] {
+    --slot-hover-shift-x: 6px;
+    transform-origin: top left;
+}
+
+.slotCard[data-hover-edge='right'] {
+    --slot-hover-shift-x: -6px;
+    transform-origin: top right;
+}
+
+.slotCard:hover,
+.slotCard:focus-within,
+.slotCard:focus-visible {
+    z-index: 60;
+    box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.08),
+        0 18px 42px rgba(0, 0, 0, 0.55),
+        var(--shadow-elevated);
+    transform: translate(var(--slot-hover-shift-x), var(--slot-hover-lift)) scale(var(--slot-hover-scale));
+    transition:
+        background-color 160ms ease-out,
+        border-color 160ms ease-out,
+        box-shadow 240ms ease-out,
+        transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        z-index 0s linear 0s;
+}
+
+.slotActions {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    z-index: 4;
+    display: flex;
+    gap: 3px;
+    opacity: 0;
+    transform: translateY(-4px);
+    transition:
+        opacity 160ms ease,
+        transform 180ms ease;
+    pointer-events: none;
+}
+
+.slotCard:hover .slotActions,
+.slotCard:focus-within .slotActions,
+.slotActions:focus-within {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+.slotDuplicate,
+.slotRemove {
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 1px solid var(--glass-border);
+    background: color-mix(in srgb, var(--text-1, #fff) 8%, var(--bg-0, #000));
+    color: var(--text-2);
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.slotDuplicate:hover {
+    border-color: var(--accent-line, var(--accent, #9c59d1));
+    background: color-mix(in srgb, var(--accent, #9c59d1) 18%, var(--bg-0, #000));
+    color: var(--text-1);
+}
+
+.slotRemove:hover {
+    border-color: #e0526b;
+    background: color-mix(in srgb, #e0526b 16%, var(--bg-0, #000));
+    color: #e0526b;
+}
+
+.slotTop {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.slotHeader {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 36px;
+    height: 36px;
+    padding: 2px 7px 7px;
+    background: var(--glass-2);
+    border-bottom: 1px solid var(--glass-border);
+}
+
+.slotName {
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: color-mix(in srgb, var(--game-color, currentColor) var(--game-color-mix, 100%), black);
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+}
+
+.slotCost {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    z-index: 2;
+    gap: 1px;
+    transform: translate(-50%, 50%);
+}
+
+.slotCost .costIcon {
+    width: 16px;
+    height: 16px;
+}
+
+.slotArt {
+    display: block;
+    width: 100%;
+    aspect-ratio: 268 / 208;
+    height: auto;
+    background: var(--surface-2);
+    object-fit: contain;
+    image-rendering: pixelated;
+    transition:
+        filter 200ms ease,
+        transform 200ms ease;
+}
+
+.slotCard:hover .slotArt,
+.slotCard:focus-within .slotArt,
+.slotCard:focus-visible .slotArt {
+    filter: brightness(1.08) saturate(1.06);
+}
+
+.slotDetails {
+    position: absolute;
+    top: calc(100% - 2px);
+    right: -1px;
+    left: -1px;
+    box-sizing: border-box;
+    z-index: 70;
+    display: grid;
+    grid-template-rows: 0fr;
+    border: 2px solid var(--slot-accent, var(--glass-border));
+    border-top: 1px solid var(--glass-border);
+    background: var(--glass-menu);
+    box-shadow: var(--shadow-elevated);
+    color: var(--text-1);
+    font-size: 12px;
+    line-height: 1.45;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-8px);
+    transform-origin: top center;
+    pointer-events: none;
+    transition:
+        grid-template-rows 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 160ms ease-out,
+        transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 160ms ease-out;
+}
+
+.slotDetailsInner {
+    min-height: 0;
+    overflow: hidden;
+}
+
+.slotDetailsContent {
+    padding: 9px 10px 10px;
+}
+
+.slotCard:hover .slotDetails,
+.slotCard:focus-within .slotDetails,
+.slotCard:focus-visible .slotDetails {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+.slotDescription,
+.slotFooter {
+    transform: translateY(-6px);
+    opacity: 0;
+    transition:
+        transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 180ms ease-out;
+}
+
+.slotFooter {
+    transition-delay: 35ms;
+}
+
+.slotCard:hover .slotDescription,
+.slotCard:hover .slotFooter,
+.slotCard:focus-within .slotDescription,
+.slotCard:focus-within .slotFooter,
+.slotCard:focus-visible .slotDescription,
+.slotCard:focus-visible .slotFooter {
+    transform: translateY(0);
+    opacity: 1;
+}
+
+.slotDescription {
+    margin: 0;
+    color: var(--text-2);
+    white-space: pre-line;
+}
+
+.slotDescription img {
+    width: 14px;
+    height: 14px;
+    margin: 0 1px;
+    vertical-align: -2px;
+}
+
+.slotFooter {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 7px;
+    padding-top: 6px;
+    border-top: 1px solid var(--glass-border);
+}
+
+.slotStatsRow {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.slotStat {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.slotStatRight {
+    align-items: flex-end;
+    text-align: right;
+}
+
+.slotStatLabel {
+    color: var(--text-2);
+    font-size: 8px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.slotStatValue {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.slotPowerValue {
+    color: #f7cc3d;
+}
+
+.slotHealthValue {
+    color: #e22727;
+}
+
+.slotIdentity {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    text-align: center;
+}
+
+.slotCardType {
+    color: var(--text-2);
+    font-size: 9px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+.slotSpecies {
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--text-2);
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cost {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 2px;
+}
+
+.costIcon {
+    width: 20px;
+    height: 20px;
+    image-rendering: pixelated;
+    vertical-align: middle;
+}
+
+.helpText {
+    display: block;
+    margin-top: 8px;
+    color: var(--text-2);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.sectionHeading {
+    margin: 0 0 16px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid color-mix(in srgb, var(--accent, #9c59d1) 40%, var(--glass-border));
+    font-size: 20px;
+    font-weight: 600;
+}
+
+/* Section rules and summary dividers stay square under Round corners. */
+:global(html[data-round='true']) :is(.sectionHeading, .summaryTotal) {
+    border-radius: 0 !important;
+}
+
+.poolSection {
+    margin-top: 28px;
+}
+
+.poolHeader {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.poolCount {
+    color: var(--text-2);
+    font-size: 13px;
+}
+
+.ownedPageLink {
+    margin-left: 10px;
+    color: var(--accent-line, var(--accent, #9c59d1));
+    text-decoration: underline;
+}
+
+.filters {
+    display: grid;
+    grid-template-columns: minmax(210px, 1.5fr) repeat(6, minmax(110px, 1fr)) auto;
+    gap: 10px;
+    align-items: end;
+    margin-bottom: 8px;
+}
+
+.searchField {
+    min-width: 0;
+}
+
+.select {
+    width: 100%;
+}
+
+.filterActions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.filterButtons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.poolGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 20px;
+    align-items: start;
+}
+
+.poolCard {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.poolCardOwnedButton {
+    position: absolute;
+    bottom: -6px;
+    left: -6px;
+    z-index: 6;
+    height: 22px;
+    padding: 0 7px;
+    border: 1px solid var(--glass-border);
+    background: color-mix(in srgb, var(--text-1, #fff) 8%, var(--bg-0, #000));
+    color: var(--text-2);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.poolCardOwnedButton:hover,
+.poolCardOwnedButton:focus-visible {
+    border-color: var(--accent-line, var(--accent, #9c59d1));
+    background: var(--glass-2);
+    color: var(--text-1);
+    outline: none;
+}
+
+.poolCardOwnedButton:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.poolCardOwnedActive {
+    border-color: var(--accent-line, var(--accent, #9c59d1));
+    background: color-mix(in srgb, var(--accent, #9c59d1) 24%, var(--bg-0, #000));
+    color: var(--text-1);
+}
+
+.poolCardArtButton {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    z-index: 6;
+    height: 24px;
+    padding: 0 7px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-menu, var(--glass-1));
+    color: var(--text-1);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.poolCardArtButton:hover,
+.poolCardArtButton:focus-visible {
+    border-color: var(--accent-line, var(--accent, #9c59d1));
+    background: var(--glass-2);
+    outline: none;
+}
+
+.poolCardClick {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+    cursor: pointer;
+}
+
+.poolCardPlus {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border: 1px solid var(--glass-border);
+    background: color-mix(in srgb, var(--text-1, #fff) 8%, var(--bg-0, #000));
+    color: var(--text-2);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
+    pointer-events: none;
+    transition:
+        border-color 140ms ease,
+        background-color 140ms ease,
+        color 140ms ease;
+}
+
+.poolCardClick:hover:not(:disabled) .poolCardPlus,
+.poolCardClick:focus-visible .poolCardPlus {
+    border-color: var(--accent-line, var(--accent, #9c59d1));
+    background: color-mix(in srgb, var(--accent, #9c59d1) 18%, var(--bg-0, #000));
+    color: var(--text-1);
+}
+
+.poolCardCount {
+    position: absolute;
+    right: -6px;
+    bottom: -6px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    height: 20px;
+    padding: 0 6px;
+    border: 1px solid var(--accent-line, var(--accent, #9c59d1));
+    background: color-mix(in srgb, var(--accent, #9c59d1) 22%, var(--bg-0, #000));
+    color: var(--text-1);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    pointer-events: none;
+    animation: poolCountPop 220ms ease-out;
+}
+
+@keyframes poolCountPop {
+    0% {
+        transform: scale(1.35);
+        opacity: 0.55;
+    }
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+.poolAddedToast {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 120;
+    padding: 9px 13px;
+    border: 1px solid var(--accent-line, var(--accent, #9c59d1));
+    background: color-mix(in srgb, var(--text-1, #fff) 6%, var(--bg-0, #000));
+    color: var(--text-1);
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: var(--shadow-elevated);
+    pointer-events: none;
+    animation: poolToastIn 160ms ease-out;
+}
+
+@keyframes poolToastIn {
+    from {
+        transform: translateY(6px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.poolCardClick:hover:not(:disabled),
+.poolCardClick:focus-visible {
+    outline: 2px solid var(--accent-line, var(--accent, #9c59d1));
+    outline-offset: 2px;
+}
+
+.poolCardClick:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+
+.poolCard .addButton {
+    width: 100%;
+}
+
+@media (max-width: 1120px) {
+    .headerLayout {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 480px) minmax(0, 1fr);
+    }
+
+    .deckGrid {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+
+    .filters {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .searchField {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 900px) {
+    .pageTitleWrap {
+        width: min(480px, 68vw);
+    }
+
+    .headerLayout {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+            'title'
+            'import'
+            'summary';
+        gap: 12px;
+    }
+
+    .titleRow {
+        width: 100%;
+    }
+
+    .importBox {
+        max-width: none;
+        justify-self: stretch;
+    }
+
+    .sideSummary {
+        width: 100%;
+        max-width: none;
+    }
+
+    .summaryList {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 16px;
+    }
+
+    .summaryTotal {
+        margin-top: 0;
+        padding-top: 0 !important;
+        border-top: 0;
+    }
+
+    .deckGrid {
+        grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    .page {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+    .pageTitleInput.pageTitleInput {
+        font-size: 1.15rem;
+    }
+
+    .filters {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .slotCard {
+        --slot-hover-scale: 1.16;
+        --slot-hover-lift: -2px;
+    }
+
+    .slotCard[data-hover-edge='left'] {
+        --slot-hover-shift-x: 4px;
+    }
+
+    .slotCard[data-hover-edge='right'] {
+        --slot-hover-shift-x: -4px;
+    }
+}
+
+/* Deck cards stay square even when the app-wide round-corners setting is on. */
+html[data-round='true'] .slotCard,
+html[data-round='true'] .slotCard *,
+html[data-round='true'] .poolCardPlus,
+html[data-round='true'] .poolCardCount,
+html[data-round='true'] .poolCardArtButton,
+html[data-round='true'] .poolCardOwnedButton {
+    border-radius: 0 !important;
+}
+
+/* Deck-page card pool stays flat for performance (no tilt/reflection). */
+.poolCardFlat {
+    perspective: none !important;
+    cursor: inherit;
+}
+
+.poolCardFlatFace {
+    box-sizing: border-box;
+    transform: none !important;
+    -webkit-backface-visibility: visible !important;
+    backface-visibility: visible !important;
+}
+
+.poolCardFlatEdge {
+    opacity: 1 !important;
+    backface-visibility: visible !important;
+    -webkit-backface-visibility: visible !important;
+    transition: none !important;
+}

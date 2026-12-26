@@ -7,10 +7,12 @@ import { useTranslation } from './useTranslation';
 import LoreToggle from './items/loreToggle';
 import ObtainmentToggle from './items/obtainmentToggle';
 import HideSkinsToggle from './items/hideSkinsToggle';
+import HideUnobtainableToggle from './items/hideUnobtainableToggle';
+import HideNonGearToggle from './items/hideNonGearToggle';
+import HideQuestItemsToggle from './items/hideQuestItemsToggle';
 import FavouritesToggle from './items/favouritesToggle';
 import MaxMasterworkToggle from './items/maxMasterworkToggle';
 import ItemHistoryToggle from './items/itemHistoryToggle';
-import BuildListToggle from './items/buildListToggle';
 import AnimationsToggle from './items/animationsToggle';
 import CardItemsFirstToggle from './cardItemsFirstToggle';
 import LocationIdsToggle from './locationIdsToggle';
@@ -33,13 +35,13 @@ import {
     GLASS_FLAG_CSS_SCHEMES,
     GLASS_EXTRA_SCHEMES,
     parseGlassBlur,
-    customBackdropColors,
     hexToRgba,
     sanitizeCustomColors,
     getGlassAccent,
     parseGlassAccent,
     applyAccessibility,
 } from './themeSettings';
+import { applyGlassBackdropVars } from '../utils/themeBoot';
 
 // Discord login state chip: "Log in" when logged out, avatar + "My Builds"
 // + logout when logged in. Session state lives in the shared useSessionState
@@ -67,6 +69,9 @@ function useMenuPortal(open, { fullWidthOnMobile = false, align = 'right' } = {}
             if (!rect) return;
             const top = rect.bottom + 10;
             const available = Math.max(0, window.innerHeight - top - 12);
+            // Use the layout viewport width (excluding a classic vertical
+            // scrollbar) so clamped edge-aligned panels don't sit under it.
+            const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
             // Only make the panel a scroll container when its content actually
             // does not fit: the toggles' tooltips are absolutely positioned and
             // widen the scrollable area, which would let the menu itself be
@@ -78,15 +83,15 @@ function useMenuPortal(open, { fullWidthOnMobile = false, align = 'right' } = {}
                 placement = { left: 12, right: 12 };
             } else if (align === 'center') {
                 // Centre the panel under its trigger, keeping it on screen.
-                const half = (panel ? panel.offsetWidth : 220) / 2;
+                const maxWidth = Math.max(0, viewportWidth - 16);
+                const width = Math.min(panel ? panel.offsetWidth : 220, maxWidth);
+                const half = width / 2;
                 const center = rect.left + rect.width / 2;
-                const left = Math.min(
-                    Math.max(center, half + 8),
-                    window.innerWidth - half - 8
-                );
+                const left = Math.min(Math.max(center, half + 8), viewportWidth - half - 8);
                 placement = { left, transform: 'translateX(-50%)' };
+                if (panel && panel.offsetWidth > maxWidth) placement.maxWidth = maxWidth;
             } else {
-                placement = { right: Math.max(8, window.innerWidth - rect.right) };
+                placement = { right: Math.max(8, viewportWidth - rect.right) };
             }
             setAnchor(
                 scroll
@@ -120,22 +125,68 @@ function useMenuPortal(open, { fullWidthOnMobile = false, align = 'right' } = {}
     };
 }
 
+// Keeps a portaled menu mounted through its open/close transition, matching
+// the main nav dropdown animation.
+function useMenuTransition(open) {
+    const [mounted, setMounted] = React.useState(open);
+    const [visible, setVisible] = React.useState(open);
+    React.useEffect(() => {
+        let frame = 0;
+        let timer = 0;
+        if (open) {
+            setMounted(true);
+            frame = window.requestAnimationFrame(() => setVisible(true));
+        } else {
+            setVisible(false);
+            timer = window.setTimeout(() => setMounted(false), 180);
+        }
+        return () => {
+            if (frame) window.cancelAnimationFrame(frame);
+            if (timer) window.clearTimeout(timer);
+        };
+    }, [open]);
+    return { mounted, visible };
+}
+
+// One shared session request/state for every component that needs it (header,
+// sanction banner, account/custom-item pages). Previously each caller fetched
+// /api/auth/session separately on every page.
+const initialSessionState = { user: null, anonymous: false, checked: false };
+let sessionState = initialSessionState;
+let sessionRequested = false;
+const sessionListeners = new Set();
+
+function updateSession(patch) {
+    sessionState = { ...sessionState, ...patch };
+    sessionListeners.forEach((listener) => listener(sessionState));
+}
+
+function loadSession() {
+    if (sessionRequested) return;
+    sessionRequested = true;
+    fetch('/api/auth/session')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+            if (d && d.user) {
+                updateSession({ user: d.user, anonymous: Boolean(d.user.anonymous), checked: true });
+            } else {
+                updateSession({ checked: true });
+            }
+        })
+        .catch(() => updateSession({ checked: true }));
+}
+
 export function useSessionState() {
-    const [user, setUser] = React.useState(null);
-    const [anonymous, setAnonymous] = React.useState(false);
-    const [checked, setChecked] = React.useState(false);
+    const [state, setState] = React.useState(sessionState);
 
     React.useEffect(() => {
-        fetch('/api/auth/session')
-            .then((r) => (r.ok ? r.json() : null))
-            .then((d) => {
-                if (d && d.user) {
-                    setUser(d.user);
-                    setAnonymous(Boolean(d.user.anonymous));
-                }
-            })
-            .catch(() => {})
-            .finally(() => setChecked(true));
+        const listener = (next) => setState(next);
+        sessionListeners.add(listener);
+        setState(sessionState);
+        loadSession();
+        return () => {
+            sessionListeners.delete(listener);
+        };
     }, []);
 
     // The account page announces profile-picture changes so the header chip
@@ -143,13 +194,29 @@ export function useSessionState() {
     React.useEffect(() => {
         function onAvatarUpdated(event) {
             const avatarUrl = event.detail && event.detail.avatarUrl;
-            if (avatarUrl !== undefined) setUser((u) => (u ? { ...u, avatarUrl } : u));
+            if (avatarUrl === undefined) return;
+            updateSession({
+                user: sessionState.user ? { ...sessionState.user, avatarUrl } : sessionState.user,
+            });
         }
         window.addEventListener('sts-avatar-updated', onAvatarUpdated);
         return () => window.removeEventListener('sts-avatar-updated', onAvatarUpdated);
     }, []);
 
-    return { user, setUser, anonymous, setAnonymous, checked };
+    const setUser = React.useCallback((next) => {
+        updateSession({ user: typeof next === 'function' ? next(sessionState.user) : next });
+    }, []);
+    const setAnonymous = React.useCallback((next) => {
+        updateSession({ anonymous: Boolean(next) });
+    }, []);
+
+    return {
+        user: state.user,
+        setUser,
+        anonymous: state.anonymous,
+        setAnonymous,
+        checked: state.checked,
+    };
 }
 
 export function AccountChip({ session }) {
@@ -158,8 +225,74 @@ export function AccountChip({ session }) {
     const checked = session?.checked ?? false;
     const setUser = session?.setUser;
     const base = getStsBase();
+    const pathname = usePathname();
+    const profileLinks = [base + '/account/profile', base + '/account'];
+    const activeProfileHref = activeHrefFor(
+        profileLinks.map((href) => ({ href })),
+        pathname
+    );
+    const profileItemClass = (href) =>
+        `${styles.navMenuItem}${activeProfileHref === href ? ` ${styles.navMenuItemActive}` : ''}`;
     const [open, setOpen] = React.useState(false);
-    const menuPortal = useMenuPortal(open);
+    const menuTransition = useMenuTransition(open);
+    const menuPortal = useMenuPortal(open || menuTransition.mounted, { align: 'center' });
+    const hoverOpenTimer = React.useRef(null);
+    const hoverCloseTimer = React.useRef(null);
+
+    React.useEffect(
+        () => () => {
+            if (hoverOpenTimer.current) window.clearTimeout(hoverOpenTimer.current);
+            if (hoverCloseTimer.current) window.clearTimeout(hoverCloseTimer.current);
+        },
+        []
+    );
+
+    const cancelHoverOpen = () => {
+        if (hoverOpenTimer.current) {
+            window.clearTimeout(hoverOpenTimer.current);
+            hoverOpenTimer.current = null;
+        }
+    };
+
+    const cancelHoverClose = () => {
+        if (hoverCloseTimer.current) {
+            window.clearTimeout(hoverCloseTimer.current);
+            hoverCloseTimer.current = null;
+        }
+    };
+
+    const handlePointerEnter = (event) => {
+        if (event.pointerType !== 'mouse') return;
+        cancelHoverClose();
+        if (open) return;
+        cancelHoverOpen();
+        hoverOpenTimer.current = window.setTimeout(() => {
+            hoverOpenTimer.current = null;
+            setOpen(true);
+        }, 50);
+    };
+
+    const handlePointerLeave = (event) => {
+        if (event.pointerType !== 'mouse') return;
+        cancelHoverOpen();
+        cancelHoverClose();
+        hoverCloseTimer.current = window.setTimeout(() => {
+            hoverCloseTimer.current = null;
+            setOpen(false);
+        }, 140);
+    };
+
+    const handleKeepOpen = (event) => {
+        if (event.pointerType !== 'mouse') return;
+        cancelHoverOpen();
+        cancelHoverClose();
+    };
+
+    const handleToggle = () => {
+        cancelHoverOpen();
+        cancelHoverClose();
+        setOpen((value) => !value);
+    };
 
     function logout() {
         fetch('/api/auth/logout', { method: 'POST' })
@@ -186,68 +319,88 @@ export function AccountChip({ session }) {
                     title={t('auth.loginWithDiscord')}
                     aria-label={t('auth.loginWithDiscord')}
                 >
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-                        <path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515a.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0a12.64 12.64 0 0 0-.617-1.25a.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057a19.9 19.9 0 0 0 5.993 3.03a.078.078 0 0 0 .084-.028a14.09 14.09 0 0 0 1.226-1.994a.076.076 0 0 0-.041-.106a13.107 13.107 0 0 1-1.872-.892a.077.077 0 0 1-.008-.128a10.2 10.2 0 0 0 .372-.292a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127a12.299 12.299 0 0 1-1.873.892a.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028a19.839 19.839 0 0 0 6.002-3.03a.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419c0-1.333.956-2.419 2.157-2.419c1.21 0 2.176 1.096 2.157 2.42c0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419c0-1.333.955-2.419 2.157-2.419c1.21 0 2.176 1.096 2.157 2.42c0 1.333-.946 2.418-2.157 2.418z" />
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+                        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
                     </svg>
                 </a>
             ) : (
-                <div className={styles.accountMenu}>
+                <div
+                    className={styles.accountMenu}
+                    onPointerEnter={handlePointerEnter}
+                    onPointerLeave={handlePointerLeave}
+                >
                     <button
                         ref={menuPortal.ref}
                         type="button"
                         className={styles.accountAvatar}
-                        onClick={() => setOpen((o) => !o)}
+                        onClick={handleToggle}
                         title={user.globalName || user.username}
                         aria-label={t('header.accountMenu')}
                         aria-expanded={open}
                     >
                         {user.avatarUrl && <img className={styles.avatar} src={user.avatarUrl} alt="" />}
+                        <svg
+                            className={`${styles.navChevron}${open ? ` ${styles.navChevronOpen}` : ''}`}
+                            viewBox="0 0 24 24"
+                            width="13"
+                            height="13"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            aria-hidden="true"
+                        >
+                            <path d="M6 9l6 6 6-6" />
+                        </svg>
                     </button>
-                    {open &&
+                    {(open || menuTransition.mounted) &&
                         typeof document !== 'undefined' &&
                         createPortal(
                             <>
-                                <div className={styles.menuBackdrop} onClick={() => setOpen(false)} />
-                                <div className={`${styles.menuPanel} ${styles.menuOpen}`} style={menuPortal.style}>
+                                <div className={styles.navBackdrop} onClick={() => setOpen(false)} />
+                                <div
+                                    className={`${styles.menuPanel} ${styles.menuOpen} ${styles.navMenu}${
+                                        menuTransition.visible ? ` ${styles.navMenuVisible}` : ''
+                                    }${menuPortal.scroll ? ` ${styles.menuScroll}` : ''}`}
+                                    style={menuPortal.style}
+                                    onPointerEnter={handleKeepOpen}
+                                    onPointerLeave={handlePointerLeave}
+                                >
                                     <Link
-                                        className={styles.navButton}
-                                        href={base + '/builds'}
-                                        onClick={() => setOpen(false)}
-                                    >
-                                        <TranslatableText identifier="auth.myBuilds" />
-                                    </Link>
-                                    <Link
-                                        className={styles.navButton}
-                                        href={base + '/custom-items'}
-                                        onClick={() => setOpen(false)}
-                                    >
-                                        <TranslatableText identifier="auth.myItems" />
-                                    </Link>
-                                    <Link
-                                        className={styles.navButton}
-                                        href={base + '/builds/favourites'}
-                                        onClick={() => setOpen(false)}
-                                    >
-                                        <TranslatableText identifier="auth.myFavourites" />
-                                    </Link>
-                                    <Link
-                                        className={styles.navButton}
+                                        className={profileItemClass(base + '/account')}
                                         href={base + '/account'}
+                                        aria-current={activeProfileHref === base + '/account' ? 'page' : undefined}
                                         onClick={() => setOpen(false)}
                                     >
-                                        <TranslatableText identifier="auth.myAccount" />
+                                        {t('auth.myAccount')}
                                     </Link>
-                                    <button type="button" className={styles.navButton} onClick={logout}>
-                                        <svg
-                                            viewBox="0 0 24 24"
-                                            width="16"
-                                            height="16"
-                                            fill="currentColor"
-                                            aria-hidden="true"
-                                        >
-                                            <path d="M10.09 15.59 11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3H5a2 2 0 0 0-2 2v4h2V5h14v14H5v-4H3v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z" />
-                                        </svg>
-                                        {t('header.signOut')}
+                                    <Link
+                                        className={profileItemClass(base + '/account/profile')}
+                                        href={base + '/account/profile'}
+                                        aria-current={
+                                            activeProfileHref === base + '/account/profile' ? 'page' : undefined
+                                        }
+                                        onClick={() => setOpen(false)}
+                                    >
+                                        <span>{t('profile.tab')}</span>
+                                        <span className={styles.navTag}>{t('header.new')}</span>
+                                    </Link>
+                                    <button
+                                        type="button"
+                                        className={`${styles.navMenuItem} ${styles.navMenuItemButton}`}
+                                        onClick={logout}
+                                    >
+                                        <span className={styles.navMenuItemContent}>
+                                            <svg
+                                                viewBox="0 0 24 24"
+                                                width="16"
+                                                height="16"
+                                                fill="currentColor"
+                                                aria-hidden="true"
+                                            >
+                                                <path d="M10.09 15.59 11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3H5a2 2 0 0 0-2 2v4h2V5h14v14H5v-4H3v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z" />
+                                            </svg>
+                                            {t('header.signOut')}
+                                        </span>
                                     </button>
                                 </div>
                             </>,
@@ -286,8 +439,9 @@ function sameSection(pathname, href) {
     return pathname.startsWith(href.endsWith('/') ? href : href + '/');
 }
 
-// The longest matching link wins, so a nested page such as /items/changes
-// highlights API changes instead of also lighting up Item browser.
+// The longest matching link wins across the whole nav, so a nested page such
+// as /items/changes highlights only API changes, and /database/custom-items
+// highlights only Public Items rather than also matching its /database parent.
 function activeHrefFor(links, pathname) {
     return links.reduce((best, link) => {
         if (link.comingSoon || !sameSection(pathname, link.href)) return best;
@@ -322,14 +476,13 @@ function NavMenuItem({ link, active, onNavigate }) {
 
 // One dropdown trigger in the desktop nav. The panel is portaled so it can
 // frost the page underneath it (see useMenuPortal).
-function NavDropdown({ group, pathname, open, onOpen, onToggle, onClose }) {
+function NavDropdown({ group, activeHref, open, onOpen, onToggle, onClose }) {
     const t = useTranslation();
     // Keep the panel mounted through its close transition, then unmount it.
     const [mounted, setMounted] = React.useState(false);
     const [visible, setVisible] = React.useState(false);
     const menuPortal = useMenuPortal(open || mounted, { align: 'center' });
-    const activeHref = activeHrefFor(group.links, pathname);
-    const active = Boolean(activeHref);
+    const active = Boolean(activeHref && group.links.some((link) => link.href === activeHref));
     const openTimer = React.useRef(null);
     const closeTimer = React.useRef(null);
 
@@ -497,6 +650,7 @@ export function HeaderNav() {
     const t = useTranslation();
     const base = getStsBase();
     const pathname = usePathname();
+    const session = useSessionState();
     const [open, setOpen] = React.useState(false);
     const [openGroup, setOpenGroup] = React.useState(null);
     const menuPortal = useMenuPortal(open, { fullWidthOnMobile: true });
@@ -514,7 +668,12 @@ export function HeaderNav() {
             href: base + '/items',
             links: [
                 { href: base + '/items', label: t('header.itemBrowser') },
-                { href: base + '/items/changes', label: t('header.apiChangesFull') },
+                { href: base + '/database/custom-items', label: t('header.publicItems') },
+                {
+                    href: base + '/items/changes',
+                    label: t('header.apiChangesFull'),
+                    tag: t('header.new'),
+                },
             ],
         },
         {
@@ -523,7 +682,7 @@ export function HeaderNav() {
             href: base + '/builder',
             links: [
                 { href: base + '/builder', label: t('header.builder') },
-                { href: base + '/database', label: t('header.database') },
+                { href: base + '/database', label: t('header.publicBuilds') },
                 { href: base + '/compare', label: t('header.compareBuilds') },
             ],
         },
@@ -532,31 +691,55 @@ export function HeaderNav() {
             label: t('header.navCommunity'),
             href: base + '/leaderboards',
             links: [
-                {
-                    href: base + '/leaderboards',
-                    label: t('header.leaderboards'),
-                    tag: t('header.new'),
-                },
+                { href: base + '/leaderboards', label: t('header.leaderboards') },
                 { href: base + '/polls', label: t('header.polls') },
             ],
         },
         {
             key: 'runestones',
             label: t('header.navRunestones'),
-            href: base + '/cards',
+            href: base + '/runestones',
             links: [
-                { href: base + '/cards', label: t('header.cards') },
+                { href: base + '/runestones', label: t('header.cards') },
+                { href: base + '/runestones/builder', label: t('header.deckBuilder') },
                 {
-                    label: t('header.deckBuilder'),
-                    comingSoon: true,
-                    comingSoonLabel: t('header.comingSoon'),
+                    href: base + '/database/decks',
+                    label: t('header.publicDecks'),
+                    tag: t('header.new'),
                 },
+                ...(session.user
+                    ? [
+                          {
+                              href: base + '/runestones/owned',
+                              label: t('header.ownedCards'),
+                              tag: t('header.new'),
+                          },
+                      ]
+                    : []),
             ],
         },
+        ...(session.user
+            ? [
+                  {
+                      key: 'mypages',
+                      label: t('header.myPages'),
+                      links: [
+                          { href: base + '/builds', label: t('auth.myBuilds') },
+                          { href: base + '/decks', label: t('auth.myDecks') },
+                          { href: base + '/custom-items', label: t('auth.myItems') },
+                          { href: base + '/builds/favourites', label: t('auth.myFavourites') },
+                      ],
+                  },
+              ]
+            : []),
     ];
 
     const close = () => setOpen(false);
     const toggleGroup = (key) => setOpenGroup((current) => (current === key ? null : key));
+    const activeHref = activeHrefFor(
+        groups.flatMap((group) => group.links),
+        pathname
+    );
 
     return (
         <>
@@ -565,13 +748,11 @@ export function HeaderNav() {
                     <NavDropdown
                         key={group.key}
                         group={group}
-                        pathname={pathname}
+                        activeHref={activeHref}
                         open={openGroup === group.key}
                         onOpen={() => setOpenGroup(group.key)}
                         onToggle={() => toggleGroup(group.key)}
-                        onClose={() =>
-                            setOpenGroup((current) => (current === group.key ? null : current))
-                        }
+                        onClose={() => setOpenGroup((current) => (current === group.key ? null : current))}
                     />
                 ))}
             </nav>
@@ -597,22 +778,19 @@ export function HeaderNav() {
                                 className={`${styles.menuPanel} ${styles.menuOpen} ${styles.mobileNavPanel}`}
                                 style={menuPortal.style}
                             >
-                                {groups.map((group) => {
-                                    const activeHref = activeHrefFor(group.links, pathname);
-                                    return (
-                                        <div className={styles.mobileNavGroup} key={group.key}>
-                                            <p className={styles.mobileNavHeading}>{group.label}</p>
-                                            {group.links.map((link) => (
-                                                <NavMenuItem
-                                                    key={link.href || link.label}
-                                                    link={link}
-                                                    active={link.href === activeHref}
-                                                    onNavigate={close}
-                                                />
-                                            ))}
-                                        </div>
-                                    );
-                                })}
+                                {groups.map((group) => (
+                                    <div className={styles.mobileNavGroup} key={group.key}>
+                                        <p className={styles.mobileNavHeading}>{group.label}</p>
+                                        {group.links.map((link) => (
+                                            <NavMenuItem
+                                                key={link.href || link.label}
+                                                link={link}
+                                                active={link.href === activeHref}
+                                                onNavigate={close}
+                                            />
+                                        ))}
+                                    </div>
+                                ))}
                             </div>
                         </>,
                         document.body
@@ -689,7 +867,7 @@ export default function Header() {
     const [theme, setTheme] = React.useState('dark');
     const [glassScheme, setGlassScheme] = React.useState('enby');
     const [glassCustom, setGlassCustom] = React.useState([...DEFAULT_GLASS_CUSTOM_COLORS]);
-    const [glassAnim, setGlassAnim] = React.useState(false);
+    const [lookReady, setLookReady] = React.useState(false);
     const [glassFlag, setGlassFlag] = React.useState(false);
     const [glassBlur, setGlassBlur] = React.useState(0);
     const [glassCustomImage, setGlassCustomImage] = React.useState(null);
@@ -697,6 +875,8 @@ export default function Header() {
     const { lowRes, toggle: toggleLowRes } = useLowResource();
     const session = useSessionState();
     const t = useTranslation();
+    const pathname = usePathname();
+    const activeSettingsHref = activeHrefFor([{ href: '/settings' }, { href: '/moderation' }], pathname);
 
     function toggleAnonymize(event) {
         const next = Boolean(event.target.checked);
@@ -728,7 +908,6 @@ export default function Header() {
             setGlassScheme(state.glassScheme);
             root.dataset.glassScheme = state.glassScheme;
             setGlassCustom(sanitizeCustomColors(state.glassCustom));
-            setGlassAnim(state.glassAnim);
             if (state.glassAnim) root.dataset.glassAnim = 'true';
             else delete root.dataset.glassAnim;
             setGlassFlag(state.glassFlag);
@@ -748,6 +927,7 @@ export default function Header() {
                 colorblind: state.colorblind || '',
                 reduceMotion: Boolean(state.reduceMotion),
             });
+            setLookReady(true);
         };
         applyState();
         // The font lives on the account page now, but it must still be
@@ -768,31 +948,45 @@ export default function Header() {
     }, []);
 
     // While Glass is active (either dark or white), randomize the flag
-    // gradient's angle per page load. The blob positions themselves are
-    // randomized at render time below (blobSpots).
+    // gradient's angle per page load. The boot script already set a random
+    // angle before first paint; keep it on hydration, then re-randomize when
+    // the theme changes later. Blob positions come from the same boot vars.
+    const initialAngleRef = React.useRef(true);
     React.useEffect(() => {
-        if (!isGlassTheme(theme)) return;
-        document.documentElement.style.setProperty('--glass-angle', Math.round(115 + Math.random() * 40) + 'deg');
-    }, [theme]);
+        if (!lookReady) return;
+        if (!isGlassTheme(theme)) {
+            initialAngleRef.current = false;
+            return;
+        }
+        const root = document.documentElement;
+        if (initialAngleRef.current && root.style.getPropertyValue('--glass-angle')) {
+            initialAngleRef.current = false;
+            return;
+        }
+        initialAngleRef.current = false;
+        root.style.setProperty('--glass-angle', Math.round(115 + Math.random() * 40) + 'deg');
+    }, [lookReady, theme]);
 
     // Theme accent: the app's --accent (hover states, selected chips, links,
     // highlight borders) follows the selected colour/pride backdrop scheme.
     // A custom accent colour overrides it on every theme; otherwise reset to
     // the theme's own accent whenever Glass isn't active.
     React.useEffect(() => {
+        if (!lookReady) return;
         const root = document.documentElement;
         const accent =
             glassAccent ||
             (isGlassTheme(theme) ? getGlassAccent(glassScheme, glassCustom, theme === 'glass-light') : null);
         if (accent) root.style.setProperty('--accent', accent);
         else root.style.removeProperty('--accent');
-    }, [theme, glassScheme, glassCustom.join(','), glassAccent]);
+    }, [lookReady, theme, glassScheme, glassCustom.join(','), glassAccent]);
 
     // Flag-mode body gradients come from CSS for the original schemes, but
     // newer schemes (and the custom blend) have no CSS rule - paint those
     // directly and clear the inline style otherwise so CSS applies. The
     // full-screen effect backdrops (matrix/wawa) ignore flag mode entirely.
     React.useEffect(() => {
+        if (!lookReady) return;
         const body = document.body;
         if (isGlassTheme(theme) && glassFlag && !GLASS_EXTRA_SCHEMES.includes(glassScheme)) {
             if (glassScheme === CUSTOM_SCHEME) {
@@ -814,72 +1008,87 @@ export default function Header() {
         } else {
             body.style.backgroundImage = '';
         }
-    }, [theme, glassFlag, glassScheme, glassCustom.join(',')]);
+        // The pre-paint boot style can step aside now that the inline style
+        // (or the CSS flag rule) is authoritative.
+        const bootStyle = document.getElementById('sts-look-boot-style');
+        if (bootStyle) bootStyle.remove();
+    }, [lookReady, theme, glassFlag, glassScheme, glassCustom.join(',')]);
+
+    // Keep the server-rendered blob colours in sync with the active scheme.
+    React.useEffect(() => {
+        if (!lookReady) return;
+        applyGlassBackdropVars(document.documentElement, {
+            theme,
+            glassScheme,
+            glassCustom,
+            glassFlag,
+        });
+    }, [lookReady, theme, glassScheme, glassCustom.join(','), glassFlag]);
 
     const [menuOpen, setMenuOpen] = React.useState(false);
     const closeMenu = () => setMenuOpen(false);
-    const gearMenuPortal = useMenuPortal(menuOpen);
+    const gearMenuTransition = useMenuTransition(menuOpen);
+    const gearMenuPortal = useMenuPortal(menuOpen || gearMenuTransition.mounted, { align: 'center' });
+    const gearHoverOpen = React.useRef(null);
+    const gearHoverClose = React.useRef(null);
 
-    // Random blob spots, stable for the component's lifetime (re-renders and
-    // scheme switches keep the positions; only the colors change).
-    const blobSpots = React.useMemo(
-        () =>
-            Array.from({ length: 6 }, () => ({
-                x: Math.round(Math.random() * 100),
-                y: Math.round(Math.random() * 100),
-                size: Math.round(700 + Math.random() * 1000),
-                dur: 24 + Math.random() * 18,
-                delay: -Math.random() * 30,
-            })),
+    React.useEffect(
+        () => () => {
+            if (gearHoverOpen.current) window.clearTimeout(gearHoverOpen.current);
+            if (gearHoverClose.current) window.clearTimeout(gearHoverClose.current);
+        },
         []
     );
 
+    const cancelGearOpen = () => {
+        if (gearHoverOpen.current) {
+            window.clearTimeout(gearHoverOpen.current);
+            gearHoverOpen.current = null;
+        }
+    };
+
+    const cancelGearClose = () => {
+        if (gearHoverClose.current) {
+            window.clearTimeout(gearHoverClose.current);
+            gearHoverClose.current = null;
+        }
+    };
+
+    const handleGearPointerEnter = (event) => {
+        if (event.pointerType !== 'mouse') return;
+        cancelGearClose();
+        if (menuOpen) return;
+        cancelGearOpen();
+        gearHoverOpen.current = window.setTimeout(() => {
+            gearHoverOpen.current = null;
+            setMenuOpen(true);
+        }, 50);
+    };
+
+    const handleGearPointerLeave = (event) => {
+        if (event.pointerType !== 'mouse') return;
+        cancelGearOpen();
+        cancelGearClose();
+        gearHoverClose.current = window.setTimeout(() => {
+            gearHoverClose.current = null;
+            setMenuOpen(false);
+        }, 140);
+    };
+
+    const handleGearKeepOpen = (event) => {
+        if (event.pointerType !== 'mouse') return;
+        cancelGearOpen();
+        cancelGearClose();
+    };
+
+    const handleGearToggle = () => {
+        cancelGearOpen();
+        cancelGearClose();
+        setMenuOpen((value) => !value);
+    };
+
     return (
         <>
-            {isGlassTheme(theme) &&
-                !glassFlag &&
-                !GLASS_EXTRA_SCHEMES.includes(glassScheme) &&
-                typeof document !== 'undefined' &&
-                createPortal(
-                    <div className="glass-backdrop" aria-hidden="true">
-                        {blobSpots.map((spot, i) => {
-                            const light = theme === 'glass-light';
-                            const colors =
-                                glassScheme === CUSTOM_SCHEME
-                                    ? customBackdropColors(light, sanitizeCustomColors(glassCustom))
-                                    : light
-                                      ? GLASS_COLORS_LIGHT[glassScheme]
-                                      : GLASS_COLORS[glassScheme];
-                            return (
-                                <span
-                                    key={i}
-                                    className={`glass-blob${glassAnim ? ' glass-blob-anim' : ''}`}
-                                    style={{
-                                        // Anchor by the blob's CENTER, so the glow
-                                        // (strongest at the middle) is what lands at
-                                        // the random spot instead of the top-left
-                                        // corner pushing the glow off to the right
-                                        // and bottom.
-                                        left: `calc(${spot.x}% - ${spot.size / 2}px)`,
-                                        top: `calc(${spot.y}% - ${spot.size / 2}px)`,
-                                        width: spot.size + 'px',
-                                        height: spot.size + 'px',
-                                        background: `radial-gradient(circle at 50% 50%, ${
-                                            colors[i % colors.length]
-                                        }, transparent 70%)`,
-                                        ...(glassAnim
-                                            ? {
-                                                  animationDuration: spot.dur.toFixed(1) + 's',
-                                                  animationDelay: spot.delay.toFixed(1) + 's',
-                                              }
-                                            : {}),
-                                    }}
-                                />
-                            );
-                        })}
-                    </div>,
-                    document.body
-                )}
             {isGlassTheme(theme) &&
                 glassScheme === 'matrix' &&
                 typeof document !== 'undefined' &&
@@ -911,75 +1120,126 @@ export default function Header() {
                     ref={gearMenuPortal.ref}
                     type="button"
                     className={styles.menuBtn}
-                    onClick={() => setMenuOpen((o) => !o)}
+                    onClick={handleGearToggle}
+                    onPointerEnter={handleGearPointerEnter}
+                    onPointerLeave={handleGearPointerLeave}
                     aria-label={t('header.settings')}
                     aria-expanded={menuOpen}
                 >
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
                         <path d="M19.14 12.94a7.07 7.07 0 0 0 0-1.88l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.2 7.2 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.58.24-1.12.56-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.65 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.07 7.07 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.4.31.61.22l2.39-.96c.5.38 1.04.7 1.62.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.58-.24 1.12-.56 1.62-.94l2.39.96c.21.09.48 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8a3.5 3.5 0 0 1 0 7.5z" />
                     </svg>
+                    <svg
+                        className={`${styles.navChevron}${menuOpen ? ` ${styles.navChevronOpen}` : ''}`}
+                        viewBox="0 0 24 24"
+                        width="13"
+                        height="13"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        aria-hidden="true"
+                    >
+                        <path d="M6 9l6 6 6-6" />
+                    </svg>
                 </button>
-                {menuOpen &&
+                {(menuOpen || gearMenuTransition.mounted) &&
                     typeof document !== 'undefined' &&
                     createPortal(
                         <>
-                            <div className={styles.menuBackdrop} onClick={closeMenu} />
+                            <div className={styles.navBackdrop} onClick={closeMenu} />
                             <div
                                 ref={gearMenuPortal.panelRef}
-                                className={`${styles.menuPanel} ${styles.menuOpen}${
-                                    gearMenuPortal.scroll ? ` ${styles.menuScroll}` : ''
-                                }`}
+                                data-quick-settings=""
+                                className={`${styles.menuPanel} ${styles.menuOpen} ${styles.navMenu}${
+                                    gearMenuTransition.visible ? ` ${styles.navMenuVisible}` : ''
+                                }${gearMenuPortal.scroll ? ` ${styles.menuScroll}` : ''}`}
                                 style={gearMenuPortal.style}
+                                onPointerEnter={handleGearKeepOpen}
+                                onPointerLeave={handleGearPointerLeave}
                             >
                                 {session.user && (
+                                    <div className={styles.navSection}>
+                                        <p className={styles.navSectionHeading}>{t('header.quickSettings.account')}</p>
+                                        <label className={`${styles.toggle} ${styles.loreToggle}`}>
+                                            <input
+                                                type="checkbox"
+                                                checked={session.anonymous}
+                                                onChange={toggleAnonymize}
+                                                aria-label={t('auth.anonymizeMe')}
+                                            />
+                                            <span className={itemsStyles.enchantTooltip} style={tooltipStyle}>
+                                                <TranslatableText identifier="auth.anonymizeMe" />
+                                                <span className={itemsStyles.enchantTooltipText}>
+                                                    {t('header.anonymizeTooltip')}
+                                                </span>
+                                            </span>
+                                        </label>
+                                    </div>
+                                )}
+                                <div className={styles.navSection}>
+                                    <p className={styles.navSectionHeading}>{t('header.quickSettings.display')}</p>
                                     <label className={`${styles.toggle} ${styles.loreToggle}`}>
                                         <input
                                             type="checkbox"
-                                            checked={session.anonymous}
-                                            onChange={toggleAnonymize}
-                                            aria-label={t('auth.anonymizeMe')}
+                                            checked={lowRes}
+                                            onChange={toggleLowRes}
+                                            aria-label={t('header.hideTextures')}
                                         />
                                         <span className={itemsStyles.enchantTooltip} style={tooltipStyle}>
-                                            <TranslatableText identifier="auth.anonymizeMe" />
+                                            {t('header.hideTextures')}
                                             <span className={itemsStyles.enchantTooltipText}>
-                                                {t('header.anonymizeTooltip')}
+                                                {t('header.hideTexturesTooltip')}
                                             </span>
                                         </span>
                                     </label>
-                                )}
-                                <label className={`${styles.toggle} ${styles.loreToggle}`}>
-                                    <input
-                                        type="checkbox"
-                                        checked={lowRes}
-                                        onChange={toggleLowRes}
-                                        aria-label={t('header.hideTextures')}
+                                    <AnimationsToggle className={styles.loreToggle} />
+                                    <LoreToggle className={styles.loreToggle} />
+                                    <ObtainmentToggle className={styles.loreToggle} />
+                                    <HideUnobtainableToggle className={styles.loreToggle} />
+                                    <HideNonGearToggle className={styles.loreToggle} />
+                                    <HideQuestItemsToggle className={styles.loreToggle} />
+                                    <HideSkinsToggle className={styles.loreToggle} />
+                                    <MaxMasterworkToggle className={styles.loreToggle} />
+                                    <ItemHistoryToggle className={styles.loreToggle} />
+                                    <LocationIdsToggle className={`${searchStyles.toggleLabel} ${styles.loreToggle}`} />
+                                    <CharmTradersToggle
+                                        className={`${searchStyles.toggleLabel} ${styles.loreToggle}`}
                                     />
-                                    <span className={itemsStyles.enchantTooltip} style={tooltipStyle}>
-                                        {t('header.hideTextures')}
-                                        <span className={itemsStyles.enchantTooltipText}>
-                                            {t('header.hideTexturesTooltip')}
-                                        </span>
-                                    </span>
-                                </label>
-                                <AnimationsToggle className={styles.loreToggle} />
-                                <LoreToggle className={styles.loreToggle} />
-                                <ObtainmentToggle className={styles.loreToggle} />
-                                <HideSkinsToggle className={styles.loreToggle} />
-                                <FavouritesToggle className={styles.loreToggle} />
-                                <MaxMasterworkToggle className={styles.loreToggle} />
-                                <ItemHistoryToggle className={styles.loreToggle} />
-                                <BuildListToggle className={styles.loreToggle} />
-                                <CardItemsFirstToggle className={`${searchStyles.toggleLabel} ${styles.loreToggle}`} />
-                                <LocationIdsToggle className={`${searchStyles.toggleLabel} ${styles.loreToggle}`} />
-                                <CharmTradersToggle className={`${searchStyles.toggleLabel} ${styles.loreToggle}`} />
-                                {session.user && session.user.isModerator && (
-                                    <Link className={styles.navButton} href="/moderation" onClick={closeMenu}>
-                                        {t('moderation.title')}
+                                </div>
+                                <div className={styles.navSection}>
+                                    <p className={styles.navSectionHeading}>{t('header.quickSettings.features')}</p>
+                                    <FavouritesToggle className={styles.loreToggle} />
+                                    <CardItemsFirstToggle
+                                        className={`${searchStyles.toggleLabel} ${styles.loreToggle}`}
+                                    />
+                                </div>
+                                <div className={`${styles.navSection} ${styles.navSectionLinks}`}>
+                                    <p className={styles.navSectionHeading}>{t('header.quickSettings.site')}</p>
+                                    <Link
+                                        className={`${styles.navMenuItem}${
+                                            activeSettingsHref === '/settings' ? ` ${styles.navMenuItemActive}` : ''
+                                        }`}
+                                        href="/settings"
+                                        aria-current={activeSettingsHref === '/settings' ? 'page' : undefined}
+                                        onClick={closeMenu}
+                                    >
+                                        {t('header.siteSettings')}
                                     </Link>
-                                )}
-                                <Link className={styles.navButton} href="/settings" onClick={closeMenu}>
-                                    {t('header.siteSettings')}
-                                </Link>
+                                    {session.user && session.user.isModerator && (
+                                        <Link
+                                            className={`${styles.navMenuItem}${
+                                                activeSettingsHref === '/moderation'
+                                                    ? ` ${styles.navMenuItemActive}`
+                                                    : ''
+                                            }`}
+                                            href="/moderation"
+                                            aria-current={activeSettingsHref === '/moderation' ? 'page' : undefined}
+                                            onClick={closeMenu}
+                                        >
+                                            {t('moderation.title')}
+                                        </Link>
+                                    )}
+                                </div>
                             </div>
                         </>,
                         document.body

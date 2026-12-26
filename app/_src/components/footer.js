@@ -3,20 +3,70 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
-import dynamic from 'next/dynamic';
 import styles from '../styles/Footer.module.css';
 import { useSpookyTheme } from './spookyThemeContext';
 import { useTranslation } from './useTranslation';
 import pkg from '../../../package.json';
 
-// The language selector pulls in react-select; lazy-load it (ssr:false) so
-// that library stays out of the first-load JS on every route -- the footer is
-// rendered globally. It sits below the fold, so loading after hydration is
-// invisible; the placeholder keeps the footer's layout stable.
-const LanguageSelector = dynamic(() => import('./languageSelector'), {
-    ssr: false,
-    loading: () => <span className={styles.languageSelect} style={{ display: 'inline-block', height: 36 }} />,
-});
+// The language selector pulls in react-select. Only import it once the footer
+// is near the viewport (and then during idle time) so pages with the footer
+// below the fold do not load that library just to render the page. Importing
+// it manually (instead of next/dynamic at module scope) also keeps the chunk
+// out of the initial preload list.
+function DeferredLanguageSelector() {
+    const ref = React.useRef(null);
+    const [Selector, setSelector] = React.useState(null);
+
+    React.useEffect(() => {
+        const node = ref.current;
+        if (!node) return undefined;
+        let cancelled = false;
+        let idleId;
+        let timeoutId;
+        let observer;
+        const load = () => {
+            import('./languageSelector')
+                .then((mod) => {
+                    if (!cancelled) setSelector(() => mod.default);
+                })
+                .catch(() => {});
+        };
+        const schedule = () => {
+            if (typeof window.requestIdleCallback === 'function') {
+                idleId = window.requestIdleCallback(load, { timeout: 1500 });
+            } else {
+                timeoutId = window.setTimeout(load, 0);
+            }
+        };
+        if (typeof IntersectionObserver === 'undefined') {
+            schedule();
+        } else {
+            observer = new IntersectionObserver(
+                (entries) => {
+                    if (!entries.some((entry) => entry.isIntersecting)) return;
+                    observer.disconnect();
+                    schedule();
+                },
+                { rootMargin: '150px 0px' }
+            );
+            observer.observe(node);
+        }
+        return () => {
+            cancelled = true;
+            if (observer) observer.disconnect();
+            if (idleId !== undefined && typeof window.cancelIdleCallback === 'function') {
+                window.cancelIdleCallback(idleId);
+            }
+            if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+        };
+    }, []);
+
+    return (
+        <span ref={ref} className={styles.languageSelect} style={{ display: 'inline-block', height: 36 }}>
+            {Selector && <Selector compact />}
+        </span>
+    );
+}
 
 function GitHubIcon() {
     return (
@@ -26,10 +76,24 @@ function GitHubIcon() {
     );
 }
 
-function CurseForgeIcon() {
+function JavaIcon() {
     return (
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-            <path d="M18.326 9.2145S23.2261 8.4418 24 6.1882h-7.5066V4.4H0l2.0318 2.3576V9.173s5.1267-.2665 7.1098 1.2372c2.7146 2.516-3.053 5.917-3.053 5.917L5.0995 19.6c1.5465-1.4726 4.494-3.3775 9.8983-3.2857-2.0565.65-4.1245 1.6651-5.7344 3.2857h10.9248l-1.0288-3.2726s-7.918-4.6688-.8336-7.1127z" />
+        <svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+        >
+            <path d="M5 9h11v6.5A3.5 3.5 0 0 1 12.5 19h-4A3.5 3.5 0 0 1 5 15.5V9Z" />
+            <path d="M16 10.5h1.75a2.25 2.25 0 0 1 0 4.5H16" />
+            <path d="M8.5 3c0 1.25-1 1.7-1 2.9" />
+            <path d="M12 3c0 1.25-1 1.7-1 2.9" />
+            <path d="M7 21h9" />
         </svg>
     );
 }
@@ -54,8 +118,10 @@ export default function Footer() {
     const t = useTranslation();
     const spooky = useSpookyTheme();
     const [inviteOpen, setInviteOpen] = useState(false);
+    const [modOpen, setModOpen] = useState(false);
     const [inviteUrls, setInviteUrls] = useState(null);
     const [inviteFailed, setInviteFailed] = useState(false);
+    const [kofiMugRequested, setKofiMugRequested] = useState(false);
 
     function openInvite() {
         if (!inviteUrls && !inviteFailed) {
@@ -66,6 +132,18 @@ export default function Footer() {
         }
         setInviteOpen(true);
     }
+
+    React.useEffect(() => {
+        if (!inviteOpen && !modOpen) return undefined;
+        const onKeyDown = (event) => {
+            if (event.key === 'Escape') {
+                setInviteOpen(false);
+                setModOpen(false);
+            }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [inviteOpen, modOpen]);
 
     // The dialog must render OUTSIDE the footer: the footer's backdrop-filter
     // makes it a containing block, so a position:fixed overlay nested inside
@@ -86,7 +164,7 @@ export default function Footer() {
                         )}
                     </div>
                     <div className={styles.links}>
-                        <LanguageSelector className={styles.languageSelect} compact />
+                        <DeferredLanguageSelector />
                         <Link className={styles.textLink} href="/privacy">
                             {t('footer.privacyPolicy')}
                         </Link>
@@ -111,16 +189,16 @@ export default function Footer() {
                         >
                             <GitHubIcon />
                         </a>
-                        <a
+                        <button
+                            type="button"
                             className={styles.link}
-                            href="https://www.curseforge.com/minecraft/mc-mods/spare-the-sympathy"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="CurseForge"
-                            title="CurseForge"
+                            onClick={() => setModOpen(true)}
+                            aria-label={t('footer.stsMod')}
+                            title={t('footer.stsMod')}
+                            aria-haspopup="dialog"
                         >
-                            <CurseForgeIcon />
-                        </a>
+                            <JavaIcon />
+                        </button>
                         <a
                             className={styles.link}
                             href="https://ko-fi.com/jkitter"
@@ -128,6 +206,8 @@ export default function Footer() {
                             rel="noopener noreferrer"
                             aria-label="Ko-fi"
                             title="Ko-fi"
+                            onMouseEnter={() => setKofiMugRequested(true)}
+                            onFocus={() => setKofiMugRequested(true)}
                         >
                             <span className={styles.kofiIcon}>
                                 <img
@@ -137,13 +217,16 @@ export default function Footer() {
                                     width="27"
                                     height="22"
                                 />
-                                <img
-                                    className={styles.kofiMug}
-                                    src="/images/mug.gif"
-                                    alt=""
-                                    fetchPriority="low"
-                                    decoding="async"
-                                />
+                                {kofiMugRequested && (
+                                    <img
+                                        className={styles.kofiMug}
+                                        src="/images/mug.webp"
+                                        alt=""
+                                        width="128"
+                                        height="128"
+                                        decoding="async"
+                                    />
+                                )}
                             </span>
                         </a>
                         <a
@@ -161,34 +244,109 @@ export default function Footer() {
                 typeof document !== 'undefined' &&
                 createPortal(
                     <div className={styles.overlay} onClick={() => setInviteOpen(false)}>
-                        <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
-                            <div className={styles.modalTitle}>{t('footer.inviteBotTitle')}</div>
+                        <div
+                            className={styles.modal}
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="sts-bot-modal-title"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <div className={styles.modalHeader}>
+                                <h2 id="sts-bot-modal-title" className={styles.modalTitle}>
+                                    {t('footer.inviteBotTitle')}
+                                </h2>
+                                <button
+                                    type="button"
+                                    className={styles.modalClose}
+                                    onClick={() => setInviteOpen(false)}
+                                    aria-label={t('common.close')}
+                                    title={t('common.close')}
+                                >
+                                    &times;
+                                </button>
+                            </div>
                             {inviteUrls ? (
                                 <>
                                     <p className={styles.modalText}>{t('footer.inviteBotDescription')}</p>
-                                    <a
-                                        className={styles.textLink}
-                                        href={inviteUrls.serverUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                    >
-                                        {t('footer.addToServer')}
-                                    </a>
-                                    <a
-                                        className={styles.textLink}
-                                        href={inviteUrls.userUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                    >
-                                        {t('footer.installAsApp')}
-                                    </a>
+                                    <div className={styles.modalActions}>
+                                        <a
+                                            className={`${styles.modalAction} ${styles.modalActionPrimary}`}
+                                            href={inviteUrls.serverUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                        >
+                                            <span className={styles.modalActionTitle}>
+                                                {t('footer.addToServer')}
+                                            </span>
+                                            <span className={styles.modalActionHint}>
+                                                {t('footer.addToServerHint')}
+                                            </span>
+                                        </a>
+                                        <a
+                                            className={styles.modalAction}
+                                            href={inviteUrls.userUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                        >
+                                            <span className={styles.modalActionTitle}>
+                                                {t('footer.installAsApp')}
+                                            </span>
+                                            <span className={styles.modalActionHint}>
+                                                {t('footer.installAsAppHint')}
+                                            </span>
+                                        </a>
+                                    </div>
                                 </>
-                            ) : (
+                            ) : inviteFailed ? (
                                 <p className={styles.modalText}>{t('footer.inviteNotConfigured')}</p>
+                            ) : (
+                                <p className={styles.modalText}>{t('common.loading')}</p>
                             )}
-                            <button className={styles.modalClose} onClick={() => setInviteOpen(false)}>
-                                {t('common.close')}
-                            </button>
+                        </div>
+                    </div>,
+                    document.body
+                )}
+            {modOpen &&
+                typeof document !== 'undefined' &&
+                createPortal(
+                    <div className={styles.overlay} onClick={() => setModOpen(false)}>
+                        <div
+                            className={styles.modal}
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="sts-mod-modal-title"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <div className={styles.modalHeader}>
+                                <h2 id="sts-mod-modal-title" className={styles.modalTitle}>
+                                    {t('footer.stsModTitle')}
+                                </h2>
+                                <button
+                                    type="button"
+                                    className={styles.modalClose}
+                                    onClick={() => setModOpen(false)}
+                                    aria-label={t('common.close')}
+                                    title={t('common.close')}
+                                >
+                                    &times;
+                                </button>
+                            </div>
+                            <p className={styles.modalText}>{t('footer.stsModDescription')}</p>
+                            <div className={`${styles.modalActions} ${styles.modalActionsSingle}`}>
+                                <a
+                                    className={`${styles.modalAction} ${styles.modalActionPrimary}`}
+                                    href="https://www.curseforge.com/minecraft/mc-mods/spare-the-sympathy"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    <span className={styles.modalActionTitle}>
+                                        {t('footer.stsModDownload')}
+                                    </span>
+                                    <span className={styles.modalActionHint}>
+                                        {t('footer.stsModDownloadHint')}
+                                    </span>
+                                </a>
+                            </div>
                         </div>
                     </div>,
                     document.body

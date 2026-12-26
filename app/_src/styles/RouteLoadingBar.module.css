@@ -1,0 +1,30 @@
+.wrap {
+    position: sticky;
+    top: 65px;
+    z-index: 49;
+    height: 0;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 3px;
+    opacity: 0;
+    background: var(--accent, #9c59d1);
+    transition:
+        width 180ms ease,
+        opacity 180ms ease;
+}
+
+.barActive {
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bar {
+        transition: opacity 120ms ease;
+    }
+}

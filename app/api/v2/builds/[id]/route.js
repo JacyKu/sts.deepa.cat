@@ -9,8 +9,9 @@ import {
     mergeReferencedCustomItems,
     isDuplicateNameError,
     preferredAuthorAvatar,
+    getCardAuthorName,
 } from '../../../../../lib/sts-builds';
-import { computeBuildSummary, hasProfanity } from '../../../../../lib/public-builds';
+import { computeBuildSummary, hasBadWords, hasProfanity } from '../../../../../lib/public-builds';
 import { getDiscordUser, getAnonymousPreference, appUrl } from '../../../../../lib/session';
 import { sanctionBlock } from '../../../../../lib/moderation';
 import { getBuildTokenVersion, getBuildItemHashes } from '../../../../_src/utils/builder/buildUrlCodec';
@@ -89,6 +90,7 @@ export async function PATCH(request, { params }) {
             } else {
                 const name = typeof body.name === 'string' ? body.name.trim() : '';
                 if (!name) return NextResponse.json({ error: 'invalid name' }, { status: 400 });
+                if (hasBadWords(name)) return NextResponse.json({ error: 'profanity' }, { status: 400 });
                 update.name = name;
             }
         }
@@ -148,7 +150,7 @@ export async function PATCH(request, { params }) {
             setBuildPublic(p.id, user.id, creatorToken, {
                 isPublic: Boolean(body.publicise),
                 anonymous,
-                authorName: user.globalName || user.username,
+                authorName: getCardAuthorName(user.id, user.globalName || user.username),
                 authorAvatar: preferredAuthorAvatar(user.id, user.avatar),
                 summary,
             });
@@ -200,7 +202,7 @@ export async function PATCH(request, { params }) {
         const ok = setBuildPublic(p.id, sessionUser.id, creatorToken, {
             isPublic,
             anonymous,
-            authorName: sessionUser.globalName || sessionUser.username,
+            authorName: getCardAuthorName(sessionUser.id, sessionUser.globalName || sessionUser.username),
             authorAvatar: preferredAuthorAvatar(sessionUser.id, sessionUser.avatar),
             summary,
         });
@@ -223,6 +225,9 @@ export async function PATCH(request, { params }) {
         const name = typeof body.name === 'string' ? body.name.trim() : '';
         if (!name) {
             return NextResponse.json({ error: 'invalid name' }, { status: 400 });
+        }
+        if (hasBadWords(name)) {
+            return NextResponse.json({ error: 'profanity' }, { status: 400 });
         }
         update.name = name;
     }

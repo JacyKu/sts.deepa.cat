@@ -10,6 +10,6 @@
         "./background": "./src/Background.jsx"
     },
     "dependencies": {
-        "react": "^19.0.0"
+        "react": "^19.3.1"
     }
 }

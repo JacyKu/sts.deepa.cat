@@ -17,7 +17,8 @@
     --glass-2: rgba(34, 34, 34, 0.85);
     --glass-border: rgba(255, 255, 255, 0.12);
 
-    --shadow-elevated: 0 10px 24px rgba(0, 0, 0, 0.45);
+    --shadow-elevated: 0 4px 12px rgba(0, 0, 0, 0.38);
+    --shadow-small: 0 2px 6px rgba(0, 0, 0, 0.5);
 
     /* Controls */
     --control-border: rgba(255, 255, 255, 0.14);
@@ -26,7 +27,7 @@
     --control-focus-ring: rgba(255, 255, 255, 0.12);
 
     /* Dropdown menus: near-opaque so list text stays readable over glass. */
-    --glass-menu: rgba(17, 17, 17, 0.97);
+    --glass-menu: rgba(17, 17, 17, 0.99);
 
     --text-on-accent: #fff;
 
@@ -45,6 +46,7 @@
     /* Filter for game-coloured text (item names, tiers, locations, stat
        lines): none on dark themes, darkened on light ones. */
     --game-text-filter: none;
+    --game-color-mix: 100%;
 }
 
 :root[data-theme='light'],
@@ -54,6 +56,7 @@
     --delta-up: #15803d;
     --delta-down: #b91c1c;
     --game-text-filter: brightness(0.62) saturate(1.35);
+    --game-color-mix: 62%;
 }
 
 /* Accent touches sprinkled across the app. */
@@ -82,9 +85,10 @@
     --glass-border: rgba(0, 0, 0, 0.16);
 
     /* Dropdown menus: near-opaque so list text stays readable over glass. */
-    --glass-menu: rgba(255, 255, 255, 0.97);
+    --glass-menu: rgba(255, 255, 255, 0.99);
 
-    --shadow-elevated: 0 10px 24px rgba(0, 0, 0, 0.14);
+    --shadow-elevated: 0 4px 12px rgba(0, 0, 0, 0.14);
+    --shadow-small: 0 2px 6px rgba(0, 0, 0, 0.18);
 
     --control-border: rgba(0, 0, 0, 0.14);
     --control-border-hover: rgba(0, 0, 0, 0.22);
@@ -111,9 +115,10 @@
     --glass-border: rgba(0, 0, 0, 0.1);
 
     /* Dropdown menus: near-opaque so list text stays readable over glass. */
-    --glass-menu: rgba(248, 249, 253, 0.97);
+    --glass-menu: rgba(248, 249, 253, 0.99);
 
-    --shadow-elevated: 0 12px 28px rgba(40, 52, 110, 0.22);
+    --shadow-elevated: 0 4px 12px rgba(40, 52, 110, 0.18);
+    --shadow-small: 0 2px 6px rgba(40, 52, 110, 0.2);
 
     --control-border: rgba(0, 0, 0, 0.16);
     --control-border-hover: rgba(0, 0, 0, 0.26);
@@ -141,9 +146,10 @@
     --glass-border: rgba(255, 255, 255, 0.16);
 
     /* Dropdown menus: near-opaque so list text stays readable over glass. */
-    --glass-menu: rgba(14, 19, 32, 0.96);
+    --glass-menu: rgba(14, 19, 32, 0.99);
 
-    --shadow-elevated: 0 10px 30px rgba(0, 0, 0, 0.55);
+    --shadow-elevated: 0 4px 12px rgba(0, 0, 0, 0.45);
+    --shadow-small: 0 2px 8px rgba(0, 0, 0, 0.55);
 
     --control-border: rgba(255, 255, 255, 0.2);
     --control-border-hover: rgba(255, 255, 255, 0.32);
@@ -155,12 +161,10 @@
 
 html[data-theme='glass'] body {
     background-color: #070a12;
-    background-attachment: fixed;
 }
 
 html[data-theme='glass-light'] body {
     background-color: #e8ecf6;
-    background-attachment: fixed;
 }
 
 /* Glass glow blobs: soft colored spots rendered as fixed elements behind
@@ -174,19 +178,88 @@ html[data-theme='glass-light'] body {
     z-index: -1;
     overflow: hidden;
     pointer-events: none;
-    filter: blur(var(--glass-frost-blur, 0px));
 }
 
 .glass-blob {
     position: fixed;
+    left: calc(var(--x, 50%) - var(--s, 600px) / 2);
+    top: calc(var(--y, 50%) - var(--s, 600px) / 2);
+    width: var(--s, 600px);
+    height: var(--s, 600px);
     border-radius: 50%;
-    filter: blur(70px);
-    will-change: transform;
-    transform: translateZ(0);
+    background: radial-gradient(
+        circle at 50% 50%,
+        var(--c, transparent) 0%,
+        color-mix(in srgb, var(--c, transparent) 55%, transparent) 38%,
+        transparent 72%
+    );
 }
 
-.glass-blob-anim {
-    animation: glassBlobDrift 30s ease-in-out infinite alternate;
+/* Each server-rendered blob reads its randomized position/size/duration and
+   scheme colour from the root variables set by the pre-paint boot script. */
+.glass-backdrop .glass-blob:nth-child(1) {
+    --x: var(--glass-blob-0-x, 50%);
+    --y: var(--glass-blob-0-y, 50%);
+    --s: var(--glass-blob-0-size, 600px);
+    --c: var(--glass-blob-0-color, transparent);
+    --d: var(--glass-blob-0-dur, 30s);
+    --dl: var(--glass-blob-0-delay, 0s);
+}
+.glass-backdrop .glass-blob:nth-child(2) {
+    --x: var(--glass-blob-1-x, 50%);
+    --y: var(--glass-blob-1-y, 50%);
+    --s: var(--glass-blob-1-size, 600px);
+    --c: var(--glass-blob-1-color, transparent);
+    --d: var(--glass-blob-1-dur, 30s);
+    --dl: var(--glass-blob-1-delay, 0s);
+}
+.glass-backdrop .glass-blob:nth-child(3) {
+    --x: var(--glass-blob-2-x, 50%);
+    --y: var(--glass-blob-2-y, 50%);
+    --s: var(--glass-blob-2-size, 600px);
+    --c: var(--glass-blob-2-color, transparent);
+    --d: var(--glass-blob-2-dur, 30s);
+    --dl: var(--glass-blob-2-delay, 0s);
+}
+.glass-backdrop .glass-blob:nth-child(4) {
+    --x: var(--glass-blob-3-x, 50%);
+    --y: var(--glass-blob-3-y, 50%);
+    --s: var(--glass-blob-3-size, 600px);
+    --c: var(--glass-blob-3-color, transparent);
+    --d: var(--glass-blob-3-dur, 30s);
+    --dl: var(--glass-blob-3-delay, 0s);
+}
+.glass-backdrop .glass-blob:nth-child(5) {
+    --x: var(--glass-blob-4-x, 50%);
+    --y: var(--glass-blob-4-y, 50%);
+    --s: var(--glass-blob-4-size, 600px);
+    --c: var(--glass-blob-4-color, transparent);
+    --d: var(--glass-blob-4-dur, 30s);
+    --dl: var(--glass-blob-4-delay, 0s);
+}
+.glass-backdrop .glass-blob:nth-child(6) {
+    --x: var(--glass-blob-5-x, 50%);
+    --y: var(--glass-blob-5-y, 50%);
+    --s: var(--glass-blob-5-size, 600px);
+    --c: var(--glass-blob-5-color, transparent);
+    --d: var(--glass-blob-5-dur, 30s);
+    --dl: var(--glass-blob-5-delay, 0s);
+}
+
+/* The blobs only show for glass themes in the normal backdrop modes (flag,
+   matrix, wawa and photo backdrops replace them). */
+html:not([data-theme='glass']):not([data-theme='glass-light']) .glass-backdrop,
+html[data-glass-flag='true'] .glass-backdrop,
+html[data-glass-scheme='matrix'] .glass-backdrop,
+html[data-glass-scheme='wawa'] .glass-backdrop,
+html[data-glass-scheme='customimg'] .glass-backdrop {
+    display: none;
+}
+
+html[data-glass-anim='true'] .glass-backdrop .glass-blob {
+    animation: glassBlobDrift var(--d, 30s) ease-in-out infinite alternate;
+    animation-delay: var(--dl, 0s);
+    will-change: transform;
 }
 
 /* Item cards (item/charm/consumable/masterwork tiles) sit on the hardcoded
@@ -392,7 +465,6 @@ html[data-theme='glass-light'][data-glass-flag][data-glass-scheme='purple'] body
 html[data-theme='glass'] :where(input[type='text'], input[type='number'], input[type='password'], textarea, select),
 html[data-theme='glass-light']
     :where(input[type='text'], input[type='number'], input[type='password'], textarea, select) {
-    backdrop-filter: blur(10px);
 }
 
 /* Translucent menu/dialog surfaces stay readable by frosting whatever is
@@ -402,13 +474,11 @@ html [class*='menuPanel'],
 html [class*='betaDialog'],
 html [class*='modal'],
 html [class*='tooltipText'] {
-    backdrop-filter: blur(16px);
 }
 
 /* react-select dropdown menus (portaled or not) get the same frosted look
    as the app's other menu surfaces, site-wide. */
 html [class$='-menu'] {
-    backdrop-filter: blur(16px);
 }
 
 /* The dim layers behind dialogs/modals frost the page they cover, so the
@@ -416,7 +486,6 @@ html [class$='-menu'] {
    blurring just the panel itself is enough, without frosting the whole
    page behind an open menu. */
 html [class*='overlay'] {
-    backdrop-filter: blur(10px);
 }
 
 /* Frost veil: sits above the backdrop (blobs/flags/effects) but below every
@@ -487,14 +556,22 @@ html input[role='combobox'] {
 
 /* No square corners: every element gets the same radius. The exact radius is
    user-adjustable (Settings -> Round corners -> Corner radius) via
-   --round-radius, defaulting to the 8px the rounded look shipped with. */
+   --round-radius, defaulting to 2px. */
 html[data-round='true'] * {
-    border-radius: var(--round-radius, 8px) !important;
+    border-radius: var(--round-radius, 2px) !important;
 }
 
 /* ...but not icon artwork: an <svg> has overflow: hidden by default, so a
    border-radius clips the vector's corners (e.g. the heart favourite icon). */
 html[data-round='true'] svg {
+    border-radius: 0 !important;
+}
+
+/* Horizontal rules and divider-only elements stay square under Round corners. */
+html[data-round='true'] hr,
+html[data-round='true'] [role='separator'],
+html[data-round='true'] [class*='divider'],
+html[data-round='true'] [class*='Divider'] {
     border-radius: 0 !important;
 }
 
@@ -526,6 +603,50 @@ input[type='checkbox']:checked::after {
     border: solid var(--bg-0);
     border-width: 0 2px 2px 0;
     transform: rotate(45deg);
+}
+
+/* Self-hosted Ubuntu fonts (Latin) to avoid third-party render-blocking requests. */
+@font-face {
+    font-family: 'Ubuntu';
+    font-style: normal;
+    font-weight: 300;
+    font-display: swap;
+    src: url('/fonts/Ubuntu-300.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Ubuntu';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('/fonts/Ubuntu-400.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Ubuntu';
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url('/fonts/Ubuntu-500.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Ubuntu';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('/fonts/Ubuntu-700.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Ubuntu Mono';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('/fonts/UbuntuMono-400.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Ubuntu Mono';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('/fonts/UbuntuMono-700.woff2') format('woff2');
 }
 
 @font-face {
@@ -659,6 +780,17 @@ html body {
     /* Containing block for the corner art layer, which spans the whole
        document (see .spooky-corners) so the decorations scroll with the page. */
     position: relative;
+}
+
+/* Default dark theme: a subtle fixed gradient from dark gray at the top-left
+   into black toward the bottom-right, without another animated/blurred layer. */
+html[data-theme='dark'] body,
+html:not([data-theme]) body {
+    background-color: #000;
+    background-image: linear-gradient(135deg, #151515 0%, #0c0c0c 45%, #000 100%);
+    background-attachment: fixed;
+    background-size: cover;
+    background-repeat: no-repeat;
 }
 
 * {
@@ -880,27 +1012,48 @@ html.anim-off [class*='monumenta-'] {
     background: var(--surface-2);
 }
 
-/* Custom page scrollbar (Chromium/WebKit) */
-html {
+/* The page uses the custom content-area scrollbar component below the top
+   nav instead of the browser's full-height scrollbar. */
+html,
+body {
+    scrollbar-width: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
+}
+
+/* Match the custom content scrollbar inside dropdown menus and other
+   scrollable panels (react-select menus, header menus, suggestion lists...). */
+html :not(body) {
     scrollbar-width: thin;
-    scrollbar-color: var(--surface-2) transparent;
+    scrollbar-color: rgba(75, 75, 75, 0.34) transparent;
 }
 
-html::-webkit-scrollbar {
-    width: 10px;
+html :not(body)::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
 }
 
-html::-webkit-scrollbar-track {
+html :not(body)::-webkit-scrollbar-track {
     background: transparent;
 }
 
-html::-webkit-scrollbar-thumb {
-    background: var(--surface-2);
-    border: 2px solid var(--bg-0);
+html :not(body)::-webkit-scrollbar-thumb {
+    border: none;
+    border-radius: var(--round-radius, 2px);
+    background: rgba(75, 75, 75, 0.34);
 }
 
-html::-webkit-scrollbar-thumb:hover {
-    background: var(--text-2);
+html :not(body)::-webkit-scrollbar-thumb:hover {
+    background: rgba(55, 55, 55, 0.5);
+}
+
+html :not(body)::-webkit-scrollbar-corner {
+    background: transparent;
 }
 
 /* Accessible focus rings without changing the color palette. */
@@ -956,6 +1109,41 @@ button:disabled {
     opacity: 0.6;
 }
 
+/* General site-wide elevation: controls, tabs, buttons, cards, and shared
+   surfaces get the same drop shadow treatment as the Builder. Transparent
+   full-width header toggles and special inset/focus shadows opt out. */
+:where(
+    button:not([class*='navButtonChevron']):not([class*='itemHistoryToggle']):not(
+            [class*='charmTraderCoordsButton']
+        ):not([class*='groupHeader']):not([class*='masterworkStar']):not([class*='poolCardClick']):not(
+            [class*='skillsHeadingButton']
+        ):not([class*='statCardsToggleButton']):not([class*='charmTotalsHeader']),
+    input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+    select,
+    textarea,
+    [class*='_button'],
+    [class$='_tab'],
+    [class*='_tab '],
+    [class$='_card'],
+    [class*='_card '],
+    [class$='_badge'],
+    [class*='_badge '],
+    [class*='_itemTile'],
+    [class*='_builderStatCard'],
+    [class*='_checkboxWithLabel'],
+    [class*='_delveToggle'],
+    [class*='_toggleLabel'],
+    [class*='_skillRow'],
+    [class*='_czTreeHeader'],
+    [class*='_czTreeSkills'],
+    [class$='_charmTotals'],
+    [class*='_charmTotals '],
+    [class*='_noSituationals'],
+    [class*='_experimentalBadge']
+) {
+    box-shadow: var(--shadow-small);
+}
+
 /* Bootstrap's reboot - loaded only on the builder pages - turns on smooth
    scrolling through html:focus-within. Dropdown menus are portaled to <body>
    and positioned from viewport coordinates by JS, so any animated scroll
@@ -981,7 +1169,6 @@ html:focus-within {
 .glass {
     background: var(--glass-1);
     border: 1px solid var(--glass-border);
-    backdrop-filter: blur(10px);
 }
 
 /* Generalized accent on inputs, buttons and button-like links (nav/footer
@@ -1014,7 +1201,7 @@ html
         [class*='themeCard']
     ):not([class*='danger']):not([class*='negative']):not([class*='logout']):not([class*='unlink']):not(
         [class*='cardExpanded']
-    ):not([class*='navButton']):hover,
+    ):not([class*='navButton']):not([class*='_button']):hover,
 html
     :is(
         a,
@@ -1038,7 +1225,7 @@ html
         [class*='themeCard']
     ):not([class*='danger']):not([class*='negative']):not([class*='logout']):not([class*='unlink']):not(
         [class*='cardExpanded']
-    ):not([class*='navButton']):focus {
+    ):not([class*='navButton']):not([class*='_button']):focus {
     border-color: var(--accent-line, var(--control-border-hover)) !important;
 }
 
@@ -1074,6 +1261,7 @@ html[data-motion='off'] *::after {
     --control-border-focus: #ffffff;
     --control-focus-ring: rgba(255, 255, 255, 0.5);
     --shadow-elevated: none;
+    --shadow-small: none;
 }
 
 :root[data-contrast='high'][data-theme='light'],
@@ -1093,6 +1281,7 @@ html[data-motion='off'] *::after {
     --control-border-focus: #000000;
     --control-focus-ring: rgba(0, 0, 0, 0.5);
     --shadow-elevated: none;
+    --shadow-small: none;
 }
 
 /* Solid surfaces under cards/panels so text never fights a busy backdrop. */
@@ -1103,4 +1292,281 @@ html[data-contrast='high'] [class*='modal'],
 html[data-contrast='high'] [class*='betaDialog'],
 html[data-contrast='high'] [class*='skeleton'] {
     backdrop-filter: none !important;
+}
+
+/* Shared react-select skin. Every dropdown uses classNamePrefix="sts-select"
+   so they all match the site controls and clearly show the open state, the
+   highlighted row and which option is currently selected. */
+.sts-select__control {
+    background: var(--glass-1) !important;
+    border: 2px solid var(--control-border) !important;
+    border-radius: 2px !important;
+    box-shadow: var(--shadow-small) !important;
+    color: var(--text-1) !important;
+    cursor: pointer;
+    transition:
+        border-color 140ms ease,
+        background-color 140ms ease;
+}
+
+.sts-select__control:hover {
+    border-color: var(--control-border-hover) !important;
+    background: var(--glass-2) !important;
+}
+
+.sts-select__control--is-focused,
+.sts-select__control--menu-is-open {
+    border-color: var(--accent-line, var(--accent, #9c59d1)) !important;
+    background: var(--glass-2) !important;
+    box-shadow: var(--shadow-small) !important;
+}
+
+.sts-select__control--is-disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.sts-select__value-container {
+    padding-left: 10px;
+    padding-right: 6px;
+}
+
+.sts-select__single-value,
+.sts-select__single-value--is-disabled {
+    color: var(--text-1) !important;
+    margin: 0;
+}
+
+.sts-select__placeholder {
+    color: var(--text-2) !important;
+    margin: 0;
+}
+
+.sts-select__multi-value {
+    background: var(--surface-2) !important;
+    border: 1px solid var(--glass-border);
+    border-radius: 2px !important;
+    color: var(--text-1);
+}
+
+.sts-select__multi-value__label,
+.sts-select__multi-value__remove {
+    color: var(--text-1) !important;
+}
+
+.sts-select__multi-value__remove:hover {
+    background: var(--negative, #ce2d27) !important;
+    color: #fff !important;
+}
+
+.sts-select__indicators {
+    color: var(--text-2);
+}
+
+.sts-select__indicator-separator {
+    display: none;
+}
+
+.sts-select__dropdown-indicator {
+    color: var(--text-2) !important;
+    padding: 6px !important;
+    transition:
+        transform 140ms ease,
+        color 140ms ease;
+}
+
+.sts-select__dropdown-indicator:hover {
+    color: var(--text-1) !important;
+}
+
+.sts-select__control--menu-is-open .sts-select__dropdown-indicator {
+    color: var(--accent, #9c59d1) !important;
+    transform: rotate(180deg);
+}
+
+.sts-select__clear-indicator {
+    color: var(--text-2) !important;
+    padding: 6px !important;
+}
+
+.sts-select__clear-indicator:hover {
+    color: var(--negative, #ce2d27) !important;
+}
+
+.sts-select__loading-indicator {
+    color: var(--text-2) !important;
+}
+
+.sts-select__menu {
+    background: var(--glass-menu) !important;
+    border: 2px solid var(--glass-border) !important;
+    border-radius: 2px !important;
+    box-shadow: var(--shadow-elevated) !important;
+    margin-top: 4px !important;
+    overflow: hidden;
+    z-index: 9999 !important;
+    animation: stsSelectMenuIn 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes stsSelectMenuIn {
+    from {
+        opacity: 0;
+        transform: translateY(-5px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.sts-select__menu-list {
+    padding: 4px !important;
+}
+
+.sts-select__option {
+    position: relative;
+    background: transparent !important;
+    border-radius: 2px !important;
+    color: var(--text-1) !important;
+    cursor: pointer;
+    padding: 7px 10px !important;
+    transition: background-color 100ms ease;
+}
+
+.sts-select__option--is-focused {
+    background: var(--surface-2) !important;
+    color: var(--text-1) !important;
+}
+
+.sts-select__option--is-selected {
+    background: var(--accent-soft, color-mix(in srgb, var(--accent, #9c59d1) 18%, transparent)) !important;
+    color: var(--text-1) !important;
+    font-weight: 600;
+}
+
+.sts-select__option--is-disabled {
+    color: var(--text-2) !important;
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.sts-select__group-heading {
+    color: var(--text-2) !important;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    padding: 8px 10px 4px !important;
+    text-transform: uppercase;
+}
+
+.sts-select__menu-notice {
+    color: var(--text-2) !important;
+    padding: 10px !important;
+    text-align: center;
+}
+
+.sts-select__input,
+.sts-select__input-container {
+    color: var(--text-1) !important;
+    margin: 0;
+    padding: 0;
+}
+
+/* Compact variant (footer language selector). */
+.sts-select-compact .sts-select__value-container {
+    padding-left: 8px;
+}
+
+.sts-select-compact .sts-select__dropdown-indicator {
+    padding: 4px !important;
+}
+
+.sts-select-compact .sts-select__control,
+.sts-select-compact .sts-select__menu {
+    box-shadow: none !important;
+}
+
+/* Modal dialogs and their contents stay flat: no drop shadows inside modals. */
+html [role='dialog'],
+html [aria-modal='true'],
+html [role='dialog'] *,
+html [aria-modal='true'] * {
+    box-shadow: none !important;
+}
+
+/* Backdrop blur is a major scroll cost and is barely visible over the opaque
+   light/dark themes; keep it only for the glass themes that depend on it. */
+html:not([data-theme='glass']):not([data-theme='glass-light']) *,
+html:not([data-theme='glass']):not([data-theme='glass-light']) *::before,
+html:not([data-theme='glass']):not([data-theme='glass-light']) *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+/* Site-wide performance modes: skip costly filters and decorative animations. */
+html.low-res *,
+html.low-res *::before,
+html.low-res *::after,
+html[data-motion='off'] *,
+html[data-motion='off'] *::before,
+html[data-motion='off'] *::after {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+html.low-res .glass-backdrop,
+html.low-res .glass-blob,
+html.low-res .glass-frost,
+html.low-res .glass-wawa,
+html.low-res .glass-photo,
+html.low-res .glass-matrix,
+html[data-motion='off'] .glass-backdrop,
+html[data-motion='off'] .glass-blob,
+html[data-motion='off'] .glass-frost,
+html[data-motion='off'] .glass-wawa,
+html[data-motion='off'] .glass-photo,
+html[data-motion='off'] .glass-matrix {
+    filter: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+html.low-res .glass-backdrop .glass-blob,
+html.low-res .glass-blob,
+html[data-motion='off'] .glass-backdrop .glass-blob,
+html[data-motion='off'] .glass-blob,
+html.anim-off .glass-backdrop .glass-blob,
+html.anim-off .glass-blob {
+    animation: none !important;
+    will-change: auto !important;
+}
+
+html[data-motion='off'] .snow,
+html.low-res .snow {
+    display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+
+    .glass-backdrop,
+    .glass-blob,
+    .glass-frost,
+    .glass-wawa,
+    .glass-photo,
+    .glass-matrix {
+        filter: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        animation: none !important;
+    }
+
+    .snow {
+        display: none !important;
+    }
 }

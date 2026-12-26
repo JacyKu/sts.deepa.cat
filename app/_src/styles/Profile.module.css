@@ -1,0 +1,462 @@
+.profilePage {
+    gap: 1.5rem;
+    max-width: 1000px;
+}
+
+.privateState {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 3rem 1rem;
+}
+
+.profileHeader {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    width: 100%;
+    margin-top: 20px;
+    flex-wrap: wrap;
+}
+
+.avatar,
+.avatarFallback {
+    width: 96px;
+    height: 96px;
+    border-radius: 0;
+    border: 2px solid var(--glass-border);
+    flex: 0 0 auto;
+    box-sizing: border-box;
+}
+
+.avatar {
+    object-fit: cover;
+}
+
+.avatarFallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--glass-2);
+    color: var(--text-1);
+    font-size: 2.5rem;
+    font-weight: 600;
+}
+
+.headerMain {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    min-width: 0;
+    flex: 1 1 260px;
+}
+
+.nameRow {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.profileName {
+    margin: 0;
+    text-align: start;
+}
+
+.ownerRow {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.manageLink {
+    color: var(--text-2);
+    font-size: 0.9rem;
+    text-decoration: underline;
+}
+
+.manageLink:hover {
+    color: var(--text-1);
+}
+
+.nicknames,
+.profileCreated {
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+.headerSide {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.45rem;
+    margin-left: auto;
+    min-width: 0;
+    max-width: 100%;
+    text-align: right;
+}
+
+.headerSide .nicknames,
+.headerSide .profileCreated {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.minecraftList {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.minecraftItem {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--text-1);
+    font-size: 0.9rem;
+}
+
+.minecraftAvatar {
+    width: 24px;
+    height: 24px;
+    image-rendering: pixelated;
+}
+
+/* Borderless summary row of what is shared on the profile. */
+.overview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 2.25rem;
+    width: 100%;
+}
+
+.overviewItem {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.overviewValue {
+    color: var(--text-1);
+    font-size: 1.4rem;
+    font-weight: 600;
+    line-height: 1.15;
+}
+
+.overviewLabel {
+    color: var(--text-2);
+    font-size: 0.85rem;
+}
+
+.section {
+    position: relative;
+    width: 100%;
+    box-shadow: none !important;
+}
+
+/* Existing app dropdown header: a borderless row with an accent divider and
+   a chevron that turns from right to down when opened. */
+.sectionHeader,
+.sectionHeading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 4px 10px;
+    background: none;
+    border: none;
+    box-shadow: none !important;
+    border-bottom: 2px solid color-mix(in srgb, var(--accent, #9c59d1) 30%, var(--glass-border));
+    color: inherit;
+    font: inherit;
+    text-align: left;
+}
+
+.sectionHeader {
+    cursor: pointer;
+}
+
+.sectionHeader:hover {
+    background: color-mix(in srgb, var(--glass-2, rgba(255, 255, 255, 0.06)) 70%, transparent);
+}
+
+.sectionHeader:focus-visible {
+    outline: 1px solid var(--text-1);
+    outline-offset: 1px;
+}
+
+.sectionTitle {
+    margin: 0;
+    color: var(--text-1);
+    font-size: 1rem;
+    font-weight: 600;
+    text-align: start;
+}
+
+.sectionCount {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border-radius: 3px;
+    background: color-mix(in srgb, currentColor 12%, transparent);
+    color: var(--text-2);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.chevron {
+    flex: 0 0 auto;
+    margin-left: auto;
+    color: var(--text-2);
+    font-size: 12px;
+    transition: transform 0.2s ease;
+}
+
+.chevronOpen {
+    transform: rotate(90deg);
+}
+
+.sectionBody {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    padding: 10px 0 14px;
+}
+
+/* Keep content inside profile sections flat like their dropdown headers: the
+   cards, item tiles, badges and controls inherit the global elevation rule
+   otherwise, which made the opened sections look boxed/shadowed. */
+.sectionBody article,
+.sectionBody button,
+.sectionBody input,
+.sectionBody [class*='_card'],
+.sectionBody [class*='_customItem'],
+.sectionBody [class*='_badge'] {
+    box-shadow: none;
+}
+
+/* Pre-rendered build dropdowns stay laid out (but clipped and hidden) so the
+   cards, images and text are ready before the first click. */
+.sectionBodyOpen {
+    animation: profileSectionOpen 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes profileSectionOpen {
+    from {
+        opacity: 0;
+        transform: translateY(6px) scale(0.985);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.sectionBodyCollapsed {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 0;
+    padding: 0;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.buildGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 420px));
+    justify-content: center;
+    gap: 14px;
+    width: 100%;
+}
+
+.customItemGrid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 18px;
+    width: 100%;
+}
+
+.deckGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 420px));
+    justify-content: center;
+    gap: 14px;
+    width: 100%;
+}
+
+.deckList {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.deckRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    background: var(--glass-1);
+    border: 2px solid var(--glass-border);
+}
+
+.deckName {
+    color: var(--text-1);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.deckName:hover {
+    text-decoration: underline;
+}
+
+.deckMeta {
+    color: var(--text-2);
+    font-size: 0.85rem;
+}
+
+.leaderSection {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    width: 100%;
+}
+
+.leaderPlayerHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    width: 100%;
+}
+
+.leaderPlayerHeader .leaderSearch[class] {
+    flex: 1 1 260px;
+    width: auto;
+    max-width: 360px;
+    margin-left: auto;
+}
+
+.leaderSearch {
+    width: 100%;
+    max-width: 560px;
+}
+
+.leaderGroups {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    width: 100%;
+}
+
+.leaderPlayer {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    width: 100%;
+}
+
+.leaderPlayerName {
+    margin: 0;
+}
+
+.leaderPlayerName strong {
+    color: var(--text-1);
+}
+
+.leaderGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: 100%;
+}
+
+.leaderTitle {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text-1);
+}
+
+.leaderTable {
+    table-layout: fixed;
+    min-width: 560px;
+}
+
+.leaderRankCol {
+    width: 90px;
+    white-space: nowrap;
+}
+
+.leaderScoreCol {
+    width: 160px;
+    white-space: nowrap;
+}
+
+.leaderPlayersCol {
+    width: 120px;
+    white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+    .leaderPlayerHeader .leaderSearch[class] {
+        flex-basis: 100%;
+        width: 100%;
+        max-width: none;
+        margin-left: 0;
+    }
+}
+
+@media (max-width: 700px) {
+    .profileHeader {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+
+    .headerMain {
+        flex: 0 1 auto;
+        align-items: center;
+        width: 100%;
+        text-align: center;
+    }
+
+    .headerSide {
+        flex: 0 1 auto;
+        align-items: center;
+        width: 100%;
+        margin-left: 0;
+        text-align: center;
+    }
+
+    .profileName {
+        text-align: center;
+    }
+
+    .minecraftList {
+        justify-content: center;
+    }
+
+    .overview {
+        justify-content: center;
+        gap: 0.75rem 1.5rem;
+    }
+}

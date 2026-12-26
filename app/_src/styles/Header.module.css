@@ -97,6 +97,7 @@
     white-space: nowrap;
     background: none;
     border: 0;
+    box-shadow: none;
     cursor: pointer;
 }
 
@@ -109,6 +110,7 @@
     color: inherit;
     background: none;
     border: 0;
+    box-shadow: none;
     cursor: pointer;
 }
 
@@ -145,6 +147,12 @@
     gap: 10px;
 }
 
+.accountIcon,
+.accountAvatar,
+.menuBtn {
+    box-shadow: none !important;
+}
+
 .accountChip {
     display: inline-flex;
     align-items: center;
@@ -156,8 +164,8 @@
    header does not reflow when one of them appears. */
 .accountPlaceholder {
     display: inline-flex;
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
 }
 
 .accountBtn {
@@ -165,43 +173,37 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    height: 38px;
+    height: 44px;
     padding: 0 12px;
-    border: 2px solid var(--glass-border);
-    background: var(--glass-1);
+    border: 0;
+    background: transparent;
     color: var(--text-1);
     text-decoration: none;
     white-space: nowrap;
     cursor: pointer;
-    transition:
-        border-color 150ms ease,
-        background-color 150ms ease;
+    transition: background-color 150ms ease;
 }
 
 .accountBtn:hover {
-    border-color: var(--control-border-hover);
-    background: var(--glass-2);
+    background: var(--surface-2);
 }
 
-/* Icon-only variant (Discord login button). */
+/* Icon-only variant (login button), matching the borderless nav triggers. */
 .accountIcon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 38px;
-    height: 38px;
-    border: 2px solid var(--glass-border);
-    background: var(--glass-1);
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: transparent;
     color: var(--text-1);
     text-decoration: none;
-    transition:
-        border-color 150ms ease,
-        background-color 150ms ease;
+    transition: background-color 150ms ease;
 }
 
 .accountIcon:hover {
-    border-color: var(--control-border-hover);
-    background: var(--glass-2);
+    background: var(--surface-2);
 }
 
 .avatar {
@@ -217,26 +219,27 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 38px;
-    height: 38px;
-    padding: 0;
-    border: 2px solid var(--glass-border);
-    background: var(--glass-1);
-    overflow: hidden;
+    gap: 5px;
+    width: auto;
+    min-width: 44px;
+    height: 44px;
+    padding: 0 8px 0 5px;
+    border: 0;
+    background: transparent;
+    overflow: visible;
     cursor: pointer;
-    transition:
-        border-color 150ms ease,
-        background-color 150ms ease;
+    transition: background-color 150ms ease;
 }
 
-.accountAvatar:hover {
-    border-color: var(--control-border-hover);
-    background: var(--glass-2);
+.accountAvatar:hover,
+.accountAvatar[aria-expanded='true'] {
+    background: var(--surface-2);
 }
 
 .accountAvatar img {
-    width: 100%;
-    height: 100%;
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
     object-fit: contain;
 }
 
@@ -260,21 +263,32 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 38px;
-    height: 38px;
-    border: 2px solid var(--glass-border);
-    background: var(--glass-1);
+    gap: 5px;
+    width: auto;
+    min-width: 44px;
+    height: 44px;
+    padding: 0 8px;
+    border: 0;
+    background: transparent;
     color: var(--text-1);
     cursor: pointer;
-    transition:
-        border-color 150ms ease,
-        background-color 150ms ease;
+    transition: background-color 150ms ease;
 }
 
 .menuBtn:hover,
 .menuBtn[aria-expanded='true'] {
-    border-color: var(--control-border-hover);
-    background: var(--glass-2);
+    background: var(--surface-2);
+}
+
+.menuBtn > svg:first-child {
+    width: 24px;
+    height: 24px;
+}
+
+.accountAvatar .navChevron,
+.menuBtn .navChevron {
+    width: 14px;
+    height: 14px;
 }
 
 .menuPanel {
@@ -287,7 +301,7 @@
     gap: 8px;
     min-width: 250px;
     padding: 12px;
-    background: var(--glass-1);
+    background: var(--glass-menu);
     border: 2px solid var(--glass-border);
     box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
     z-index: 60;
@@ -319,6 +333,8 @@
    is as wide as the box around it, with no inner padding or gaps. */
 .navMenu {
     min-width: 200px;
+    max-width: calc(100vw - 16px);
+    box-sizing: border-box;
     gap: 0;
     padding: 0;
     opacity: 0;
@@ -341,8 +357,37 @@
     pointer-events: auto;
 }
 
-.navMenuVisible .navMenuItem {
+.navMenuVisible .navMenuItem,
+.navMenuVisible .loreToggle {
     animation: navMenuItemIn 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.navSection {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 4px 0 2px;
+}
+
+.navSection + .navSection {
+    margin-top: 2px;
+    padding-top: 6px;
+    border-top: 1px solid var(--glass-border);
+}
+
+.navSectionHeading {
+    margin: 0;
+    padding: 6px 12px 3px;
+    color: var(--text-2);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 14px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.navSectionLinks {
+    padding-bottom: 4px;
 }
 
 .navMenuVisible .navMenuItem:nth-child(2) {
@@ -403,6 +448,22 @@
     background: transparent;
 }
 
+.navMenuItemButton {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.navMenuItemContent {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
 .comingSoon,
 .navTag {
     padding: 0 4px;
@@ -454,6 +515,38 @@
 .menuPanel .loreToggle {
     width: 100%;
     justify-content: flex-start;
+}
+
+/* Quick settings rows match the main nav dropdown's edge-to-edge items. */
+.navMenu .loreToggle {
+    position: relative;
+    width: 100%;
+    height: auto;
+    min-height: 36px;
+    box-sizing: border-box;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-1);
+    font-size: 14px;
+    line-height: 20px;
+    justify-content: flex-start;
+    white-space: nowrap;
+    transition: background-color 150ms ease;
+}
+
+.navMenu .loreToggle:hover {
+    border-color: transparent;
+    background: var(--surface-2);
+    color: var(--text-1);
+}
+
+/* The portaled menu sits outside .site-content, so cancel the page's UI zoom
+   on the checkbox itself to match the checkboxes rendered inside the site. */
+.navMenu .loreToggle input[type='checkbox'] {
+    zoom: var(--ui-zoom, 0.9);
 }
 
 .menuBackdrop {
@@ -546,7 +639,8 @@
         transition: none;
     }
 
-    .navMenuVisible .navMenuItem {
+    .navMenuVisible .navMenuItem,
+    .navMenuVisible .loreToggle {
         animation: none;
     }
 }

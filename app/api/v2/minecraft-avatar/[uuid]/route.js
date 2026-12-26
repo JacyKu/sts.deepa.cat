@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getMinecraftAvatar } from '../../../../../lib/minecraft-profile';
+import { publicCacheHeaders } from '../../../../../lib/http-cache';
 
 // Serves Minecraft head avatars from our own cache (memory + the site
 // database). The first request for a UUID renders the head from mc-heads.net
@@ -25,7 +26,10 @@ export async function GET(_request, { params }) {
             'Content-Type': avatar.contentType,
             'X-Content-Type-Options': 'nosniff',
             'Content-Length': String(avatar.buffer.length),
-            'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800',
+            ...publicCacheHeaders(
+                'public, max-age=86400, stale-while-revalidate=604800',
+                'public, max-age=604800, stale-while-revalidate=2592000'
+            ),
         },
     });
 }

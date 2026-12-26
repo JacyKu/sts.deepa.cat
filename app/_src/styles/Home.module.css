@@ -22,6 +22,11 @@
     align-items: center;
 }
 
+/* Divider, not a surface: square ends under Round corners. */
+:global(html[data-round='true']) .footer {
+    border-radius: 0 !important;
+}
+
 .footer * {
     margin: 2px;
 }

@@ -13,6 +13,8 @@ let historyCache = null;
 let historyCacheKey = null;
 let classHistoryCache = null;
 let classHistoryCacheKey = null;
+let runestoneHistoryCache = null;
+let runestoneHistoryCacheKey = null;
 
 async function readJson(segments) {
     const filePath = path.join(process.cwd(), 'public', ...segments);
@@ -105,6 +107,23 @@ function processItemData(itemData, extras) {
     }
 
     return itemData;
+}
+
+// The builder never shows the raw MM lore or release status fields, and those
+// two make up a large part of the item database payload. Strip them once per
+// parsed itemData object before sending the data to the builder.
+let builderItemCache = null;
+let builderItemCacheSource = null;
+export function trimItemDataForBuilder(itemData) {
+    if (builderItemCacheSource === itemData && builderItemCache) return builderItemCache;
+    const trimmed = {};
+    for (const key of Object.keys(itemData)) {
+        const { mmlore, release_status, ...rest } = itemData[key];
+        trimmed[key] = rest;
+    }
+    builderItemCacheSource = itemData;
+    builderItemCache = trimmed;
+    return trimmed;
 }
 
 // Reads and processes items.json once, caching by file mtime.
@@ -230,6 +249,26 @@ export async function getClassHistory() {
     }
 }
 
+// Runestone card change archive (public/items/runestone-history.json), written
+// by scripts/update-runestones.mjs and the weekly item update. Returns null
+// until a baseline/history file exists.
+export async function getRunestoneHistory() {
+    const historyPath = path.join(process.cwd(), 'public', 'items', 'runestone-history.json');
+    try {
+        const stat = await fs.stat(historyPath);
+        const key = stat.mtimeMs;
+
+        if (runestoneHistoryCache && runestoneHistoryCacheKey === key) return runestoneHistoryCache;
+
+        runestoneHistoryCache = await readJson(['items', 'runestone-history.json']);
+        runestoneHistoryCacheKey = key;
+        return runestoneHistoryCache;
+    } catch (error) {
+        if (!isMissingFile(error)) logDataError(['items', 'runestone-history.json'], error);
+        return runestoneHistoryCache;
+    }
+}
+
 // Content versions for the client-side data endpoints. The files are replaced
 // wholesale on data updates, so their mtimes identify the content: pages pass
 // the version into the (immutably cached) URLs, and the browser only fetches
@@ -258,6 +297,16 @@ export async function getHistoryVersion() {
 
 export async function getClassHistoryVersion() {
     const historyPath = path.join(process.cwd(), 'public', 'items', 'class-history.json');
+    try {
+        const stat = await fs.stat(historyPath);
+        return String(Math.floor(stat.mtimeMs));
+    } catch (err) {
+        return 'none';
+    }
+}
+
+export async function getRunestoneHistoryVersion() {
+    const historyPath = path.join(process.cwd(), 'public', 'items', 'runestone-history.json');
     try {
         const stat = await fs.stat(historyPath);
         return String(Math.floor(stat.mtimeMs));

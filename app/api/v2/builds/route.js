@@ -10,11 +10,12 @@ import {
     mergeReferencedCustomItems,
     isDuplicateNameError,
     preferredAuthorAvatar,
+    getCardAuthorName,
 } from '../../../../lib/sts-builds';
 import { getBuildTokenVersion, getBuildItemHashes } from '../../../_src/utils/builder/buildUrlCodec';
 import { sanitizeBuildTokenForStorage } from '../../../_src/utils/builder/buildTokenGuard';
 import { getItemData, getSkillsData } from '../../../_src/utils/itemsData';
-import { computeBuildSummary, hasProfanity } from '../../../../lib/public-builds';
+import { computeBuildSummary, hasBadWords, hasProfanity } from '../../../../lib/public-builds';
 import { getDiscordUser, getAnonymousPreference } from '../../../../lib/session';
 import { sanctionBlock } from '../../../../lib/moderation';
 import { bodyTooLarge, tooLargeJson } from '../../../../lib/request-guards';
@@ -59,6 +60,11 @@ export async function POST(request) {
         return NextResponse.json({ error: 'invalid build' }, { status: 400 });
     }
     const storedToken = sanitized.token;
+    // Build names go through the profanity filter whether or not the build is
+    // public.
+    if (typeof body.name === 'string' && hasBadWords(body.name)) {
+        return NextResponse.json({ error: 'profanity' }, { status: 400 });
+    }
     // Publicising at save time must pass the same profanity gate as the
     // publicise endpoint: never surface a build with blocked words.
     if (
@@ -151,7 +157,7 @@ export async function POST(request) {
         setBuildPublic(result.id, user.id, null, {
             isPublic: true,
             anonymous,
-            authorName: user.globalName || user.username,
+            authorName: getCardAuthorName(user.id, user.globalName || user.username),
             authorAvatar: preferredAuthorAvatar(user.id, user.avatar),
             summary,
         });

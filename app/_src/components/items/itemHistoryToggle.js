@@ -7,7 +7,7 @@ import { useTranslation } from '../useTranslation';
 const tooltipStyle = { display: 'inline-flex', alignItems: 'center', gap: 5 };
 
 // Quick-settings toggle for the per-item stat change history shown inside the
-// item tiles on the items page. On by default.
+// item tiles on the items page. Checked hides the history.
 export default function ItemHistoryToggle({ className } = {}) {
     const { enabled, setEnabled } = useItemHistory();
     const t = useTranslation();
@@ -15,8 +15,8 @@ export default function ItemHistoryToggle({ className } = {}) {
         <label className={`${searchStyles.toggleLabel} ${className || ''}`}>
             <input
                 type="checkbox"
-                checked={enabled}
-                onChange={(e) => setEnabled(e.target.checked)}
+                checked={!enabled}
+                onChange={(e) => setEnabled(!e.target.checked)}
                 aria-label={t('header.itemHistory')}
             />
             <span className={itemsStyles.enchantTooltip} style={tooltipStyle}>
