@@ -2,6 +2,9 @@
     "name": "@deepa/shared",
     "version": "1.0.0",
     "private": true,
+    "engines": {
+        "node": ">=26"
+    },
     "type": "module",
     "exports": {
         "./apps": "./src/apps.js",
