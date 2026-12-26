@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import crypto from 'node:crypto';
 import {
     canonicalDeckState,
     countRecentDecks,
@@ -11,7 +12,7 @@ import {
 import { hasBadWords } from '../../../../lib/public-builds';
 import { preferredAuthorAvatar, getCardAuthorName } from '../../../../lib/sts-builds';
 import { getAnonymousPreference, getDiscordUser } from '../../../../lib/session';
-import { sanctionBlock } from '../../../../lib/moderation';
+import { sanctionBlock, sanctionBlockForId } from '../../../../lib/moderation';
 import { bodyTooLarge, tooLargeJson } from '../../../../lib/request-guards';
 import {
     consumeRateLimit,
@@ -23,6 +24,8 @@ import {
 
 export async function POST(request) {
     if (bodyTooLarge(request)) return tooLargeJson();
+    const bot = botRequestAuth(request);
+    if (bot.error) return bot.error;
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== 'object') {
         return NextResponse.json({ error: 'invalid deck' }, { status: 400 });
@@ -32,11 +35,24 @@ export async function POST(request) {
     if (!canonical) {
         return NextResponse.json({ error: 'invalid deck' }, { status: 400 });
     }
-    const user = await getDiscordUser();
-    const blocked = sanctionBlock(user);
-    if (blocked) return blocked;
 
-    const ownerId = user ? user.id : null;
+    let user = null;
+    let ownerId = null;
+    if (bot.isBot) {
+        const discordId = body.discord_id == null ? '' : String(body.discord_id);
+        if (!/^[0-9]+$/.test(discordId)) {
+            return NextResponse.json({ error: 'invalid discord_id' }, { status: 400 });
+        }
+        const blocked = sanctionBlockForId(discordId);
+        if (blocked) return blocked;
+        ownerId = discordId;
+    } else {
+        user = await getDiscordUser();
+        const blocked = sanctionBlock(user);
+        if (blocked) return blocked;
+        ownerId = user ? user.id : null;
+    }
+
     const copy = Boolean(body.copy);
     const existingId = ownerId && !copy ? findDeckByState(ownerId, canonical) : null;
     const requestedName = typeof body.name === 'string' ? body.name.trim() : '';
@@ -47,8 +63,8 @@ export async function POST(request) {
 
     if (!existingId) {
         const limits = readRateLimits();
-        if (user) {
-            if (limits.decksPerDay > 0 && countRecentDecks(user.id) >= limits.decksPerDay) {
+        if (ownerId) {
+            if (limits.decksPerDay > 0 && countRecentDecks(ownerId) >= limits.decksPerDay) {
                 return rateLimitResponse({ hint: 'Daily deck limit reached. Try again tomorrow.' });
             }
         } else {
@@ -89,7 +105,7 @@ export async function POST(request) {
     const response = NextResponse.json({
         id: result.id,
         isNew: result.isNew,
-        savedToAccount: Boolean(user),
+        savedToAccount: bot.isBot ? true : Boolean(user),
         name: deckName,
         version: savedRow ? savedRow.revision || 1 : null,
         isPublic: savedRow ? savedRow.is_public === 1 : false,
@@ -108,4 +124,34 @@ export async function POST(request) {
         });
     }
     return response;
+}
+
+// The bot authenticates with the shared key (same value as its STS_BOT_API_KEY)
+// when saving a deck on a Discord user's behalf. Requests without an
+// Authorization header keep the existing session/anonymous behavior.
+function botRequestAuth(request) {
+    const header = request.headers.get('authorization');
+    if (!header) return { isBot: false, error: null };
+    const expected = process.env.STS_BOT_API_KEY;
+    if (!expected) {
+        return {
+            isBot: false,
+            error: NextResponse.json({ error: 'not configured' }, { status: 503 }),
+        };
+    }
+    const auth = header.replace(/^Bearer\s+/i, '');
+    if (!auth || !timingSafeEqualStr(auth, expected)) {
+        return {
+            isBot: false,
+            error: NextResponse.json({ error: 'unauthorized' }, { status: 401 }),
+        };
+    }
+    return { isBot: true, error: null };
+}
+
+function timingSafeEqualStr(a, b) {
+    const bufA = Buffer.from(a);
+    const bufB = Buffer.from(b);
+    if (bufA.length !== bufB.length) return false;
+    return crypto.timingSafeEqual(bufA, bufB);
 }

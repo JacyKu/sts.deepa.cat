@@ -1,8 +1,22 @@
 import { NextResponse } from 'next/server';
-import { decodeBuildParam, encodeBuildParam } from '../../../../_src/utils/builder/buildUrlCodec';
-import { getBuildTokenVersion } from '../../../../_src/utils/builder/buildUrlCodec';
-import { getItemData } from '../../../../_src/utils/itemsData';
-import { getBuild } from '../../../../../lib/sts-builds';
+import crypto from 'node:crypto';
+import {
+    decodeBuildParam,
+    encodeBuildParam,
+    getBuildItemHashes,
+    getBuildTokenVersion,
+} from '../../../../_src/utils/builder/buildUrlCodec';
+import { sanitizeBuildTokenForStorage } from '../../../../_src/utils/builder/buildTokenGuard';
+import { getItemData, getSkillsData } from '../../../../_src/utils/itemsData';
+import {
+    getBuild,
+    saveBuild,
+    uniqueBuildName,
+    mergeReferencedCustomItems,
+    isDuplicateNameError,
+} from '../../../../../lib/sts-builds';
+import { computeBuildSummary, hasBadWords } from '../../../../../lib/public-builds';
+import { sanctionBlockForId } from '../../../../../lib/moderation';
 import { getDiscordUser } from '../../../../../lib/session';
 
 // Mirrors the client-side import parsing (app/_src/components/builder/
@@ -179,4 +193,186 @@ export async function GET(request) {
         return NextResponse.json({ error: 'could not convert that build' }, { status: 400 });
     }
     return NextResponse.json({ token: converted, url: '/builder/' + converted });
+}
+
+// Bot-only: convert/import a build link on behalf of a Discord user, copying
+// the result into a newly owned private build. Used by the Discord bot's
+// /convert command so old links (and short /b/<id> links) can be claimed.
+export async function POST(request) {
+    const expected = process.env.STS_BOT_API_KEY;
+    if (!expected) {
+        return NextResponse.json({ error: 'not configured' }, { status: 503 });
+    }
+    const auth = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+    if (!auth || !timingSafeEqualStr(auth, expected)) {
+        return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+    }
+
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+        return NextResponse.json({ error: 'invalid request' }, { status: 400 });
+    }
+    let link = typeof body.link === 'string' ? body.link.trim() : '';
+    if (!link) {
+        return NextResponse.json({ error: 'no build link given' }, { status: 400 });
+    }
+    const discordId = body.discord_id == null ? '' : String(body.discord_id);
+    if (!/^[0-9]+$/.test(discordId)) {
+        return NextResponse.json({ error: 'invalid discord_id' }, { status: 400 });
+    }
+    const blocked = sanctionBlockForId(discordId);
+    if (blocked) return blocked;
+
+    const requestedName = typeof body.name === 'string' ? body.name.trim() : '';
+    if (requestedName && hasBadWords(requestedName)) {
+        return NextResponse.json({ error: 'profanity' }, { status: 400 });
+    }
+    const notes = typeof body.notes === 'string' ? body.notes : null;
+
+    let token = null;
+    let rawToken = null;
+    let stateSource = null;
+
+    // A link pointing at the other STS deployment is resolved there first (GET
+    // only, so the two sites never bounce a request back and forth), then the
+    // returned token/state is saved locally.
+    const remote = remoteConvertUrl(link, request.nextUrl.hostname);
+    if (remote) {
+        try {
+            const res = await fetch(remote, {
+                headers: { accept: 'application/json' },
+                redirect: 'manual',
+                signal: AbortSignal.timeout(8000),
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok || !data || !data.token) {
+                return NextResponse.json(
+                    { error: (data && data.error) || 'could not read that build link' },
+                    { status: res.status === 200 ? 502 : res.status }
+                );
+            }
+            token = data.token;
+            stateSource = data.state && typeof data.state === 'object' ? data.state : null;
+        } catch (e) {
+            return NextResponse.json({ error: 'could not reach the other site' }, { status: 502 });
+        }
+    } else {
+        // A lone build id is treated as its /b/<id> short link, matching GET.
+        if (
+            !link.includes('/') &&
+            !link.includes('=') &&
+            !link.startsWith('v1_') &&
+            !link.startsWith('z:') &&
+            /^[A-Za-z0-9_-]{4,40}$/.test(link)
+        ) {
+            link = '/b/' + link;
+        }
+
+        const shortId = parseShortLinkId(link);
+        if (shortId) {
+            const row = getBuild(shortId);
+            if (!row) {
+                return NextResponse.json({ error: 'build not found' }, { status: 404 });
+            }
+            // Public builds may be copied; a private build only by its owner,
+            // with the bot acting for that Discord user.
+            if (row.is_public !== 1) {
+                const isOwner = Boolean(row.user_id && String(row.user_id) === discordId);
+                if (!isOwner) {
+                    return NextResponse.json({ error: 'build not found' }, { status: 404 });
+                }
+            }
+            token = row.token;
+            stateSource = row.parsedState || {};
+        } else {
+            const parsed = parseBuildLink(link);
+            if (!parsed) {
+                return NextResponse.json({ error: 'could not read that build link' }, { status: 400 });
+            }
+            rawToken = parsed;
+        }
+    }
+
+    if (rawToken && rawToken.length > 8192) {
+        return NextResponse.json({ error: 'invalid build' }, { status: 400 });
+    }
+    if (!rawToken && (typeof token !== 'string' || !token || token.length > 2048)) {
+        return NextResponse.json({ error: 'invalid build' }, { status: 400 });
+    }
+
+    const [itemData, skillsData] = await Promise.all([getItemData(), getSkillsData()]);
+
+    if (rawToken) {
+        // Decode/encode with the same codec as GET, resolving the Discord
+        // owner's referenced custom items so binary tokens keep them.
+        const decodeData = mergeReferencedCustomItems(itemData, discordId, getBuildItemHashes(rawToken));
+        const legacy = decodeBuildParam(rawToken, decodeData);
+        if (!legacy) {
+            return NextResponse.json({ error: 'invalid build' }, { status: 400 });
+        }
+        const converted = encodeBuildParam(legacy);
+        if (!converted) {
+            return NextResponse.json({ error: 'could not convert that build' }, { status: 400 });
+        }
+        token = converted;
+    }
+
+    // Same storage validation / summary pipeline as POST /api/v2/builds.
+    const summaryData = mergeReferencedCustomItems(itemData, discordId, getBuildItemHashes(token));
+    const sanitized = sanitizeBuildTokenForStorage(token, summaryData, skillsData);
+    if (!sanitized.ok) {
+        return NextResponse.json({ error: 'invalid build' }, { status: 400 });
+    }
+    const storedToken = sanitized.token;
+
+    const saved = stateSource && typeof stateSource === 'object' ? stateSource : {};
+    const state = {
+        token: storedToken,
+        infusions: saved.infusions && typeof saved.infusions === 'object' ? saved.infusions : {},
+        points: saved.points && typeof saved.points === 'object' ? saved.points : {},
+        revelation: Boolean(saved.revelation),
+        basicInfusions:
+            saved.basicInfusions && typeof saved.basicInfusions === 'object' ? saved.basicInfusions : {},
+        globalInfusions:
+            saved.globalInfusions && typeof saved.globalInfusions === 'object' ? saved.globalInfusions : {},
+    };
+
+    const buildName = requestedName ? uniqueBuildName(discordId, requestedName) : null;
+    const summary = computeBuildSummary(storedToken, summaryData, skillsData);
+    let result;
+    try {
+        result = saveBuild({
+            state,
+            userId: discordId,
+            name: buildName,
+            notes,
+            summary,
+            forceNew: true,
+        });
+    } catch (error) {
+        if (isDuplicateNameError(error)) {
+            return NextResponse.json({ error: 'duplicate' }, { status: 409 });
+        }
+        throw error;
+    }
+    if (!result) {
+        return NextResponse.json({ error: 'invalid build' }, { status: 400 });
+    }
+
+    const tokenVersion = getBuildTokenVersion(storedToken);
+    const savedRow = getBuild(result.id);
+    return NextResponse.json({
+        id: result.id,
+        url: tokenVersion ? `/b/v${tokenVersion}/${result.id}` : `/b/${result.id}`,
+        version: savedRow ? savedRow.revision || 1 : null,
+        name: buildName,
+        owned: true,
+    });
+}
+
+function timingSafeEqualStr(a, b) {
+    const bufA = Buffer.from(a);
+    const bufB = Buffer.from(b);
+    if (bufA.length !== bufB.length) return false;
+    return crypto.timingSafeEqual(bufA, bufB);
 }

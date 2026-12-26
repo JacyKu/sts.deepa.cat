@@ -1,4 +1,4 @@
-import { getRunestoneAltUrlMap } from '../../../lib/runestone-assets.js';
+import { getRunestoneAltUrlMap, getRunestoneAssetVersion } from '../../../lib/runestone-assets.js';
 
 export const RUNESTONE_API_URL = process.env.RUNESTONE_API_URL || 'https://api.playmonumenta.com/runestones';
 // Cards change infrequently, so reuse the server-side API response briefly
@@ -141,8 +141,12 @@ export function normalizeRunestoneCards(payload) {
 
 const RUNESTONE_CACHE_TTL_MS = RUNESTONE_REVALIDATE_SECONDS * 1000;
 
-let runestoneCache = null; // { cards, expiresAt }
-let runestoneInFlight = null;
+let runestoneCache = null; // { cards, expiresAt, assetVersion }
+let runestoneInFlight = null; // { assetVersion, promise }
+
+export function invalidateRunestoneCardsCache() {
+    runestoneCache = null;
+}
 
 async function loadRunestoneCards() {
     const response = await fetch(RUNESTONE_API_URL, {
@@ -169,15 +173,25 @@ async function loadRunestoneCards() {
 }
 
 export async function fetchRunestoneCards() {
-    if (runestoneCache && Date.now() < runestoneCache.expiresAt) {
+    const assetVersion = getRunestoneAssetVersion();
+    if (
+        runestoneCache &&
+        runestoneCache.assetVersion === assetVersion &&
+        Date.now() < runestoneCache.expiresAt
+    ) {
         return { cards: runestoneCache.cards, error: false };
     }
-    if (runestoneInFlight) return runestoneInFlight;
+    if (runestoneInFlight && runestoneInFlight.assetVersion === assetVersion) {
+        return runestoneInFlight.promise;
+    }
 
     const staleCards = runestoneCache ? runestoneCache.cards : null;
-    runestoneInFlight = loadRunestoneCards()
+    const inFlight = { assetVersion, promise: null };
+    const promise = loadRunestoneCards()
         .then((cards) => {
-            runestoneCache = { cards, expiresAt: Date.now() + RUNESTONE_CACHE_TTL_MS };
+            if (getRunestoneAssetVersion() === assetVersion) {
+                runestoneCache = { cards, expiresAt: Date.now() + RUNESTONE_CACHE_TTL_MS, assetVersion };
+            }
             return { cards, error: false };
         })
         .catch((error) => {
@@ -186,7 +200,9 @@ export async function fetchRunestoneCards() {
             return { cards: [], error: true };
         })
         .finally(() => {
-            runestoneInFlight = null;
+            if (runestoneInFlight === inFlight) runestoneInFlight = null;
         });
-    return runestoneInFlight;
+    inFlight.promise = promise;
+    runestoneInFlight = inFlight;
+    return promise;
 }
