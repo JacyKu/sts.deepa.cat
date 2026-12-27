@@ -128,7 +128,10 @@ class Stats {
         this.delveInfusionLevels = {};
         types.forEach((type) => {
             const name = formData[`delveInfusion-${type}`];
-            if (name && name !== 'None') {
+            const fullItem = this.fullItemData[type];
+            const itemType = String(fullItem?.type || '').toLowerCase().replace(/<.*>/, '').trim();
+            const isShield = itemType === 'shield' || itemType.endsWith(' shield') || String(fullItem?.base_item || '').toLowerCase() === 'shield';
+            if (name && name !== 'None' && (name !== 'Sturdy' || isShield)) {
                 this.delveInfusions[type] = name;
                 const rawLevel = Number(formData[`delveLevel-${type}`]);
                 const baseLevel = Number.isFinite(rawLevel) && rawLevel > 0 ? Math.min(5, Math.floor(rawLevel)) : 4;

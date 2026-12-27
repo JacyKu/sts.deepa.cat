@@ -198,6 +198,7 @@ export const DELVE_INFUSIONS = [
     },
     {
         name: 'Sturdy',
+        requiresShield: true,
         material: 'Ruck',
         source: 'Diamenean Hunts',
         region: 3,

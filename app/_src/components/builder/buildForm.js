@@ -72,6 +72,23 @@ import {
 } from '../../utils/builderPotionPrefs';
 import charmSelectorStyles from '../../styles/CharmSelector.module.css';
 
+function normalizeBuilderItemType(item) {
+    return String(item?.type || '').toLowerCase().replace(/<.*>/, '').trim();
+}
+
+function isShieldBuilderItem(item) {
+    const type = normalizeBuilderItemType(item);
+    return type === 'shield' || type.endsWith(' shield') || String(item?.base_item || '').toLowerCase() === 'shield';
+}
+
+function infusionRequiresShield(name) {
+    return name === 'Sturdy' || Boolean(DELVE_INFUSIONS.find((i) => i.name === name)?.requiresShield);
+}
+
+function isDelveInfusionAllowedForItem(name, item) {
+    return !infusionRequiresShield(name) || isShieldBuilderItem(item);
+}
+
 const StatCardFloatingContext = React.createContext(false);
 
 // Stat card heading with a hover explanation of the card's contents. Reuses the
@@ -1772,34 +1789,51 @@ export default function BuildForm({
         return null;
     }
 
+    // Looks up the equipped item data for a slot, using the live form values
+    // when available (stats can lag behind the most recent selection).
+    function slotItemFor(slot, itemNamesOverride) {
+        const key = itemNamesOverride?.[slot] ?? stats?.itemNames?.[slot];
+        return key && key !== 'None' ? itemData?.[key] || null : null;
+    }
+
     // Replaces the delve infusions (and Revelation) with a delve snapshot.
     // Returns an error string or null.
     function applyDelvePayload(payload) {
         if (!payload || typeof payload !== 'object') return t('builder.sets.empty');
         const infusions = payload.infusions && typeof payload.infusions === 'object' ? { ...payload.infusions } : {};
         const points = payload.points && typeof payload.points === 'object' ? { ...payload.points } : {};
-        setDelveInfusions(infusions);
-        setDelvePoints(points);
+        const currentItems = Object.fromEntries(Array.from(new FormData(formRef.current).entries()));
+        const safeInfusions = {};
+        const safePoints = { ...points };
+        for (const [slot, value] of Object.entries(infusions)) {
+            if (!isDelveInfusionAllowedForItem(value, itemData[currentItems[slot]])) {
+                delete safePoints[slot];
+                continue;
+            }
+            safeInfusions[slot] = value;
+        }
+        setDelveInfusions(safeInfusions);
+        setDelvePoints(safePoints);
         setRevelation(Boolean(payload.revelation));
-        if (Object.keys(infusions).length > 0) setDelveOpen(true);
+        if (Object.keys(safeInfusions).length > 0) setDelveOpen(true);
         // Recalculate the stats the same way a manual infusion pick does:
         // patch the form entries (the selects write their choices there) and
         // run one stats update.
         const entries = Array.from(new FormData(formRef.current).entries()).filter(
             ([key]) => !key.startsWith('delveInfusion-') && !key.startsWith('delveLevel-') && key !== 'revelation'
         );
-        for (const [slot, value] of Object.entries(infusions)) {
+        for (const [slot, value] of Object.entries(safeInfusions)) {
             entries.push([`delveInfusion-${slot}`, value]);
-            const level = points[slot] !== undefined ? points[slot] : 4;
+            const level = safePoints[slot] !== undefined ? safePoints[slot] : 4;
             entries.push([`delveLevel-${slot}`, String(level)]);
         }
         for (const slot of ['mainhand', 'offhand', 'helmet', 'chestplate', 'leggings', 'boots']) {
-            if (!infusions[slot]) entries.push([`delveInfusion-${slot}`, 'None']);
+            if (!safeInfusions[slot]) entries.push([`delveInfusion-${slot}`, 'None']);
         }
         if (payload.revelation) entries.push(['revelation', '1']);
         // The snapshot is being applied, so the section counts even if its
         // toggle was off (the toggle is re-enabled above when infusions exist).
-        if (Object.keys(infusions).length > 0) entries.push(['delveEnabled', '1']);
+        if (Object.keys(safeInfusions).length > 0) entries.push(['delveEnabled', '1']);
         applyStatsUpdate(Object.fromEntries(entries), itemData, setStats, update);
         return null;
     }
@@ -1877,6 +1911,7 @@ export default function BuildForm({
 
     function delveChanged(slot, option) {
         setTip(null);
+        if (option && !isDelveInfusionAllowedForItem(option.value, slotItemFor(slot))) return;
         setDelveInfusions((prev) => {
             const next = { ...prev };
             if (option) {
@@ -1941,8 +1976,12 @@ export default function BuildForm({
     }
 
     function delveSlotSelects(slot) {
+        const slotItem = (stats.fullItemData && stats.fullItemData[slot] && stats.fullItemData[slot].type)
+            ? stats.fullItemData[slot]
+            : slotItemFor(slot);
         const hasItem = stats.itemNames && stats.itemNames[slot] && stats.itemNames[slot] !== 'None';
         const cur = delveInfusions[slot];
+        const curAllowed = cur && isDelveInfusionAllowedForItem(cur, slotItem) ? cur : null;
         // Only one of each infusion: already-picked infusions (on other slots)
         // are removed from this dropdown so they can't be duplicated.
         const pickedElsewhere = new Set(
@@ -1953,10 +1992,12 @@ export default function BuildForm({
         // All infusions are usable in every region (the region field in the
         // data only records where each infusion drops); only already-picked
         // infusions (on other slots) are excluded so they can't be duplicated.
-        const infusionOpts = DELVE_INFUSIONS.filter((i) => !pickedElsewhere.has(i.name)).map((i) => ({
-            value: i.name,
-            label: i.name,
-        }));
+        const infusionOpts = DELVE_INFUSIONS
+            .filter((i) => !pickedElsewhere.has(i.name) && isDelveInfusionAllowedForItem(i.name, slotItem))
+            .map((i) => ({
+                value: i.name,
+                label: i.name,
+            }));
         // The level picker mirrors the basic infusion one: I-IV, one per slot.
         const levelOpts = BASIC_INFUSION_LEVEL_LABELS.slice(0, DELVE_POINT_MAX_PER_SLOT).map((label, i) => ({
             value: i + 1,
@@ -1972,7 +2013,7 @@ export default function BuildForm({
                     isClearable
                     isSearchable
                     options={infusionOpts}
-                    value={cur ? { value: cur, label: cur } : null}
+                    value={curAllowed ? { value: curAllowed, label: curAllowed } : null}
                     onChange={(opt) => delveChanged(slot, opt)}
                     onMenuClose={() => setTip(null)}
                     placeholder={t('builder.infusions.placeholder')}
@@ -1983,7 +2024,7 @@ export default function BuildForm({
                     components={delveSelectComponents}
                     formatOptionLabel={delveFormatOptionLabel}
                 />
-                {cur && (
+                {curAllowed && (
                     <Select classNamePrefix="sts-select"
                         instanceId={`delveLevel-${slot}`}
                         name={`delveLevel-${slot}`}
@@ -1995,7 +2036,7 @@ export default function BuildForm({
                                         menuPlacement="auto"
                         theme={infusionSelectTheme}
                         styles={levelSelectStyles}
-                        aria-label={`${cur} ${t('builder.infusions.level')}`}
+                        aria-label={`${curAllowed} ${t('builder.infusions.level')}`}
                     />
                 )}
             </div>
@@ -3368,8 +3409,9 @@ export default function BuildForm({
         const loadedDelvePoints = {};
         if (effSavedState && effSavedState.infusions && typeof effSavedState.infusions === 'object') {
             for (const [slot, infusion] of Object.entries(effSavedState.infusions)) {
-                // Any infusion is valid in any region.
-                const ok = DELVE_INFUSIONS.some((i) => i.name === infusion);
+                // Any infusion is valid in any region, except Sturdy which requires a shield.
+                const ok = DELVE_INFUSIONS.some((i) => i.name === infusion)
+                    && isDelveInfusionAllowedForItem(infusion, itemData[itemNames?.[slot]]);
                 if (ok) loadedDelve[slot] = infusion;
             }
             if (Object.keys(loadedDelve).length > 0) {
@@ -4224,6 +4266,30 @@ export default function BuildForm({
         let entries = Array.from(new FormData(formRef.current).entries());
         for (let i = 0; i < entries.length; i++) {
             if (entries[i][0] == actionMeta.name) entries[i][1] = newValue.value;
+        }
+        const slot = actionMeta?.name;
+        const nextItem = slot ? itemData?.[newValue?.value] : null;
+        if (slot && delveInfusions[slot] === 'Sturdy' && !isShieldBuilderItem(nextItem)) {
+            let found = false;
+            entries = entries.map(([key, value]) => {
+                if (key === `delveInfusion-${slot}`) {
+                    found = true;
+                    return [key, 'None'];
+                }
+                if (key === `delveLevel-${slot}`) return null;
+                return [key, value];
+            }).filter(Boolean);
+            if (!found) entries.push([`delveInfusion-${slot}`, 'None']);
+            setDelveInfusions((prev) => {
+                const next = { ...prev };
+                delete next[slot];
+                return next;
+            });
+            setDelvePoints((prev) => {
+                const next = { ...prev };
+                delete next[slot];
+                return next;
+            });
         }
         const itemNames = Object.fromEntries(entries);
         // An item pick is a single deliberate action, so don't sit on the
