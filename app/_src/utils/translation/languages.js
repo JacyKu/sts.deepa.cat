@@ -27,7 +27,7 @@ export function getLanguageTable(lang) {
     return tables[lang] || tables.en;
 }
 
-export function isLanguageLoaded(lang) {
+function isLanguageLoaded(lang) {
     return Boolean(tables[lang]);
 }
 

@@ -41,7 +41,7 @@ export function setSiteDataVersions(next) {
     versions = { ...versions, ...next };
 }
 
-export function loadItemData(version) {
+function loadItemData(version) {
     const url = versionedUrl('/api/v2/items/all', version);
     // The items page starts this request with an inline bootstrap script before
     // hydration. Reuse that promise (and its already-parsed JSON) if present.
@@ -59,17 +59,17 @@ export function loadItemData(version) {
     return loadJson(url).then((data) => data.items);
 }
 
-export function loadRawItemData(version) {
+function loadRawItemData(version) {
     return loadJson(versionedUrl('/api/v2/items/raw', version)).then((data) => data.items);
 }
 
-export function loadItemHistory(version) {
+function loadItemHistory(version) {
     if (!version || version === 'none') return Promise.resolve(null);
     return loadJson(`/api/v2/items/history?v=${encodeURIComponent(version)}`).then((data) => data.history);
 }
 
 // Items page: initially load only the lightweight per-item change summary.
-export function loadItemHistorySummary(version) {
+function loadItemHistorySummary(version) {
     if (!version || version === 'none') return Promise.resolve(null);
     return loadJson(`/api/v2/items/history?v=${encodeURIComponent(version)}&summary=1`).then((data) => data.history);
 }
@@ -81,12 +81,12 @@ export function loadItemHistoryRecords(itemKey) {
     return loadJson(url).then((data) => (Array.isArray(data.records) ? data.records : null));
 }
 
-export function loadClassHistory(version) {
+function loadClassHistory(version) {
     if (!version || version === 'none') return Promise.resolve(null);
     return loadJson(`/api/v2/classes/history?v=${encodeURIComponent(version)}`).then((data) => data.history);
 }
 
-export function loadRunestoneHistory(version) {
+function loadRunestoneHistory(version) {
     if (!version || version === 'none') return Promise.resolve(null);
     return loadJson(`/api/v2/runestones/history?v=${encodeURIComponent(version)}`).then((data) => data.history);
 }

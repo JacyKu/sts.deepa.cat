@@ -40,7 +40,7 @@ const LEGACY_CHARMS_WITH_ARTICLES = new Set([
     'Thunderous Plate',
 ]);
 
-export function isGenericCharm(item) {
+function isGenericCharm(item) {
     // Custom items are player-made; the wiki does not cover them.
     if (!item || item.isCustomItem || String(item.type || '').toLowerCase() !== 'charm') return false;
     if (item.tier === 'Base') return !BASE_CHARMS_WITH_ARTICLES.has(item.name);

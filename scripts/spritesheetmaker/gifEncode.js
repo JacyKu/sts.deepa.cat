@@ -54,4 +54,4 @@ function encodeFrames(rgbaFrames, w, h, delays) {
     return out.slice(0, writer.end());
 }
 
-module.exports = { encodeFrames, indexFrame };
+module.exports = { encodeFrames };

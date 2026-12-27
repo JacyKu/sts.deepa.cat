@@ -186,7 +186,7 @@ export function startPointerDrag(event, options = {}) {
     return true;
 }
 
-export function reorderByKey(list, fromKey, toKey) {
+function reorderByKey(list, fromKey, toKey) {
     const from = list.indexOf(fromKey);
     const to = list.indexOf(toKey);
     if (from === -1 || to === -1 || from === to) return list;

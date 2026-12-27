@@ -2,12 +2,12 @@
 // read these CSS variables; Runestone cards use a separate stylesheet and are
 // intentionally unaffected.
 
-export const ITEM_CARD_COLOR_KEYS = {
+const ITEM_CARD_COLOR_KEYS = {
     background: 'itemCardBackground',
     border: 'itemCardBorder',
 };
 
-export const ITEM_CARD_CSS_VARS = {
+const ITEM_CARD_CSS_VARS = {
     background: '--item-card-background',
     border: '--item-card-border',
 };
@@ -19,7 +19,7 @@ export const DEFAULT_ITEM_CARD_COLORS = {
 
 const HEX_RE = /^#[0-9a-f]{6}$/i;
 
-export function parseItemCardColor(value) {
+function parseItemCardColor(value) {
     const text = String(value || '').trim();
     return HEX_RE.test(text) ? text.toLowerCase() : '';
 }

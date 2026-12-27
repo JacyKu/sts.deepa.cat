@@ -99,7 +99,7 @@ export const KEYWORD_NAMES = [
 
 // Curated from the wording on live cards and the fan tabletop rulebook. The
 // public Runestones API does not expose the in-game keyword book entries.
-export const KEYWORD_DESCRIPTIONS = {
+const KEYWORD_DESCRIPTIONS = {
     Absorption: 'Grants temporary Absorption, which absorbs incoming damage before HP is lost.',
     Active: 'An activated ability that can be used during your turn by paying its cost.',
     Adrenaline: 'This Mob can attack on the same turn it is summoned.',
@@ -228,7 +228,7 @@ export function manaValue(cost) {
     return parseCost(cost).total;
 }
 
-export function coloredMana(card) {
+function coloredMana(card) {
     const parsed = parseCost(card?.cost);
     const colors = {};
     for (const color of MANA_COLORS) {

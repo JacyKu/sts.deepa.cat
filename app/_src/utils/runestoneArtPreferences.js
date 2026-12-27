@@ -1,9 +1,9 @@
 // Per-card Runestone art choices are a personal preference: remember them
 // across the card browser and deck builder in this browser, and let the
 // optional cloud-settings sync carry them between devices.
-export const CARD_ART_STORAGE_KEY = 'sts-cards-art';
+const CARD_ART_STORAGE_KEY = 'sts-cards-art';
 
-export function normalizeCardArtSelections(value) {
+function normalizeCardArtSelections(value) {
     const result = {};
     if (!value || typeof value !== 'object' || Array.isArray(value)) return result;
     for (const [rawId, rawAltId] of Object.entries(value)) {

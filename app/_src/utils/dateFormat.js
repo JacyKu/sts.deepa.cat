@@ -1,8 +1,8 @@
 // Date display preference. Empty (the default) uses the browser's locale
 // formatting (what every card showed before this setting); 'us' renders
 // MM/DD/YYYY and 'iso' renders YYYY/MM/DD, regardless of locale.
-export const DATE_FORMAT_KEY = 'sts.dateFormat';
-export const DATE_FORMATS = ['us', 'iso'];
+const DATE_FORMAT_KEY = 'sts.dateFormat';
+const DATE_FORMATS = ['us', 'iso'];
 
 // The setting started as a boolean "American date format" toggle.
 const LEGACY_AMERICAN_KEY = 'sts.americanDate';

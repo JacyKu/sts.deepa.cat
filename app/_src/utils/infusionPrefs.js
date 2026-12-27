@@ -2,8 +2,8 @@
 // total per infusion (the number boxes above the multipliers), or both.
 // 'both' is the builder's original behaviour. Stored per browser like the
 // other site settings.
-export const INFUSION_INPUT_KEY = 'sts.infusionInputs';
-export const INFUSION_INPUT_MODES = ['item', 'total', 'both'];
+const INFUSION_INPUT_KEY = 'sts.infusionInputs';
+const INFUSION_INPUT_MODES = ['item', 'total', 'both'];
 export const DEFAULT_INFUSION_INPUT_MODE = 'both';
 
 export function getInfusionInputMode() {

@@ -33,7 +33,7 @@ const ROMAN = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9,
 
 const COMPONENT_RE = /\{"[^{}]*?"color":"([a-z_]+|#[0-9a-fA-F]{6})"[^{}]*?"text":"((?:[^"\\]|\\.)*)"[^{}]*?\}/g;
 
-export function normalizeStatText(text) {
+function normalizeStatText(text) {
     let t = String(text || '').trim();
     // Removed/"negative marker" lines are written as "# -40% Blizzard Range".
     t = t.replace(/^#+\s*/, '');

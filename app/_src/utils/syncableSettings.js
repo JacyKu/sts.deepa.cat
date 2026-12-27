@@ -4,7 +4,7 @@
 
 export const CLOUD_SETTINGS_EVENT = 'sts-cloud-settings-change';
 
-export const SYNCABLE_SETTING_KEYS = [
+const SYNCABLE_SETTING_KEYS = [
     // Theme, appearance and accessibility
     'theme',
     'roundStyle',
@@ -59,7 +59,7 @@ export const SYNCABLE_SETTING_KEYS = [
     'sts-cards-art',
 ];
 
-export const SYNCABLE_SETTING_PREFIXES = ['sts.order.'];
+const SYNCABLE_SETTING_PREFIXES = ['sts.order.'];
 
 const SYNCABLE_KEY_SET = new Set(SYNCABLE_SETTING_KEYS);
 const MAX_PREFIXED_KEY_LENGTH = 160;

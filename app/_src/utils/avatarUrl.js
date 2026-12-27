@@ -1,7 +1,7 @@
 // Discord's CDN resizes avatars through the `size` query parameter (powers of
 // two up to 1024). Animated avatar hashes start with `a_` and need the `.gif`
 // extension; requesting `.png` only returns a single still frame.
-export const DISCORD_AVATAR_SIZE = 256;
+const DISCORD_AVATAR_SIZE = 256;
 
 export function buildDiscordAvatarUrl(userId, avatar, size = DISCORD_AVATAR_SIZE) {
     if (!userId || !avatar || typeof avatar !== 'string') return null;

@@ -16,7 +16,7 @@ const MAX_TOKEN_LENGTH = 8192;
 // v8 keeps the v7 binary layout; the bump only marks tokens written from now
 // on, and v7 tokens remain readable (and are re-written as v8 on the next
 // save).
-export const CURRENT_TOKEN_VERSION = 8;
+const CURRENT_TOKEN_VERSION = 8;
 
 // Reads the version byte out of a binary token (v1_<base64url>), or null for
 // legacy formats. Used to version short links and to validate that a token
@@ -525,7 +525,7 @@ export function encodeBuildParam(legacyBuildString) {
     }
 }
 
-export function encodeBuildParamBinaryV2({
+function encodeBuildParamBinaryV2({
     itemKeys,
     charm,
     name,

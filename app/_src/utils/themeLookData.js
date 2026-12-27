@@ -50,7 +50,7 @@ export function hexLerp(a, b, t) {
 }
 
 // Sample the custom colour gradient at t in [0,1].
-export function customGradientSample(colors, t) {
+function customGradientSample(colors, t) {
     if (colors.length === 1 || t <= 0) return colors[0];
     if (t >= 1) return colors[colors.length - 1];
     const scaled = t * (colors.length - 1);

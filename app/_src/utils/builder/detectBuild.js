@@ -60,7 +60,7 @@ function skillForStat(index, token) {
 
 // 1 (King's Valley), 2 (Celsian Isles) or 3 (Architect's Ring); null when no
 // equipped item carries a region.
-export function detectRegion(items) {
+function detectRegion(items) {
     const votes = new Map();
     for (const item of items || []) {
         const value = item && item.region ? REGION_VALUE_BY_NAME[item.region] : null;
@@ -76,7 +76,7 @@ export function detectRegion(items) {
 // { className, specName } - either may be null when nothing points at it. The
 // class's own field counts double, so a charm's class is trusted over a stray
 // stat that happens to parse as another class's skill.
-export function detectClassAndSpec(charms, skillsData) {
+function detectClassAndSpec(charms, skillsData) {
     const index = skillIndex(skillsData);
     const classVotes = new Map();
     const specVotes = new Map(); // specName -> { className, count }

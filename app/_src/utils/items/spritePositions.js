@@ -17,11 +17,11 @@ function itemsheetPosition(token) {
     return legacy !== token && hasOwn(itemsheetPositions, legacy) ? itemsheetPositions[legacy] : undefined;
 }
 
-export function hasItemSpriteToken(token) {
+function hasItemSpriteToken(token) {
     return Boolean(token) && itemsheetPosition(token) !== undefined;
 }
 
-export function hasMinecraftSpriteKey(key) {
+function hasMinecraftSpriteKey(key) {
     return Boolean(key) && hasOwn(minecraftPositions, key);
 }
 

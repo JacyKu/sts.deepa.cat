@@ -114,7 +114,7 @@ function processItemData(itemData, extras) {
 // parsed itemData object before sending the data to the builder.
 let builderItemCache = null;
 let builderItemCacheSource = null;
-export function trimItemDataForBuilder(itemData) {
+function trimItemDataForBuilder(itemData) {
     if (builderItemCacheSource === itemData && builderItemCache) return builderItemCache;
     const trimmed = {};
     for (const key of Object.keys(itemData)) {

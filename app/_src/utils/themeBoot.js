@@ -24,7 +24,7 @@ import {
     sanitizeCustomColors,
 } from './themeLookData';
 
-export const GLASS_BLOB_COUNT = 6;
+const GLASS_BLOB_COUNT = 6;
 
 const CB_MATRICES = Object.fromEntries(
     COLORBLIND_MODES.map((mode) => {

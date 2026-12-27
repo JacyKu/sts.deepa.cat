@@ -154,7 +154,7 @@ function groupSize(group) {
 // Merges a fresh class data payload into the history file. Returns
 // { raw, summary } where raw is the JSON string to persist (null when nothing
 // changed) and summary describes what happened for logging.
-export function mergeClassHistory(historyRaw, currentData, nextData, now = new Date().toISOString()) {
+function mergeClassHistory(historyRaw, currentData, nextData, now = new Date().toISOString()) {
     const history = loadHistory(historyRaw);
     const current = flattenClassData(currentData);
     const next = flattenClassData(nextData);
@@ -194,7 +194,7 @@ export function mergeClassHistory(historyRaw, currentData, nextData, now = new D
 
 // Fetches and validates the live class data. The payload is the same
 // /skills document skills.json is built from.
-export async function fetchClassData() {
+async function fetchClassData() {
     const res = await fetch(SKILLS_URL);
     if (!res.ok) throw new Error(`skills API: HTTP ${res.status}`);
     const raw = await res.text();
@@ -299,4 +299,4 @@ export async function updateClassData({ dryRun = false, log = console, now = new
 }
 
 // Root of public/items as an absolute path (used by the CLI wrapper).
-export const ITEMS_DIR = path.join(ROOT, 'public', 'items');
+const ITEMS_DIR = path.join(ROOT, 'public', 'items');

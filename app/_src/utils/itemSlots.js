@@ -29,7 +29,7 @@ export const SLOT_BY_TYPE = {
 
 // True when the raw item type equips into a slot ("Helmet", "Mainhand Sword",
 // "Charm", ...); false for materials, consumables, books and other non-gear.
-export function isGearType(type) {
+function isGearType(type) {
     return Boolean(SLOT_BY_TYPE[type]);
 }
 
@@ -37,7 +37,7 @@ export function isGearType(type) {
 // are typed as the weapon/armour they stand in for (a key that is a Crossbow,
 // key boots, ...) but they are not equipment - their lore says taking them out
 // of the dungeon drops them.
-export const NON_GEAR_TIERS = new Set(['Key']);
+const NON_GEAR_TIERS = new Set(['Key']);
 
 // True when an item is equipment: an equippable type and not a key item.
 export function isGearItem(item) {

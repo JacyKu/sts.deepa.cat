@@ -16,7 +16,7 @@ export function numericValue(value) {
 
 // Item objects from two dumps may carry object-typed values (e.g.
 // { value: 5 }); compare by stable shape rather than raw identity.
-export function valueKey(value) {
+function valueKey(value) {
     if (value !== null && typeof value === 'object') return JSON.stringify(value);
     return String(value);
 }

@@ -33,7 +33,7 @@ function newInlineRegex() {
 // Only allow links that stay on the site or leave it through a normal web
 // protocol. Rejecting everything else (javascript:, data:, protocol-relative
 // //host) keeps rendered notes from becoming an XSS vector.
-export function safeHref(raw) {
+function safeHref(raw) {
     const url = String(raw || '').trim();
     if (!url) return null;
     if (url.startsWith('//')) return null;
@@ -50,7 +50,7 @@ function pushText(nodes, value) {
     });
 }
 
-export function parseInline(input) {
+function parseInline(input) {
     const text = String(input ?? '');
     const nodes = [];
     const regex = newInlineRegex();

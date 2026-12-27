@@ -90,7 +90,7 @@ function snapshotJson(cards, updatedAt) {
 
 // Compares the outgoing snapshot with a fresh card list and returns the next
 // history JSON (null when nothing changed) plus a summary for logging.
-export function mergeRunestoneHistory(historyRaw, currentCards, nextCards, now = new Date().toISOString()) {
+function mergeRunestoneHistory(historyRaw, currentCards, nextCards, now = new Date().toISOString()) {
     const history = loadHistory(historyRaw);
     const currentMap = new Map((currentCards || []).map((card) => [String(card.id), card]));
     const nextMap = new Map((nextCards || []).map((card) => [String(card.id), card]));
@@ -130,7 +130,7 @@ export function mergeRunestoneHistory(historyRaw, currentCards, nextCards, now =
     return { raw: JSON.stringify(history), summary, history };
 }
 
-export async function fetchRunestoneSnapshot() {
+async function fetchRunestoneSnapshot() {
     const res = await fetch(RUNESTONE_API_URL, {
         headers: { Accept: 'application/json' },
         signal: AbortSignal.timeout(30000),
@@ -202,4 +202,4 @@ export async function updateRunestoneData({
     return summary;
 }
 
-export const RUNESTONE_ITEMS_DIR = path.join(ROOT, 'public', 'items');
+const RUNESTONE_ITEMS_DIR = path.join(ROOT, 'public', 'items');

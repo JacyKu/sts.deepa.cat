@@ -242,7 +242,7 @@ export function aggregateSkillEffects(entries, stackValues) {
     return effects;
 }
 
-export function computeSkillEffects({
+function computeSkillEffects({
     gameClass,
     spec,
     skillPoints,

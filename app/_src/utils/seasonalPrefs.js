@@ -5,7 +5,7 @@
 const SPOOKY_KEY = 'sts.spookyDecorations';
 const SNOW_KEY = 'sts.snowEffects';
 
-export const SEASONAL_PREF_EVENT = 'sts.seasonalPref';
+const SEASONAL_PREF_EVENT = 'sts.seasonalPref';
 
 function readFlag(key, fallback) {
     if (typeof window === 'undefined') return fallback;

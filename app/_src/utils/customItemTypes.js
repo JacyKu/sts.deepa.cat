@@ -5,7 +5,7 @@
 // "All melee mainhands", "All offhands") are shown too so the dropdown reads
 // identically, but they are disabled: a custom item has to store one real
 // type string for the builder to slot/classify it.
-export const ITEM_TYPE_GROUPS = [
+const ITEM_TYPE_GROUPS = [
     {
         label: 'Armor',
         types: ['Helmet', 'Chestplate', 'Leggings', 'Boots'],

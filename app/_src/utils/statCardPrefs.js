@@ -1,6 +1,6 @@
 // Which builder stat cards are hidden, per browser. Every card is shown by
 // default; the toggle row above the cards hides/shows them.
-export const HIDDEN_STAT_CARDS_KEY = 'sts.hiddenStatCards';
+const HIDDEN_STAT_CARDS_KEY = 'sts.hiddenStatCards';
 
 // Same keys (and defaults) as the builder's STAT_CARD_KEYS.
 const KNOWN_STAT_CARDS = ['misc', 'health', 'dr', 'drhn', 'ehp', 'ehpr', 'melee', 'projectile', 'magic'];

@@ -102,7 +102,7 @@ function accentFor(raw, tier) {
     );
 }
 
-export function normalizeRunestoneCard(raw) {
+function normalizeRunestoneCard(raw) {
     if (!raw || raw.id == null) return null;
 
     const tier = normalizedName(raw.tier, TIER_NAMES);
@@ -144,7 +144,7 @@ const RUNESTONE_CACHE_TTL_MS = RUNESTONE_REVALIDATE_SECONDS * 1000;
 let runestoneCache = null; // { cards, expiresAt, assetVersion }
 let runestoneInFlight = null; // { assetVersion, promise }
 
-export function invalidateRunestoneCardsCache() {
+function invalidateRunestoneCardsCache() {
     runestoneCache = null;
 }
 
