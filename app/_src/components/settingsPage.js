@@ -1,31 +1,13 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
 import Select from 'react-select';
 import styles from '../styles/Account.module.css';
-import { FONT_ORDER, FONT_STACKS, useSessionState } from './header';
-import { useLowResource } from './lowResourceContext';
-import { useCloudSettings } from './cloudSettingsContext';
+import { FONT_ORDER, FONT_STACKS } from './header';
 import { useTranslation } from './useTranslation';
-import { Page, Title, Muted, ErrorText, Button, Input, Card, Tabs, Badge } from './ui';
+import BuilderLayoutToggle from './builderLayoutToggle';
 import CardItemsFirstToggle from './cardItemsFirstToggle';
-import {
-    CacheSearchToggle,
-    CacheBuildsToggle,
-    CacheCustomItemsToggle,
-    CacheLeaderboardPlayersToggle,
-} from './cachingToggles';
-import AnimationsToggle from './items/animationsToggle';
-import LoreToggle from './items/loreToggle';
-import ObtainmentToggle from './items/obtainmentToggle';
-import HideSkinsToggle from './items/hideSkinsToggle';
-import HideUnobtainableToggle from './items/hideUnobtainableToggle';
-import HideNonGearToggle from './items/hideNonGearToggle';
-import HideQuestItemsToggle from './items/hideQuestItemsToggle';
-import MaxMasterworkToggle from './items/maxMasterworkToggle';
-import ItemHistoryToggle from './items/itemHistoryToggle';
-import FavouritesToggle from './items/favouritesToggle';
+import { CacheSearchToggle, CacheBuildsToggle, CacheCustomItemsToggle } from './cachingToggles';
 import LocationIdsToggle from './locationIdsToggle';
 import CharmTradersToggle from './charmTradersToggle';
 import DateFormatToggle from './dateFormatToggle';
@@ -33,12 +15,6 @@ import { SnowEffectsToggle, SpookyDecorationsToggle } from './seasonalToggles';
 import { HEADER_TITLE_MAX, HEADER_TITLE_KEY, saveHeaderTitle } from './headerTitle';
 import { getInfusionInputMode, setInfusionInputMode, DEFAULT_INFUSION_INPUT_MODE } from '../utils/infusionPrefs';
 import { getDateFormat, setDateFormat } from '../utils/dateFormat';
-import {
-    DEFAULT_ITEM_CARD_COLORS,
-    applyItemCardStyle,
-    readItemCardStyle,
-    saveItemCardStyle,
-} from '../utils/itemCardStyle';
 import {
     applyThemeState,
     readThemeState,
@@ -188,24 +164,6 @@ export default function SettingsPage() {
     const [headerTitle, setHeaderTitle] = React.useState('');
     const [infusionInput, setInfusionInput] = React.useState(DEFAULT_INFUSION_INPUT_MODE);
     const [dateFormat, setDateFormatState] = React.useState('');
-    const [itemCardStyle, setItemCardStyle] = React.useState({ background: '', border: '' });
-    const { lowRes, toggle: toggleLowRes } = useLowResource();
-    const session = useSessionState();
-    const cloud = useCloudSettings();
-
-    function toggleAnonymize(event) {
-        const next = Boolean(event.target.checked);
-        const prev = session.anonymous;
-        session.setAnonymous(next);
-        fetch('/api/auth/anonymity', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ anonymous: next }),
-        })
-            .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
-            .then((d) => session.setAnonymous(Boolean(d.anonymous)))
-            .catch(() => session.setAnonymous(prev));
-    }
 
     React.useEffect(() => {
         setThemeState(readThemeState());
@@ -226,12 +184,6 @@ export default function SettingsPage() {
 
     React.useEffect(() => {
         setDateFormatState(getDateFormat());
-    }, []);
-
-    React.useEffect(() => {
-        const style = readItemCardStyle();
-        applyItemCardStyle(style);
-        setItemCardStyle(style);
     }, []);
 
     React.useEffect(() => {
@@ -338,14 +290,6 @@ export default function SettingsPage() {
     function resetAccent() {
         if (!themeState.glassAccent) return;
         updateState({ glassAccent: '' });
-    }
-
-    function setItemCardColor(part, value) {
-        setItemCardStyle(saveItemCardStyle({ ...itemCardStyle, [part]: value }));
-    }
-
-    function resetItemCardColor(part) {
-        setItemCardStyle(saveItemCardStyle({ ...itemCardStyle, [part]: '' }));
     }
 
     function removeCustomColor(index) {
@@ -484,22 +428,18 @@ export default function SettingsPage() {
     const extraActive = GLASS_EXTRA_SCHEMES.includes(glassScheme);
 
     return (
-        <Page variant="narrow" className={styles.settingsPage}>
-            <Title>{t('settings.siteSettings')}</Title>
-            <Tabs
-                align="start"
-                compact
-                active="settings"
-                label={t('account.navigation')}
-                linkComponent={Link}
-                tabs={[
-                    { key: 'account', label: t('auth.myAccount'), href: '/account' },
-                    { key: 'profile', label: t('profile.tab'), href: '/account/profile' },
-                    { key: 'settings', label: t('settings.siteSettings') },
-                ]}
-            />
+        <main className={styles.page}>
+            <h1 className={styles.title}>{t('settings.title')}</h1>
+            <nav className={styles.tabs} aria-label={t('account.navigation')}>
+                <a className={styles.tab} href="/account">
+                    {t('auth.myAccount')}
+                </a>
+                <span className={`${styles.tab} ${styles.tabActive}`} aria-current="page">
+                    {t('settings.siteSettings')}
+                </span>
+            </nav>
 
-            <Card as="section" className={styles.settingsCard}>
+            <section className={styles.card}>
                 <h2 className={styles.cardTitle}>{t('settings.appearance')}</h2>
                 <div className={styles.themeGrid}>
                     {THEME_VALUES.map((value) => (
@@ -554,58 +494,15 @@ export default function SettingsPage() {
                         />
                     </label>
                     {themeState?.glassAccent && (
-                        <Button
-                            size="sm"
+                        <button
+                            type="button"
                             className={styles.colourRemove}
                             onClick={resetAccent}
                             aria-label={t('settings.resetAccentColour')}
                         >
                             {t('settings.followScheme')}
-                        </Button>
+                        </button>
                     )}
-                </div>
-                <div className={styles.itemCardOptions}>
-                    <h4 className={styles.colourGroup}>{t('settings.itemCards.title')}</h4>
-                    <div className={styles.itemCardRow}>
-                        <label className={styles.colourPicker}>
-                            {t('settings.itemCards.background')}
-                            <input
-                                type="color"
-                                value={itemCardStyle.background || DEFAULT_ITEM_CARD_COLORS.background}
-                                onChange={(e) => setItemCardColor('background', e.target.value)}
-                                aria-label={t('settings.itemCards.background')}
-                            />
-                        </label>
-                        {itemCardStyle.background && (
-                            <Button
-                                size="sm"
-                                className={styles.colourRemove}
-                                onClick={() => resetItemCardColor('background')}
-                                aria-label={t('settings.itemCards.resetBackground')}
-                            >
-                                {t('common.reset')}
-                            </Button>
-                        )}
-                        <label className={styles.colourPicker}>
-                            {t('settings.itemCards.border')}
-                            <input
-                                type="color"
-                                value={itemCardStyle.border || DEFAULT_ITEM_CARD_COLORS.border}
-                                onChange={(e) => setItemCardColor('border', e.target.value)}
-                                aria-label={t('settings.itemCards.border')}
-                            />
-                        </label>
-                        {itemCardStyle.border && (
-                            <Button
-                                size="sm"
-                                className={styles.colourRemove}
-                                onClick={() => resetItemCardColor('border')}
-                                aria-label={t('settings.itemCards.resetBorder')}
-                            >
-                                {t('common.reset')}
-                            </Button>
-                        )}
-                    </div>
                 </div>
                 {glassActive && (
                     <div className={styles.glassColours}>
@@ -712,7 +609,7 @@ export default function SettingsPage() {
                         </div>
                         {glassScheme === 'customimg' && (
                             <div className={styles.uploadRow}>
-                                <Button as="label" size="sm" className={styles.uploadButton}>
+                                <label className={styles.uploadButton}>
                                     {glassCustomImage ? t('settings.replaceImage') : t('settings.chooseImage')}
                                     <input
                                         type="file"
@@ -720,24 +617,21 @@ export default function SettingsPage() {
                                         onChange={handleImageFile}
                                         aria-label={t('settings.chooseBackdropImage')}
                                     />
-                                </Button>
+                                </label>
                                 {glassCustomImage && (
-                                    <Button
-                                        size="sm"
+                                    <button
+                                        type="button"
+                                        className={styles.colourRemove}
                                         onClick={removeCustomImage}
                                         aria-label={t('settings.removeBackdropImage')}
                                     >
                                         {t('common.remove')}
-                                    </Button>
+                                    </button>
                                 )}
                                 {imgNote ? (
-                                    <Muted as="span" className={styles.uploadNote}>
-                                        {imgNote}
-                                    </Muted>
+                                    <span className={styles.uploadNote}>{imgNote}</span>
                                 ) : (
-                                    <Muted as="span" className={styles.uploadNote}>
-                                        {t('settings.imageStoredLocally')}
-                                    </Muted>
+                                    <span className={styles.uploadNote}>{t('settings.imageStoredLocally')}</span>
                                 )}
                             </div>
                         )}
@@ -756,21 +650,22 @@ export default function SettingsPage() {
                                                 />
                                             </label>
                                             {glassCustom.length > 1 && (
-                                                <Button
-                                                    size="sm"
+                                                <button
+                                                    type="button"
+                                                    className={styles.colourRemove}
                                                     onClick={() => removeCustomColor(i)}
                                                     aria-label={`${t('settings.removeColour')} ${i + 1}`}
                                                 >
                                                     {t('common.remove')}
-                                                </Button>
+                                                </button>
                                             )}
                                         </div>
                                     ))}
                                 </div>
                                 {glassCustom.length < MAX_GLASS_CUSTOM_COLORS && (
-                                    <Button size="sm" onClick={addCustomColor}>
+                                    <button type="button" className={styles.colourAdd} onClick={addCustomColor}>
                                         {t('settings.addColour')}
-                                    </Button>
+                                    </button>
                                 )}
                             </div>
                         )}
@@ -817,8 +712,8 @@ export default function SettingsPage() {
                     <label className={styles.fontRow}>
                         <span className={styles.fontLabel}>{t('settings.headerTitle')}</span>
                         <span className={styles.headerTitleControls}>
-                            <Input
-                                variant="compact"
+                            <input
+                                type="text"
                                 className={styles.headerTitleInput}
                                 value={headerTitle}
                                 maxLength={HEADER_TITLE_MAX}
@@ -827,13 +722,14 @@ export default function SettingsPage() {
                                 aria-label={t('settings.headerTitle')}
                             />
                             {headerTitle.trim() && (
-                                <Button
-                                    size="sm"
+                                <button
+                                    type="button"
+                                    className={styles.colourRemove}
                                     onClick={() => updateHeaderTitle('')}
                                     aria-label={t('settings.resetHeaderTitle')}
                                 >
                                     {t('common.reset')}
-                                </Button>
+                                </button>
                             )}
                         </span>
                     </label>
@@ -844,7 +740,6 @@ export default function SettingsPage() {
                             style={fontSelectWidth ? { width: `${fontSelectWidth}px` } : undefined}
                         >
                             <Select
-                                classNamePrefix="sts-select"
                                 instanceId="font"
                                 name="font"
                                 options={fontOptions}
@@ -870,58 +765,24 @@ export default function SettingsPage() {
                                 }
                                 isSearchable={false}
                                 menuPosition="absolute"
-                                menuPlacement="auto"
                                 theme={fontSelectTheme}
                                 styles={fontSelectStyles}
                             />
                         </div>
                     </label>
+                    <BuilderLayoutToggle className={styles.themeToggleRow} />
                 </div>
-            </Card>
+            </section>
 
-            <Card as="section" className={styles.settingsCard}>
-                <h2 className={styles.cardTitle}>{t('settings.display')}</h2>
-                <div className={styles.siteToggleRow}>
-                    <label className={styles.themeToggleRow} title={t('header.hideTexturesTooltip')}>
-                        <input
-                            type="checkbox"
-                            checked={lowRes}
-                            onChange={toggleLowRes}
-                            aria-label={t('header.hideTextures')}
-                        />
-                        {t('header.hideTextures')}
-                    </label>
-                    <AnimationsToggle className={styles.themeToggleRow} />
-                    <LoreToggle className={styles.themeToggleRow} />
-                    <ObtainmentToggle className={styles.themeToggleRow} />
-                    <HideUnobtainableToggle className={styles.themeToggleRow} />
-                    <HideNonGearToggle className={styles.themeToggleRow} />
-                    <HideQuestItemsToggle className={styles.themeToggleRow} />
-                    <HideSkinsToggle className={styles.themeToggleRow} />
-                    <MaxMasterworkToggle className={styles.themeToggleRow} />
-                    <ItemHistoryToggle className={styles.themeToggleRow} />
-                    <LocationIdsToggle className={styles.themeToggleRow} />
-                    <CharmTradersToggle className={styles.themeToggleRow} />
-                </div>
-            </Card>
-
-            <Card as="section" className={styles.settingsCard}>
-                <h2 className={styles.cardTitle}>{t('settings.features')}</h2>
-                <div className={styles.siteToggleRow}>
-                    <FavouritesToggle className={styles.themeToggleRow} />
-                    <CardItemsFirstToggle className={styles.themeToggleRow} />
-                </div>
-            </Card>
-
-            <Card as="section" className={styles.settingsCard}>
+            <section className={styles.card}>
                 <h2 className={styles.cardTitle}>{t('settings.seasonal')}</h2>
                 <div className={styles.siteOptions}>
                     <SpookyDecorationsToggle className={styles.themeToggleRow} />
                     <SnowEffectsToggle className={styles.themeToggleRow} />
                 </div>
-            </Card>
+            </section>
 
-            <Card as="section" className={styles.settingsCard}>
+            <section className={styles.card}>
                 <h2 className={styles.cardTitle}>{t('settings.accessibility')}</h2>
                 <div className={styles.siteOptions}>
                     <label className={styles.themeToggleRow}>
@@ -946,7 +807,6 @@ export default function SettingsPage() {
                         <span className={styles.fontLabel}>{t('settings.colourBlindMode')}</span>
                         <div className={styles.fontSelect}>
                             <Select
-                                classNamePrefix="sts-select"
                                 instanceId="colorblind"
                                 name="colorblind"
                                 options={cbOptions}
@@ -954,7 +814,6 @@ export default function SettingsPage() {
                                 onChange={(option) => setColorblind(option ? option.value : '')}
                                 isSearchable={false}
                                 menuPosition="absolute"
-                                menuPlacement="auto"
                                 theme={fontSelectTheme}
                                 styles={fontSelectStyles}
                             />
@@ -977,67 +836,9 @@ export default function SettingsPage() {
                         hintKey="settings.dateFormat.americanHint"
                     />
                 </div>
-            </Card>
+            </section>
 
-            {session.user && (
-                <Card as="section" className={styles.settingsCard}>
-                    <h2 className={styles.cardTitle}>{t('settings.account')}</h2>
-                    <div className={styles.siteToggleRow}>
-                        <label className={styles.themeToggleRow} title={t('header.anonymizeTooltip')}>
-                            <input
-                                type="checkbox"
-                                checked={session.anonymous}
-                                onChange={toggleAnonymize}
-                                aria-label={t('auth.anonymizeMe')}
-                            />
-                            {t('auth.anonymizeMe')}
-                        </label>
-                    </div>
-                </Card>
-            )}
-
-            <Card as="section" className={styles.settingsCard}>
-                <h2 className={styles.cardTitle}>
-                    {t('settings.cloudSync.title')}{' '}
-                    <Badge variant="accent" className={styles.experimentalBadge}>
-                        {t('compare.experimental')}
-                    </Badge>
-                </h2>
-                {!session.checked ? (
-                    <Muted>{t('common.loading')}</Muted>
-                ) : !session.user ? (
-                    <div className={styles.siteToggleRow}>
-                        <Muted>{t('settings.cloudSync.loginRequired')}</Muted>
-                        <Button as="a" href="/api/auth/discord/login?next=/settings">
-                            {t('auth.loginWithDiscord')}
-                        </Button>
-                    </div>
-                ) : (
-                    <div className={styles.siteToggleRow}>
-                        <label className={styles.themeToggleRow} title={t('settings.cloudSync.hint')}>
-                            <input
-                                type="checkbox"
-                                checked={cloud.enabled}
-                                disabled={!cloud.ready || cloud.saving}
-                                onChange={(e) => cloud.setEnabled(e.target.checked)}
-                                aria-label={t('settings.cloudSync.label')}
-                            />
-                            {t('settings.cloudSync.label')}
-                        </label>
-                        <Muted>{t('settings.cloudSync.hint')}</Muted>
-                        <Muted>
-                            {cloud.saving
-                                ? t('settings.cloudSync.syncing')
-                                : cloud.enabled
-                                  ? t('settings.cloudSync.synced')
-                                  : t('settings.cloudSync.disabled')}
-                        </Muted>
-                        {cloud.error ? <ErrorText>{t('settings.cloudSync.error')}</ErrorText> : null}
-                    </div>
-                )}
-            </Card>
-
-            <Card as="section" className={styles.settingsCard}>
+            <section className={styles.card}>
                 <h2 className={styles.cardTitle}>{t('settings.site')}</h2>
                 <div className={styles.siteOptions}>
                     <label className={styles.fontRow}>
@@ -1046,7 +847,6 @@ export default function SettingsPage() {
                         </span>
                         <div className={styles.fontSelect}>
                             <Select
-                                classNamePrefix="sts-select"
                                 instanceId="infusionInputs"
                                 name="infusionInputs"
                                 options={infusionOptions}
@@ -1054,7 +854,6 @@ export default function SettingsPage() {
                                 onChange={(option) => setInfusionInputValue(option.value)}
                                 isSearchable={false}
                                 menuPosition="absolute"
-                                menuPlacement="auto"
                                 theme={fontSelectTheme}
                                 styles={fontSelectStyles}
                             />
@@ -1064,7 +863,9 @@ export default function SettingsPage() {
                         <CacheSearchToggle className={styles.themeToggleRow} />
                         <CacheBuildsToggle className={styles.themeToggleRow} />
                         <CacheCustomItemsToggle className={styles.themeToggleRow} />
-                        <CacheLeaderboardPlayersToggle className={styles.themeToggleRow} />
+                        <CardItemsFirstToggle className={styles.themeToggleRow} />
+                        <LocationIdsToggle className={styles.themeToggleRow} />
+                        <CharmTradersToggle className={styles.themeToggleRow} />
                         <DateFormatToggle
                             className={styles.themeToggleRow}
                             checked={dateFormat === 'iso'}
@@ -1074,7 +875,7 @@ export default function SettingsPage() {
                         />
                     </div>
                 </div>
-            </Card>
-        </Page>
+            </section>
+        </main>
     );
 }

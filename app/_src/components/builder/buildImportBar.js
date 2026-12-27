@@ -7,7 +7,6 @@ import { getStsBase } from '../../utils/base';
 import { encodeBuildParam } from '../../utils/builder/buildUrlCodec';
 import { stashImportedBuildState } from '../../utils/builder/importedBuildState';
 import { useTranslation } from '../useTranslation';
-import { Button } from '../ui';
 
 function parseImportedBuild(raw) {
     let str = String(raw || '').trim();
@@ -114,9 +113,9 @@ export default function BuildImportBar({ embedded }) {
                             }}
                             spellCheck="false"
                         />
-                        <Button className={styles.importButton} onClick={handleImport} disabled={loading}>
+                        <button type="button" className={styles.importButton} onClick={handleImport} disabled={loading}>
                             {loading ? t('common.loading') : t('builder.buttons.import')}
-                        </Button>
+                        </button>
                     </div>
                     {error && <div className={styles.importError}>{t('builder.errors.couldNotReadBuildLink')}</div>}
                 </div>
@@ -144,9 +143,9 @@ export default function BuildImportBar({ embedded }) {
                             }}
                             spellCheck="false"
                         />
-                        <Button className={styles.importButton} onClick={handleImport} disabled={loading}>
+                        <button type="button" className={styles.importButton} onClick={handleImport} disabled={loading}>
                             {loading ? t('common.loading') : t('builder.buttons.import')}
-                        </Button>
+                        </button>
                     </div>
                     {error && <div className={styles.importError}>{t('builder.errors.couldNotReadBuildLink')}</div>}
                 </div>

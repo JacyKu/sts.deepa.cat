@@ -10,37 +10,164 @@ import { isSearchCacheEnabled, SEARCH_CACHE_DATA_KEY } from '../../utils/cachePr
 import { loadSkills } from '../../utils/siteDataClient';
 import { useTranslation } from '../useTranslation';
 import { renderObfuscated } from './obfuscatedText';
-import { buildSearchOptionLists } from '../../utils/items/searchOptionLists';
-import HideUnobtainableToggle from './hideUnobtainableToggle';
-import HideNonGearToggle from './hideNonGearToggle';
-import HideQuestItemsToggle from './hideQuestItemsToggle';
-import HideSkinsToggle from './hideSkinsToggle';
 
 let searchOptionsCache = null;
-function prepareOptions(options) {
-    return {
-        ...options,
-        locations: options.locations.map((location) => {
-            if (!location || typeof location !== 'object' || !location.obfuscated) return location;
-            const value = location.value;
-            const label = location.label.slice(value.length);
-            return {
-                value,
-                label: (
-                    <>
-                        {renderObfuscated(value)}
-                        {label}
-                    </>
-                ),
-            };
-        }),
-    };
-}
-
 function getSearchOptions(itemData) {
     if (searchOptionsCache && searchOptionsCache.data === itemData) return searchOptionsCache.options;
-    const options = prepareOptions(buildSearchOptionLists(itemData));
-    searchOptionsCache = { data: itemData, options };
+    let sortableStats = [];
+    let tiers = [];
+    let locations = [];
+    let pois = [];
+    let charmStats = [];
+    let baseItems = [];
+    let effects = [];
+    let charmPowers = [];
+    let itemNames = Object.keys(itemData).filter((item) => itemData[item].type != 'Charm');
+    let uniqueItemStats = {};
+    for (let itemName of itemNames) {
+        if (itemData[itemName].stats) {
+            Object.keys(itemData[itemName].stats).forEach((stat) => {
+                uniqueItemStats[stat] = 1;
+            });
+        }
+    }
+    Object.keys(uniqueItemStats).forEach((stat) => {
+        sortableStats.push(
+            stat
+                .split('_')
+                .map((part) => part[0].toUpperCase() + part.substring(1))
+                .join(' ')
+        );
+    });
+    let uniqueTiers = {};
+    Object.keys(itemData)
+        .map((item) => itemData[item].tier)
+        .filter((tierName) => tierName != undefined)
+        .forEach((tierName) => {
+            uniqueTiers[tierName] = 1;
+        });
+    // Remove the Charm tier since there is a checkbox for it.
+    delete uniqueTiers.Charm;
+    // Display names only: the option value stays the raw tier, so filtering
+    // keeps matching itemData[..].tier. Sorted by the label the user sees,
+    // since the option order is the array order.
+    Object.keys(uniqueTiers).forEach((tierName) => tiers.push({ value: tierName, label: displayTier(tierName) }));
+    tiers.sort((a, b) => a.label.localeCompare(b.label));
+    let charmNames = Object.keys(itemData).filter((item) => itemData[item].type == 'Charm');
+    let uniqueCharmAttributes = {};
+    for (let charmName of charmNames) {
+        Object.keys(itemData[charmName].stats).forEach((attribute) => {
+            uniqueCharmAttributes[attribute] = 1;
+        });
+    }
+    Object.keys(uniqueCharmAttributes).forEach((attribute) => {
+        charmStats.push(
+            attribute
+                .split('_')
+                .map((part) => part[0].toUpperCase() + part.substring(1))
+                .join(' ')
+                .replace(' Flat', '')
+                .replace(' Percent', ' %')
+        );
+    });
+    let uniqueEffects = {};
+    let consumableNames = Object.keys(itemData).filter((item) => itemData[item].type === 'Consumable');
+    for (let name of consumableNames) {
+        let item = itemData[name];
+        if (Array.isArray(item.effects)) {
+            item.effects.forEach((effect) => {
+                if (effect.EffectType) {
+                    uniqueEffects[effect.EffectType] = 1;
+                }
+            });
+        }
+    }
+    Object.keys(uniqueEffects).forEach((effect) => {
+        let formatted = effect.replace('damage', 'Damage');
+        formatted = formatted.replace(/([a-z])([A-Z])/g, '$1 $2');
+        effects.push(formatted);
+    });
+    // Location name -> registry id, so every option lists the id in parentheses
+    // ("Salazar's Folly (lime)") regardless of the location-id display setting.
+    // The id comes from the item's own field when it has one, otherwise from the
+    // vendored registry (data/locations.json); locations the registry does not
+    // list (the region names, and event locations like Tenyears) show the name
+    // alone.
+    let uniqueLocations = {};
+    Object.keys(itemData).forEach((item) => {
+        const { location } = itemData[item];
+        if (location == undefined) return;
+        const id = locationId(itemData[item]);
+        if (!(location in uniqueLocations) || (!uniqueLocations[location] && id)) {
+            uniqueLocations[location] = id || null;
+        }
+    });
+    Object.keys(uniqueLocations).forEach((locationName) => {
+        const id = uniqueLocations[locationName];
+        const suffix = id ? ` (${id})` : '';
+        // The Twisted location's redacted half scrambles like the game's
+        // <obfuscated> text, in the menu and the selected value alike; the
+        // value stays the raw string so filtering is unaffected.
+        locations.push(
+            /[A-Za-z]?x{4,}/.test(locationName)
+                ? {
+                      value: locationName,
+                      label: (
+                          <>
+                              {renderObfuscated(locationName)}
+                              {suffix}
+                          </>
+                      ),
+                  }
+                : id
+                  ? { value: locationName, label: `${locationName}${suffix}` }
+                  : locationName
+        );
+    });
+    let uniquePowers = {};
+    Object.keys(itemData)
+        .filter((item) => itemData[item].type == 'Charm')
+        .forEach((item) => {
+            const power = itemData[item].power;
+            if (power !== undefined && power !== null) {
+                uniquePowers[power] = 1;
+            }
+        });
+    Object.keys(uniquePowers)
+        .sort((a, b) => a - b)
+        .forEach((power) => charmPowers.push(Number(power)));
+    let uniqueBaseItems = {};
+    Object.keys(itemData)
+        .map((item) => itemData[item].base_item)
+        .filter((baseItemName) => baseItemName != undefined)
+        .forEach((baseItemName) => {
+            uniqueBaseItems[baseItemName] = 1;
+        });
+    Object.keys(uniqueBaseItems).forEach((baseItemName) => baseItems.push(baseItemName));
+    let uniquePois = {};
+    Object.keys(extras)
+        .filter((extra) => extras[extra].poi != undefined)
+        .map((extra) => extras[extra].poi)
+        .forEach((poiName) => {
+            uniquePois[poiName] = 1;
+        });
+    Object.keys(uniquePois).forEach((poiName) => pois.push(poiName));
+    // Confirmed quest names (data/quests.json, refreshed by
+    // scripts/update-quests.mjs). Only codes the wiki confirms are listed - the
+    // free-text Quest ID filter still covers everything else.
+    const questOptions = [
+        ...(quests.quests || []).map(({ code, name }) => ({ value: code, label: name })),
+        ...Object.entries(quests.manual || {}).map(([code, entry]) => ({
+            value: code,
+            label: typeof entry === 'string' ? entry : entry && entry.name,
+        })),
+    ]
+        .filter((option) => option.value && option.label)
+        .sort((a, b) => a.label.localeCompare(b.label));
+    searchOptionsCache = {
+        data: itemData,
+        options: { sortableStats, tiers, locations, pois, charmStats, baseItems, effects, charmPowers, questOptions },
+    };
     return searchOptionsCache.options;
 }
 
@@ -56,7 +183,7 @@ function emptyFilterRow() {
     return { activeCategory: null, selected: {}, uniqueKey: nextFilterKey() };
 }
 
-export default function SearchForm({ update, itemData, options: precomputedOptions = null }) {
+export default function SearchForm({ update, itemData }) {
     const t = useTranslation();
     // Charm Skill options: every class and spec skill (plus the passives a
     // charm actually affects). Charm stats are keyed by the skill they affect
@@ -144,6 +271,11 @@ export default function SearchForm({ update, itemData, options: precomputedOptio
     const [filters, setFilters] = React.useState([emptyFilterRow()]);
     const [searchName, setSearchName] = React.useState('');
     const [searchLore, setSearchLore] = React.useState('');
+    const [toggles, setToggles] = React.useState({
+        hideUnobtainable: false,
+        hideNonGear: false,
+        hideQuestItems: false,
+    });
     const form = React.useRef();
     const searchContainer = React.useRef();
 
@@ -249,8 +381,8 @@ export default function SearchForm({ update, itemData, options: precomputedOptio
     }
 
     // The entry shape the parent (itemsPage) and the search cache consume:
-    // "<prefix>-<rowKey>" per filter value plus the text fields.
-    function buildEntries({ rows = filters, name = searchName, lore = searchLore } = {}) {
+    // "<prefix>-<rowKey>" per filter value plus the text fields / toggles.
+    function buildEntries({ rows = filters, name = searchName, lore = searchLore, state = toggles } = {}) {
         const entries = {};
         for (const row of rows) {
             if (!row.activeCategory) continue;
@@ -261,13 +393,16 @@ export default function SearchForm({ update, itemData, options: precomputedOptio
         }
         entries.searchName = name || '';
         entries.searchLore = lore || '';
+        if (state.hideUnobtainable) entries.hideUnobtainable = 'on';
+        if (state.hideNonGear) entries.hideNonGear = 'on';
+        if (state.hideQuestItems) entries.hideQuestItems = 'on';
         return entries;
     }
 
     function saveSearchCache(overrides) {
         if (!isSearchCacheEnabled()) return;
         try {
-            const { rows = filters, name = searchName, lore = searchLore } = overrides || {};
+            const { rows = filters, name = searchName, lore = searchLore, state = toggles } = overrides || {};
             const cacheRows = rows
                 .filter((row) => row.activeCategory)
                 .map((row) => ({ category: row.activeCategory, values: rowValues(row) }));
@@ -277,6 +412,9 @@ export default function SearchForm({ update, itemData, options: precomputedOptio
                     rows: cacheRows,
                     searchName: name || '',
                     searchLore: lore || '',
+                    hideUnobtainable: Boolean(state.hideUnobtainable),
+                    hideNonGear: Boolean(state.hideNonGear),
+                    hideQuestItems: Boolean(state.hideQuestItems),
                 })
             );
         } catch (e) {}
@@ -288,6 +426,13 @@ export default function SearchForm({ update, itemData, options: precomputedOptio
         }
         saveSearchCache();
         update(buildEntries());
+    }
+
+    function toggleChanged(key, checked) {
+        const state = { ...toggles, [key]: checked };
+        setToggles(state);
+        saveSearchCache({ state });
+        update(buildEntries({ state }));
     }
 
     // Restore the cached search once after mount, then re-apply it through the
@@ -307,6 +452,11 @@ export default function SearchForm({ update, itemData, options: precomputedOptio
         if (rows.length > 0) setFilters(rows);
         setSearchName(cache.searchName || '');
         setSearchLore(cache.searchLore || '');
+        setToggles({
+            hideUnobtainable: Boolean(cache.hideUnobtainable),
+            hideNonGear: Boolean(cache.hideNonGear),
+            hideQuestItems: Boolean(cache.hideQuestItems),
+        });
         setRestored(true);
     }, []);
 
@@ -325,6 +475,7 @@ export default function SearchForm({ update, itemData, options: precomputedOptio
         setFilters([emptyFilterRow()]);
         setSearchName('');
         setSearchLore('');
+        setToggles({ hideUnobtainable: false, hideNonGear: false, hideQuestItems: false });
         // Apply the cleared search immediately: no need to press Search again.
         update({});
     }
@@ -334,7 +485,7 @@ export default function SearchForm({ update, itemData, options: precomputedOptio
     }
 
     const { sortableStats, tiers, locations, pois, charmStats, baseItems, effects, charmPowers, questOptions } =
-        precomputedOptions ? prepareOptions(precomputedOptions) : getSearchOptions(itemData);
+        getSearchOptions(itemData);
 
     function addFilter() {
         setFilters((oldFilters) => [...oldFilters, emptyFilterRow()]);
@@ -520,7 +671,7 @@ export default function SearchForm({ update, itemData, options: precomputedOptio
                 <input
                     className={styles.addFilterButton}
                     type="button"
-                    value={t('database.addFilter')}
+                    value={`+ ${t('common.add')}`}
                     aria-label={t('database.addFilter')}
                     onClick={addFilter}
                 />
@@ -556,10 +707,33 @@ export default function SearchForm({ update, itemData, options: precomputedOptio
                 />
             </div>
             <div className={styles.toggleRow}>
-                <HideUnobtainableToggle />
-                <HideNonGearToggle />
-                <HideQuestItemsToggle />
-                <HideSkinsToggle />
+                <label className={styles.toggleLabel}>
+                    <input
+                        type="checkbox"
+                        name="hideUnobtainable"
+                        checked={toggles.hideUnobtainable}
+                        onChange={(event) => toggleChanged('hideUnobtainable', event.target.checked)}
+                    />{' '}
+                    {t('items.searchForm.hideUnobtainable')}
+                </label>
+                <label className={styles.toggleLabel}>
+                    <input
+                        type="checkbox"
+                        name="hideNonGear"
+                        checked={toggles.hideNonGear}
+                        onChange={(event) => toggleChanged('hideNonGear', event.target.checked)}
+                    />{' '}
+                    {t('items.searchForm.hideNonGear')}
+                </label>
+                <label className={styles.toggleLabel}>
+                    <input
+                        type="checkbox"
+                        name="hideQuestItems"
+                        checked={toggles.hideQuestItems}
+                        onChange={(event) => toggleChanged('hideQuestItems', event.target.checked)}
+                    />{' '}
+                    {t('items.searchForm.hideQuestItems')}
+                </label>
             </div>
         </form>
     );

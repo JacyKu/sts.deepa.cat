@@ -1,19 +1,12 @@
-import { headers } from 'next/headers';
-import {
-    getItemData,
-    getItemDataVersion,
-    getSkillsData,
-    getSkillsVersion,
-    getCzVersion,
-} from '../_src/utils/itemsData';
-import { itemsDataUrl } from '../_src/utils/itemsBootstrap';
+import { Suspense } from 'react';
+import { getItemData, getItemDataVersion, getSkillsData, getSkillsVersion, getCzVersion } from '../_src/utils/itemsData';
 import { getLinkPreviewTitle, getLinkPreviewDescription, getSetPreviewDescription } from '../_src/utils/buildPreview';
 import { referencedCustomItemExtras, getPublicSkillSet } from '../../lib/sts-builds';
 import { getBuildItemHashes } from '../_src/utils/builder/buildUrlCodec';
 import { getDiscordUser } from '../../lib/session';
 import { BuilderDataView } from '../_src/components/builderDataView';
+import BuilderSkeleton from '../_src/components/builderSkeleton';
 import BootstrapStyles from '../_src/components/bootstrapStyles';
-import ItemsBootstrap from '../_src/components/itemsBootstrap';
 
 const keywords = 'Monumenta, Minecraft, MMORPG, Items, Builder';
 
@@ -100,30 +93,27 @@ export default async function Page({ searchParams }) {
     const sp = await searchParams;
     const build = sp?.build ? String(sp.build) : null;
     const setId = sp?.set ? String(sp.set) : null;
-    const [itemsVersion, headersList] = await Promise.all([getItemDataVersion(), headers()]);
-    const itemsUrl = itemsDataUrl(itemsVersion);
-    const nonce = headersList.get('x-nonce') || undefined;
     return (
         <>
-            <link rel="preload" as="fetch" href={itemsUrl} crossOrigin="use-credentials" />
-            <ItemsBootstrap itemsUrl={itemsUrl} nonce={nonce} />
             <BootstrapStyles />
-            <BuilderView build={build} setId={setId} itemsVersion={itemsVersion} />
+            <Suspense fallback={<BuilderSkeleton />}>
+                <BuilderView build={build} setId={setId} />
+            </Suspense>
         </>
     );
 }
 
-async function BuilderView({ build, setId, itemsVersion }) {
+async function BuilderView({ build, setId }) {
     const user = await getDiscordUser();
     const hashes = getBuildItemHashes(build);
     // Only the data versions and the (small) referenced custom items travel in
     // the HTML; the item database is fetched client-side and cached.
-    const [itemData, skillsVersion, czVersion] = await Promise.all([
-        getItemData(),
+    const [itemsVersion, skillsVersion, czVersion, extraItems] = await Promise.all([
+        getItemDataVersion(),
         getSkillsVersion(),
         getCzVersion(),
+        getItemData().then((itemData) => referencedCustomItemExtras(itemData, user ? user.id : null, hashes)),
     ]);
-    const extraItems = referencedCustomItemExtras(itemData, user ? user.id : null, hashes);
     const sharedSet = setId ? getPublicSkillSet(setId) : null;
     return (
         <BuilderDataView

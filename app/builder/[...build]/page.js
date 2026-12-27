@@ -1,13 +1,5 @@
 import { Suspense } from 'react';
-import { headers } from 'next/headers';
-import {
-    getItemData,
-    getItemDataVersion,
-    getSkillsData,
-    getSkillsVersion,
-    getCzVersion,
-} from '../../_src/utils/itemsData';
-import { itemsDataUrl } from '../../_src/utils/itemsBootstrap';
+import { getItemData, getItemDataVersion, getSkillsData, getSkillsVersion, getCzVersion } from '../../_src/utils/itemsData';
 import { getLinkPreviewTitle, getLinkPreviewDescription } from '../../_src/utils/buildPreview';
 import { referencedCustomItemExtras } from '../../../lib/sts-builds';
 import { getBuildItemHashes } from '../../_src/utils/builder/buildUrlCodec';
@@ -15,7 +7,6 @@ import { getDiscordUser } from '../../../lib/session';
 import { BuilderDataView } from '../../_src/components/builderDataView';
 import BuilderSkeleton from '../../_src/components/builderSkeleton';
 import BootstrapStyles from '../../_src/components/bootstrapStyles';
-import ItemsBootstrap from '../../_src/components/itemsBootstrap';
 
 const keywords = 'Monumenta, Minecraft, MMORPG, Items, Builder';
 
@@ -72,30 +63,25 @@ export async function generateMetadata({ params }) {
 export default async function Page({ params }) {
     const p = await params;
     const build = p?.build ? String(p.build).replace(/,/g, '/') : null;
-    const [itemsVersion, headersList] = await Promise.all([getItemDataVersion(), headers()]);
-    const itemsUrl = itemsDataUrl(itemsVersion);
-    const nonce = headersList.get('x-nonce') || undefined;
     return (
         <>
-            <link rel="preload" as="fetch" href={itemsUrl} crossOrigin="use-credentials" />
-            <ItemsBootstrap itemsUrl={itemsUrl} nonce={nonce} />
             <BootstrapStyles />
             <Suspense fallback={<BuilderSkeleton />}>
-                <BuilderView build={build} itemsVersion={itemsVersion} />
+                <BuilderView build={build} />
             </Suspense>
         </>
     );
 }
 
-async function BuilderView({ build, itemsVersion }) {
+async function BuilderView({ build }) {
     const user = await getDiscordUser();
     const hashes = getBuildItemHashes(build);
-    const [itemData, skillsVersion, czVersion] = await Promise.all([
-        getItemData(),
+    const [itemsVersion, skillsVersion, czVersion, extraItems] = await Promise.all([
+        getItemDataVersion(),
         getSkillsVersion(),
         getCzVersion(),
+        getItemData().then((itemData) => referencedCustomItemExtras(itemData, user ? user.id : null, hashes)),
     ]);
-    const extraItems = referencedCustomItemExtras(itemData, user ? user.id : null, hashes);
     return (
         <BuilderDataView
             build={build}

@@ -408,7 +408,7 @@ export default function SavedSetsPanel({
                 <p className={styles.setsHint}>{t('common.loading')}</p>
             ) : (
                 <>
-                    <div className={`${styles.setsColumns} ${styles.savedSetsColumns}`}>
+                    <div className={styles.setsColumns}>
                         <section className={styles.setsGroup}>
                             <h3 className={styles.setsGroupTitle}>
                                 {activeSource === 'public'

@@ -8,7 +8,6 @@ import {
     countRecentCustomItems,
     customItemFavouriteStates,
     preferredAuthorAvatar,
-    getCardAuthorName,
     BUILD_NAME_MAX,
 } from '../../../../lib/sts-builds';
 import { rateLimitResponse, readRateLimits } from '../../../../lib/rate-limit';
@@ -74,7 +73,7 @@ export async function POST(request) {
         textureName,
         stats,
         baseItem,
-        authorName: getCardAuthorName(user.id, user.globalName || user.username || null),
+        authorName: user.globalName || user.username || null,
         authorAvatar: preferredAuthorAvatar(user.id, user.avatar),
     });
     if (!item) {

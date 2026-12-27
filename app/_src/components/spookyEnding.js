@@ -2,7 +2,6 @@
 
 import React from 'react';
 import styles from '../styles/SpookyEnding.module.css';
-import { Button, Card, Title } from './ui';
 import { useTranslation } from './useTranslation';
 
 // The one-time "End Halloween?" prompt. Confirming hides the decorations in
@@ -107,14 +106,14 @@ export default function SpookyEnding({ ended, onConfirm }) {
 
     return (
         <div className={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="spooky-ending-title">
-            <Card className={styles.modal}>
-                <Title as="h2" className={styles.title} id="spooky-ending-title">
+            <div className={styles.modal}>
+                <h2 className={styles.title} id="spooky-ending-title">
                     {t('spooky.endTitle')}
-                </Title>
-                <Button className={styles.confirm} onClick={confirm} autoFocus>
+                </h2>
+                <button type="button" className={styles.confirm} onClick={confirm} autoFocus>
                     {t('spooky.endConfirm')}
-                </Button>
-            </Card>
+                </button>
+            </div>
         </div>
     );
 }

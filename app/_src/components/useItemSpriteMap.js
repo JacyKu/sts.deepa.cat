@@ -11,24 +11,15 @@ let cachedMap = null;
 let started = false;
 const listeners = new Set();
 
-function startLoading() {
-    if (started) return;
-    started = true;
-    loadItemSpriteMap().then((map) => {
-        cachedMap = map || {};
-        for (const notify of listeners) notify();
-    });
-}
-
-// Lets pages that will show item tiles later (the builder) warm the map while
-// it is idle, so the first item selection already has the right sprite.
-export function preloadItemSpriteMap() {
-    startLoading();
-}
-
 function subscribe(listener) {
     listeners.add(listener);
-    startLoading();
+    if (!started) {
+        started = true;
+        loadItemSpriteMap().then((map) => {
+            cachedMap = map || {};
+            for (const notify of listeners) notify();
+        });
+    }
     return () => listeners.delete(listener);
 }
 

@@ -7,11 +7,9 @@ import {
     isSearchCacheEnabled,
     isBuildsCacheEnabled,
     isCustomItemsCacheEnabled,
-    isLeaderboardPlayersCacheEnabled,
     setSearchCacheEnabled,
     setBuildsCacheEnabled,
     setCustomItemsCacheEnabled,
-    setLeaderboardPlayersCacheEnabled,
 } from '../utils/cachePrefs';
 
 const tooltipStyle = { display: 'inline-flex', alignItems: 'center', gap: 5 };
@@ -79,21 +77,6 @@ export function CacheCustomItemsToggle({ className } = {}) {
             hint={t('settings.cache.customItems.hint')}
             readPref={isCustomItemsCacheEnabled}
             writePref={setCustomItemsCacheEnabled}
-        />
-    );
-}
-
-// "Cache leaderboard player searches": whether a player's leaderboard search
-// results survive page switches.
-export function CacheLeaderboardPlayersToggle({ className } = {}) {
-    const t = useTranslation();
-    return (
-        <CacheToggle
-            className={className}
-            label={t('settings.cache.leaderboardPlayers.label')}
-            hint={t('settings.cache.leaderboardPlayers.hint')}
-            readPref={isLeaderboardPlayersCacheEnabled}
-            writePref={setLeaderboardPlayersCacheEnabled}
         />
     );
 }

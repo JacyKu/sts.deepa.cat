@@ -6,7 +6,6 @@ import styles from '../../styles/Items.module.css';
 import React from 'react';
 import TranslatableText from '../translatableText';
 import { getMappedSpriteClass } from '../../utils/items/spritesheetMap';
-import { getSpriteStyle } from '../../utils/items/spritePositions';
 import { displayTier } from '../../utils/items/tierDisplay';
 import { locationText } from '../../utils/items/locationDisplay';
 import { useLocationIds } from './locationIdsContext';
@@ -17,6 +16,8 @@ import { useHideLore } from './hideLoreContext';
 import { useHideObtainment } from './hideObtainmentContext';
 import { useMaxMasterwork } from './maxMasterworkContext';
 import { useLowResource } from '../lowResourceContext';
+import { useBuildList } from './buildListContext';
+import { useBuildListEnabled } from './buildListEnabledContext';
 import { useItemFavourites } from './itemFavouritesContext';
 import { useTranslation } from '../useTranslation';
 
@@ -147,6 +148,8 @@ function MasterworkableItemTile(data) {
     const { useIds: locationIds } = useLocationIds();
     const { enabled: maxMasterworkDefault } = useMaxMasterwork();
     const { lowRes } = useLowResource();
+    const { items: listItems, toggleItem } = useBuildList();
+    const { enabled: buildListEnabled } = useBuildListEnabled();
     const { favouriteSet, authenticated, enabled, toggle: toggleFavourite } = useItemFavourites();
 
     // If the item name has accented characters, they are actually not present in the item's name property,
@@ -236,6 +239,20 @@ function MasterworkableItemTile(data) {
 
     return (
         <div className={`${styles.itemTile} ${data.hidden ? styles.hidden : ''}`}>
+            {buildListEnabled && data.showListButton && (
+                <button
+                    type="button"
+                    className={`${styles.listAddButton}${listItems.includes(data.name) ? ` ${styles.listAddButtonOn}` : ''}`}
+                    onClick={() => toggleItem(data.name, item[0]?.type)}
+                    aria-label={
+                        listItems.includes(data.name)
+                            ? `${t('common.remove')} ${data.name} ${t('items.buildList.fromBuildList')}`
+                            : `${t('common.add')} ${data.name} ${t('items.buildList.toBuildList')}`
+                    }
+                >
+                    {listItems.includes(data.name) ? '✓' : '+'}
+                </button>
+            )}
             {enabled && data.showFavouriteButton && (
                 <button
                     type="button"
@@ -274,10 +291,7 @@ function MasterworkableItemTile(data) {
                 {lowRes ? (
                     <div className={styles.lowResIcon}></div>
                 ) : (
-                    <div
-                        className={[baseBackgroundClass, cssClass].join(' ')}
-                        style={getSpriteStyle(cssClass)}
-                    ></div>
+                    <div className={[baseBackgroundClass, cssClass].join(' ')}></div>
                 )}
             </div>
             <span
@@ -418,12 +432,10 @@ function MasterworkableItemTile(data) {
             ) : (
                 ''
             )}
-            {(() => {
-                const historyEntry = data.historyByMasterwork ? data.historyByMasterwork[activeItem.masterwork] : null;
-                return (
-                    <ItemHistoryPanel summary={historyEntry} historyKey={historyEntry?.key} currentItem={activeItem} />
-                );
-            })()}
+            <ItemHistoryPanel
+                records={data.historyByMasterwork ? data.historyByMasterwork[activeItem.masterwork] : null}
+                currentItem={activeItem}
+            />
         </div>
     );
 }

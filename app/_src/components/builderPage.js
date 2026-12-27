@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import BuildForm, { getEmptyBuildStats } from './builder/buildForm';
+import BuildForm from './builder/buildForm';
 import styles from '../styles/Items.module.css';
 
 export default function BuilderPage({
@@ -14,9 +14,6 @@ export default function BuilderPage({
     buildId,
     revision,
     revisionNotice,
-    canManageRevisions,
-    revisionHistoryPublic,
-    buildPath,
     canPublicise,
     isPublic,
     isAnonymous,
@@ -25,7 +22,7 @@ export default function BuilderPage({
     // The build name lives in a ref: the header reads/writes it directly, so
     // renaming never re-renders BuildForm (which is expensive to render).
     const buildNameRef = React.useRef('Monumenta Builder');
-    const [itemsToDisplay, setItemsToDisplay] = React.useState(() => (build ? {} : getEmptyBuildStats(itemData)));
+    const [itemsToDisplay, setItemsToDisplay] = React.useState({});
 
     function change(itemData) {
         setItemsToDisplay(itemData);
@@ -52,9 +49,6 @@ export default function BuilderPage({
                     buildId={buildId}
                     revision={revision}
                     revisionNotice={revisionNotice}
-                    canManageRevisions={canManageRevisions}
-                    revisionHistoryPublic={revisionHistoryPublic}
-                    buildPath={buildPath}
                     canPublicise={canPublicise}
                     isPublic={isPublic}
                     isAnonymous={isAnonymous}

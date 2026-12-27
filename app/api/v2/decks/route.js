@@ -8,8 +8,7 @@ import {
     setDeckPublic,
     uniqueDeckName,
 } from '../../../../lib/sts-decks';
-import { hasBadWords } from '../../../../lib/public-builds';
-import { preferredAuthorAvatar, getCardAuthorName } from '../../../../lib/sts-builds';
+import { preferredAuthorAvatar } from '../../../../lib/sts-builds';
 import { getAnonymousPreference, getDiscordUser } from '../../../../lib/session';
 import { sanctionBlock } from '../../../../lib/moderation';
 import { bodyTooLarge, tooLargeJson } from '../../../../lib/request-guards';
@@ -39,10 +38,6 @@ export async function POST(request) {
     const ownerId = user ? user.id : null;
     const copy = Boolean(body.copy);
     const existingId = ownerId && !copy ? findDeckByState(ownerId, canonical) : null;
-    const requestedName = typeof body.name === 'string' ? body.name.trim() : '';
-    if (requestedName && hasBadWords(requestedName)) {
-        return NextResponse.json({ error: 'profanity' }, { status: 400 });
-    }
     const deckName = body.name ? uniqueDeckName(ownerId, body.name, existingId) : null;
 
     if (!existingId) {
@@ -81,7 +76,7 @@ export async function POST(request) {
         setDeckPublic(result.id, user.id, null, {
             isPublic: true,
             anonymous,
-            authorName: getCardAuthorName(user.id, user.globalName || user.username),
+            authorName: user.globalName || user.username,
             authorAvatar: preferredAuthorAvatar(user.id, user.avatar),
         });
     }
@@ -92,9 +87,7 @@ export async function POST(request) {
         savedToAccount: Boolean(user),
         name: deckName,
         version: savedRow ? savedRow.revision || 1 : null,
-        isPublic: savedRow ? savedRow.is_public === 1 : false,
-        anonymous: savedRow ? savedRow.anonymous === 1 : false,
-        url: `/d/${result.id}`,
+        url: `/cards/deck/${result.id}`,
     });
     if (result.creatorToken) {
         const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim();

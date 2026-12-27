@@ -11,11 +11,12 @@ import { renderObfuscated } from './obfuscatedText';
 import TranslatableText from '../translatableText';
 import React from 'react';
 import { getMappedSpriteClass } from '../../utils/items/spritesheetMap';
-import { getSpriteStyle } from '../../utils/items/spritePositions';
 import { useItemSpriteMap } from '../useItemSpriteMap';
 import { locationStyle } from '../../utils/items/locationColor';
 import { useHideLore } from './hideLoreContext';
 import { useHideObtainment } from './hideObtainmentContext';
+import { useBuildList } from './buildListContext';
+import { useBuildListEnabled } from './buildListEnabledContext';
 import { useTranslation } from '../useTranslation';
 
 const MAX_FISH_QUALITY = 5;
@@ -64,6 +65,8 @@ function ConsumableTile(data) {
     const { hidden: hideLore } = useHideLore();
     const { hidden: hideObtainment } = useHideObtainment();
     const { useIds: locationIds } = useLocationIds();
+    const { items: listItems, toggleItem } = useBuildList();
+    const { enabled: buildListEnabled } = useBuildListEnabled();
     let formattedEffects = ConsumableFormatter.formatEffects(item.effects, item.effectColors);
 
     const [cssClass, setCssClass] = React.useState(getItemsheetClass(item.name));
@@ -91,11 +94,22 @@ function ConsumableTile(data) {
 
     return (
         <div className={`${styles.itemTile} ${data.hidden ? styles.hidden : ''}`}>
+            {buildListEnabled && data.showListButton && (
+                <button
+                    type="button"
+                    className={`${styles.listAddButton}${listItems.includes(item.name) ? ` ${styles.listAddButtonOn}` : ''}`}
+                    onClick={() => toggleItem(item.name, item.type)}
+                    aria-label={
+                        listItems.includes(item.name)
+                            ? `${t('common.remove')} ${item.name} ${t('items.buildList.fromBuildList')}`
+                            : `${t('common.add')} ${item.name} ${t('items.buildList.toBuildList')}`
+                    }
+                >
+                    {listItems.includes(item.name) ? '✓' : '+'}
+                </button>
+            )}
             <div className={styles.imageIcon}>
-                <div
-                    className={[baseBackgroundClass, cssClass].join(' ')}
-                    style={getSpriteStyle(cssClass)}
-                ></div>
+                <div className={[baseBackgroundClass, cssClass].join(' ')}></div>
             </div>
             <span
                 style={locationStyle(item)}
@@ -145,7 +159,7 @@ function ConsumableTile(data) {
                     {item.extras?.notes ? <p className={`${styles.infoText} m-0`}>{item.extras.notes}</p> : ''}
                 </>
             )}
-            <ItemHistoryPanel summary={data.history} historyKey={data.historyKey} currentItem={item} />
+            <ItemHistoryPanel records={data.history} currentItem={item} />
             {data.authorName ? <TileAuthor name={data.authorName} avatar={data.authorAvatar} /> : null}
         </div>
     );

@@ -1,12 +1,10 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
 import styles from '../styles/Account.module.css';
 import { useSessionState } from './header';
 import { useTranslation } from './useTranslation';
 import { formatDateString } from '../utils/dateFormat';
-import { Page, Title, Muted, ErrorText, SuccessText, Button, Card, Tabs } from './ui';
 
 // The signed-in user's account page: Discord identity plus the Minecraft
 // UUIDs linked to it. Linking itself happens in game (/sts link); this
@@ -21,24 +19,13 @@ const MAX_UPLOADED_AVATARS = 3;
 export default function AccountPage() {
     const t = useTranslation();
     const session = useSessionState();
-    const avatarSource = (session.user && session.user.avatarSource) || 'discord';
     const [links, setLinks] = React.useState([]);
     const [loaded, setLoaded] = React.useState(false);
     const [error, setError] = React.useState(null);
     const [busy, setBusy] = React.useState(null);
-    const [profileData, setProfileData] = React.useState(null);
-    const [profileLoaded, setProfileLoaded] = React.useState(false);
-    const [confirmDeleteProfile, setConfirmDeleteProfile] = React.useState(false);
-    const [profileBusy, setProfileBusy] = React.useState(null);
-    const [profileActionError, setProfileActionError] = React.useState(null);
-    const [profileNotice, setProfileNotice] = React.useState(null);
-    const [confirmDeleteAccount, setConfirmDeleteAccount] = React.useState(false);
-    const [deletingAccount, setDeletingAccount] = React.useState(false);
-    const [deleteAccountError, setDeleteAccountError] = React.useState(null);
-    const [sessionBusy, setSessionBusy] = React.useState(false);
-    const [sessionError, setSessionError] = React.useState(null);
-    const [exportBusy, setExportBusy] = React.useState(false);
-    const [exportError, setExportError] = React.useState(null);
+    const [confirmDelete, setConfirmDelete] = React.useState(false);
+    const [deleting, setDeleting] = React.useState(false);
+    const [deleteError, setDeleteError] = React.useState(null);
     const [savingAvatar, setSavingAvatar] = React.useState(false);
     const [avatarError, setAvatarError] = React.useState(null);
     const [copiedUuid, setCopiedUuid] = React.useState(null);
@@ -58,28 +45,6 @@ export default function AccountPage() {
             .catch(() => {
                 setLoaded(true);
             });
-    }, [session.checked, session.user]);
-
-    React.useEffect(() => {
-        if (!session.checked) return;
-        if (!session.user) {
-            setProfileData(null);
-            setProfileLoaded(true);
-            return;
-        }
-        let active = true;
-        fetch('/api/v2/account/profile')
-            .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
-            .then((data) => {
-                if (active) setProfileData(data);
-            })
-            .catch(() => {})
-            .finally(() => {
-                if (active) setProfileLoaded(true);
-            });
-        return () => {
-            active = false;
-        };
     }, [session.checked, session.user]);
 
     function unlink(uuid) {
@@ -191,114 +156,45 @@ export default function AccountPage() {
             .finally(() => setSavingAvatar(false));
     }
 
-    function deleteAccount() {
-        setDeletingAccount(true);
-        setDeleteAccountError(null);
+    function deleteProfile() {
+        setDeleting(true);
+        setDeleteError(null);
         fetch('/api/v2/account/delete', { method: 'POST' })
             .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
             .then(() => {
                 window.location.href = '/';
             })
-            .catch(() => setDeleteAccountError(t('account.errors.deleteAccount')))
-            .finally(() => setDeletingAccount(false));
-    }
-
-    function signOutAllSessions() {
-        setSessionBusy(true);
-        setSessionError(null);
-        fetch('/api/v2/account/sessions', { method: 'POST' })
-            .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
-            .then(() => {
-                window.location.href = '/';
-            })
-            .catch(() => setSessionError(t('account.errors.signOutSessions')))
-            .finally(() => setSessionBusy(false));
-    }
-
-    function exportAccountData() {
-        setExportBusy(true);
-        setExportError(null);
-        fetch('/api/v2/account/export')
-            .then(async (response) => {
-                if (!response.ok) throw new Error('HTTP ' + response.status);
-                const blob = await response.blob();
-                const disposition = response.headers.get('content-disposition') || '';
-                const match = /filename="([^"]+)"/i.exec(disposition);
-                const filename = match ? match[1] : 'sts-account-data.json';
-                const url = URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.href = url;
-                link.download = filename;
-                document.body.appendChild(link);
-                link.click();
-                link.remove();
-                URL.revokeObjectURL(url);
-            })
-            .catch(() => setExportError(t('account.errors.exportData')))
-            .finally(() => setExportBusy(false));
-    }
-
-    function deletePublicProfile() {
-        setProfileBusy('delete');
-        setProfileActionError(null);
-        setProfileNotice(null);
-        fetch('/api/v2/account/profile', { method: 'DELETE' })
-            .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
-            .then((data) => {
-                setProfileData(data);
-                setConfirmDeleteProfile(false);
-                setProfileNotice(t('profile.account.deleted'));
-            })
-            .catch(() => setProfileActionError(t('account.errors.deleteProfile')))
-            .finally(() => setProfileBusy(null));
-    }
-
-    function restorePublicProfile() {
-        setProfileBusy('restore');
-        setProfileActionError(null);
-        setProfileNotice(null);
-        fetch('/api/v2/account/profile/restore', { method: 'POST' })
-            .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
-            .then((data) => {
-                setProfileData(data);
-                setProfileNotice(t('profile.account.restored'));
-            })
-            .catch(() => setProfileActionError(t('profile.account.restoreError')))
-            .finally(() => setProfileBusy(null));
+            .catch(() => setDeleteError(t('account.errors.delete')))
+            .finally(() => setDeleting(false));
     }
 
     if (!session.checked) {
         return (
-            <Page variant="narrow" className={styles.settingsPage} data-page-motion-skeleton="">
+            <main className={styles.page}>
                 <div className={`${styles.sk} ${styles.skTitle}`} />
                 <div className={styles.skTabRow}>
-                    <div className={`${styles.sk} ${styles.skTab}`} />
                     <div className={`${styles.sk} ${styles.skTab}`} />
                     <div className={`${styles.sk} ${styles.skTab}`} />
                 </div>
                 <div className={`${styles.sk} ${styles.skCard}`} />
                 <div className={`${styles.sk} ${styles.skCard}`} />
-            </Page>
+            </main>
         );
     }
 
     return (
-        <Page variant="narrow" className={styles.settingsPage}>
-            <Title>{t('auth.myAccount')}</Title>
-            <Tabs
-                align="start"
-                compact
-                active="account"
-                label={t('account.navigation')}
-                linkComponent={Link}
-                tabs={[
-                    { key: 'account', label: t('auth.myAccount') },
-                    { key: 'profile', label: t('profile.tab'), href: '/account/profile' },
-                    { key: 'settings', label: t('settings.siteSettings'), href: '/settings' },
-                ]}
-            />
+        <main className={styles.page}>
+            <h1 className={styles.title}>{t('auth.myAccount')}</h1>
+            <nav className={styles.tabs} aria-label={t('account.navigation')}>
+                <span className={`${styles.tab} ${styles.tabActive}`} aria-current="page">
+                    {t('auth.myAccount')}
+                </span>
+                <a className={styles.tab} href="/settings">
+                    {t('settings.siteSettings')}
+                </a>
+            </nav>
             {session.user ? (
-                <Card as="section" className={styles.settingsCard}>
+                <section className={styles.card}>
                     <h2 className={styles.cardTitle}>{t('account.linkedAccounts')}</h2>
                     <ul className={styles.linkList}>
                         <li className={styles.linkRow}>
@@ -318,18 +214,19 @@ export default function AccountPage() {
                                 <span className={styles.linkMeta}>
                                     <span className={styles.linkDate}>
                                         {session.user.stsCreatedAt
-                                            ? `${t('account.created')} ${formatDateString(session.user.stsCreatedAt, {
-                                                  spaceToT: true,
-                                              })}`
+                                            ? `${t('account.created')} ${formatDateString(
+                                                  session.user.stsCreatedAt,
+                                                  { spaceToT: true }
+                                              )}`
                                             : ''}
                                     </span>
                                 </span>
                             </span>
                         </li>
                     </ul>
-                    {error && <ErrorText>{error}</ErrorText>}
+                    {error && <p className={styles.error}>{error}</p>}
                     {!loaded ? (
-                        <ul className={styles.linkList} data-page-motion-skeleton="">
+                        <ul className={styles.linkList}>
                             {Array.from({ length: 3 }).map((_, i) => (
                                 <li key={i} className={styles.linkRow}>
                                     <div className={`${styles.sk} ${styles.skIcon}`} />
@@ -339,10 +236,10 @@ export default function AccountPage() {
                             ))}
                         </ul>
                     ) : links.length === 0 ? (
-                        <Muted>
+                        <p className={styles.muted}>
                             {t('account.noLinkedProfiles.before')} <code>/sts link</code>{' '}
                             {t('account.noLinkedProfiles.after')}
-                        </Muted>
+                        </p>
                     ) : (
                         <ul className={styles.linkList}>
                             {links.map((link) => (
@@ -366,8 +263,8 @@ export default function AccountPage() {
                                                     <code className={styles.uuidMuted} title={link.uuid}>
                                                         {shortUuid(link.uuid)}
                                                     </code>
-                                                    <Button
-                                                        size="sm"
+                                                    <button
+                                                        type="button"
                                                         className={styles.copyUuidButton}
                                                         onClick={() => copyUuid(link.uuid)}
                                                         aria-label={`${t('account.copyUuid')} ${link.uuid}`}
@@ -376,7 +273,7 @@ export default function AccountPage() {
                                                         {copiedUuid === link.uuid
                                                             ? t('common.copied')
                                                             : t('common.copy')}
-                                                    </Button>
+                                                    </button>
                                                 </span>
                                             )}
                                             <span className={styles.linkDate}>
@@ -387,24 +284,23 @@ export default function AccountPage() {
                                             </span>
                                         </span>
                                     </span>
-                                    <Button
-                                        variant="danger"
-                                        size="sm"
+                                    <button
+                                        type="button"
                                         className={styles.unlinkButton}
                                         onClick={() => unlink(link.uuid)}
                                         disabled={busy === link.uuid}
                                     >
                                         {busy === link.uuid ? t('account.disconnecting') : t('account.disconnect')}
-                                    </Button>
+                                    </button>
                                 </li>
                             ))}
                         </ul>
                     )}
-                </Card>
+                </section>
             ) : (
-                <Card as="section" className={styles.settingsCard}>
+                <section className={styles.card}>
                     <h2 className={styles.cardTitle}>{t('account.linkedAccounts')}</h2>
-                    <Muted>
+                    <p className={styles.muted}>
                         <a
                             href={`/api/auth/discord/login?next=${encodeURIComponent('/account')}`}
                             className={styles.loginLink}
@@ -412,23 +308,23 @@ export default function AccountPage() {
                             {t('auth.loginWithDiscord')}
                         </a>{' '}
                         {t('account.loginToManage')}
-                    </Muted>
-                </Card>
+                    </p>
+                </section>
             )}
 
             {session.user && (
-                <Card as="section" className={styles.settingsCard}>
+                <section className={styles.card}>
                     <h2 className={styles.cardTitle}>{t('account.profilePicture')}</h2>
-                    <Muted>{t('account.profilePictureHint')}</Muted>
+                    <p className={styles.muted}>{t('account.profilePictureHint')}</p>
                     <div className={styles.avatarChoices}>
                         <button
                             type="button"
                             className={`${styles.avatarChoice}${
-                                avatarSource === 'discord' ? ` ${styles.avatarChoiceActive}` : ''
+                                session.user.avatarSource !== 'minecraft' ? ` ${styles.avatarChoiceActive}` : ''
                             }`}
                             onClick={() => chooseAvatar('discord')}
                             disabled={savingAvatar}
-                            aria-pressed={avatarSource === 'discord'}
+                            aria-pressed={session.user.avatarSource !== 'minecraft'}
                         >
                             {session.user.discordAvatarUrl ? (
                                 <img src={session.user.discordAvatarUrl} alt="" width="48" height="48" />
@@ -440,11 +336,11 @@ export default function AccountPage() {
                         <button
                             type="button"
                             className={`${styles.avatarChoice}${
-                                avatarSource === 'minecraft' ? ` ${styles.avatarChoiceActive}` : ''
+                                session.user.avatarSource === 'minecraft' ? ` ${styles.avatarChoiceActive}` : ''
                             }`}
                             onClick={() => chooseAvatar('minecraft')}
                             disabled={savingAvatar || !session.user.minecraftAvatarUrl}
-                            aria-pressed={avatarSource === 'minecraft'}
+                            aria-pressed={session.user.avatarSource === 'minecraft'}
                         >
                             {session.user.minecraftAvatarUrl ? (
                                 <img
@@ -461,7 +357,7 @@ export default function AccountPage() {
                         </button>
                         {(session.user.uploadedAvatars || []).map((avatar) => {
                             const source = `upload:${avatar.id}`;
-                            const active = avatarSource === source;
+                            const active = session.user.avatarSource === source;
                             return (
                                 <div key={avatar.id} className={styles.avatarChoiceWrap}>
                                     <button
@@ -505,138 +401,48 @@ export default function AccountPage() {
                             </label>
                         )}
                     </div>
-                    <Muted>{t('account.uploadAvatarHint')}</Muted>
-                    {!session.user.minecraftAvatarUrl && <Muted>{t('account.linkAvatarHint')}</Muted>}
-                    {avatarError && <ErrorText>{avatarError}</ErrorText>}
-                </Card>
+                    <p className={styles.muted}>{t('account.uploadAvatarHint')}</p>
+                    {!session.user.minecraftAvatarUrl && <p className={styles.muted}>{t('account.linkAvatarHint')}</p>}
+                    {avatarError && <p className={styles.error}>{avatarError}</p>}
+                </section>
             )}
 
             {session.user && (
-                <Card as="section" className={styles.settingsCard}>
-                    <h2 className={styles.cardTitle}>{t('account.controlsTitle')}</h2>
-                    <div className={styles.dangerBlock}>
-                        <h3 className={styles.dangerBlockTitle}>{t('account.sessionsTitle')}</h3>
-                        <Muted>{t('account.sessionsDescription')}</Muted>
-                        {sessionError && <ErrorText>{sessionError}</ErrorText>}
-                        <Button className={styles.controlButton} onClick={signOutAllSessions} disabled={sessionBusy}>
-                            {sessionBusy ? t('account.signingOutSessions') : t('account.signOutSessions')}
-                        </Button>
-                    </div>
-                    <div className={styles.dangerBlock}>
-                        <h3 className={styles.dangerBlockTitle}>{t('account.exportTitle')}</h3>
-                        <Muted>{t('account.exportDescription')}</Muted>
-                        {exportError && <ErrorText>{exportError}</ErrorText>}
-                        <Button className={styles.controlButton} onClick={exportAccountData} disabled={exportBusy}>
-                            {exportBusy ? t('account.exportingData') : t('account.exportData')}
-                        </Button>
-                    </div>
-                </Card>
-            )}
-
-            {session.user && (
-                <Card as="section" className={`${styles.settingsCard} ${styles.dangerCard}`}>
+                <section className={`${styles.card} ${styles.dangerCard}`}>
                     <h2 className={styles.cardTitle}>{t('account.dangerZone')}</h2>
-
-                    <div className={styles.dangerBlock}>
-                        <h3 className={styles.dangerBlockTitle}>{t('account.deleteProfileTitle')}</h3>
-                        <Muted>{t('account.deleteProfileDescription')}</Muted>
-                        {profileNotice && <SuccessText>{profileNotice}</SuccessText>}
-                        {profileActionError && <ErrorText>{profileActionError}</ErrorText>}
-                        {!profileLoaded ? (
-                            <Muted>{t('profile.account.loading')}</Muted>
-                        ) : profileData && profileData.profile ? (
-                            !confirmDeleteProfile ? (
-                                <Button
-                                    variant="danger"
-                                    className={styles.deleteButton}
-                                    onClick={() => setConfirmDeleteProfile(true)}
-                                    disabled={profileBusy === 'delete'}
-                                >
-                                    {t('account.deleteProfile')}
-                                </Button>
-                            ) : (
-                                <div className={styles.confirmRow}>
-                                    <Button
-                                        variant="danger"
-                                        className={styles.deleteButton}
-                                        onClick={deletePublicProfile}
-                                        disabled={profileBusy === 'delete'}
-                                    >
-                                        {profileBusy === 'delete'
-                                            ? t('account.deletingProfile')
-                                            : t('account.confirmDeleteProfile')}
-                                    </Button>
-                                    <Button
-                                        onClick={() => setConfirmDeleteProfile(false)}
-                                        disabled={profileBusy === 'delete'}
-                                    >
-                                        {t('common.cancel')}
-                                    </Button>
-                                </div>
-                            )
-                        ) : profileData && profileData.deleted ? (
-                            <div className={styles.profileDeleted}>
-                                <p className={styles.profileDeletedTitle}>
-                                    {t('profile.account.deletedTitle').replace('{name}', profileData.deleted.name)}
-                                </p>
-                                <Muted>
-                                    {t('profile.account.deletedHint').replace(
-                                        '{days}',
-                                        String(profileData.restoreDays || 30)
-                                    )}
-                                </Muted>
-                                {profileData.deleted.restoreUntil && (
-                                    <Muted>
-                                        {t('profile.account.restoreUntil').replace(
-                                            '{date}',
-                                            String(profileData.deleted.restoreUntil).slice(0, 10)
-                                        )}
-                                    </Muted>
-                                )}
-                                <div className={styles.profileActions}>
-                                    <Button onClick={restorePublicProfile} disabled={profileBusy === 'restore'}>
-                                        {profileBusy === 'restore'
-                                            ? t('profile.account.restoring')
-                                            : t('profile.account.restore')}
-                                    </Button>
-                                </div>
-                            </div>
-                        ) : (
-                            <Muted>{t('account.noProfile')}</Muted>
-                        )}
-                    </div>
-
-                    <div className={styles.dangerBlock}>
-                        <h3 className={styles.dangerBlockTitle}>{t('account.deleteAccountTitle')}</h3>
-                        <Muted>{t('account.deleteAccountDescription')}</Muted>
-                        {deleteAccountError && <ErrorText>{deleteAccountError}</ErrorText>}
-                        {!confirmDeleteAccount ? (
-                            <Button
-                                variant="danger"
+                    <p className={styles.muted}>{t('account.deleteDescription')}</p>
+                    {deleteError && <p className={styles.error}>{deleteError}</p>}
+                    {!confirmDelete ? (
+                        <button
+                            type="button"
+                            className={styles.deleteButton}
+                            onClick={() => setConfirmDelete(true)}
+                            disabled={deleting}
+                        >
+                            {t('account.deleteProfile')}
+                        </button>
+                    ) : (
+                        <div className={styles.confirmRow}>
+                            <button
+                                type="button"
                                 className={styles.deleteButton}
-                                onClick={() => setConfirmDeleteAccount(true)}
-                                disabled={deletingAccount}
+                                onClick={deleteProfile}
+                                disabled={deleting}
                             >
-                                {t('account.deleteAccount')}
-                            </Button>
-                        ) : (
-                            <div className={styles.confirmRow}>
-                                <Button
-                                    variant="danger"
-                                    className={styles.deleteButton}
-                                    onClick={deleteAccount}
-                                    disabled={deletingAccount}
-                                >
-                                    {deletingAccount ? t('account.deletingAccount') : t('account.confirmDeleteAccount')}
-                                </Button>
-                                <Button onClick={() => setConfirmDeleteAccount(false)} disabled={deletingAccount}>
-                                    {t('common.cancel')}
-                                </Button>
-                            </div>
-                        )}
-                    </div>
-                </Card>
+                                {deleting ? t('account.deleting') : t('account.confirmDeleteProfile')}
+                            </button>
+                            <button
+                                type="button"
+                                className={styles.cancelButton}
+                                onClick={() => setConfirmDelete(false)}
+                                disabled={deleting}
+                            >
+                                {t('common.cancel')}
+                            </button>
+                        </div>
+                    )}
+                </section>
             )}
-        </Page>
+        </main>
     );
 }

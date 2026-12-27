@@ -23,6 +23,7 @@ const SKILL_FIELDS = [
     ['simpleDescription', 'Description'],
     ['extraDescription', 'Extra description'],
     ['actionBarColor', 'Action bar color'],
+    ['triggers', 'Trigger', true],
     ['cooldowns', 'Cooldown', true],
     ['descriptions', 'Level', true],
 ];
@@ -34,6 +35,7 @@ const CLASS_PASSIVE_FIELDS = [
     ['displayName', 'Passive display name'],
     ['extraDescription', 'Passive extra description'],
     ['actionBarColor', 'Passive action bar color'],
+    ['triggers', 'Passive trigger', true],
     ['descriptions', 'Passive description', true],
 ];
 
@@ -47,21 +49,6 @@ const FIELD_GROUPS = {
     skill: SKILL_FIELDS,
     spec: SPEC_FIELDS,
 };
-
-const SEPARATOR_LINE_RE = /^\s*\u25c6[\u00b7\u2013\-\s]+\u25c6\s*$/;
-function stripSeparatorLines(value) {
-    return String(value ?? '')
-        .replace(/\r\n/g, '\n')
-        .split('\n')
-        .filter((line) => !SEPARATOR_LINE_RE.test(line))
-        .join('\n');
-}
-function cleanFieldValue(value) {
-    if (Array.isArray(value)) {
-        return value.map((item) => (typeof item === 'string' ? stripSeparatorLines(item) : item));
-    }
-    return typeof value === 'string' ? stripSeparatorLines(value) : value;
-}
 
 function fieldValue(state, kind, field) {
     if (!state) return undefined;
@@ -78,7 +65,9 @@ function fieldValue(state, kind, field) {
 // strings would flag every re-indented dump as a change. Line breaks are kept
 // (the UI shows the text as written when something did change).
 export function normalizeText(value) {
-    return stripSeparatorLines(value)
+    if (value == null) return '';
+    return String(value)
+        .replace(/\r\n/g, '\n')
         .replace(/[ \t]+/g, ' ')
         .replace(/ *\n */g, '\n')
         .trim();
@@ -94,7 +83,8 @@ function isMultiline(a, b) {
 }
 
 function splitLines(value) {
-    return stripSeparatorLines(value)
+    return String(value ?? '')
+        .replace(/\r\n/g, '\n')
         .split('\n')
         .map((line) => line.replace(/[ \t]+$/, ''));
 }
@@ -140,10 +130,9 @@ export function textLineDiff(oldText, newText, { keepSame = false } = {}) {
 // The line objects classDiffLines returns; multi-line values also carry the
 // line-level diff rows the page renders.
 function diffLine(base) {
-    return {
-        ...base,
-        multiline: isMultiline(base.old, base.fresh),
-    };
+    const line = { ...base, multiline: isMultiline(base.old, base.fresh) };
+    if (line.multiline) line.rows = textLineDiff(line.old, line.fresh, { keepSame: true });
+    return line;
 }
 
 // The differences between two entity states, as render-ready lines:
@@ -153,8 +142,8 @@ export function classDiffLines(kind, before, after) {
     const fields = FIELD_GROUPS[kind] || [];
     const lines = [];
     for (const [field, label, isArray] of fields) {
-        const oldValue = cleanFieldValue(fieldValue(before, kind, field));
-        const newValue = cleanFieldValue(fieldValue(after, kind, field));
+        const oldValue = fieldValue(before, kind, field);
+        const newValue = fieldValue(after, kind, field);
         const oldEmpty = oldValue == null || oldValue === '';
         const newEmpty = newValue == null || newValue === '';
         if (oldEmpty && newEmpty) continue;
@@ -285,7 +274,7 @@ export function buildClassRunGroups(history, classData) {
     const skillArchives = (history && history.skills) || {};
     const specArchives = (history && history.specs) || {};
 
-    const group = (source, at, archives, liveMap, wrap, makeEntry, kind) => {
+    const group = (source, at, archives, liveMap, wrap, makeEntry) => {
         const state = source && typeof source === 'object' ? source : {};
         const added = (state.added || [])
             .map((key) => makeEntry(liveMap.get(key) || wrap(recordAt(archives[key], at)), key))
@@ -298,8 +287,7 @@ export function buildClassRunGroups(history, classData) {
                 const resolved = resolveChange(archives[key], at, liveMap.get(key), wrap);
                 if (!resolved) return null;
                 const entry = makeEntry(resolved.after, key);
-                if (!entry || !classDiffLines(kind, resolved.before, resolved.after).length) return null;
-                return { ...entry, before: resolved.before, after: resolved.after };
+                return entry && { ...entry, before: resolved.before, after: resolved.after };
             })
             .filter(Boolean);
         return { added, removed, changed };
@@ -308,9 +296,9 @@ export function buildClassRunGroups(history, classData) {
     return runs
         .map((run) => ({
             at: run.at,
-            classes: group(run.classes, run.at, classArchives, live.classes, classWrap, classEntry, 'class'),
-            skills: group(run.skills, run.at, skillArchives, live.skills, skillWrap, skillEntry, 'skill'),
-            specs: group(run.specs, run.at, specArchives, live.specs, specWrap, specEntry, 'spec'),
+            classes: group(run.classes, run.at, classArchives, live.classes, classWrap, classEntry),
+            skills: group(run.skills, run.at, skillArchives, live.skills, skillWrap, skillEntry),
+            specs: group(run.specs, run.at, specArchives, live.specs, specWrap, specEntry),
         }))
         .map((run) => ({
             ...run,

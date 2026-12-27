@@ -52,41 +52,19 @@ const SELECT_STYLES = {
 // navigation keeps working.
 const OPTION_HEIGHT = 40;
 const MENU_MAX_HEIGHT = 300;
-const OVERSCAN_ROWS = 3;
 
 function optionValue(option) {
     return option && typeof option === 'object' ? option.value : option;
 }
 
-function rangeFor(scrollTop, length) {
-    const start = Math.max(
-        0,
-        Math.min(length, Math.floor(scrollTop / OPTION_HEIGHT) - OVERSCAN_ROWS)
-    );
-    const end = Math.min(
-        length,
-        Math.max(start, Math.ceil((scrollTop + MENU_MAX_HEIGHT) / OPTION_HEIGHT) + OVERSCAN_ROWS)
-    );
-    return { start, end };
-}
-
 export function WindowedMenuList(props) {
     const scrollRef = React.useRef(null);
-    const rawChildren = props.children;
-    // react-select already passes an array of options. Calling
-    // React.Children.toArray here cloned every one of the ~1000 option
-    // elements on every scroll frame, which made scrolling the big item
-    // dropdowns janky on slower devices. Only fall back when needed.
-    const children = React.useMemo(
-        () => (Array.isArray(rawChildren) ? rawChildren : React.Children.toArray(rawChildren)),
-        [rawChildren]
-    );
+    const [scrollTop, setScrollTop] = React.useState(0);
+    const children = React.Children.toArray(props.children);
     const options = props.options || [];
     // Grouped menus interleave headings with options, so only windowing a
     // flat list (children 1:1 with options) is safe.
     const canWindow = children.length === options.length && children.length > 100;
-    const [range, setRange] = React.useState(() => rangeFor(0, children.length));
-    const rangeRef = React.useRef(range);
     const useIsomorphicLayoutEffect = typeof window === 'undefined' ? React.useEffect : React.useLayoutEffect;
 
     // Identity of what the list is showing, so the reset below only runs when
@@ -99,14 +77,11 @@ export function WindowedMenuList(props) {
         ? `${options.length}|${String(optionValue(options[0]))}|${String(optionValue(options[options.length - 1]))}`
         : '';
 
-    // New filtered list: start from the top again. Run before paint so the
-    // previous scroll offset cannot leave a blank slice for one frame.
-    useIsomorphicLayoutEffect(() => {
+    // New filtered list: start from the top again.
+    React.useEffect(() => {
         if (scrollRef.current) scrollRef.current.scrollTop = 0;
-        const next = rangeFor(0, children.length);
-        rangeRef.current = next;
-        setRange(next);
-    }, [optionKey, children.length]);
+        setScrollTop(0);
+    }, [optionKey]);
 
     // Keep the keyboard-focused option inside the rendered slice. When the
     // focused option is in the slice we find it by identity; once it moves
@@ -145,9 +120,6 @@ export function WindowedMenuList(props) {
             if (focusedIndex >= 0 && firstIndex >= 0 && lastIndex >= 0) {
                 if (focusedIndex > lastIndex) el.scrollTop += OPTION_HEIGHT;
                 else if (focusedIndex < firstIndex) el.scrollTop -= OPTION_HEIGHT;
-                const next = rangeFor(el.scrollTop, children.length);
-                rangeRef.current = next;
-                setRange(next);
             }
             return;
         }
@@ -157,46 +129,30 @@ export function WindowedMenuList(props) {
         const bottom = top + OPTION_HEIGHT;
         if (top < el.scrollTop) el.scrollTop = top;
         else if (bottom > el.scrollTop + MENU_MAX_HEIGHT) el.scrollTop = bottom - MENU_MAX_HEIGHT;
-    }, [props.focusedOption, canWindow, children]);
+    }, [props.focusedOption, canWindow]);
 
     // react-select's MenuList only forwards innerProps to the DOM, so the
-    // scroll listener is attached to the element directly. Throttle with rAF
-    // and only re-render when the visible slice actually changes.
+    // scroll listener is attached to the element directly.
     React.useEffect(() => {
         const el = scrollRef.current;
         if (!el || !canWindow) return undefined;
-        let frame = 0;
-        const update = () => {
-            frame = 0;
-            const next = rangeFor(el.scrollTop, children.length);
-            const prev = rangeRef.current;
-            if (next.start !== prev.start || next.end !== prev.end) {
-                rangeRef.current = next;
-                setRange(next);
-            }
-        };
-        const onScroll = () => {
-            if (!frame) frame = requestAnimationFrame(update);
-        };
+        const onScroll = () => setScrollTop(el.scrollTop);
         el.addEventListener('scroll', onScroll, { passive: true });
-        return () => {
-            el.removeEventListener('scroll', onScroll);
-            if (frame) cancelAnimationFrame(frame);
-        };
-    }, [canWindow, children.length]);
+        return () => el.removeEventListener('scroll', onScroll);
+    }, [canWindow]);
 
     if (!canWindow) {
         return <components.MenuList {...props} />;
     }
 
-    const start = Math.min(range.start, Math.max(0, children.length - 1));
-    const end = Math.min(children.length, Math.max(start, range.end));
+    const start = Math.max(0, Math.floor(scrollTop / OPTION_HEIGHT) - 3);
+    const end = Math.min(children.length, Math.ceil((scrollTop + MENU_MAX_HEIGHT) / OPTION_HEIGHT) + 3);
 
     return (
         <components.MenuList {...props} innerRef={scrollRef}>
             <div style={{ height: start * OPTION_HEIGHT }} aria-hidden="true" />
             {children.slice(start, end)}
-            <div style={{ height: Math.max(0, children.length - end) * OPTION_HEIGHT }} aria-hidden="true" />
+            <div style={{ height: (children.length - end) * OPTION_HEIGHT }} aria-hidden="true" />
         </components.MenuList>
     );
 }
@@ -324,7 +280,7 @@ const SelectInput = (data) => {
     }, [data.widthToOptions, options]);
 
     const select = (
-        <Select classNamePrefix="sts-select"
+        <Select
             ref={data.reference}
             instanceId={data.name}
             name={data.name}
@@ -334,7 +290,6 @@ const SelectInput = (data) => {
                 ? { value: data.value === null ? null : findOption(data.value) }
                 : { defaultValue: defaultOption })}
             menuPosition="absolute"
-                                        menuPlacement="auto"
             theme={SELECT_THEME}
             styles={SELECT_STYLES}
             onChange={data.onChange}

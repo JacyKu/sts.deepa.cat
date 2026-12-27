@@ -35,8 +35,7 @@ const STAR = '#FFD24A';
 const SKILL_BASE = '#C084FC';
 const SKILL_SPEC = '#7CC4FF';
 const SKILL_ENH = '#7EE787';
-const EMBED_BG = 'linear-gradient(135deg, #151515 0%, #0c0c0c 45%, #000 100%)';
-const PANEL = 'rgba(17, 17, 17, 0.9)';
+const PANEL = 'rgba(255,255,255,0.05)';
 const BORDER = 'rgba(255,255,255,0.12)';
 const CZ_COLOR = '#703663'; // CZ/Depths abilities are always Twisted.
 
@@ -140,7 +139,7 @@ function resolveAuthorAvatarUrl(userId, avatar, origin) {
         }
     }
     if (avatar.startsWith('/') && !avatar.startsWith('//')) return origin ? origin + avatar : null;
-    return userId ? `https://cdn.discordapp.com/avatars/${userId}/${avatar}.png?size=256&format=png` : null;
+    return userId ? `https://cdn.discordapp.com/avatars/${userId}/${avatar}.png?size=128&format=png` : null;
 }
 
 async function getAvatarDataUrl(url) {
@@ -171,49 +170,41 @@ async function getAvatarDataUrl(url) {
     return dataUrl;
 }
 
-function parseSpritePositions(raw) {
-    const positions = {};
-    const parsed = JSON.parse(raw);
-    for (const [key, value] of Object.entries(parsed || {})) {
-        const [x, y] = Array.isArray(value) ? value : [value && value.x, value && value.y];
-        const px = Number(x);
-        const py = Number(y);
-        if (Number.isFinite(px) && Number.isFinite(py)) {
-            positions[key] = { x: Math.abs(px), y: Math.abs(py) };
-        }
-    }
-    return positions;
-}
-
-// Parses the spritesheet maps + position data once; crops 64x64 item textures on demand.
+// Parses the spritesheet maps + CSS positions once; crops 64x64 item textures on demand.
 async function getSpriteInfo() {
     if (spriteInfoCache) return spriteInfoCache;
 
     const base = path.join(process.cwd(), 'public', 'spritesheets');
-    const [mapRaw, cssRaw, positionsRaw, sheet, mcPositionsRaw, mcSheet] = await Promise.all([
+    const [mapRaw, cssRaw, sheet, mcCssRaw, mcSheet] = await Promise.all([
         fs.readFile(path.join(base, 'itemsheet-map.json'), 'utf8'),
         fs.readFile(path.join(base, '_itemsheet.css'), 'utf8'),
-        fs.readFile(path.join(base, 'itemsheet-positions.json'), 'utf8'),
         fs.readFile(path.join(base, 'itemsheet.webp')),
-        fs.readFile(path.join(base, 'minecraft-positions.json'), 'utf8'),
+        fs.readFile(path.join(base, '_minecraft.css'), 'utf8'),
         fs.readFile(path.join(base, 'minecraft.webp')),
     ]);
 
     const map = JSON.parse(mapRaw);
-    const positions = parseSpritePositions(positionsRaw);
+    const positions = {};
+    // `px` is optional: the generator writes the first cell as `0 0`.
+    const re = /\.monumenta-([\w-]+)\s*\{\s*background-position:\s*(-?\d+)(?:px)?\s+(-?\d+)(?:px)?/g;
+    let match;
+    while ((match = re.exec(cssRaw))) {
+        positions[match[1]] = { x: Math.abs(Number(match[2])), y: Math.abs(Number(match[3])) };
+    }
 
     // Tokens whose sprite lives on the animated sheet (strips of frames).
-    // Static item positions are not listed in the stylesheet, only in the
-    // position JSON above.
     const animTokens = new Set();
     const animRe =
         /\.monumenta-([\w-]+)\s*\{\s*background-position:[^}]*background-image:\s*url\("\.\/itemsheet-anim\.(?:png|webp)"\)/g;
-    let match;
     while ((match = animRe.exec(cssRaw))) {
         animTokens.add(match[1]);
     }
 
-    const mcPositions = parseSpritePositions(mcPositionsRaw);
+    const mcPositions = {};
+    const mcRe = /\.minecraft-([\w-]+)\s*\{\s*background-position:\s*(-?\d+)(?:px)?\s+(-?\d+)(?:px)?/g;
+    while ((match = mcRe.exec(mcCssRaw))) {
+        mcPositions[match[1]] = { x: Math.abs(Number(match[2])), y: Math.abs(Number(match[3])) };
+    }
 
     spriteInfoCache = { map, positions, animTokens, sheet, mcPositions, mcSheet };
     return spriteInfoCache;
@@ -584,7 +575,7 @@ async function baseCardResponse() {
                 flexDirection: 'column',
                 alignItems: 'center',
                 justifyContent: 'center',
-                background: EMBED_BG,
+                background: '#0e0e14',
                 color: TEXT,
                 fontFamily: 'sans-serif',
             }}
@@ -622,7 +613,7 @@ async function setCardResponse(setId, origin) {
                 height: '100%',
                 display: 'flex',
                 flexDirection: 'column',
-                background: EMBED_BG,
+                background: '#0e0e14',
                 color: TEXT,
                 padding: '28px 40px',
                 boxSizing: 'border-box',
@@ -727,83 +718,24 @@ async function setCardResponse(setId, origin) {
     );
 }
 
-const MANA_BADGES = {
-    N: { color: '#c8c8c8', foreground: '#0d0d13' },
-    A: { color: '#87c3f5', foreground: '#0d0d13' },
-    D: { color: '#b07acc', foreground: '#0d0d13' },
-    E: { color: '#96dc96', foreground: '#0d0d13' },
-    F: { color: '#ff8a65', foreground: '#0d0d13' },
-    L: { color: '#ffd24a', foreground: '#0d0d13' },
-    W: { color: '#5aa9e6', foreground: '#0d0d13' },
-};
-
-const MANA_BADGE_FILE_LETTERS = {
-    air: 'A',
-    darkness: 'D',
-    earth: 'E',
-    fire: 'F',
-    light: 'L',
-    water: 'W',
-};
-
-function manaBadge(letter) {
-    const upper = String(letter || '').toUpperCase();
-    const fallback = { color: '#b7a47e', foreground: '#0d0d13' };
-    return { letter: upper || 'N', ...(MANA_BADGES[upper] || fallback) };
-}
-
-function costTokenBadge(token) {
-    if (String(token?.file || '').startsWith('cost_')) return manaBadge('N');
-    const fromFile = MANA_BADGE_FILE_LETTERS[token?.file];
-    if (fromFile) return manaBadge(fromFile);
-    return manaBadge(String(token?.label || '').trim().charAt(0));
-}
-
-function formatEmbedDescription(text) {
-    return String(text || '')
-        .replace(/\r\n/g, '\n')
-        .replace(/\{([^}]+)\}/g, (_, raw) => {
-            const token = String(raw || '').trim();
-            if (/^\d+$/.test(token)) return 'N';
-            const upper = token.toUpperCase();
-            if (MANA_INFO[upper]) return upper;
-            return token;
-        })
-        .replace(/\n{2,}/g, '\n')
-        .trim();
-}
-
 const deckImageCache = new Map();
 
 async function getDeckImageDataUrl(relativePath, width = 160) {
     const key = `${relativePath}:${width}`;
-    let filePath = null;
-    let mtimeMs = 0;
-    try {
-        filePath = path.join(process.cwd(), 'public', ...relativePath.split('/'));
-        mtimeMs = (await fs.stat(filePath)).mtimeMs;
-    } catch {
-        filePath = null;
-    }
-    const cached = deckImageCache.get(key);
-    if (cached && cached.mtimeMs === mtimeMs) {
-        return cached.value;
-    }
+    if (deckImageCache.has(key)) return deckImageCache.get(key);
     let value = null;
-    if (filePath) {
-        try {
-            const source = await fs.readFile(filePath);
-            const buffer = await sharp(source)
-                .resize({ width, withoutEnlargement: true })
-                .png()
-                .toBuffer();
-            value = `data:image/png;base64,${buffer.toString('base64')}`;
-        } catch {
-            value = null;
-        }
+    try {
+        const filePath = path.join(process.cwd(), 'public', ...relativePath.split('/'));
+        const source = await fs.readFile(filePath);
+        const buffer = await sharp(source)
+            .resize({ width, withoutEnlargement: true })
+            .png()
+            .toBuffer();
+        value = `data:image/png;base64,${buffer.toString('base64')}`;
+    } catch {
+        value = null;
     }
-    deckImageCache.delete(key);
-    deckImageCache.set(key, { mtimeMs, value });
+    deckImageCache.set(key, value);
     if (deckImageCache.size > 240) {
         const oldest = deckImageCache.keys().next().value;
         deckImageCache.delete(oldest);
@@ -851,8 +783,8 @@ async function deckCardResponse(shownRow) {
             manaEntries.push({
                 key: 'nihilo',
                 label: 'Nihilo',
-                letter: 'N',
                 value: sums.nihilo / counts.total,
+                icon: await getDeckImageDataUrl('runestone-cards/cost/cost_1.png', 64),
             });
         }
         for (const color of MANA_COLORS) {
@@ -861,20 +793,23 @@ async function deckCardResponse(shownRow) {
             manaEntries.push({
                 key: color,
                 label: info.name,
-                letter: color,
                 value: sums[color] / counts.total,
+                icon: await getDeckImageDataUrl(`runestone-cards/cost/${info.file}.png`, 64),
             });
         }
         const boss = entries.find((entry) => entry.card.tier === 'Boss')?.card || null;
         let bossArt = null;
-        let bossCostBadges = [];
+        let bossCostIcons = [];
         if (boss) {
             bossArt = await getDeckImageDataUrl(`runestone-cards/art/${boss.id}.webp`, 440);
-            bossCostBadges = costTokensList(boss.cost).map((token) => ({
-                file: token.file,
-                label: token.label,
-                ...costTokenBadge(token),
-            }));
+            const costTokens = costTokensList(boss.cost);
+            bossCostIcons = await Promise.all(
+                costTokens.map(async (token) => ({
+                    file: token.file,
+                    label: token.label,
+                    icon: await getDeckImageDataUrl(`runestone-cards/cost/${token.file}.png`, 64),
+                }))
+            );
         }
         const summaryItems = [
             { label: 'Normal', value: counts.normal },
@@ -884,8 +819,7 @@ async function deckCardResponse(shownRow) {
             { label: 'Total', value: counts.total, highlight: true },
         ];
         const bossAccent = boss?.accent || '#b7a47e';
-        const description = boss ? formatEmbedDescription(boss.description) : '';
-        const seahorse = /:seahorse:/i.test(title) ? await getSeahorseDataUrl() : null;
+        const description = boss ? String(boss.description || '').replace(/\r\n/g, '\n').trim() : '';
         return new ImageResponse(
             (
                 <div
@@ -894,9 +828,9 @@ async function deckCardResponse(shownRow) {
                         height: '100%',
                         display: 'flex',
                         flexDirection: 'column',
-                        background: EMBED_BG,
+                        background: '#0d0d13',
                         color: TEXT,
-                        padding: '28px 40px',
+                        padding: '34px 44px',
                         boxSizing: 'border-box',
                         fontFamily: 'sans-serif',
                     }}
@@ -904,38 +838,61 @@ async function deckCardResponse(shownRow) {
                     <div
                         style={{
                             display: 'flex',
-                            alignItems: 'baseline',
-                            gap: 12,
-                            flexWrap: 'wrap',
-                            marginBottom: 18,
+                            alignItems: 'flex-start',
+                            justifyContent: 'space-between',
+                            gap: 20,
+                            marginBottom: 22,
                         }}
                     >
-                        <EmojiTitle text={title} seahorse={seahorse} />
-                        <div style={{ fontSize: 12, letterSpacing: 2, color: DIM, fontWeight: 700 }}>
-                            RUNESTONE DECK
+                        <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>
+                            <div
+                                style={{
+                                    display: 'flex',
+                                    fontSize: 12,
+                                    letterSpacing: 2.4,
+                                    color: ACCENT,
+                                    fontWeight: 700,
+                                    marginBottom: 7,
+                                }}
+                            >
+                                RUNESTONE DECK
+                            </div>
+                            <div
+                                style={{
+                                    display: 'flex',
+                                    fontSize: 42,
+                                    fontWeight: 800,
+                                    lineHeight: 1.08,
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                    maxWidth: 820,
+                                }}
+                            >
+                                {title}
+                            </div>
                         </div>
                     </div>
 
-                    <div style={{ display: 'flex', flex: 1, gap: 18, minHeight: 0 }}>
+                    <div style={{ display: 'flex', flex: 1, gap: 22, minHeight: 0 }}>
                         <div style={{ display: 'flex', flexDirection: 'column', flex: 1, gap: 14, minWidth: 0 }}>
                             <div
                                 style={{
                                     display: 'flex',
                                     flexDirection: 'column',
-                                    background: PANEL,
-                                    border: `2px solid ${BORDER}`,
-                                    borderRadius: 8,
-                                    padding: 14,
+                                    background: 'rgba(255,255,255,0.04)',
+                                    borderRadius: 10,
+                                    padding: '18px 22px',
                                 }}
                             >
                                 <div
                                     style={{
                                         display: 'flex',
-                                        fontSize: 13,
-                                        letterSpacing: 2,
-                                        color: DIM,
+                                        fontSize: 11,
+                                        letterSpacing: 1.8,
+                                        color: ACCENT,
                                         fontWeight: 700,
-                                        marginBottom: 10,
+                                        marginBottom: 14,
                                     }}
                                 >
                                     AVERAGE MANA PER ELEMENT
@@ -963,24 +920,14 @@ async function deckCardResponse(shownRow) {
                                                 borderLeft: index === 0 ? 'none' : '1px solid rgba(255,255,255,0.12)',
                                             }}
                                         >
-                                            <div
-                                                style={{
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'center',
-                                                    width: 30,
-                                                    height: 30,
-                                                    flexShrink: 0,
-                                                    borderRadius: 7,
-                                                    background: manaBadge(entry.letter).color,
-                                                    color: manaBadge(entry.letter).foreground,
-                                                    fontSize: 16,
-                                                    fontWeight: 800,
-                                                    lineHeight: 1,
-                                                }}
-                                            >
-                                                {entry.letter}
-                                            </div>
+                                            {entry.icon ? (
+                                                <img
+                                                    src={entry.icon}
+                                                    width={30}
+                                                    height={30}
+                                                    style={{ width: 30, height: 30, objectFit: 'contain' }}
+                                                />
+                                            ) : null}
                                             <div style={{ display: 'flex', flexDirection: 'column' }}>
                                                 <div style={{ display: 'flex', fontSize: 10, letterSpacing: 0.8, color: MUTED, fontWeight: 700 }}>
                                                     {entry.label.toUpperCase()}
@@ -999,20 +946,19 @@ async function deckCardResponse(shownRow) {
                                     display: 'flex',
                                     flexDirection: 'column',
                                     flex: 1,
-                                    background: PANEL,
-                                    border: `2px solid ${BORDER}`,
-                                    borderRadius: 8,
-                                    padding: 14,
+                                    background: 'rgba(255,255,255,0.04)',
+                                    borderRadius: 10,
+                                    padding: '18px 22px',
                                 }}
                             >
                                 <div
                                     style={{
                                         display: 'flex',
-                                        fontSize: 13,
-                                        letterSpacing: 2,
-                                        color: DIM,
+                                        fontSize: 11,
+                                        letterSpacing: 1.8,
+                                        color: ACCENT,
                                         fontWeight: 700,
-                                        marginBottom: 10,
+                                        marginBottom: 14,
                                     }}
                                 >
                                     DECK SUMMARY
@@ -1063,11 +1009,11 @@ async function deckCardResponse(shownRow) {
                                         flexDirection: 'column',
                                         width: 300,
                                         height: '100%',
-                                        borderRadius: 8,
-                                        boxSizing: 'border-box',
-                                        border: '2px solid ' + bossAccent,
+                                        borderRadius: 10,
+                boxSizing: 'border-box',
+                border: '2px solid ' + bossAccent,
                                         overflow: 'hidden',
-                                        background: PANEL,
+                                        background: '#171720',
                                     }}
                                 >
                                     <div
@@ -1094,26 +1040,17 @@ async function deckCardResponse(shownRow) {
                                             {boss.name}
                                         </div>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 7 }}>
-                                            {bossCostBadges.map((token, index) => (
-                                                <div
-                                                    key={`${token.file}-${index}`}
-                                                    style={{
-                                                        display: 'flex',
-                                                        alignItems: 'center',
-                                                        justifyContent: 'center',
-                                                        width: 19,
-                                                        height: 19,
-                                                        borderRadius: 4,
-                                                        background: token.color,
-                                                        color: token.foreground,
-                                                        fontSize: 11,
-                                                        fontWeight: 800,
-                                                        lineHeight: 1,
-                                                    }}
-                                                >
-                                                    {token.letter}
-                                                </div>
-                                            ))}
+                                            {bossCostIcons.map((token, index) =>
+                                                token.icon ? (
+                                                    <img
+                                                        key={`${token.file}-${index}`}
+                                                        src={token.icon}
+                                                        width={19}
+                                                        height={19}
+                                                        style={{ width: 19, height: 19, objectFit: 'contain' }}
+                                                    />
+                                                ) : null
+                                            )}
                                         </div>
                                     </div>
                                     {bossArt ? (
@@ -1125,7 +1062,7 @@ async function deckCardResponse(shownRow) {
                                                 width: 296,
                                                 height: 220,
                                                 objectFit: 'contain',
-                                                background: '#0b0b0b',
+                                                background: '#111118',
                                             }}
                                         />
                                     ) : (
@@ -1136,7 +1073,7 @@ async function deckCardResponse(shownRow) {
                                                 justifyContent: 'center',
                                                 width: 296,
                                                 height: 220,
-                                                background: '#0b0b0b',
+                                                background: '#111118',
                                                 color: DIM,
                                                 fontSize: 14,
                                             }}
@@ -1217,9 +1154,8 @@ async function deckCardResponse(shownRow) {
                                         justifyContent: 'center',
                                         width: 300,
                                         height: '100%',
-                                        borderRadius: 8,
-                                        border: `2px solid ${BORDER}`,
-                                        background: PANEL,
+                                        borderRadius: 10,
+                                        background: 'rgba(255,255,255,0.04)',
                                         color: DIM,
                                         fontSize: 14,
                                         textAlign: 'center',
@@ -1396,21 +1332,17 @@ export async function GET(request) {
         const charmNames = region > 2 ? data?.charms.items || [] : [];
         const hasCharms = charmNames.length > 0;
         const hasAnyItem = (itemLines || []).some((l) => l.name);
-        const hasSkillsOrSpecs =
-            (data.skills || []).length > 0 ||
-            (data.specSkills || []).length > 0 ||
-            Boolean(spec) ||
-            totalSkillPoints > 0 ||
-            totalSpecPoints > 0;
         const hasAnyExtra =
+            hasBuildInfo ||
             data.ascension > 0 ||
             hasCz ||
-            hasSkillsOrSpecs ||
+            (data.skills || []).length > 0 ||
+            (data.specSkills || []).length > 0 ||
             hasInfusions;
         // Scale the item textures up when the card would otherwise have empty
-        // space: no charms panel -> 80px, and equipment-only cards (no
-        // charms/skills/specs/other panels) -> 120px.
-        const textureSize = !hasCharms && hasAnyItem ? (hasAnyExtra ? 80 : 120) : 56;
+        // space: no charms panel -> 72px, and when nothing else is on the card
+        // (no skills/infusions/cz/info) -> 96px.
+        const textureSize = !hasCharms && hasAnyItem ? (hasAnyExtra ? 72 : 96) : 56;
 
         return new ImageResponse(
             <div
@@ -1419,7 +1351,7 @@ export async function GET(request) {
                     height: '100%',
                     display: 'flex',
                     flexDirection: 'column',
-                    background: EMBED_BG,
+                    background: '#0e0e14',
                     color: TEXT,
                     padding: '28px 40px',
                     boxSizing: 'border-box',

@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import Select from 'react-select';
 import TranslatableText from './translatableText';
 import BuildCard from './buildCard';
 import InfiniteScroll from './infiniteScroll';
@@ -11,28 +10,12 @@ import sf from '../styles/SearchForm.module.css';
 import DatabaseSkeleton from './databaseSkeleton';
 import DatabaseTabs from './databaseTabs';
 import { MyPagesTabs } from './databaseTabs';
-import FloatingLabel from './items/floatingLabel';
 import { getStsBase } from '../utils/base';
 import { isSearchCacheEnabled, FAVOURITES_SEARCH_CACHE_KEY } from '../utils/cachePrefs';
 import { useLanguageContext } from './languageContext';
 import { translate } from '../utils/translation/translate';
-import { Button, ErrorText, Input, LoginPrompt, Muted, Page, Title } from './ui';
-import {
-    FilterRow,
-    buildFilterCategories,
-    buildSlotOptions,
-    buildSortOptions,
-    selectTheme,
-    selectStyles,
-} from './builds/filterRow';
 
-export default function FavouritesPage({
-    classOptions = [],
-    specMap = {},
-    itemGroups = {},
-    skillOptions = [],
-    skillMap = null,
-}) {
+export default function FavouritesPage() {
     const { lang } = useLanguageContext();
     const t = (id) => translate(lang, id);
 
@@ -40,31 +23,18 @@ export default function FavouritesPage({
     const [authChecked, setAuthChecked] = React.useState(false);
     const [user, setUser] = React.useState(null);
     const [builds, setBuilds] = React.useState([]);
-    const [rows, setRows] = React.useState([{ key: 0, category: null, value: null }]);
     const [searchName, setSearchName] = React.useState('');
-    const [sort, setSort] = React.useState('top');
 
-    // The applied filters survive page switches (behind the "Cache searches"
+    // The search text survives page switches (behind the "Cache searches"
     // setting, like the other database pages).
     const suppressCacheSaveRef = React.useRef(false);
     React.useEffect(() => {
         if (!isSearchCacheEnabled()) return;
         try {
             const raw = window.localStorage.getItem(FAVOURITES_SEARCH_CACHE_KEY);
-            if (!raw) return;
-            const cache = JSON.parse(raw);
-            if (cache && typeof cache.searchName === 'string' && cache.searchName) setSearchName(cache.searchName);
-            if (cache && (cache.sort === 'top' || cache.sort === 'new')) setSort(cache.sort);
-            if (cache && Array.isArray(cache.rows) && cache.rows.length > 0) {
-                const now = Date.now();
-                setRows(
-                    cache.rows.map((row, i) => ({
-                        key: now + i,
-                        category: row.category || null,
-                        value: row.value ?? null,
-                        slot: row.slot || null,
-                    }))
-                );
+            if (raw) {
+                const cache = JSON.parse(raw);
+                if (cache && typeof cache.searchName === 'string') setSearchName(cache.searchName);
             }
         } catch (e) {}
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -78,54 +48,11 @@ export default function FavouritesPage({
             }
             if (!isSearchCacheEnabled()) return;
             try {
-                window.localStorage.setItem(
-                    FAVOURITES_SEARCH_CACHE_KEY,
-                    JSON.stringify({
-                        rows: rows.map(({ key, ...rest }) => rest),
-                        searchName,
-                        sort,
-                    })
-                );
+                window.localStorage.setItem(FAVOURITES_SEARCH_CACHE_KEY, JSON.stringify({ searchName }));
             } catch (e) {}
         }, 500);
         return () => clearTimeout(timer);
-    }, [rows, searchName, sort]);
-
-    const slotOptions = React.useMemo(() => buildSlotOptions(t), [t]);
-    const selectedClass = React.useMemo(() => {
-        for (const r of rows) {
-            if (r.category === 'class' && r.value) return r.value;
-        }
-        return null;
-    }, [rows]);
-    const categories = React.useMemo(
-        () =>
-            buildFilterCategories(classOptions, specMap, t, {
-                includeSort: false,
-                skillOptions,
-                skillMap,
-                selectedClass,
-            }),
-        [classOptions, specMap, t, skillOptions, skillMap, selectedClass]
-    );
-
-    React.useEffect(() => {
-        if (!selectedClass || !skillMap) return;
-        const valid = new Set(skillMap[selectedClass] || []);
-        setRows((prev) => {
-            let changed = false;
-            const next = prev.map((r) => {
-                if (r.category === 'skill' && r.value && !valid.has(r.value)) {
-                    changed = true;
-                    return { ...r, value: null };
-                }
-                return r;
-            });
-            return changed ? next : prev;
-        });
-    }, [selectedClass, skillMap]);
-    const sortOptions = React.useMemo(() => buildSortOptions(t), [t]);
-
+    }, [searchName]);
     const [page, setPage] = React.useState(1);
     const [hasMore, setHasMore] = React.useState(true);
     const [loaded, setLoaded] = React.useState(false);
@@ -148,29 +75,14 @@ export default function FavouritesPage({
     pageRef.current = page;
     const nameRef = React.useRef(searchName);
     nameRef.current = searchName;
-    const rowsRef = React.useRef(rows);
-    rowsRef.current = rows;
-    const sortRef = React.useRef(sort);
-    sortRef.current = sort;
     const loadSeq = React.useRef(0);
 
     function loadPage(nextPage, replace) {
         if (loadingRef.current && !replace) return;
         loadingRef.current = true;
         const seq = ++loadSeq.current;
-        const params = new URLSearchParams({
-            page: String(nextPage),
-            limit: '24',
-            sort: sortRef.current,
-        });
+        const params = new URLSearchParams({ page: String(nextPage), limit: '24' });
         if (nameRef.current.trim()) params.set('q', nameRef.current.trim());
-        const seen = new Set();
-        for (const r of rowsRef.current) {
-            if (!r.category || !r.value || r.value === 'Any' || seen.has(r.category)) continue;
-            seen.add(r.category);
-            if (r.category === 'hasCharms') params.set('has_charms', r.value);
-            else params.set(r.category, r.value);
-        }
         fetch(`/api/v2/builds/favourites?${params.toString()}`)
             .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
             .then((d) => {
@@ -178,7 +90,6 @@ export default function FavouritesPage({
                 setBuilds((prev) => (replace ? d.builds : [...prev, ...d.builds]));
                 setHasMore(d.hasMore);
                 setPage(nextPage);
-                setError(false);
             })
             .catch(() => {
                 if (seq === loadSeq.current) setError(true);
@@ -198,59 +109,25 @@ export default function FavouritesPage({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [authChecked, user, baseLoaded]);
 
-    // Debounced refetch when filters/search/sort change (same as the public
-    // database pages). The first run is skipped: the auth effect above loads.
-    const filtersMounted = React.useRef(false);
+    // Debounced refetch when the search name changes (same as the database
+    // pages). The first run is skipped: the auth effect above loads the list.
+    const searchMounted = React.useRef(false);
     React.useEffect(() => {
-        if (!filtersMounted.current) {
-            filtersMounted.current = true;
+        if (!searchMounted.current) {
+            searchMounted.current = true;
             return;
         }
-        if (!authChecked || !user) return;
         const timer = setTimeout(() => loadPage(1, true), 400);
         return () => clearTimeout(timer);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [rows, searchName, sort]);
-
-    function addFilterRow() {
-        setRows((prev) => [...prev, { key: Date.now(), category: null, value: null }]);
-    }
-
-    function changeCategory(key, category) {
-        setRows((prev) =>
-            prev.map((r) => {
-                if (r.key !== key) return r;
-                const cat = categories.find((c) => c.name === category);
-                if (cat && cat.type === 'cascade') return { ...r, category, slot: 'Mainhand', value: 'Any' };
-                const first =
-                    cat && cat.type === 'select'
-                        ? cat.options.map((o) => (typeof o === 'string' ? o : o.value))[0]
-                        : null;
-                return { ...r, category, value: first, slot: null };
-            })
-        );
-    }
-
-    function changeSlot(key, slot) {
-        setRows((prev) => prev.map((r) => (r.key === key ? { ...r, slot, value: 'Any' } : r)));
-    }
-
-    function changeValue(key, value) {
-        setRows((prev) => prev.map((r) => (r.key === key ? { ...r, value: value || null } : r)));
-    }
-
-    function deleteRow(key) {
-        setRows((prev) => prev.filter((r) => r.key !== key));
-    }
+    }, [searchName]);
 
     function searchNow() {
         loadPage(1, true);
     }
 
-    function resetFilters() {
-        setRows([{ key: Date.now(), category: null, value: null }]);
+    function resetSearch() {
         setSearchName('');
-        setSort('top');
         // Reset means "nothing applied": drop the cached search and skip the
         // save that the state change above would otherwise schedule.
         suppressCacheSaveRef.current = true;
@@ -263,19 +140,16 @@ export default function FavouritesPage({
         setBuilds((prev) => prev.filter((b) => b.id !== buildId));
     }
 
-    const hasActiveFilters = Boolean(
-        searchName.trim() || rows.some((r) => r.category && r.value && r.value !== 'Any')
-    );
-
     return (
-        <Page>
-            <Title>
+        <div className={styles.page}>
+            <h1 className={styles.title}>
                 <TranslatableText identifier="database.favTitle" />
-            </Title>
-            <MyPagesTabs active="favourites" />
+            </h1>
+            <MyPagesTabs active="favourites" className={styles.myTabs} />
             {user && (
                 <DatabaseTabs
                     active="builds"
+                    className={styles.favTabs}
                     tabs={[
                         { key: 'builds', label: t('database.tabs.builds'), href: `${base}/builds/favourites` },
                         {
@@ -290,68 +164,29 @@ export default function FavouritesPage({
             {!authChecked || (user && !loaded) ? (
                 <DatabaseSkeleton />
             ) : !user ? (
-                <LoginPrompt
-                    href={`/api/auth/discord/login?next=${encodeURIComponent('/builds/favourites')}`}
-                    action={t('auth.loginWithDiscord')}
-                >
-                    <TranslatableText identifier="database.favLogin" />
-                </LoginPrompt>
+                <div className={styles.muted}>
+                    <p>
+                        <TranslatableText identifier="database.favLogin" />
+                    </p>
+                    <a
+                        className={styles.loginBtn}
+                        href={`/api/auth/discord/login?next=${encodeURIComponent('/builds/favourites')}`}
+                    >
+                        <TranslatableText identifier="auth.loginWithDiscord" />
+                    </a>
+                </div>
             ) : error ? (
-                <ErrorText center>
+                <p className={styles.error}>
                     <TranslatableText identifier="database.loadError" />
-                </ErrorText>
-            ) : builds.length === 0 && !hasActiveFilters ? (
-                <Muted center className={styles.muted}>
+                </p>
+            ) : builds.length === 0 && !searchName.trim() ? (
+                <p className={styles.muted}>
                     <TranslatableText identifier="database.favEmpty" />
-                </Muted>
+                </p>
             ) : (
                 <>
-                    <div className={styles.sortControl}>
-                        <FloatingLabel label={t('database.filters.sort')}>
-                            <Select
-                                classNamePrefix="sts-select"
-                                instanceId="favourites-build-sort"
-                                options={sortOptions}
-                                value={sortOptions.find((o) => o.value === sort) || null}
-                                onChange={(opt) => setSort(opt ? opt.value : 'top')}
-                                isSearchable={false}
-                                menuPosition="absolute"
-                                menuPlacement="auto"
-                                theme={selectTheme}
-                                styles={selectStyles}
-                            />
-                        </FloatingLabel>
-                    </div>
-                    {rows.length > 0 && (
-                        <div className={styles.rows}>
-                            {rows.map((row) => (
-                                <div className={styles.rowWrap} key={row.key}>
-                                    <FilterRow
-                                        categories={categories}
-                                        row={row}
-                                        onChangeCategory={changeCategory}
-                                        onChangeSlot={changeSlot}
-                                        onChangeValue={changeValue}
-                                        onDelete={deleteRow}
-                                        t={t}
-                                        itemGroups={itemGroups}
-                                        slotOptions={slotOptions}
-                                    />
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                    <div className={styles.toolbar}>
-                        <Button
-                            className={styles.addBtn}
-                            aria-label={t('database.addFilter')}
-                            onClick={addFilterRow}
-                        >
-                            {t('database.addFilter')}
-                        </Button>
-                    </div>
-                    <Input
-                        variant="search"
+                    <input
+                        type="text"
                         className={styles.searchName}
                         value={searchName}
                         onChange={(e) => setSearchName(e.target.value)}
@@ -369,24 +204,29 @@ export default function FavouritesPage({
                             type="button"
                             className={sf.warningButton}
                             value={t('common.reset')}
-                            onClick={resetFilters}
+                            onClick={resetSearch}
                             aria-label={t('database.favResetSearch')}
                         />
                     </div>
                     {builds.length === 0 ? (
-                        <Muted center className={styles.muted}>
+                        <p className={styles.muted}>
                             <SpookyArt
                                 name="spooky_assets_0011"
                                 width={128}
                                 style={{ display: 'block', margin: '0 auto 10px' }}
                             />
                             <TranslatableText identifier="database.empty" />
-                        </Muted>
+                        </p>
                     ) : (
                         <InfiniteScroll
-                            className={styles.centeredGrid}
+                            className={styles.grid}
                             hasMore={hasMore}
                             next={() => loadPage(pageRef.current + 1, false)}
+                            loader={
+                                <p className={styles.muted}>
+                                    <TranslatableText identifier="database.end" />
+                                </p>
+                            }
                         >
                             {builds.map((build) => (
                                 <BuildCard
@@ -401,6 +241,6 @@ export default function FavouritesPage({
                     )}
                 </>
             )}
-        </Page>
+        </div>
     );
 }

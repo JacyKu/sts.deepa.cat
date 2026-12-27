@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { listPublicCustomItems, publicAuthorAvatar } from '../../../../../lib/sts-builds';
 import { ITEM_TYPE_TOKEN_GROUPS } from '../../../../_src/utils/customItemTypes';
-import { publicCacheHeaders } from '../../../../../lib/http-cache';
 
 // Public custom items database listing:
 // /api/v2/custom-items/public?q=&author=&type=&sort=&page=&limit=
@@ -30,13 +29,5 @@ export async function GET(request) {
         ...item,
         authorAvatar: publicAuthorAvatar(userId, item.authorAvatar),
     }));
-    return NextResponse.json(
-        { items, hasMore: result.hasMore, total: result.total },
-        {
-            headers: publicCacheHeaders(
-                'public, max-age=0, must-revalidate',
-                'public, max-age=30, stale-while-revalidate=300'
-            ),
-        }
-    );
+    return NextResponse.json({ items, hasMore: result.hasMore, total: result.total });
 }

@@ -7,10 +7,7 @@ import { LeaderboardTabs } from './databaseTabs';
 import { useTranslation } from './useTranslation';
 import { formatDateString } from '../utils/dateFormat';
 import { formatCategory } from '../utils/leaderboardCategory';
-import { isLeaderboardPlayersCacheEnabled, LEADERBOARD_PLAYERS_CACHE_KEY } from '../utils/cachePrefs';
 import SelectInput from './items/selectInput';
-import RankChange from './rankChange';
-import { Button, ErrorText, Input, Muted, Page, Table, TableWrap, Td, Th, Title } from './ui';
 
 function formatNumber(value) {
     const number = Number(value);
@@ -38,7 +35,9 @@ function sortBoards(boards, sortBy) {
             const diff = byValue(b.total) - byValue(a.total);
             if (diff) return diff;
         }
-        return String(a.displayName || a.objective).localeCompare(String(b.displayName || b.objective));
+        return String(a.displayName || a.objective).localeCompare(
+            String(b.displayName || b.objective)
+        );
     });
 }
 
@@ -52,23 +51,17 @@ function groupByCategory(boards, t) {
     return [...groups.entries()].sort(([a], [b]) => String(a).localeCompare(String(b)));
 }
 
-function PlayerBoardsTable({ boards, t, showCategory = false, historyDay }) {
+function PlayerBoardsTable({ boards, t, showCategory = false }) {
     return (
-        <TableWrap className={styles.playerTable}>
-            <Table>
+        <div className={styles.tableWrap}>
+            <table className={styles.table}>
                 <thead>
                     <tr>
-                        {showCategory && <Th>{t('leaderboards.players.category')}</Th>}
-                        <Th>{t('leaderboards.players.board')}</Th>
-                        <Th align="right" className={styles.rankCol}>
-                            {t('leaderboards.rank')}
-                        </Th>
-                        <Th align="right" className={styles.scoreCol}>
-                            {t('leaderboards.score')}
-                        </Th>
-                        <Th align="right" className={styles.scoreCol}>
-                            {t('leaderboards.players.totalPlayers')}
-                        </Th>
+                        {showCategory && <th>{t('leaderboards.players.category')}</th>}
+                        <th>{t('leaderboards.players.board')}</th>
+                        <th className={styles.rankCol}>{t('leaderboards.rank')}</th>
+                        <th className={styles.scoreCol}>{t('leaderboards.score')}</th>
+                        <th className={styles.scoreCol}>{t('leaderboards.players.totalPlayers')}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -76,30 +69,23 @@ function PlayerBoardsTable({ boards, t, showCategory = false, historyDay }) {
                         const category = board.category || t('leaderboards.other');
                         return (
                             <tr key={board.objective}>
-                                {showCategory && <Td>{formatCategory(category)}</Td>}
-                                <Td className={styles.boardCol}>
-                                    <Link href={`/leaderboards?board=${encodeURIComponent(board.objective)}`}>
+                                {showCategory && <td>{formatCategory(category)}</td>}
+                                <td className={styles.boardCol}>
+                                    <Link
+                                        href={`/leaderboards?board=${encodeURIComponent(board.objective)}`}
+                                    >
                                         {board.displayName || board.objective}
                                     </Link>
-                                </Td>
-                                <Td align="right" className={styles.rankCol}>
-                                    <span className={styles.rankCell}>
-                                        <span>{formatNumber(board.rank)}</span>
-                                        <RankChange rankChange={board.rankChange} historyDay={historyDay} />
-                                    </span>
-                                </Td>
-                                <Td align="right" className={styles.scoreCol}>
-                                    {formatNumber(board.score)}
-                                </Td>
-                                <Td align="right" className={styles.scoreCol}>
-                                    {formatNumber(board.total)}
-                                </Td>
+                                </td>
+                                <td className={styles.rankCol}>{formatNumber(board.rank)}</td>
+                                <td className={styles.scoreCol}>{formatNumber(board.score)}</td>
+                                <td className={styles.scoreCol}>{formatNumber(board.total)}</td>
                             </tr>
                         );
                     })}
                 </tbody>
-            </Table>
-        </TableWrap>
+            </table>
+        </div>
     );
 }
 
@@ -116,81 +102,8 @@ export default function LeaderboardsPlayersView({ initialStatus }) {
     // The date format preference lives in the browser, so only render the
     // timestamp after hydration to keep the server and client markup equal.
     const [mounted, setMounted] = React.useState(false);
-    const [cacheReady, setCacheReady] = React.useState(false);
-    const cacheReadyRef = React.useRef(false);
-    const cacheStateRef = React.useRef({
-        name: '',
-        result: null,
-        sortBy: 'category',
-        categoryFilter: 'all',
-        boardFilter: 'all',
-    });
-    const cacheTimerRef = React.useRef(null);
-    cacheStateRef.current = { name, result, sortBy, categoryFilter, boardFilter };
-
-    const persistCache = React.useCallback(() => {
-        if (!cacheReadyRef.current || !isLeaderboardPlayersCacheEnabled()) return;
-        try {
-            const state = cacheStateRef.current;
-            if (!state.result && !state.name.trim()) {
-                window.localStorage.removeItem(LEADERBOARD_PLAYERS_CACHE_KEY);
-                return;
-            }
-            window.localStorage.setItem(LEADERBOARD_PLAYERS_CACHE_KEY, JSON.stringify(state));
-        } catch (e) {}
-    }, []);
 
     React.useEffect(() => setMounted(true), []);
-
-    // Restore the last searched player and their results when returning to
-    // this page (the "Cache leaderboard player searches" setting controls it).
-    React.useEffect(() => {
-        if (isLeaderboardPlayersCacheEnabled()) {
-            try {
-                const raw = window.localStorage.getItem(LEADERBOARD_PLAYERS_CACHE_KEY);
-                if (raw) {
-                    const cache = JSON.parse(raw);
-                    if (cache && typeof cache.name === 'string') setName(cache.name);
-                    if (
-                        cache &&
-                        cache.result &&
-                        typeof cache.result.name === 'string' &&
-                        Array.isArray(cache.result.boards)
-                    ) {
-                        setResult(cache.result);
-                    }
-                    if (cache && typeof cache.sortBy === 'string') setSortBy(cache.sortBy);
-                    if (cache && typeof cache.categoryFilter === 'string') setCategoryFilter(cache.categoryFilter);
-                    if (cache && typeof cache.boardFilter === 'string') setBoardFilter(cache.boardFilter);
-                }
-            } catch (e) {}
-        }
-        cacheReadyRef.current = true;
-        setCacheReady(true);
-        return () => {
-            if (cacheTimerRef.current) {
-                window.clearTimeout(cacheTimerRef.current);
-                cacheTimerRef.current = null;
-                persistCache();
-            }
-        };
-    }, [persistCache]);
-
-    React.useEffect(() => {
-        if (!cacheReady || !isLeaderboardPlayersCacheEnabled()) return undefined;
-        if (cacheTimerRef.current) window.clearTimeout(cacheTimerRef.current);
-        cacheTimerRef.current = window.setTimeout(() => {
-            cacheTimerRef.current = null;
-            persistCache();
-        }, 200);
-        return () => {
-            if (cacheTimerRef.current) {
-                window.clearTimeout(cacheTimerRef.current);
-                cacheTimerRef.current = null;
-                persistCache();
-            }
-        };
-    }, [cacheReady, name, result, sortBy, categoryFilter, boardFilter, persistCache]);
 
     // While the first snapshot is being built, poll the status endpoint.
     React.useEffect(() => {
@@ -240,16 +153,8 @@ export default function LeaderboardsPlayersView({ initialStatus }) {
             const response = await fetch(`/api/v2/leaderboards/player?name=${encodeURIComponent(query)}`, {
                 cache: 'no-store',
             });
-            const data = await response.json().catch(() => null);
+            const data = await response.json();
             if (!response.ok) {
-                setError(
-                    data && data.error === 'uuid-not-found'
-                        ? t('leaderboards.uuidNotFound')
-                        : t('leaderboards.players.error')
-                );
-                return;
-            }
-            if (!data) {
                 setError(t('leaderboards.players.error'));
                 return;
             }
@@ -259,7 +164,7 @@ export default function LeaderboardsPlayersView({ initialStatus }) {
             }
             setCategoryFilter('all');
             setBoardFilter('all');
-            setResult({ name: data.name, boards: data.boards || [], historyDay: data.historyDay || null });
+            setResult({ name: data.name, boards: data.boards || [] });
             setStatus((current) => ({ ...current, lastCompletedAt: data.lastCompletedAt }));
         } catch (e) {
             setError(t('leaderboards.players.error'));
@@ -270,8 +175,8 @@ export default function LeaderboardsPlayersView({ initialStatus }) {
 
     const categories = React.useMemo(() => {
         if (!result) return [];
-        return [...new Set(result.boards.map((board) => board.category || t('leaderboards.other')))].sort((a, b) =>
-            String(a).localeCompare(String(b))
+        return [...new Set(result.boards.map((board) => board.category || t('leaderboards.other')))].sort(
+            (a, b) => String(a).localeCompare(String(b))
         );
     }, [result, t]);
 
@@ -301,38 +206,46 @@ export default function LeaderboardsPlayersView({ initialStatus }) {
     const filtersActive = sortBy !== 'category' || categoryFilter !== 'all' || boardFilter !== 'all';
 
     return (
-        <Page>
-            <Title>{t('leaderboards.players.title')}</Title>
+        <main className={styles.page}>
+            <h1 className={styles.title}>{t('leaderboards.players.title')}</h1>
             <LeaderboardTabs active="players" />
-            <Muted className={styles.description}>{t('leaderboards.players.description')}</Muted>
+            <p className={`${styles.muted} ${styles.description}`}>
+                {t('leaderboards.players.description')}
+            </p>
             {updatedAt ? (
-                <p className={styles.updated}>{t('leaderboards.players.updated').replace('{date}', updatedAt)}</p>
+                <p className={styles.updated}>
+                    {t('leaderboards.players.updated').replace('{date}', updatedAt)}
+                </p>
             ) : null}
 
             {!status.ready ? (
                 <div className={styles.playerStatus}>
-                    <Muted>{t('leaderboards.players.notReady')}</Muted>
+                    <p className={styles.muted}>{t('leaderboards.players.notReady')}</p>
                     {status.refreshing ? <p className={styles.hint}>{t('leaderboards.players.preparing')}</p> : null}
-                    {status.error ? (
-                        <ErrorText className={styles.errorText}>{t('leaderboards.players.loadError')}</ErrorText>
+                    {status.error ? <p className={styles.error}>{t('leaderboards.players.loadError')}</p> : null}
+                    {!status.refreshing ? (
+                        <button type="button" className={styles.button} onClick={retry}>
+                            {t('leaderboards.players.retry')}
+                        </button>
                     ) : null}
-                    {!status.refreshing ? <Button onClick={retry}>{t('leaderboards.players.retry')}</Button> : null}
                 </div>
             ) : (
                 <>
                     <form className={styles.searchRow} onSubmit={submit}>
-                        <Input
+                        <input
+                            type="text"
+                            className={styles.input}
                             value={name}
                             onChange={(event) => setName(event.target.value)}
                             placeholder={t('leaderboards.players.placeholder')}
                             aria-label={t('leaderboards.players.placeholder')}
                             disabled={searching}
                         />
-                        <Button type="submit" disabled={searching || !name.trim()}>
+                        <button type="submit" className={styles.button} disabled={searching || !name.trim()}>
                             {searching ? t('leaderboards.players.searching') : t('leaderboards.players.search')}
-                        </Button>
+                        </button>
                     </form>
-                    {error ? <ErrorText className={styles.errorText}>{error}</ErrorText> : null}
+                    {error ? <p className={styles.error}>{error}</p> : null}
                     {result ? (
                         result.boards.length ? (
                             <>
@@ -352,7 +265,9 @@ export default function LeaderboardsPlayersView({ initialStatus }) {
                                                 })),
                                             ]}
                                             value={categoryFilter}
-                                            onChange={(option) => setCategoryFilter(option ? option.value : 'all')}
+                                            onChange={(option) =>
+                                                setCategoryFilter(option ? option.value : 'all')
+                                            }
                                         />
                                     </div>
                                     <div className={styles.filterField}>
@@ -373,7 +288,9 @@ export default function LeaderboardsPlayersView({ initialStatus }) {
                                                 { value: 'board', label: t('leaderboards.players.sortBoard') },
                                             ]}
                                             value={sortBy}
-                                            onChange={(option) => setSortBy(option ? option.value : 'category')}
+                                            onChange={(option) =>
+                                                setSortBy(option ? option.value : 'category')
+                                            }
                                         />
                                     </div>
                                     <div className={styles.filterField}>
@@ -382,7 +299,9 @@ export default function LeaderboardsPlayersView({ initialStatus }) {
                                             floatingLabel={t('leaderboards.players.filterBoards')}
                                             sortableStats={boardOptions}
                                             value={boardFilter}
-                                            onChange={(option) => setBoardFilter(option ? option.value : 'all')}
+                                            onChange={(option) =>
+                                                setBoardFilter(option ? option.value : 'all')
+                                            }
                                         />
                                     </div>
                                 </div>
@@ -394,37 +313,30 @@ export default function LeaderboardsPlayersView({ initialStatus }) {
                                 {filtersActive ? (
                                     visibleBoards.length ? (
                                         <div className={styles.playerResults}>
-                                            <PlayerBoardsTable
-                                                boards={visibleBoards}
-                                                t={t}
-                                                showCategory
-                                                historyDay={result.historyDay}
-                                            />
+                                            <PlayerBoardsTable boards={visibleBoards} t={t} showCategory />
                                         </div>
                                     ) : (
-                                        <Muted>{t('leaderboards.players.noFilteredBoards')}</Muted>
+                                        <p className={styles.muted}>
+                                            {t('leaderboards.players.noFilteredBoards')}
+                                        </p>
                                     )
                                 ) : (
                                     <div className={styles.groups}>
                                         {groups.map(([category, boards]) => (
                                             <section className={styles.group} key={category}>
                                                 <h2 className={styles.groupTitle}>{formatCategory(category)}</h2>
-                                                <PlayerBoardsTable
-                                                    boards={boards}
-                                                    t={t}
-                                                    historyDay={result.historyDay}
-                                                />
+                                                <PlayerBoardsTable boards={boards} t={t} />
                                             </section>
                                         ))}
                                     </div>
                                 )}
                             </>
                         ) : (
-                            <Muted>{t('leaderboards.players.noBoards')}</Muted>
+                            <p className={styles.muted}>{t('leaderboards.players.noBoards')}</p>
                         )
                     ) : null}
                 </>
             )}
-        </Page>
+        </main>
     );
 }

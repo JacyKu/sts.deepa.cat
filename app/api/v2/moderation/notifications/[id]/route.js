@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { deleteNotification } from '../../../../../../lib/sts-builds';
+import { notificationsBus } from '../../../../../../lib/notifications-bus';
 import { requireModerator } from '../../../../../../lib/moderation';
 
 // Moderator-only announcement removal (the bot flow keeps its own endpoint).
@@ -14,5 +15,6 @@ export async function DELETE(_request, { params }) {
         return NextResponse.json({ error: 'invalid id' }, { status: 400 });
     }
     const ok = deleteNotification(numeric);
+    notificationsBus.emit('change');
     return NextResponse.json({ ok });
 }

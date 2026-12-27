@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server';
-import { attachRankHistoryToScores } from '../../../../lib/leaderboard-cache';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,12 +28,7 @@ export async function GET(request) {
                 { status: response.status }
             );
         }
-        const payload = data && typeof data === 'object' ? data : {};
-        const enriched = attachRankHistoryToScores(
-            objective,
-            Array.isArray(payload.scores) ? payload.scores : []
-        );
-        return NextResponse.json({ ...payload, scores: enriched.scores, historyDay: enriched.historyDay });
+        return NextResponse.json(data);
     } catch (error) {
         return NextResponse.json({ error: 'Could not reach the Monumenta API.' }, { status: 502 });
     }
