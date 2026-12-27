@@ -25,6 +25,7 @@ import SpookyFooterArt from './_src/components/spookyFooterArt';
 import SpookyThemeProvider from './_src/components/spookyThemeContext';
 import SnowFall from './_src/components/snowFall';
 import { getSpookyThemeState, isSnowThemeEnabled } from '../lib/sts-builds';
+import { getSpritesheetVersion } from '../lib/spritesheet-version';
 import NotificationsBar from './_src/components/notificationsBar';
 import DevSiteBanner from './_src/components/devSiteBanner';
 import SanctionBanner from './_src/components/sanctionBanner';
@@ -86,10 +87,12 @@ export default async function StsLayout({ children }) {
     const spookyState = getSpookyThemeState();
     const spooky = spookyState.active;
     const snow = isSnowThemeEnabled();
+    const spritesheetVersion = getSpritesheetVersion();
 
     return (
         <html lang="en" suppressHydrationWarning>
             <head>
+                <meta name="sts-spritesheet-version" content={spritesheetVersion} />
                 <LayoutBootScripts
                     nonce={nonce}
                     lookScript={LOOK_BOOT_SCRIPT}
@@ -111,7 +114,7 @@ export default async function StsLayout({ children }) {
                         <feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0 1 0" />
                     </filter>
                 </svg>
-                <SiteSpriteStyles />
+                <SiteSpriteStyles version={spritesheetVersion} />
                 <SpookyThemeProvider
                     enabled={spooky}
                     ending={spookyState.ending}

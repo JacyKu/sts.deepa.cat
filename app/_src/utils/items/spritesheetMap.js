@@ -1,22 +1,81 @@
 import { getStsBase } from '../base';
+import { setItemsheetPositions } from './spritePositions';
 
-let spriteMapPromise;
-let spriteMapCache;
+let spriteMapPromise = null;
+let spriteMapCache = null;
+let loadedVersion = null;
+let loadingVersion = null;
 
-export function loadItemSpriteMap() {
-    if (spriteMapCache) {
+export function getSpritesheetAssetVersion() {
+    if (typeof document === 'undefined') return '';
+    return document.querySelector('meta[name="sts-spritesheet-version"]')?.getAttribute('content') || '';
+}
+
+export function getLoadedSpritesheetVersion() {
+    return loadedVersion;
+}
+
+// Ask the server for the live spritesheet version. Polled by the item map /
+// stylesheet watchers so an open page picks up a moderator upload without a
+// hard reload.
+export async function fetchLiveSpritesheetVersion() {
+    try {
+        const response = await fetch(getStsBase() + '/api/v2/spritesheet-version', { cache: 'no-store' });
+        if (!response.ok) return '';
+        const data = await response.json();
+        if (typeof data?.version === 'string' || typeof data?.version === 'number') {
+            return String(data.version);
+        }
+        return '';
+    } catch {
+        return '';
+    }
+}
+
+export function loadItemSpriteMap(versionOverride) {
+    const version = versionOverride ?? getSpritesheetAssetVersion();
+    if (spriteMapCache && loadedVersion === version) {
         return Promise.resolve(spriteMapCache);
     }
-    if (!spriteMapPromise) {
-        spriteMapPromise = fetch(getStsBase() + '/spritesheets/itemsheet-map.json')
-            .then((response) => (response.ok ? response.json() : {}))
-            .catch(() => ({}))
-            .then((map) => {
-                spriteMapCache = map || {};
-                return spriteMapCache;
-            });
+    if (spriteMapPromise && loadingVersion === version) {
+        return spriteMapPromise;
     }
+    // The live version changed (or the requested version differs): drop the
+    // old map and positions together so a page never pairs old positions with
+    // a newly uploaded spritesheet.
+    spriteMapPromise = null;
+    spriteMapCache = null;
+    loadingVersion = version;
+    const suffix = version ? `?v=${encodeURIComponent(version)}` : '';
+    const base = getStsBase() + '/spritesheets';
+    const loadJson = (file) =>
+        fetch(`${base}/${file}${suffix}`)
+            .then((response) => (response.ok ? response.json() : null))
+            .catch(() => null);
+    spriteMapPromise = Promise.all([loadJson('itemsheet-map.json'), loadJson('itemsheet-positions.json')])
+        .then(([map, positions]) => {
+            if (positions && typeof positions === 'object') {
+                setItemsheetPositions(positions);
+            }
+            spriteMapCache = map || {};
+            loadedVersion = version;
+            loadingVersion = null;
+            return spriteMapCache;
+        })
+        .catch(() => {
+            loadingVersion = null;
+            spriteMapPromise = null;
+            return {};
+        });
     return spriteMapPromise;
+}
+
+export async function refreshItemSpriteMapIfChanged() {
+    const live = await fetchLiveSpritesheetVersion();
+    if (!live) return null;
+    if (spriteMapCache && loadedVersion === live) return null;
+    const map = await loadItemSpriteMap(live);
+    return { version: live, map };
 }
 
 export function getMappedSpriteClass(map, itemName) {

@@ -24,7 +24,7 @@ const fs = require('fs/promises');
 const path = require('path');
 const sharp = require('sharp');
 
-const OUTPUT_DIR = path.join(__dirname, '..', '..', 'public', 'spritesheets');
+const OUTPUT_DIR = process.env.STS_SPRITESHEET_OUTPUT_DIR || path.join(__dirname, '..', '..', 'public', 'spritesheets');
 const ITEM_DATA_PATH = path.join(__dirname, '..', '..', 'public', 'items', 'items.json');
 const DEFAULT_DUMP_DIR = path.join(
     process.env.APPDATA || '',

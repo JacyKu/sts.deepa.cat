@@ -13,6 +13,7 @@ import { getDeck, getDeckRevision } from '../../../../lib/sts-decks';
 import { EMBED_CARD_TEXT } from '../../../../lib/embed-text';
 import { fetchRunestoneCards } from '../../../_src/utils/runestones';
 import { parseCost, MANA_COLORS, MANA_INFO, costTokensList } from '../../../_src/utils/runestoneDeck';
+import { getSpritesheetVersion } from '../../../../lib/spritesheet-version';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -45,6 +46,7 @@ const STAR_PATH =
     'M316.9 18C311.6 7 300.4 0 288.1 0s-23.4 7-28.8 18L195 150.3 51.4 171.5c-12 1.8-22 10.2-25.7 21.7s-.7 24.2 7.9 32.7L137.8 329 113.2 474.7c-2 12 3 24.2 12.9 31.3s23 8 33.8 2.3l128.3-68.5 128.3 68.5c10.8 5.7 23.9 4.9 33.8-2.3s14.9-19.3 12.9-31.3L438.5 329 542.7 225.9c8.6-8.5 11.7-21.2 7.9-32.7s-13.7-19.9-25.7-21.7L381.2 150.3 316.9 18z';
 
 let spriteInfoCache = null;
+let spriteInfoVersion = null;
 let faviconCache = null;
 let seahorseCache;
 // Discord CDN avatars fetched for the embed author bar, keyed by URL so
@@ -187,8 +189,12 @@ function parseSpritePositions(raw) {
 }
 
 // Parses the spritesheet maps + position data once; crops 64x64 item textures on demand.
-async function getSpriteInfo() {
-    if (spriteInfoCache) return spriteInfoCache;
+async function getSpriteInfo(version = getSpritesheetVersion()) {
+    if (spriteInfoCache && spriteInfoVersion === version) return spriteInfoCache;
+    if (spriteInfoVersion !== version) {
+        spriteInfoCache = null;
+        spriteDataCache.clear();
+    }
 
     const base = path.join(process.cwd(), 'public', 'spritesheets');
     const [mapRaw, cssRaw, positionsRaw, sheet, mcPositionsRaw, mcSheet] = await Promise.all([
@@ -217,6 +223,7 @@ async function getSpriteInfo() {
     const mcPositions = parseSpritePositions(mcPositionsRaw);
 
     spriteInfoCache = { map, positions, animTokens, sheet, mcPositions, mcSheet };
+    spriteInfoVersion = version;
     return spriteInfoCache;
 }
 
@@ -1339,7 +1346,8 @@ export async function GET(request) {
     // stats), so the data versions are part of the cache key too. Two file
     // stats, cheap enough to do even on a cache hit.
     const [itemsVersion, skillsVersion] = await Promise.all([getItemDataVersion(), getSkillsVersion()]);
-    const dataVersion = `${itemsVersion}:${skillsVersion}`;
+    const spriteVersion = getSpritesheetVersion();
+    const dataVersion = `${itemsVersion}:${skillsVersion}:${spriteVersion}`;
 
     // No build at all: a simple base-site card with the favicon.
     if (!token || !cacheKey) {
@@ -1372,7 +1380,7 @@ export async function GET(request) {
         const hasBuildInfo = (className || spec || totalSkillPoints > 0 || totalSpecPoints > 0) && !hasCz;
         const hasInfusions = Object.values((savedState && savedState.infusions) || {}).some((v) => v && v !== 'None');
 
-        const spriteInfo = await getSpriteInfo();
+        const spriteInfo = await getSpriteInfo(spriteVersion);
         // Per-render sheet decode memo (see decodeSheet): the equipment slots
         // below all crop from the same sheets.
         const decodedSheets = new Map();

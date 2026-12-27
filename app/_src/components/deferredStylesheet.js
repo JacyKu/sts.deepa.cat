@@ -4,7 +4,7 @@ import React from 'react';
 
 // Loads a non-critical stylesheet (sprite keyframes) after the page becomes
 // interactive so its large CSS payload does not block first render.
-export default function DeferredStylesheet({ href }) {
+export default function DeferredStylesheet({ href, immediate = false }) {
     React.useEffect(() => {
         if (!href) return undefined;
         let link = null;
@@ -15,7 +15,9 @@ export default function DeferredStylesheet({ href }) {
             link.href = href;
             document.head.appendChild(link);
         };
-        if (typeof window.requestIdleCallback === 'function') {
+        if (immediate) {
+            attach();
+        } else if (typeof window.requestIdleCallback === 'function') {
             idleId = window.requestIdleCallback(attach, { timeout: 2000 });
         } else {
             idleId = window.setTimeout(attach, 0);

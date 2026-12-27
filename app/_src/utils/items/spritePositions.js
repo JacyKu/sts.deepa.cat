@@ -1,5 +1,16 @@
-import itemsheetPositions from '../../../../public/spritesheets/itemsheet-positions.json';
+import initialItemsheetPositions from '../../../../public/spritesheets/itemsheet-positions.json';
 import minecraftPositions from '../../../../public/spritesheets/minecraft-positions.json';
+
+// The bundled positions JSON is the build-time fallback. After a runtime
+// texture upload the client fetches the fresh positions file (versioned) and
+// swaps this map in before resolving the sprite map.
+let itemsheetPositions = initialItemsheetPositions;
+
+export function setItemsheetPositions(next) {
+    if (next && typeof next === 'object' && !Array.isArray(next)) {
+        itemsheetPositions = next;
+    }
+}
 
 function hasOwn(map, key) {
     return Object.prototype.hasOwnProperty.call(map, key);

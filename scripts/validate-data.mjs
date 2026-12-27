@@ -175,7 +175,11 @@ export function validateData(publicDir) {
             }
         }
         const sheet = sheets[rule.sheet];
-        if (last.x + 64 > sheet.width || last.y + 64 > sheet.height) {
+        // Uniform keyframes end at x + frameCount * pitch; that final `to`
+        // position is one pitch past the last displayed frame so steps(N,end)
+        // can hold the last frame. Only the displayed frames must fit.
+        const lastDisplayedX = rule.steps !== null ? last.x - STRIP_PITCH : last.x;
+        if (lastDisplayedX + 64 > sheet.width || last.y + 64 > sheet.height) {
             add(`animated token "${token}" steps outside its ${rule.sheet} sheet`);
         }
     }

@@ -4,7 +4,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { getItemData } from '../../../../_src/utils/itemsData';
 import { getMinecraftTextureKey } from '../../../../_src/utils/items/minecraftFallback';
-import { publicCacheHeaders } from '../../../../../lib/http-cache';
+import { getSpritesheetVersion } from '../../../../../lib/spritesheet-version';
 
 // Item texture image (used by the Discord bot):
 //   /api/v2/items/texture?name=<item name>
@@ -20,9 +20,12 @@ const CELL = 64;
 const TEXTURE_DIR = path.join(process.cwd(), 'public', 'spritesheets', 'textures');
 
 let spriteInfo = null;
+let spriteInfoVersion = null;
 
 async function getSpriteInfo() {
-    if (spriteInfo) return spriteInfo;
+    const version = getSpritesheetVersion();
+    if (spriteInfo && spriteInfoVersion === version) return spriteInfo;
+    if (spriteInfoVersion !== version) imageCache.clear();
     const base = path.join(process.cwd(), 'public', 'spritesheets');
     const [mapRaw, cssRaw, animCssRaw, positionsRaw, sheet, animSheet, mcPositionsRaw, mcSheet] = await Promise.all([
         fs.readFile(path.join(base, 'itemsheet-map.json'), 'utf8'),
@@ -102,6 +105,7 @@ async function getSpriteInfo() {
     }
 
     spriteInfo = { map, positions, animFrames, durations, sheet, animSheet, mcPositions, mcSheet };
+    spriteInfoVersion = version;
     return spriteInfo;
 }
 
@@ -201,10 +205,9 @@ export async function GET(request) {
     return new NextResponse(body, {
         headers: {
             'Content-Type': contentType,
-            ...publicCacheHeaders(
-                'public, max-age=86400, stale-while-revalidate=604800',
-                'public, max-age=604800, stale-while-revalidate=2592000'
-            ),
+            // Sprites can be replaced at runtime by moderator texture uploads;
+            // never let a CDN or browser keep serving a previous sheet.
+            'Cache-Control': 'no-store',
         },
     });
 }
