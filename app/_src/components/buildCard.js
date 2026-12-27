@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { createPortal } from 'react-dom';
+import TooltipPortal from './tooltipPortal';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import BuildEmojiText from './buildEmojiText';
@@ -648,7 +648,7 @@ function BuildCard({ build, user, base, onToggleFavourite, onAddCompare, compare
                     full
                         ? (e) => {
                               const rect = e.currentTarget.getBoundingClientRect();
-                              setTip({ left: rect.left + rect.width / 2, top: rect.top - 6, s });
+                              setTip({ rect, s });
                           }
                         : undefined
                 }
@@ -1042,18 +1042,16 @@ function BuildCard({ build, user, base, onToggleFavourite, onAddCompare, compare
                 </div>
             )}
 
-            {tip &&
-                createPortal(
-                    <div className={styles.cardTip} style={{ left: tip.left, top: tip.top }}>
-                        <span style={{ fontWeight: 600 }}>{tip.s.f}</span>
-                        {(tip.s.g === 'c' ? czDescription(tip.s) : skillInfo(tip.s)?.description) && (
-                            <span style={{ display: 'block', marginTop: 3, whiteSpace: 'pre-line' }}>
-                                {tip.s.g === 'c' ? czDescription(tip.s) : skillInfo(tip.s).description}
-                            </span>
-                        )}
-                    </div>,
-                    document.body
-                )}
+            {tip && (
+                <TooltipPortal anchorRect={tip.rect} className={styles.cardTip}>
+                    <span style={{ fontWeight: 600 }}>{tip.s.f}</span>
+                    {(tip.s.g === 'c' ? czDescription(tip.s) : skillInfo(tip.s)?.description) && (
+                        <span style={{ display: 'block', marginTop: 3, whiteSpace: 'pre-line' }}>
+                            {tip.s.g === 'c' ? czDescription(tip.s) : skillInfo(tip.s).description}
+                        </span>
+                    )}
+                </TooltipPortal>
+            )}
         </article>
     );
 }

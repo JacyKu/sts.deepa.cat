@@ -36,6 +36,7 @@ import LayoutBootScripts from './_src/components/layoutBootScripts';
 import PageMotion from './_src/components/pageMotion';
 import PageTransition from './_src/components/pageTransition';
 import CustomScrollbar from './_src/components/customScrollbar';
+import ViewportTooltipAdjuster from './_src/components/viewportTooltipAdjuster';
 import { buildColorblindBootScript, buildLookBootScript } from './_src/utils/themeBoot';
 
 // Runs before the first paint: mirrors the stored look (theme colours,
@@ -182,6 +183,7 @@ export default async function StsLayout({ children }) {
                         </LowResourceProvider>
                     </div>
                 </SpookyThemeProvider>
+                <ViewportTooltipAdjuster />
                 <CustomScrollbar />
             </body>
         </html>

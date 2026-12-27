@@ -1,5 +1,5 @@
 import Select, { components } from 'react-select';
-import { createPortal } from 'react-dom';
+import TooltipPortal from '../tooltipPortal';
 import dynamic from 'next/dynamic';
 import SelectInput from '../items/selectInput';
 import FloatingLabel from '../items/floatingLabel';
@@ -115,13 +115,7 @@ function StatCardTitle({ identifier, hint }) {
 
     function showTooltip() {
         if (!floating || !anchorRef.current) return;
-        const rect = anchorRef.current.getBoundingClientRect();
-        const half = Math.min(150, (window.innerWidth - 16) / 2);
-        const left = Math.min(
-            Math.max(rect.left + rect.width / 2, half + 8),
-            window.innerWidth - half - 8
-        );
-        setTooltip({ left, top: Math.max(8, rect.top - 6) });
+        setTooltip(anchorRef.current.getBoundingClientRect());
     }
 
     return (
@@ -135,19 +129,11 @@ function StatCardTitle({ identifier, hint }) {
                 <TranslatableText identifier={identifier} />
                 {!floating && <span className={styles.enchantTooltipText}>{tooltipText}</span>}
             </span>
-            {floating &&
-                tooltip &&
-                typeof document !== 'undefined' &&
-                createPortal(
-                    <span
-                        className={styles.builderStatDockTooltip}
-                        style={{ left: tooltip.left, top: tooltip.top }}
-                        role="tooltip"
-                    >
-                        {tooltipText}
-                    </span>,
-                    document.body
-                )}
+            {floating && tooltip && (
+                <TooltipPortal anchorRect={tooltip} className={styles.builderStatDockTooltip} role="tooltip">
+                    {tooltipText}
+                </TooltipPortal>
+            )}
         </h5>
     );
 }
@@ -248,7 +234,7 @@ function makeInfusionOption(infusions, setTip) {
                     onMouseEnter={(e) => {
                         if (!info || !info.effect) return;
                         const rect = e.currentTarget.getBoundingClientRect();
-                        setTip({ left: rect.left + rect.width / 2, top: rect.top - 6, info });
+                        setTip({ rect, info });
                     }}
                     onMouseLeave={() => setTip(null)}
                 >
@@ -5133,14 +5119,12 @@ export default function BuildForm({
                     </div>
                 </div>
             )}
-            {tip &&
-                createPortal(
-                    <div className={styles.infusionTip} style={{ left: tip.left, top: tip.top }}>
-                        <span style={{ fontWeight: 600 }}>{tip.info.name}</span>
-                        {tip.info.effect && <span style={{ display: 'block', marginTop: 3 }}>{tip.info.effect}</span>}
-                    </div>,
-                    document.body
-                )}
+            {tip && (
+                <TooltipPortal anchorRect={tip.rect} className={styles.infusionTip}>
+                    <span style={{ fontWeight: 600 }}>{tip.info.name}</span>
+                    {tip.info.effect && <span style={{ display: 'block', marginTop: 3 }}>{tip.info.effect}</span>}
+                </TooltipPortal>
+            )}
         </>
     );
 

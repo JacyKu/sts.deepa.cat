@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { createPortal } from 'react-dom';
+import TooltipPortal from './tooltipPortal';
 import styles from '../styles/KeywordTooltip.module.css';
 import { keywordDescription } from '../utils/runestoneDeck';
 
@@ -39,21 +39,12 @@ export default function KeywordTooltipLayer() {
             scopeRef.current = keywordEl;
 
             const rect = keywordEl.getBoundingClientRect();
-            const maxWidth = Math.min(300, window.innerWidth - 24);
-            const half = maxWidth / 2;
-            const center = Math.min(
-                Math.max(rect.left + rect.width / 2, 12 + half),
-                window.innerWidth - 12 - half
-            );
-            const placeAbove = rect.top >= 120;
 
             setTip({
                 keyword,
                 description,
                 color: keywordEl.style.color || '',
-                left: center,
-                top: placeAbove ? rect.top - 8 : rect.bottom + 8,
-                placeAbove,
+                anchorRect: rect,
             });
         }
 
@@ -98,22 +89,16 @@ export default function KeywordTooltipLayer() {
 
     if (!tip) return null;
 
-    return createPortal(
-        <div
+    return (
+        <TooltipPortal
+            anchorRect={tip.anchorRect}
             className={styles.tooltip}
-            role="tooltip"
-            style={{
-                left: `${tip.left}px`,
-                top: `${tip.top}px`,
-                maxWidth: 'min(300px, calc(100vw - 24px))',
-                transform: `translate(-50%, ${tip.placeAbove ? '-100%' : '0'})`,
-            }}
+            style={{ maxWidth: 'min(300px, calc(100vw - 24px))' }}
         >
             <strong className={styles.title} style={tip.color ? { color: tip.color } : undefined}>
                 {tip.keyword}
             </strong>
             <span className={styles.description}>{tip.description}</span>
-        </div>,
-        document.body
+        </TooltipPortal>
     );
 }
