@@ -4967,13 +4967,6 @@ export default function BuildForm({
                     cache signature read this like the other inputs. */}
                 <input type="hidden" name="potions" value={JSON.stringify(potions)} />
             </div>
-            {stats.corruption > 1 && (
-                <div className="row pt-1">
-                    <span className="text-center text-danger fs-2 fw-bold">
-                        <TranslatableText identifier="builder.errors.corruption"></TranslatableText>
-                    </span>
-                </div>
-            )}
             {stats.twoHanded && !stats.weightless && stats.itemNames.offhand != 'None' && (
                 <div className="row py-1">
                     <span className="text-center text-danger fs-2 fw-bold">
@@ -6355,6 +6348,13 @@ export default function BuildForm({
                             )}
                         </div>
                     </div>
+                </div>
+            )}
+            {stats.corruption > 1 && (
+                <div className="row pt-1">
+                    <span className="text-center text-danger fs-2 fw-bold">
+                        <TranslatableText identifier="builder.errors.corruption"></TranslatableText>
+                    </span>
                 </div>
             )}
             <div className={styles.builderActionRow}>

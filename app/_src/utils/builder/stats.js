@@ -304,6 +304,8 @@ class Stats {
         // damage situationals
 
         let firstStrikeSit = this.situationals.first_strike.enabled ? 10 * this.situationals.first_strike.level : 0;
+        // Projectile and alchemist bag first-strike damage is 7.5% per level.
+        let firstStrikeProjectileSit = this.situationals.first_strike.enabled ? 7.5 * this.situationals.first_strike.level : 0;
         // Momentum: (level * 10)% damage on the next hit while sprinting.
         let momentumSit = this.situationals.momentum.enabled ? 10 * this.situationals.momentum.level : 0;
         let regicideSit = this.situationals.regicide.enabled ? 10 * this.situationals.regicide.level : 0;
@@ -434,7 +436,7 @@ class Stats {
 
         // gear damage
         this.projectileDamagePercent.add(this.damageInfusionsMultiplier * Number(this.focus));
-        this.projectileDamagePercent.add(firstStrikeSit); // proj fstrike is 10%*level as of june balance
+        this.projectileDamagePercent.add(firstStrikeProjectileSit); // proj fstrike is 7.5%*level
         this.projectileDamagePercent.add(regicideSit);
         this.projectileDamagePercent.add(staminaSit);
         this.projectileDamagePercent.add(techniqueSit); // proj technique is 10%*level
@@ -482,7 +484,7 @@ class Stats {
         this.magicDamagePercent.add(retaliationSit * 0.5);
         this.magicDamagePercent.add(this.getDelveGearDamagePct());
         if (this.fullItemData.mainhand?.stats?.alchemical_utensil) {
-            this.magicDamagePercent.add(firstStrikeSit);
+            this.magicDamagePercent.add(firstStrikeProjectileSit);
         }
 
         // damage (normal magic damage); Taboo is ability damage.
