@@ -76,28 +76,6 @@ function GitHubIcon() {
     );
 }
 
-function JavaIcon() {
-    return (
-        <svg
-            viewBox="0 0 24 24"
-            width="20"
-            height="20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-        >
-            <path d="M5 9h11v6.5A3.5 3.5 0 0 1 12.5 19h-4A3.5 3.5 0 0 1 5 15.5V9Z" />
-            <path d="M16 10.5h1.75a2.25 2.25 0 0 1 0 4.5H16" />
-            <path d="M8.5 3c0 1.25-1 1.7-1 2.9" />
-            <path d="M12 3c0 1.25-1 1.7-1 2.9" />
-            <path d="M7 21h9" />
-        </svg>
-    );
-}
-
 function DiscordIcon() {
     return (
         <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
@@ -194,13 +172,11 @@ export default function Footer() {
                         </a>
                         <button
                             type="button"
-                            className={styles.link}
+                            className={styles.textLink}
                             onClick={() => setModOpen(true)}
-                            aria-label={t('footer.stsMod')}
-                            title={t('footer.stsMod')}
                             aria-haspopup="dialog"
                         >
-                            <JavaIcon />
+                            {t('footer.stsMod')}
                         </button>
                         <a
                             className={styles.link}
