@@ -9,6 +9,7 @@ import { RunestoneAssetVersionProvider, useRunestoneAssetUrl } from './runestone
 import KeywordTooltipLayer from './keywordTooltip';
 import RunestoneArtMenu from './runestoneArtMenu';
 import { readStoredCardArt, writeStoredCardArt } from '../utils/runestoneArtPreferences';
+import { NIHILO_MANA_TYPE, cardHasManaType } from '../utils/runestoneDeck';
 
 const TIER_ORDER = ['Normal', 'Elite', 'Boss', 'Token'];
 const TYPE_ORDER = ['Mob', 'Artifact', 'Spell'];
@@ -564,6 +565,7 @@ function CardsViewContent({ cards, error = false }) {
     const t = useTranslation();
     const [query, setQuery] = React.useState('');
     const [type, setType] = React.useState('all');
+    const [manaType, setManaType] = React.useState('all');
     const [tier, setTier] = React.useState('all');
     const [rarity, setRarity] = React.useState('all');
     const [sort, setSort] = React.useState('name');
@@ -640,6 +642,33 @@ function CardsViewContent({ cards, error = false }) {
         ];
     }, [cards, t]);
 
+    const manaTypeOptions = React.useMemo(() => {
+        const counts = new Map();
+        const types = [...Object.keys(MANA), NIHILO_MANA_TYPE];
+        for (const card of cards) {
+            for (const name of types) {
+                if (cardHasManaType(card, name)) counts.set(name, (counts.get(name) || 0) + 1);
+            }
+        }
+        return [
+            { value: 'all', label: t('cards.allManaTypes') },
+            ...Object.keys(MANA)
+                .filter((name) => counts.has(name))
+                .map((name) => ({
+                    value: name,
+                    label: `${MANA[name].name} (${counts.get(name)})`,
+                })),
+            ...(counts.has(NIHILO_MANA_TYPE)
+                ? [
+                      {
+                          value: NIHILO_MANA_TYPE,
+                          label: `${t('cards.manaNihilo')} (${counts.get(NIHILO_MANA_TYPE)})`,
+                      },
+                  ]
+                : []),
+        ];
+    }, [cards, t]);
+
     const tierOptions = React.useMemo(() => {
         const counts = new Map();
         for (const card of cards) counts.set(card.tier, (counts.get(card.tier) || 0) + 1);
@@ -676,6 +705,7 @@ function CardsViewContent({ cards, error = false }) {
         const idQuery = /^\d+$/.test(needle);
         const filtered = cards.filter((card) => {
             if (type !== 'all' && card.type !== type) return false;
+            if (!cardHasManaType(card, manaType)) return false;
             if (tier !== 'all' && card.tier !== tier) return false;
             if (rarity !== 'all' && card.rarity !== rarity) return false;
             if (!needle) return true;
@@ -702,11 +732,11 @@ function CardsViewContent({ cards, error = false }) {
             }
             return a.name.localeCompare(b.name);
         });
-    }, [cards, query, type, tier, rarity, sort]);
+    }, [cards, query, type, manaType, tier, rarity, sort]);
 
     React.useEffect(() => {
         setVisibleCount(INITIAL_CARD_COUNT);
-    }, [query, type, tier, rarity, sort]);
+    }, [query, type, manaType, tier, rarity, sort]);
 
     React.useEffect(() => {
         const node = loadMoreRef.current;
@@ -725,7 +755,8 @@ function CardsViewContent({ cards, error = false }) {
 
     const displayed = visible.slice(0, visibleCount);
     const hasMore = visibleCount < visible.length;
-    const filtersActive = query.trim() !== '' || type !== 'all' || tier !== 'all' || rarity !== 'all';
+    const filtersActive =
+        query.trim() !== '' || type !== 'all' || manaType !== 'all' || tier !== 'all' || rarity !== 'all';
 
     return (
         <Page>
@@ -758,6 +789,15 @@ function CardsViewContent({ cards, error = false }) {
                         sortableStats={typeOptions}
                         value={type}
                         onChange={(option) => setType(option ? option.value : 'all')}
+                    />
+                </div>
+                <div className={styles.filterField}>
+                    <SelectInput
+                        name="card-mana-type"
+                        floatingLabel={t('cards.manaType')}
+                        sortableStats={manaTypeOptions}
+                        value={manaType}
+                        onChange={(option) => setManaType(option ? option.value : 'all')}
                     />
                 </div>
                 <div className={styles.filterField}>
@@ -803,6 +843,7 @@ function CardsViewContent({ cards, error = false }) {
                     onClick={() => {
                         setQuery('');
                         setType('all');
+                        setManaType('all');
                         setTier('all');
                         setRarity('all');
                     }}

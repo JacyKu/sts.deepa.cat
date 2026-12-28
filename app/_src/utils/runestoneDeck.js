@@ -210,6 +210,8 @@ export function keywordsOf(card) {
     return found;
 }
 
+export const NIHILO_MANA_TYPE = 'N';
+
 export function parseCost(cost) {
     const result = { nihilo: 0, A: 0, D: 0, E: 0, F: 0, L: 0, W: 0, total: 0 };
     const text = String(cost || '');
@@ -222,6 +224,15 @@ export function parseCost(cost) {
     }
     result.total = result.nihilo + MANA_COLORS.reduce((sum, color) => sum + result[color], 0);
     return result;
+}
+
+export function cardHasManaType(card, manaType) {
+    if (!manaType || manaType === 'all') return true;
+    const parsed = parseCost(card?.cost);
+    if (manaType === NIHILO_MANA_TYPE) {
+        return MANA_COLORS.every((color) => parsed[color] === 0);
+    }
+    return (parsed[manaType] || 0) > 0;
 }
 
 export function manaValue(cost) {

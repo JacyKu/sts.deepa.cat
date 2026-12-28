@@ -19,6 +19,8 @@ import {
     KEYWORD_NAMES,
     MANA_COLORS,
     MANA_INFO,
+    NIHILO_MANA_TYPE,
+    cardHasManaType,
     copyLimit,
     costTokensList,
     isCorrupted,
@@ -238,6 +240,12 @@ export default function DeckBuilder(props) {
     );
 }
 
+const MANA_TYPE_FILTER_OPTIONS = [
+    { value: 'all', label: 'All mana types' },
+    ...MANA_COLORS.map((color) => ({ value: color, label: MANA_INFO[color].name })),
+    { value: NIHILO_MANA_TYPE, label: 'Nihilo' },
+];
+
 const SORT_OPTIONS = [
     { value: 'name', label: 'Name' },
     { value: 'cost', label: 'Mana cost (low to high)' },
@@ -391,6 +399,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
     const [ownedBusyIds, setOwnedBusyIds] = React.useState(() => new Set());
     const [query, setQuery] = React.useState('');
     const [typeFilter, setTypeFilter] = React.useState('all');
+    const [manaTypeFilter, setManaTypeFilter] = React.useState('all');
     const [tierFilter, setTierFilter] = React.useState('all');
     const [rarityFilter, setRarityFilter] = React.useState('all');
     const [speciesFilter, setSpeciesFilter] = React.useState('all');
@@ -814,6 +823,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
     function resetFilters() {
         setQuery('');
         setTypeFilter('all');
+        setManaTypeFilter('all');
         setTierFilter('all');
         setRarityFilter('all');
         setSpeciesFilter('all');
@@ -1149,6 +1159,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
         const filtered = cards.filter((card) => {
             if (card.tier === 'Token') return false;
             if (typeFilter !== 'all' && card.type !== typeFilter) return false;
+            if (!cardHasManaType(card, manaTypeFilter)) return false;
             if (tierFilter !== 'all' && card.tier !== tierFilter) return false;
             if (rarityFilter !== 'all' && card.rarity !== rarityFilter) return false;
             if (speciesFilter !== 'all' && !(card.species || []).includes(speciesFilter)) return false;
@@ -1193,6 +1204,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
         cards,
         query,
         typeFilter,
+        manaTypeFilter,
         tierFilter,
         rarityFilter,
         speciesFilter,
@@ -1217,6 +1229,7 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
     }, [
         query,
         typeFilter,
+        manaTypeFilter,
         tierFilter,
         rarityFilter,
         speciesFilter,
@@ -1680,6 +1693,13 @@ function DeckBuilderContent({ cards, error = false, savedDeck = null }) {
                         value={typeFilter}
                         onChange={setTypeFilter}
                         options={filterOptions(typeOptions, 'All types')}
+                    />
+                    <FilterSelect
+                        id="deck-mana-type-filter"
+                        label="Mana type"
+                        value={manaTypeFilter}
+                        onChange={setManaTypeFilter}
+                        options={MANA_TYPE_FILTER_OPTIONS}
                     />
                     <FilterSelect
                         id="deck-tier-filter"
