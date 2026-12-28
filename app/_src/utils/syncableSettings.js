@@ -38,6 +38,7 @@ const SYNCABLE_SETTING_KEYS = [
     // Quick settings and hidden item preferences
     'animations',
     'lowResource',
+    'performanceAuto',
     'hideLore',
     'hideObtainment',
     'hideSkins',

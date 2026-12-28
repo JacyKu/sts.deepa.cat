@@ -38,6 +38,7 @@ import PageTransition from './_src/components/pageTransition';
 import CustomScrollbar from './_src/components/customScrollbar';
 import ViewportTooltipAdjuster from './_src/components/viewportTooltipAdjuster';
 import { buildColorblindBootScript, buildLookBootScript } from './_src/utils/themeBoot';
+import { buildPerformanceBootScript } from './_src/utils/performanceMode';
 
 // Runs before the first paint: mirrors the stored look (theme colours,
 // rounded corners, glass scheme/flag/accent, blob layout, contrast, motion,
@@ -46,6 +47,9 @@ import { buildColorblindBootScript, buildLookBootScript } from './_src/utils/the
 // data the UI uses; defensive because localStorage can throw.
 const LOOK_BOOT_SCRIPT = buildLookBootScript();
 const COLORBLIND_BOOT_SCRIPT = buildColorblindBootScript();
+// Applied before the look script so slow devices skip expensive filters and
+// backdrops from the very first paint instead of flashing them first.
+const PERFORMANCE_BOOT_SCRIPT = buildPerformanceBootScript();
 const embedText = getPageEmbedText('home');
 
 export const metadata = {
@@ -96,6 +100,7 @@ export default async function StsLayout({ children }) {
                 <meta name="sts-spritesheet-version" content={spritesheetVersion} />
                 <LayoutBootScripts
                     nonce={nonce}
+                    performanceScript={PERFORMANCE_BOOT_SCRIPT}
                     lookScript={LOOK_BOOT_SCRIPT}
                     colorblindScript={COLORBLIND_BOOT_SCRIPT}
                     snow={snow}
@@ -122,6 +127,7 @@ export default async function StsLayout({ children }) {
                     endedAt={spookyState.endedAt}
                     snow={snow}
                 >
+                    <LowResourceProvider>
                     <div className="glass-backdrop" aria-hidden="true">
                         {Array.from({ length: 6 }, (_, index) => (
                             <span key={index} className="glass-blob" />
@@ -130,7 +136,6 @@ export default async function StsLayout({ children }) {
                     <SnowFall />
                     <SpookyCorners />
                     <div className="site-content" id="top">
-                        <LowResourceProvider>
                             <AnimationsProvider>
                                 <LanguageContextProvider>
                                     <HideLoreProvider>
@@ -180,8 +185,8 @@ export default async function StsLayout({ children }) {
                                     </HideLoreProvider>
                                 </LanguageContextProvider>
                             </AnimationsProvider>
-                        </LowResourceProvider>
                     </div>
+                    </LowResourceProvider>
                 </SpookyThemeProvider>
                 <ViewportTooltipAdjuster />
                 <CustomScrollbar />

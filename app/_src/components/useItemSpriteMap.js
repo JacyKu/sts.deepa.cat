@@ -5,7 +5,6 @@ import { loadItemSpriteMap, refreshItemSpriteMapIfChanged } from '../utils/items
 
 let cachedMap = null;
 let started = false;
-let watching = false;
 const listeners = new Set();
 
 function notifyListeners() {
@@ -32,18 +31,6 @@ async function checkForUpdate() {
     if (changed) announce(changed.version, changed.map);
 }
 
-function beginWatching() {
-    if (watching || typeof window === 'undefined') return;
-    watching = true;
-    // Poll on a short interval and immediately when the tab regains focus so
-    // an upload made from the Minecraft mod updates open pages right away.
-    setInterval(checkForUpdate, 5000);
-    window.addEventListener('focus', checkForUpdate);
-    document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) checkForUpdate();
-    });
-}
-
 function startLoading() {
     if (started) return;
     started = true;
@@ -51,7 +38,8 @@ function startLoading() {
         cachedMap = map || {};
         notifyListeners();
     });
-    beginWatching();
+    // One version check per page load; assets stay as-is until a reload.
+    void checkForUpdate();
 }
 
 export function preloadItemSpriteMap() {

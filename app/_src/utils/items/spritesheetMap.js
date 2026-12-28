@@ -6,6 +6,18 @@ let spriteMapCache = null;
 let loadedVersion = null;
 let loadingVersion = null;
 
+// Check the live version at most once per full page load. The server-rendered
+// meta tag already has the current version; this one-shot check only refreshes
+// a tab whose assets changed while the page was cached, without polling.
+let liveVersionRequest = null;
+
+export function fetchLiveSpritesheetVersionOnce() {
+    if (!liveVersionRequest) {
+        liveVersionRequest = fetchLiveSpritesheetVersion();
+    }
+    return liveVersionRequest;
+}
+
 export function getSpritesheetAssetVersion() {
     if (typeof document === 'undefined') return '';
     return document.querySelector('meta[name="sts-spritesheet-version"]')?.getAttribute('content') || '';
@@ -15,9 +27,7 @@ export function getLoadedSpritesheetVersion() {
     return loadedVersion;
 }
 
-// Ask the server for the live spritesheet version. Polled by the item map /
-// stylesheet watchers so an open page picks up a moderator upload without a
-// hard reload.
+// Ask the server for the live spritesheet version once per page load.
 export async function fetchLiveSpritesheetVersion() {
     try {
         const response = await fetch(getStsBase() + '/api/v2/spritesheet-version', { cache: 'no-store' });
@@ -70,8 +80,11 @@ export function loadItemSpriteMap(versionOverride) {
     return spriteMapPromise;
 }
 
-export async function refreshItemSpriteMapIfChanged() {
-    const live = await fetchLiveSpritesheetVersion();
+export async function refreshItemSpriteMapIfChanged(liveVersion) {
+    const live =
+        typeof liveVersion === 'string' && liveVersion
+            ? liveVersion
+            : await fetchLiveSpritesheetVersionOnce();
     if (!live) return null;
     if (spriteMapCache && loadedVersion === live) return null;
     const map = await loadItemSpriteMap(live);

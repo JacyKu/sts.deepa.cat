@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import DeferredStylesheet from './deferredStylesheet';
-import { fetchLiveSpritesheetVersion } from '../utils/items/spritesheetMap';
+import { fetchLiveSpritesheetVersionOnce } from '../utils/items/spritesheetMap';
 
 // Routes that render item/charm/buff sprites. Every other page skips the
 // sprite stylesheets entirely instead of downloading and parsing them.
@@ -16,6 +16,7 @@ function usesSpriteStyles(pathname) {
 
 export default function SiteSpriteStyles({ version = '' } = {}) {
     const pathname = usePathname();
+    const spriteStyles = usesSpriteStyles(pathname);
     const [liveVersion, setLiveVersion] = useState(version);
 
     // Keep the server-rendered version in sync if the layout is re-rendered,
@@ -26,6 +27,7 @@ export default function SiteSpriteStyles({ version = '' } = {}) {
     }, [version]);
 
     useEffect(() => {
+        if (!spriteStyles) return undefined;
         let cancelled = false;
         const applyVersion = (next) => {
             const value = String(next || '');
@@ -34,28 +36,19 @@ export default function SiteSpriteStyles({ version = '' } = {}) {
             const meta = document.querySelector('meta[name="sts-spritesheet-version"]');
             if (meta) meta.setAttribute('content', value);
         };
-        const check = async () => {
-            const live = await fetchLiveSpritesheetVersion();
-            if (!cancelled && live) applyVersion(live);
-        };
         const onVersionEvent = (event) => applyVersion(event?.detail);
         window.addEventListener('sts-spritesheet-version-change', onVersionEvent);
-        window.addEventListener('focus', check);
-        const onVisibility = () => {
-            if (!document.hidden) check();
-        };
-        document.addEventListener('visibilitychange', onVisibility);
-        const interval = setInterval(check, 5000);
+        // One check on page load; no polling or focus refresh afterwards.
+        fetchLiveSpritesheetVersionOnce().then((live) => {
+            if (!cancelled && live) applyVersion(live);
+        });
         return () => {
             cancelled = true;
-            clearInterval(interval);
             window.removeEventListener('sts-spritesheet-version-change', onVersionEvent);
-            window.removeEventListener('focus', check);
-            document.removeEventListener('visibilitychange', onVisibility);
         };
-    }, []);
+    }, [spriteStyles]);
 
-    if (!usesSpriteStyles(pathname)) return null;
+    if (!spriteStyles) return null;
 
     const activeVersion = liveVersion || version;
     const suffix = activeVersion ? `?v=${encodeURIComponent(activeVersion)}` : '';

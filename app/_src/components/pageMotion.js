@@ -62,8 +62,11 @@ const SKIP_TAGS = new Set([
 ]);
 
 function motionDisabled() {
+    const root = document.documentElement;
     return (
-        document.documentElement.dataset.motion === 'off' ||
+        root.dataset.motion === 'off' ||
+        root.classList.contains('low-res') ||
+        root.dataset.performance === 'low' ||
         window.matchMedia('(prefers-reduced-motion: reduce)').matches
     );
 }

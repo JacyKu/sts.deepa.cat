@@ -980,6 +980,8 @@
     "settings.accentColour": "Accent colour",
     "settings.accessibility": "Accessibility",
     "settings.account": "Account",
+    "settings.autoPerformance": "Auto-detect performance",
+    "settings.autoPerformanceTooltip": "Automatically use low-resource mode on slower devices or when the page is struggling. Turn this off to control Hide Textures manually.",
     "settings.display": "Display",
     "settings.features": "Features",
     "settings.addColour": "Add colour",

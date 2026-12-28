@@ -1531,6 +1531,22 @@ html[data-motion='off'] .glass-matrix {
     -webkit-backdrop-filter: none !important;
 }
 
+/* In low-resource mode the decorative backdrop layers still cost paint/layout
+   even without filters, so remove them completely. Also avoid a fixed body
+   background that repaints the whole viewport while scrolling. */
+html.low-res .glass-backdrop,
+html.low-res .glass-blob,
+html.low-res .glass-frost,
+html.low-res .glass-wawa,
+html.low-res .glass-photo,
+html.low-res .glass-matrix {
+    display: none !important;
+}
+
+html.low-res body {
+    background-attachment: scroll !important;
+}
+
 html.low-res .glass-backdrop .glass-blob,
 html.low-res .glass-blob,
 html[data-motion='off'] .glass-backdrop .glass-blob,

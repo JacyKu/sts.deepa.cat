@@ -18,10 +18,13 @@ export default function CustomScrollbar() {
     });
     const metricsRef = React.useRef(metrics);
     metricsRef.current = metrics;
+    const layoutRef = React.useRef({ visible: false, maxScroll: 0, usable: 1 });
     const [dragging, setDragging] = React.useState(false);
     const dragCleanupRef = React.useRef(null);
 
-    const updateMetrics = React.useCallback(() => {
+    // Layout measurements force a reflow, so only run them on resize/mount.
+    // Scrolling then only recomputes the thumb position from cached values.
+    const measureMetrics = React.useCallback(() => {
         const doc = document.documentElement;
         const nav = document.querySelector('.site-content > nav');
         const navBottom = nav ? Math.max(0, nav.getBoundingClientRect().bottom) : 0;
@@ -36,6 +39,7 @@ export default function CustomScrollbar() {
         const maxScroll = Math.max(0, scrollHeight - viewportHeight);
 
         if (maxScroll <= 1 || trackHeight < 24) {
+            layoutRef.current = { visible: false, maxScroll: 0, usable: 1 };
             setMetrics((prev) => (prev.visible ? { ...prev, visible: false, top, trackHeight } : prev));
             return;
         }
@@ -45,6 +49,7 @@ export default function CustomScrollbar() {
             Math.min(trackHeight, Math.round((trackHeight * viewportHeight) / scrollHeight))
         );
         const usable = Math.max(1, trackHeight - thumbHeight);
+        layoutRef.current = { visible: true, maxScroll, usable };
         const ratio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
         const next = {
             visible: true,
@@ -67,23 +72,41 @@ export default function CustomScrollbar() {
         });
     }, []);
 
+    const updateScrollPosition = React.useCallback(() => {
+        const layout = layoutRef.current;
+        if (!layout.visible) return;
+        const ratio = Math.min(1, Math.max(0, window.scrollY / layout.maxScroll));
+        const thumbTop = Math.round(ratio * layout.usable);
+        setMetrics((prev) => (prev.thumbTop === thumbTop ? prev : { ...prev, thumbTop }));
+    }, []);
+
     React.useEffect(() => {
         let frame = 0;
-        const schedule = () => {
-            if (frame) return;
-            frame = window.requestAnimationFrame(() => {
-                frame = 0;
-                updateMetrics();
-            });
+        let layoutDirty = true;
+        const run = () => {
+            frame = 0;
+            if (layoutDirty) {
+                layoutDirty = false;
+                measureMetrics();
+            } else {
+                updateScrollPosition();
+            }
         };
+        const schedule = (needsLayout = false) => {
+            if (needsLayout) layoutDirty = true;
+            if (frame) return;
+            frame = window.requestAnimationFrame(run);
+        };
+        const onScroll = () => schedule(false);
+        const onResize = () => schedule(true);
 
-        updateMetrics();
-        window.addEventListener('scroll', schedule, { passive: true });
-        window.addEventListener('resize', schedule);
+        measureMetrics();
+        window.addEventListener('scroll', onScroll, { passive: true });
+        window.addEventListener('resize', onResize);
 
         let resizeObserver = null;
         if (typeof ResizeObserver !== 'undefined') {
-            resizeObserver = new ResizeObserver(schedule);
+            resizeObserver = new ResizeObserver(onResize);
             const nav = document.querySelector('.site-content > nav');
             const content = document.querySelector('.site-content');
             for (const el of [document.documentElement, document.body, nav, content]) {
@@ -92,17 +115,17 @@ export default function CustomScrollbar() {
         }
 
         // Recalculate once after a route/page size change settles as well.
-        const settleTimer = window.setTimeout(schedule, 120);
+        const settleTimer = window.setTimeout(onResize, 120);
 
         return () => {
             if (frame) window.cancelAnimationFrame(frame);
             window.clearTimeout(settleTimer);
-            window.removeEventListener('scroll', schedule);
-            window.removeEventListener('resize', schedule);
+            window.removeEventListener('scroll', onScroll);
+            window.removeEventListener('resize', onResize);
             if (resizeObserver) resizeObserver.disconnect();
             if (dragCleanupRef.current) dragCleanupRef.current();
         };
-    }, [updateMetrics]);
+    }, [measureMetrics, updateScrollPosition]);
 
     function startDrag(event) {
         if (event.pointerType === 'mouse' && event.button !== 0) return;

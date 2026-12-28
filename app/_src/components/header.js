@@ -805,10 +805,20 @@ export function HeaderNav() {
 // portal by Header), tearing the animation down on unmount.
 function MatrixRain() {
     const canvasRef = React.useRef(null);
+    const { lowRes } = useLowResource();
 
     React.useEffect(() => {
         const canvas = canvasRef.current;
-        if (!canvas) return undefined;
+        if (!canvas || lowRes) return undefined;
+        const root = document.documentElement;
+        if (
+            root.classList.contains('low-res') ||
+            root.dataset.performance === 'low' ||
+            root.dataset.motion === 'off' ||
+            (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+        ) {
+            return undefined;
+        }
         const ctx = canvas.getContext('2d');
         const chars =
             'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン0123456789';
@@ -853,7 +863,7 @@ function MatrixRain() {
             cancelAnimationFrame(raf);
             window.removeEventListener('resize', resize);
         };
-    }, []);
+    }, [lowRes]);
 
     return (
         <div className="glass-matrix" aria-hidden="true">
@@ -1091,6 +1101,7 @@ export default function Header() {
         <>
             {isGlassTheme(theme) &&
                 glassScheme === 'matrix' &&
+                !lowRes &&
                 typeof document !== 'undefined' &&
                 createPortal(<MatrixRain />, document.body)}
             {isGlassTheme(theme) &&

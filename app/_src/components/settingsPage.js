@@ -189,7 +189,12 @@ export default function SettingsPage() {
     const [infusionInput, setInfusionInput] = React.useState(DEFAULT_INFUSION_INPUT_MODE);
     const [dateFormat, setDateFormatState] = React.useState('');
     const [itemCardStyle, setItemCardStyle] = React.useState({ background: '', border: '' });
-    const { lowRes, toggle: toggleLowRes } = useLowResource();
+    const {
+        lowRes,
+        toggle: toggleLowRes,
+        auto: autoPerformance,
+        setAuto: setAutoPerformance,
+    } = useLowResource();
     const session = useSessionState();
     const cloud = useCloudSettings();
 
@@ -882,6 +887,15 @@ export default function SettingsPage() {
             <Card as="section" className={styles.settingsCard}>
                 <h2 className={styles.cardTitle}>{t('settings.display')}</h2>
                 <div className={styles.siteToggleRow}>
+                    <label className={styles.themeToggleRow} title={t('settings.autoPerformanceTooltip')}>
+                        <input
+                            type="checkbox"
+                            checked={autoPerformance}
+                            onChange={(event) => setAutoPerformance(event.target.checked)}
+                            aria-label={t('settings.autoPerformance')}
+                        />
+                        {t('settings.autoPerformance')}
+                    </label>
                     <label className={styles.themeToggleRow} title={t('header.hideTexturesTooltip')}>
                         <input
                             type="checkbox"

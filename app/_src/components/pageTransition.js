@@ -14,8 +14,11 @@ const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? React.useLayou
 
 function motionDisabled() {
     if (typeof window === 'undefined') return false;
+    const root = document.documentElement;
     return (
-        document.documentElement.dataset.motion === 'off' ||
+        root.dataset.motion === 'off' ||
+        root.classList.contains('low-res') ||
+        root.dataset.performance === 'low' ||
         window.matchMedia('(prefers-reduced-motion: reduce)').matches
     );
 }
@@ -283,6 +286,7 @@ export default function PageTransition({ children }) {
     React.useEffect(() => {
         function onClick(event) {
             if (
+                motionDisabled() ||
                 event.defaultPrevented ||
                 event.button !== 0 ||
                 event.metaKey ||

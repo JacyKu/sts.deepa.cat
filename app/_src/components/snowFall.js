@@ -3,6 +3,7 @@
 import React from 'react';
 import styles from '../styles/SnowFall.module.css';
 import { useSnowTheme } from './spookyThemeContext';
+import { useLowResource } from './lowResourceContext';
 
 // A light snowfall over the page while the site-wide snow theme is on. Purely
 // decorative: the overlay ignores pointer events, is hidden from assistive
@@ -24,11 +25,20 @@ function makeFlakes(count) {
 
 export default function SnowFall() {
     const snow = useSnowTheme();
+    const { lowRes } = useLowResource();
     const [flakes, setFlakes] = React.useState(null);
 
     React.useEffect(() => {
-        setFlakes(snow ? makeFlakes(FLAKE_COUNT) : null);
-    }, [snow]);
+        const reduceMotion =
+            typeof window !== 'undefined' &&
+            window.matchMedia &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const root = typeof document !== 'undefined' ? document.documentElement : null;
+        const lowNow =
+            lowRes ||
+            (root && (root.classList.contains('low-res') || root.dataset.performance === 'low'));
+        setFlakes(snow && !lowNow && !reduceMotion ? makeFlakes(FLAKE_COUNT) : null);
+    }, [snow, lowRes]);
 
     if (!snow || !flakes) return null;
 
