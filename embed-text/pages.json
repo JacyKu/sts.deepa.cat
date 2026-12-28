@@ -128,6 +128,11 @@
             "title": "Monumenta polls",
             "description": "Vote on a name for the most recent class updates, or add your own."
         },
+        "changelog": {
+            "eyebrow": "Site",
+            "title": "Changelog",
+            "description": "Updates and changes to Spare the Sympathy"
+        },
         "privacy": {
             "eyebrow": "Legal",
             "title": "Privacy Policy",

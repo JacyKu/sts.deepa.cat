@@ -1,0 +1,172 @@
+.container {
+    align-items: stretch;
+    width: 100%;
+    max-width: 800px;
+    margin: 20px auto;
+    padding: 0 28px 24px;
+}
+
+.pageHeader {
+    margin-bottom: 20px;
+}
+
+.title {
+    margin: 0 0 6px;
+    font-size: 2.2rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--text-1);
+}
+
+.error {
+    margin: 0 0 16px;
+}
+
+.entries {
+    display: flex;
+    flex-direction: column;
+}
+
+.entry {
+    padding: 32px 0 0;
+    border-top: 1px solid var(--glass-border);
+}
+
+.entry + .entry {
+    margin-top: 36px;
+}
+
+.entry:first-child {
+    padding-top: 4px;
+    border-top: 0;
+}
+
+.entry:last-child {
+    padding-bottom: 0;
+}
+
+.entryHeader {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin-bottom: 12px;
+}
+
+.version {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--text-1);
+}
+
+.entryMeta {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 0.8125rem;
+    color: var(--text-2);
+    opacity: 0.8;
+}
+
+.entryMeta time {
+    font-variant-numeric: tabular-nums;
+}
+
+.summary {
+    margin: 0 0 16px;
+    color: var(--text-2);
+    line-height: 1.7;
+}
+
+.section {
+    margin-bottom: 18px;
+}
+
+.section:last-child {
+    margin-bottom: 0;
+}
+
+.sectionTitle {
+    margin: 0 0 6px;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-1);
+}
+
+.items {
+    margin: 0;
+    padding-left: 1.25rem;
+    list-style: disc;
+}
+
+.item {
+    margin-bottom: 5px;
+    color: var(--text-2);
+    line-height: 1.65;
+}
+
+.item:last-child {
+    margin-bottom: 0;
+}
+
+.lead {
+    color: var(--text-1);
+    font-weight: 600;
+}
+
+.item strong,
+.summary strong {
+    color: var(--text-1);
+    font-weight: 600;
+}
+
+.code {
+    padding: 1px 5px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-2);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.85em;
+    color: var(--text-1);
+}
+
+.link {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.link:hover {
+    filter: brightness(1.12);
+}
+
+.noEntries {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text-2);
+}
+
+.empty {
+    margin: 0;
+    color: var(--text-2);
+}
+
+@media (max-width: 700px) {
+    .container {
+        margin: 12px auto;
+        padding: 16px 14px;
+    }
+
+    .title {
+        font-size: 1.8rem;
+    }
+
+    .entry {
+        padding: 26px 0 0;
+    }
+
+    .entry + .entry {
+        margin-top: 28px;
+    }
+}

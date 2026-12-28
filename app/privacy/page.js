@@ -22,7 +22,7 @@ export default function PrivacyPolicyPage() {
     return (
         <LegalPage
             title="Privacy Policy"
-            meta="Last updated: December 20, 2026 | Applies to: https://deepa.cat"
+            meta="Last updated: December 28, 2026 | Applies to: https://deepa.cat"
             sections={[
                 {
                     heading: 'Introduction',
@@ -46,15 +46,22 @@ export default function PrivacyPolicyPage() {
                         <>
                             <strong>Information you provide directly:</strong> Your Discord account ID, username,
                             display name and avatar, plus the content you save on the site: builds, notes, custom items,
-                            saved skill and infusion sets, favourites and any profile pictures you upload.
+                            saved skill and infusion sets, Runestone decks, owned Runestone cards, favourites and any
+                            profile pictures you upload. If you create a public profile, this also includes the profile
+                            information you choose to show, such as your profile name, display name, nicknames, avatar,
+                            role badges and visibility settings.
                         </>,
                         <>
                             <strong>Minecraft data (mod and account linking):</strong> When you link a Minecraft
                             profile, your Minecraft UUID and username; the build, item and infusion data you choose to
-                            export or upload with the mod. The mod&apos;s per-device upload token is stored only as a
-                            hash, so the token itself is never kept. The link request also stores the IP address it came
-                            from and its time; both are shown on the confirmation page so you can check the request was
-                            yours, and the row is deleted once the code is used or after 15 minutes.
+                            export or upload with the mod; Runestone Codex decks you upload to My Decks; and the owned
+                            Runestone card collections you choose to upload. For moderators who use the item texture
+                            uploader, it also includes the item texture dump archive (manifest and spritesheet images)
+                            used to update the site&apos;s item textures. The mod&apos;s per-device upload token is
+                            stored only as a hash, so the token itself is never kept. The link request also stores the
+                            IP address it came from and its time; both are shown on the confirmation page so you can
+                            check the request was yours, and the row is deleted once the code is used or after 15
+                            minutes.
                         </>,
                         <>
                             <strong>Information collected automatically:</strong> We do not use analytics or tracking
@@ -63,7 +70,11 @@ export default function PrivacyPolicyPage() {
                             the IP is used for rate limits and temporary blocks, which are kept in server memory only.
                             Cloudflare and our server also keep standard access logs for security and troubleshooting,
                             which are rotated and kept short-term. Minecraft head images you or other visitors request
-                            are cached on our server so they don&apos;t have to be fetched again.
+                            are cached on our server so they don&apos;t have to be fetched again. To pick a performance
+                            mode, your browser checks device capabilities (such as CPU thread count, device memory,
+                            save-data/connection hints) and frame timing locally; those checks stay in your browser and
+                            are not sent to us unless the related preference is included in optional cloud settings
+                            sync.
                         </>,
                         <>
                             <strong>Information from third-party services: </strong>Your Discord identity when you log
@@ -92,9 +103,13 @@ export default function PrivacyPolicyPage() {
                     items: [
                         <>
                             Provide, operate, and maintain our Service (build planner, item database, public build
-                            database, custom items, Discord bot and Minecraft mod)
+                            database, custom items, Runestone deck tools, public profiles, Discord bot and Minecraft
+                            mod)
                         </>,
-                        <>Link your Minecraft profile to your Discord account when you ask us to</>,
+                        <>
+                            Link your Minecraft profile to your Discord account and sync the decks and owned cards you
+                            upload when you ask us to
+                        </>,
                         <>
                             Enforce our Terms of Service and keep the Service and its users safe - for example hiding
                             public content that breaks the Terms or applying suspensions and bans
@@ -128,9 +143,14 @@ export default function PrivacyPolicyPage() {
                             (the image URL contains only your Minecraft UUID).
                         </>,
                         <>
-                            <strong>Public content:</strong> anything you choose to make public (public builds, public
-                            skill sets and shared custom items) is visible to everyone and shown in the public
-                            databases. Public pages show your display name and avatar, never your Discord account ID.
+                            <strong>Public content:</strong> anything you choose to make public - including public
+                            profiles, public builds, public skill sets, shared custom items and public Runestone decks
+                            - is visible to everyone and may appear in the public databases, profile pages, embeds and
+                            shared links. Public profiles show only the sections you enable (such as public builds,
+                            leaderboards, public decks, shared custom items and, if you choose, your linked Minecraft
+                            profile), together with your profile name, display name, avatar and badges. Public pages
+                            show your display name and avatar, never your Discord account ID. Your owned-card
+                            collection and private decks are not shown publicly.
                         </>,
                         <>
                             <strong>Legal requirements:</strong> We may disclose information if required by law or in
@@ -159,9 +179,10 @@ export default function PrivacyPolicyPage() {
                             <code>lang</code> - remembers the language you pick (a session cookie).
                         </>,
                         <>
-                            Your other preferences (theme, backdrop, animations, caching, drafts and comparison picks)
-                            are stored in your browser&apos;s local storage and are never sent to us, except for the
-                            selected settings you choose to sync when optional cloud settings sync is enabled.
+                            Your other preferences (theme, backdrop, animations, performance mode, caching, drafts and
+                            comparison picks) are stored in your browser&apos;s local storage and are never sent to us,
+                            except for the selected settings you choose to sync when optional cloud settings sync is
+                            enabled.
                         </>,
                     ],
                 },
@@ -199,6 +220,15 @@ export default function PrivacyPolicyPage() {
                             you turn it off or delete your account.
                         </>,
                         <>
+                            When you delete your account or public profile, it is hidden immediately and kept for up to
+                            30 days so you can restore it (for an account, by logging back in and using the restore
+                            option; for a public profile, from your profile controls). After that period it is
+                            permanently purged: account and profile data, uploaded pictures, custom items, saved sets,
+                            owned-card collections, Minecraft links and cloud-synced settings are deleted, while builds
+                            and saved decks are anonymized and removed from public listings. Moderation records are kept
+                            as described below.
+                        </>,
+                        <>
                             Database backups (which include the data above) are kept for a limited period - currently up
                             to 30 days - and are then deleted automatically. Backups are stored on our server and in
                             Cloudflare R2 object storage.
@@ -213,13 +243,16 @@ export default function PrivacyPolicyPage() {
                     heading: 'Deleting Your Account',
                     paragraphs: [
                         <>
-                            You can delete your account at any time from the account page. Deleting it removes your
-                            Discord profile data, uploaded pictures, favourites, custom items, saved sets, cloud-synced
-                            settings and Minecraft links. Your builds are kept but become anonymous and are removed from the public database;
-                            the share links keep working.
+                            You can delete your account at any time from the account page. Deleting it immediately
+                            signs you out and hides your account and public profile, and starts a 30-day restore
+                            period. If you log back in during that period, you can restore the account from the
+                            restore page; otherwise it is permanently purged after 30 days as described in Data
+                            Retention.
                         </>,
                         <>
-                            You can also ask us to delete specific content or answer data questions at{' '}
+                            You can export a copy of your account data, sign out of all sessions, and delete or
+                            restore individual public profiles from your account controls. You can also ask us to
+                            delete specific content or answer data questions at{' '}
                             <a href="mailto:legal@deepa.cat">legal@deepa.cat</a>.
                         </>,
                     ],
@@ -269,8 +302,9 @@ export default function PrivacyPolicyPage() {
                     paragraphs: [
                         <>
                             The Service includes a Discord bot. When you use the bot&apos;s commands, it processes only
-                            the data needed to respond - for example, /builds mine retrieves the builds linked to your
-                            Discord account through the site API.
+                            the data needed to respond - for example, looking up your linked builds, saved decks, or
+                            Runestone cards through the site API. Commands that save decks are restricted to the user
+                            who invoked them.
                         </>,
                         <>
                             The bot does not store personal information: it keeps only a short-lived in-memory cache of
@@ -283,21 +317,27 @@ export default function PrivacyPolicyPage() {
                     heading: 'STS Minecraft Mod',
                     paragraphs: [
                         <>
-                            The Service includes an optional Minecraft mod that exports builds from the game, uploads
-                            them to the site, and can upload items the site does not know about as custom items.
+                            The Service includes an optional Minecraft mod that exports builds and items from the game,
+                            uploads them to the site, and can upload items the site does not know about as custom
+                            items. It can also upload the open Runestone Codex deck to My Decks and upload your owned
+                            Runestone card collection from Card Storage. For moderators, it can upload item texture
+                            dumps to update the site&apos;s item spritesheets.
                         </>,
                         <>
-                            The mod acts only when you run its commands. To upload to your account, you first link your
-                            Minecraft UUID to your Discord account: the mod asks the site for a single-use code, you
-                            open the confirmation link in your browser and confirm while logged in. The code expires
-                            after 15 minutes and is consumed on use, the confirmation page shows the IP address and time
-                            of the request that created it so you can check it was you, and the mod never sees your
-                            Discord credentials.
+                            The mod acts only when you run its commands or use its upload buttons. To upload to your
+                            account, you first link your Minecraft UUID to your Discord account: the mod asks the site
+                            for a single-use code, you open the confirmation link in your browser and confirm while
+                            logged in. The code expires after 15 minutes and is consumed on use, the confirmation page
+                            shows the IP address and time of the request that created it so you can check it was you,
+                            and the mod never sees your Discord credentials. Uploads use the linked profile&apos;s
+                            per-device token, which is stored only as a hash.
                         </>,
                         <>
-                            Uploaded builds and items are stored like content you save on the site: a build belongs to
-                            the linked account (or is stored anonymously when the UUID is not linked), and uploaded
-                            custom items are owned by the linked account. Rate limits apply to uploads.
+                            Uploaded builds, items, Runestone decks and owned-card collections are stored like content
+                            you save on the site: uploaded builds are owned by the linked account (or stored
+                            anonymously when the UUID is not linked); uploaded custom items, Runestone decks and
+                            owned-card collections are owned by the linked account; and texture dumps are processed
+                            by moderators to update public item textures. Rate limits apply to uploads.
                         </>,
                     ],
                 },

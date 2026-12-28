@@ -22,7 +22,7 @@ export default function TermsOfServicePage() {
     return (
         <LegalPage
             title="Terms of Service"
-            meta="Last updated: December 20, 2026 | Applies to: https://deepa.cat"
+            meta="Last updated: December 28, 2026 | Applies to: https://deepa.cat"
             sections={[
                 {
                     heading: 'Acceptance of Terms',
@@ -39,10 +39,12 @@ export default function TermsOfServicePage() {
                     heading: 'Description of Service',
                     paragraphs: [
                         <>
-                            deepa.cat provides a free Monumenta build planner, item database, public build database and
-                            custom item sharing, together with a Discord bot and an optional Minecraft mod for exporting
-                            builds and items from the game. The Service is provided on a Free basis. We reserve the
-                            right to modify, suspend, or discontinue the Service at any time with or without notice.
+                            deepa.cat provides a free Monumenta build planner, item database, public build and Runestone
+                            deck databases, custom item sharing, Runestone deck tools and owned-card collections,
+                            optional public profiles, together with a Discord bot and an optional Minecraft mod for
+                            exporting builds, items, decks and owned cards from the game. The Service is provided on a
+                            Free basis. We reserve the right to modify, suspend, or discontinue the Service at any time
+                            with or without notice.
                         </>,
                     ],
                 },
@@ -58,6 +60,25 @@ export default function TermsOfServicePage() {
                         <>Maintaining the confidentiality of your account credentials</>,
                         <>All activities that occur under your account</>,
                         <>Notifying us immediately of any unauthorized use of your account</>,
+                    ],
+                },
+                {
+                    heading: 'Public Profiles and Shared Content',
+                    paragraphs: [
+                        <>
+                            You may optionally create a public profile and choose which sections to show, such as your
+                            public builds, leaderboards, public decks, shared custom items and linked Minecraft
+                            profile. You are responsible for the profile name, display name, nicknames, avatar, badges
+                            and other information you choose to show. Public profiles and anything you make public can
+                            be viewed, embedded and shared by others, and may appear in search results or public
+                            listings.
+                        </>,
+                        <>
+                            You can change your profile visibility or delete your profile at any time from your
+                            profile controls. Deleted profiles are hidden immediately and can be restored for up to 30
+                            days before permanent deletion. You may not use a profile to impersonate another person or
+                            to misrepresent your affiliation with any person or entity.
+                        </>,
                     ],
                 },
                 {
@@ -79,8 +100,9 @@ export default function TermsOfServicePage() {
                             the Service.
                         </>,
                         <>
-                            The bot&apos;s commands are provided &quot;as is&quot; and may be changed, renamed, or
-                            removed at any time.
+                            The bot&apos;s commands, including build, saved-deck and Runestone card lookups or saves,
+                            are provided &quot;as is&quot; and may be changed, renamed, or removed at any time. Commands
+                            that save decks only act on the invoking user&apos;s own content.
                         </>,
                     ],
                 },
@@ -89,12 +111,17 @@ export default function TermsOfServicePage() {
                     paragraphs: [
                         <>
                             The Service includes an optional Minecraft mod that exports builds and items from the game
-                            and uploads them to the site on your command.
+                            and uploads them to the site when you run its commands or use its upload buttons. It can
+                            also upload your open Runestone Codex deck to My Decks, upload your owned Runestone card
+                            collection from Card Storage, and let moderators upload item texture dumps to update the
+                            site&apos;s item textures.
                         </>,
                         <>
-                            You may only upload content you have the right to share. Uploads are tied to your linked
-                            Minecraft UUID and Discord account, count toward the Service&apos;s rate limits, and may be
-                            removed if they break these Terms.
+                            You may only upload content you have the right to share, including decks, owned-card
+                            collections, custom items and any item texture dumps. Uploads are tied to your linked
+                            Minecraft UUID and Discord account, count toward the Service&apos;s rate limits, and may
+                            be removed if they break these Terms. Moderation and site administration tools may only be
+                            used for their intended purpose.
                         </>,
                         <>
                             Linking a Minecraft profile creates a single-use code that expires after 15 minutes; the
@@ -116,16 +143,21 @@ export default function TermsOfServicePage() {
                     paragraphs: [
                         <>
                             Our <a href="/privacy">Privacy Policy</a> explains what we store and why. In short: we store
-                            your Discord profile data, the content you save, your Minecraft links, and (for security) IP
-                            addresses used for rate limits and Minecraft link confirmation. If you enable optional cloud
-                            settings sync, we also store the site preferences you choose to sync with your Discord
+                            your Discord profile data, the content you save (including public profiles, builds, saved
+                            decks and owned-card collections), your Minecraft links and mod uploads, and (for security)
+                            IP addresses used for rate limits and Minecraft link confirmation. If you enable optional
+                            cloud settings sync, we also store the site preferences you choose to sync with your Discord
                             account. We do not sell your personal information and we do not share it with anyone except
                             the service providers listed below and where the law requires it.
                         </>,
                         <>
-                            You are responsible for the content you upload and for keeping your account secure. You can
-                            delete your account at any time from the account page; moderation records are kept as
-                            described in the Privacy Policy.
+                            Public profiles and anything you make public are visible to others as described in the
+                            Privacy Policy. You are responsible for the content you upload and for keeping your account
+                            secure. You can export your account data and manage your sessions from your account
+                            controls, and delete your account at any time from the account page. Deletion hides and
+                            signs out the account immediately and starts a 30-day restore period; after that period the
+                            account is permanently purged and content such as builds and saved decks is anonymized as
+                            described in the Privacy Policy. Moderation records are kept as described there.
                         </>,
                     ],
                 },
@@ -173,11 +205,12 @@ export default function TermsOfServicePage() {
                     heading: 'Enforcement and Moderation',
                     paragraphs: [
                         <>
-                            We may remove or hide any content that breaks these Terms, including public builds and
-                            custom items, and we may restrict, suspend, or permanently ban accounts that break them.
-                            This is done by the site&apos;s moderators and applies to the site, the Discord bot and the
-                            Minecraft mod alike: a sanctioned account cannot save, publicise, upload, or link while the
-                            sanction is active.
+                            We may remove or hide any content that breaks these Terms, including public profiles,
+                            public builds, public decks, custom items, uploaded Runestone content and uploaded textures,
+                            and we may restrict, suspend, or permanently ban accounts that break them. This is done by
+                            the site&apos;s moderators and applies to the site, the Discord bot and the Minecraft mod
+                            alike: a sanctioned account cannot save, publicise, upload, or link while the sanction is
+                            active.
                         </>,
                         <>
                             Sanctions can be temporary or permanent and are recorded with their reason and expiry. If
