@@ -55,7 +55,6 @@ status: unreleased
 - **Builder** - Sturdy infusion is restricted to shields, the Runestone corruption warning stays above deck actions, and First Strike projectile scaling is corrected.
 - **Tooltips** - tooltips stay inside the viewport.
 - **Profiles and leaderboards** - profile build cards and avatars preload faster, build-card authors link to profiles, leaderboard player names link to profiles, and the player linking panel was removed from leaderboard player pages.
-- **Name editing** - the profanity filter applies to names, with a blocked-word overlay on name editing pages.
 - **Account and FAQ controls** - the claim button now matches input height and the item card colour pickers no longer have a border or shadow.
 - **Changes pages** - changes tabs stay visible during page transitions.
 - **Deck and profile details** - profile display names save visibly, and account and settings tabs use client navigation.
