@@ -1,16 +1,9 @@
-'use client';
-
-import React from 'react';
-import { useServerInsertedHTML } from 'next/navigation';
 import { itemsBootstrapScript } from '../utils/itemsBootstrap';
 
-// Starts the versioned item-data fetch during server rendering only. Using
-// useServerInsertedHTML keeps the inline script out of the client RSC payload
-// (React warns about script tags rendered on the client); on client-side
-// navigation siteDataClient fetches the data through its own cache instead.
+// Starts the versioned item-data fetch during server rendering. The inline
+// script is emitted directly from the server component so it appears once in
+// the HTML; the script itself also ignores duplicate executions in case a
+// streamed chunk re-renders it.
 export default function ItemsBootstrap({ itemsUrl, nonce }) {
-    useServerInsertedHTML(() => (
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: itemsBootstrapScript(itemsUrl) }} />
-    ));
-    return null;
+    return <script nonce={nonce} dangerouslySetInnerHTML={{ __html: itemsBootstrapScript(itemsUrl) }} />;
 }

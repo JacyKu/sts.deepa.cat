@@ -8,7 +8,7 @@
 // user text is never injected as HTML, and link URLs are vetted here.
 
 const EMOJI = {
-    seahorse: '/images/emojis/seahorse.png',
+    seahorse: '/images/emojis/seahorse.webp',
 };
 
 // Inline syntax, in priority order. Named groups keep the AST dispatch readable

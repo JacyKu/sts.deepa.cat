@@ -109,7 +109,7 @@ async function getFaviconDataUrl() {
 async function getSeahorseDataUrl() {
     if (seahorseCache !== undefined) return seahorseCache;
     try {
-        const buf = await sharp(path.join(process.cwd(), 'public', 'images', 'emojis', 'seahorse.png'))
+        const buf = await sharp(path.join(process.cwd(), 'public', 'images', 'emojis', 'seahorse.webp'))
             .resize(128, 128, { fit: 'contain' })
             .png()
             .toBuffer();

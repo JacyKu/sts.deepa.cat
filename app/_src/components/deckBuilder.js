@@ -32,7 +32,7 @@ import {
 
 const COST_IMAGE_BASE = '/runestone-cards/cost';
 const ART_IMAGE_BASE = '/runestone-cards/art';
-const BACK_IMAGE = '/runestone-cards/back/card-back.png';
+const BACK_IMAGE = '/runestone-cards/back/card-back.webp';
 const STORAGE_KEY = 'sts-runestone-deck-v2';
 const LEGACY_STORAGE_KEY = 'sts-runestone-deck-v1';
 const INITIAL_POOL_CARD_COUNT = 48;

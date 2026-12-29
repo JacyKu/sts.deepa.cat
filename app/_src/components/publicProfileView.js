@@ -16,7 +16,10 @@ import { setSiteDataVersions } from '../utils/siteDataClient';
 import { resolveAvatarUrl } from '../utils/avatarUrl';
 import { formatDateString } from '../utils/dateFormat';
 
-const SPRITE_SHEETS = ['itemsheet.webp', 'minecraft.webp', 'charmsheet.webp', 'itemsheet-anim.webp'];
+// The itemsheet sheets are loaded by the versioned stylesheet itself, so
+// preloading unversioned URLs would download the same images twice. These two
+// use unversioned URLs in their CSS and can be warmed safely.
+const SPRITE_SHEETS = ['minecraft.webp', 'charmsheet.webp'];
 const preloadedImages = new Map();
 
 function preloadImage(url) {
@@ -47,7 +50,7 @@ function preloadBuildCardAssets(builds, base) {
     for (const build of builds) {
         preloadImage(resolveAvatarUrl(build.authorId, build.authorAvatar));
         if (typeof build.name === 'string' && /:seahorse:/i.test(build.name)) {
-            preloadImage(`${base}/images/emojis/seahorse.png`);
+            preloadImage(`${base}/images/emojis/seahorse.webp`);
         }
         if (build.class) preloadImage(`${base}/images/classes/${build.class.toLowerCase()}.png`);
         if (build.spec) preloadImage(`${base}/images/classes/${build.spec.toLowerCase()}.png`);

@@ -23,7 +23,7 @@ export default function BuildEmojiText({ text }) {
                 part.toLowerCase() === SEAHORSE ? (
                     <img
                         key={index}
-                        src="/images/emojis/seahorse.png"
+                        src="/images/emojis/seahorse.webp"
                         alt="seahorse"
                         title={SEAHORSE}
                         className={styles.emoji}
