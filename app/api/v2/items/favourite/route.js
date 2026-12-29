@@ -3,6 +3,7 @@ import { addItemFavourite, removeItemFavourite } from '../../../../../lib/sts-bu
 import { getDiscordUser } from '../../../../../lib/session';
 import { limitRequest } from '../../../../../lib/rate-limit';
 import { sanctionBlock } from '../../../../../lib/moderation';
+import { bodyTooLarge, tooLargeJson } from '../../../../../lib/request-guards';
 
 // Toggle a single item favourite. Item names may contain spaces and other
 // characters that are awkward in URL segments, so the name travels in the
@@ -25,6 +26,7 @@ export async function POST(request) {
     if (limited) return limited;
     let name = null;
     try {
+        if (bodyTooLarge(request)) return tooLargeJson();
         name = String((await request.json()).name || '');
     } catch (e) {
         name = '';

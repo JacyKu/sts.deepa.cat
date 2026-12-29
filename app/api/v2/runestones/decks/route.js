@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import crypto from 'node:crypto';
 import { saveArchivedDeck, searchArchivedDecks } from '../../../../../lib/runestone-archive';
+import { bodyTooLarge, tooLargeJson } from '../../../../../lib/request-guards';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,6 +38,7 @@ export async function POST(request) {
 
     let body;
     try {
+        if (bodyTooLarge(request)) return tooLargeJson();
         body = await request.json();
     } catch {
         return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 });

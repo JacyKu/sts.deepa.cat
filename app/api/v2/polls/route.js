@@ -15,6 +15,6 @@ export async function GET() {
     const user = await getDiscordUser();
     return NextResponse.json({
         polls: listPolls({ userId: user ? user.id : null }),
-        viewer: user ? { id: user.id, name: user.globalName || user.username || user.id } : null,
+        viewer: user ? { name: user.globalName || user.username } : null,
     });
 }

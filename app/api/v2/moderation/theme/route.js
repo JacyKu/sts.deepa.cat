@@ -8,6 +8,7 @@ import {
     SPOOKY_ENDED_AT_SETTING,
     SPOOKY_THEME_SETTING,
 } from '../../../../../lib/sts-builds';
+import { bodyTooLarge, tooLargeJson } from '../../../../../lib/request-guards';
 
 // Site-wide seasonal decoration toggles (moderator only).
 //   GET  /api/v2/moderation/theme -> { spooky, snow }
@@ -30,6 +31,7 @@ export async function GET() {
 export async function POST(request) {
     const { error } = await requireModerator();
     if (error) return error;
+    if (bodyTooLarge(request)) return tooLargeJson();
     const body = await request.json().catch(() => null);
     const hasSpooky = body && typeof body.spooky === 'boolean';
     const hasSnow = body && typeof body.snow === 'boolean';

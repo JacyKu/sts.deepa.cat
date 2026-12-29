@@ -3,6 +3,7 @@ import { getDiscordUser } from '../../../../../../lib/session';
 import { votePoll } from '../../../../../../lib/polls';
 import { limitRequest } from '../../../../../../lib/rate-limit';
 import { sanctionBlock } from '../../../../../../lib/moderation';
+import { bodyTooLarge, tooLargeJson } from '../../../../../../lib/request-guards';
 
 // POST /api/v2/polls/<id>/vote { optionId } -> { poll }
 //
@@ -26,6 +27,7 @@ export async function POST(request, { params }) {
     });
     if (limited) return limited;
 
+    if (bodyTooLarge(request)) return tooLargeJson();
     const body = await request.json().catch(() => null);
     const optionId = body ? Number(body.optionId) : NaN;
     if (!Number.isInteger(optionId) || optionId <= 0) {

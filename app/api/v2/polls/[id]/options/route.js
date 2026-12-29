@@ -4,6 +4,7 @@ import { addPollOption, POLL_NAME_MAX, POLL_NAME_MIN } from '../../../../../../l
 import { hasBadWords } from '../../../../../../lib/public-builds';
 import { limitRequest } from '../../../../../../lib/rate-limit';
 import { sanctionBlock } from '../../../../../../lib/moderation';
+import { bodyTooLarge, tooLargeJson } from '../../../../../../lib/request-guards';
 
 // POST /api/v2/polls/<id>/options { name } -> { poll }
 //
@@ -28,6 +29,7 @@ export async function POST(request, { params }) {
     });
     if (limited) return limited;
 
+    if (bodyTooLarge(request)) return tooLargeJson();
     const body = await request.json().catch(() => null);
     const raw = body && typeof body.name === 'string' ? body.name.trim() : '';
     if (raw.length < POLL_NAME_MIN || raw.length > POLL_NAME_MAX) {

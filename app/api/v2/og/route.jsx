@@ -623,7 +623,7 @@ async function setCardResponse(setId, origin) {
     const totalSkillPoints = setData.skills.reduce((sum, s) => sum + (Number(s.points) || 0), 0);
     const totalSpecPoints = setData.specSkills.reduce((sum, s) => sum + (Number(s.points) || 0), 0);
     const humanClass = row.className ? row.className.charAt(0).toUpperCase() + row.className.slice(1) : null;
-    const avatarUrl = resolveAuthorAvatarUrl(row.userId, row.authorAvatar, origin);
+    const avatarUrl = resolveAuthorAvatarUrl(null, row.authorAvatar, origin);
     const avatarDataUrl = avatarUrl ? await getAvatarDataUrl(avatarUrl) : null;
     const seahorse = /:seahorse:/i.test(row.name || '') ? await getSeahorseDataUrl() : null;
 

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import crypto from 'node:crypto';
 import { listNotifications, createNotification, NOTIFICATION_TYPES } from '../../../../lib/sts-builds';
 import { publicCacheHeaders } from '../../../../lib/http-cache';
+import { bodyTooLarge, tooLargeJson } from '../../../../lib/request-guards';
 
 // Site announcements.
 //   GET  /api/v2/notifications        -> { notifications } (public)
@@ -35,6 +36,7 @@ export async function POST(request) {
         return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
     }
 
+    if (bodyTooLarge(request)) return tooLargeJson();
     const body = await request.json().catch(() => null);
     const message = body && typeof body.message === 'string' ? body.message.trim() : '';
     if (!message) {

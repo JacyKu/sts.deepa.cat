@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { listFavouriteBuilds, customItemsForBuilds } from '../../../../../lib/sts-builds';
+import { listFavouriteBuilds, customItemsForBuilds, publicAuthorAvatar } from '../../../../../lib/sts-builds';
 import { refreshLiveBuildSummaries } from '../../../../../lib/build-summaries';
 import { getDiscordUser } from '../../../../../lib/session';
 import { getPublicProfileNamesByUserIds } from '../../../../../lib/profiles';
@@ -50,8 +50,7 @@ export async function GET(request) {
         skillsJson: b.skills_json,
         itemsJson: b.items_json,
         authorName: b.anonymous === 1 ? null : b.author_name,
-        authorAvatar: b.anonymous === 1 ? null : b.author_avatar,
-        authorId: b.anonymous === 1 ? null : b.user_id,
+        authorAvatar: b.anonymous === 1 ? null : publicAuthorAvatar(b.user_id, b.author_avatar),
         authorProfile: b.anonymous === 1 ? null : profileNames.get(String(b.user_id)) || null,
         isPublic: b.is_public === 1,
         favouriteCount: b.fav_count,

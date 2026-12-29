@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireModerator } from '../../../../../../lib/moderation';
 import { closePoll, deletePoll, reopenPoll, removePollOption } from '../../../../../../lib/polls';
+import { bodyTooLarge, tooLargeJson } from '../../../../../../lib/request-guards';
 
 // PATCH /api/v2/moderation/polls/<id> { action, ... } -> { poll } | { ok }
 //
@@ -15,6 +16,7 @@ export async function PATCH(request, { params }) {
     const { error } = await requireModerator();
     if (error) return error;
 
+    if (bodyTooLarge(request)) return tooLargeJson();
     const body = await request.json().catch(() => null);
     const action = body && body.action;
     const p = await params;

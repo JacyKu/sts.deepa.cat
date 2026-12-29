@@ -3,6 +3,7 @@ import { createPendingLink, listLinksForDiscord, unlinkMinecraftUuid } from '../
 import { appBaseUrl, getDiscordUser } from '../../../../../lib/session';
 import { getMinecraftProfile, minecraftAvatarUrl } from '../../../../../lib/minecraft-profile';
 import { consumeRateLimit, getClientIp, rateLimitResponse } from '../../../../../lib/rate-limit';
+import { bodyTooLarge, tooLargeJson } from '../../../../../lib/request-guards';
 
 // The STS mod asks for a pending-link code for the player's Minecraft UUID.
 // The returned URL is opened in the player's browser; logging in with Discord
@@ -16,6 +17,7 @@ export async function POST(request) {
     if (!quota.allowed) {
         return rateLimitResponse({ resetAt: quota.resetAt, hint: 'Too many link requests. Try again shortly.' });
     }
+    if (bodyTooLarge(request)) return tooLargeJson();
     const body = await request.json().catch(() => null);
     const uuid = typeof body?.uuid === 'string' ? body.uuid.trim() : '';
     const deviceToken = typeof body?.deviceToken === 'string' ? body.deviceToken : '';

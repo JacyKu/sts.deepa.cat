@@ -51,6 +51,7 @@ export async function GET(request) {
         session.user = user;
         if (getDeletedUserAccount(user.id)) {
             session.accountDeleted = true;
+            session.sessionVersion = getUserSessionVersion(user.id);
             await session.save();
             cookieStore.delete('sts-oauth-state');
             return NextResponse.redirect(appUrl(request.url, '/account/restore'));

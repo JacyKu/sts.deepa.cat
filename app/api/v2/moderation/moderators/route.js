@@ -7,6 +7,7 @@ import {
     removeModerator,
     requireModerator,
 } from '../../../../../lib/moderation';
+import { bodyTooLarge, tooLargeJson } from '../../../../../lib/request-guards';
 
 // Moderator-only management of accounts that can access the moderation tools.
 export const dynamic = 'force-dynamic';
@@ -29,11 +30,9 @@ export async function POST(request) {
     const { user, error } = await requireModerator();
     if (error) return error;
     if (!isEnvModerator(String(user.id))) {
-        return NextResponse.json(
-            { error: 'Only server moderators can manage moderators.' },
-            { status: 403 }
-        );
+        return NextResponse.json({ error: 'Only server moderators can manage moderators.' }, { status: 403 });
     }
+    if (bodyTooLarge(request)) return tooLargeJson();
     const id = await readUserId(request);
     if (!id) return NextResponse.json({ error: 'invalid user id' }, { status: 400 });
     if (!getModerationUser(id)) {
@@ -47,11 +46,9 @@ export async function DELETE(request) {
     const { user, error } = await requireModerator();
     if (error) return error;
     if (!isEnvModerator(String(user.id))) {
-        return NextResponse.json(
-            { error: 'Only server moderators can manage moderators.' },
-            { status: 403 }
-        );
+        return NextResponse.json({ error: 'Only server moderators can manage moderators.' }, { status: 403 });
     }
+    if (bodyTooLarge(request)) return tooLargeJson();
     const id = await readUserId(request);
     if (!id) return NextResponse.json({ error: 'invalid user id' }, { status: 400 });
     if (isEnvModerator(id)) {

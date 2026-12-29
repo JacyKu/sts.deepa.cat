@@ -3,6 +3,7 @@ import { getDiscordUser, resolveProfileAvatar } from '../../../../../lib/session
 import { sanctionBlock } from '../../../../../lib/moderation';
 import { setAvatarSource, listLinksForDiscord } from '../../../../../lib/sts-builds';
 import { consumeRateLimit, rateLimitResponse } from '../../../../../lib/rate-limit';
+import { bodyTooLarge, tooLargeJson } from '../../../../../lib/request-guards';
 
 // Saves the profile-picture preference: 'discord' (Discord avatar),
 // 'minecraft' (the cached head of the first linked Minecraft profile) or
@@ -21,6 +22,7 @@ export async function POST(request) {
     if (!quota.allowed) {
         return rateLimitResponse({ resetAt: quota.resetAt, hint: 'Too many picture changes, try again later.' });
     }
+    if (bodyTooLarge(request)) return tooLargeJson();
     const body = await request.json().catch(() => null);
     const source = body && body.source;
     const isUpload = typeof source === 'string' && source.startsWith('upload:');

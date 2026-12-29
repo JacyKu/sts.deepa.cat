@@ -3,6 +3,7 @@ import { requireModerator } from '../../../../../lib/moderation';
 import { createPoll, listPolls, listRecentRuns, POLL_TITLE_MAX } from '../../../../../lib/polls';
 import { hasBadWords } from '../../../../../lib/public-builds';
 import { limitRequest } from '../../../../../lib/rate-limit';
+import { bodyTooLarge, tooLargeJson } from '../../../../../lib/request-guards';
 
 // Moderator management of update-name polls.
 //   GET  /api/v2/moderation/polls -> { polls, runs }
@@ -32,6 +33,7 @@ export async function POST(request) {
     });
     if (limited) return limited;
 
+    if (bodyTooLarge(request)) return tooLargeJson();
     const body = await request.json().catch(() => null);
     // Same profanity filter as user suggestions: no path may introduce a slur,
     // whether through the poll title or the starter options.

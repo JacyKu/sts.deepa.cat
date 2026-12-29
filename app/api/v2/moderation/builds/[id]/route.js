@@ -11,6 +11,7 @@ import {
 import { computeBuildSummary, hasBadWords, hasProfanity } from '../../../../../../lib/public-builds';
 import { getItemData, getSkillsData } from '../../../../../_src/utils/itemsData';
 import { requireModerator } from '../../../../../../lib/moderation';
+import { bodyTooLarge, tooLargeJson } from '../../../../../../lib/request-guards';
 
 // Moderator-only build actions:
 //   PATCH  { name }     -> rename (no normal 50-character cap)
@@ -26,6 +27,7 @@ export async function PATCH(request, { params }) {
     if (!row) {
         return NextResponse.json({ error: 'build not found' }, { status: 404 });
     }
+    if (bodyTooLarge(request)) return tooLargeJson();
     const body = await request.json().catch(() => null);
 
     // Rename: moderators can go past the normal limit (event/fun builds).

@@ -45,7 +45,6 @@ export async function GET() {
         itemsJson: b.items_json,
         authorName: b.anonymous === 1 ? null : getCardAuthorName(user.id, user.globalName || user.username),
         authorAvatar: b.anonymous === 1 ? null : preferredAuthorAvatar(user.id, user.avatar),
-        authorId: b.anonymous === 1 ? null : user.id,
         authorProfile:
             b.anonymous === 1 ? null : getPublicProfileNamesByUserIds([user.id]).get(String(user.id)) || null,
         myFavourite: false,

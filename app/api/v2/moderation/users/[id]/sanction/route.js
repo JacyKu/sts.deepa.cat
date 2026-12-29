@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { applySanction, liftSanction, SANCTION_KINDS } from '../../../../../../../lib/sts-builds';
-import { requireModerator } from '../../../../../../../lib/moderation';
+import { isEnvModerator, isModerator, isSiteOwner, requireModerator } from '../../../../../../../lib/moderation';
+import { bodyTooLarge, tooLargeJson } from '../../../../../../../lib/request-guards';
 
 // Moderator-only sanctions:
 //   POST   { kind: 'ban' | 'suspend', reason?, expiresAt? } -> apply/replace
@@ -15,7 +16,14 @@ export async function POST(request, { params }) {
     if (id === moderator.id) {
         return NextResponse.json({ error: 'cannot sanction yourself' }, { status: 400 });
     }
+    if (!isEnvModerator(moderator.id) && (isModerator(id) || isSiteOwner(id))) {
+        return NextResponse.json(
+            { error: 'only server moderators can sanction moderators or the owner' },
+            { status: 403 }
+        );
+    }
 
+    if (bodyTooLarge(request)) return tooLargeJson();
     const body = await request.json().catch(() => null);
     const kind = body && typeof body.kind === 'string' ? body.kind : '';
     if (!SANCTION_KINDS.includes(kind)) {
@@ -50,6 +58,12 @@ export async function DELETE(_request, { params }) {
     // lift your sanction.
     if (id === moderator.id) {
         return NextResponse.json({ error: 'cannot lift your own sanction' }, { status: 400 });
+    }
+    if (!isEnvModerator(moderator.id) && (isModerator(id) || isSiteOwner(id))) {
+        return NextResponse.json(
+            { error: 'only server moderators can manage moderators or the owner' },
+            { status: 403 }
+        );
     }
     return NextResponse.json({ ok: liftSanction(id) });
 }

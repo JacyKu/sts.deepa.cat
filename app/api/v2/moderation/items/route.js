@@ -9,6 +9,7 @@ import {
 import { getLatestDataRuns } from '../../../../../lib/update-runs';
 import { limitRequest } from '../../../../../lib/rate-limit';
 import { requireModerator } from '../../../../../lib/moderation';
+import { bodyTooLarge, tooLargeJson } from '../../../../../lib/request-guards';
 
 // Moderator-triggered item data refresh: the same run the weekly scheduler
 // performs (fetch items/skills from the Monumenta API, rewrite public/items).
@@ -33,6 +34,7 @@ export async function GET() {
 export async function PATCH(request) {
     const { error } = await requireModerator();
     if (error) return error;
+    if (bodyTooLarge(request)) return tooLargeJson();
     const body = await request.json().catch(() => null);
     const schedule = setUpdateSchedule({ day: body?.day, hour: body?.hour });
     if (!schedule) {

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireModerator } from '../../../../../lib/moderation';
 import { listUpdateRuns, changeUpdateRunDate } from '../../../../../lib/update-runs';
 import { limitRequest } from '../../../../../lib/rate-limit';
+import { bodyTooLarge, tooLargeJson } from '../../../../../lib/request-guards';
 
 // Moderator correction of recorded API update dates.
 //   GET   /api/v2/moderation/update-runs -> { runs }
@@ -30,6 +31,7 @@ export async function PATCH(request) {
     });
     if (limited) return limited;
 
+    if (bodyTooLarge(request)) return tooLargeJson();
     const body = await request.json().catch(() => null);
     const result = changeUpdateRunDate(body && body.at, body && body.newAt);
     if (result.unchanged) return NextResponse.json({ ok: true, unchanged: true });

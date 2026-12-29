@@ -9,6 +9,7 @@ import {
     listProfilePlayerClaims,
     unclaimProfilePlayerName,
 } from '../../../../../../lib/profiles';
+import { bodyTooLarge, tooLargeJson } from '../../../../../../lib/request-guards';
 
 export const dynamic = 'force-dynamic';
 
@@ -58,6 +59,7 @@ export async function POST(request) {
         hint: 'Too many player name changes. Try again later.',
     });
     if (limited) return limited;
+    if (bodyTooLarge(request)) return tooLargeJson();
     const body = await request.json().catch(() => null);
     const result = claimProfilePlayerName(user.id, body && body.name);
     if (result.error) return claimError(result);

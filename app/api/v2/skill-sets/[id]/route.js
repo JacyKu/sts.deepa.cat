@@ -3,6 +3,7 @@ import { deleteSkillSet, setSkillSetPublic, getCardAuthorName } from '../../../.
 import { getDiscordUser } from '../../../../../lib/session';
 import { sanctionBlock } from '../../../../../lib/moderation';
 import { limitRequest } from '../../../../../lib/rate-limit';
+import { bodyTooLarge, tooLargeJson } from '../../../../../lib/request-guards';
 
 // Deletes one of the caller's saved skill/delve sets. Only the owner can
 // delete; nobody can read or write someone else's sets.
@@ -52,6 +53,7 @@ export async function POST(request, { params }) {
     if (limited) return limited;
     let body;
     try {
+        if (bodyTooLarge(request)) return tooLargeJson();
         body = await request.json();
     } catch (e) {
         return NextResponse.json({ error: 'invalid json' }, { status: 400 });

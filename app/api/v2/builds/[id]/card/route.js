@@ -34,10 +34,10 @@ export async function GET(request, { params }) {
         const expected = process.env.STS_BOT_API_KEY;
         const auth = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
         if (!expected || !auth || !timingSafeEqualStr(auth, expected)) {
-            return NextResponse.json({ error: 'build is not public' }, { status: 404 });
+            return NextResponse.json({ error: 'build not found' }, { status: 404 });
         }
         if (!userId || String(row.user_id) !== String(userId)) {
-            return NextResponse.json({ error: 'build is not public' }, { status: 404 });
+            return NextResponse.json({ error: 'build not found' }, { status: 404 });
         }
     }
 

@@ -3,6 +3,7 @@ import { getDiscordUser } from '../../../../../lib/session';
 import { isModerator, sanctionBlock } from '../../../../../lib/moderation';
 import { limitRequest } from '../../../../../lib/rate-limit';
 import { createProfile, deleteProfile, getOwnProfileData, updateProfile } from '../../../../../lib/profiles';
+import { bodyTooLarge, tooLargeJson } from '../../../../../lib/request-guards';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,6 +46,7 @@ export async function POST(request) {
         hint: 'Too many profile changes. Try again later.',
     });
     if (limited) return limited;
+    if (bodyTooLarge(request)) return tooLargeJson();
     const body = await request.json().catch(() => null);
     const result = createProfile(user.id, body && body.name, {
         allowShortName: isModerator(user.id),
@@ -67,6 +69,7 @@ export async function PATCH(request) {
         hint: 'Too many profile changes. Try again later.',
     });
     if (limited) return limited;
+    if (bodyTooLarge(request)) return tooLargeJson();
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== 'object') {
         return NextResponse.json({ error: 'invalid body' }, { status: 400 });

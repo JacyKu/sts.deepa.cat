@@ -129,7 +129,7 @@ export default function PollCard({ poll: initial, viewer, onUpdated, onFiltered 
                     const classes = [styles.optionRow];
                     if (option.mine) classes.push(styles.optionMine);
                     if (option.id === poll.winnerOptionId) classes.push(styles.optionWinner);
-                    const canDelete = open && viewer && option.submittedBy === viewer.id;
+                    const canDelete = open && viewer && option.submittedByMe;
                     return (
                         <div key={option.id} className={styles.optionRowWrap}>
                             <button

@@ -46,6 +46,7 @@ status: unreleased
 
 ## Fixed
 
+- **Security hardening** - protected moderators and the site owner from sanctions by non-server moderators, limited request body sizes across API routes, bound account-recovery sessions to the current session version, removed Discord account IDs from public payloads, cleaned up remaining account-linked data when deleted accounts are purged, bounded ZIP inflation during item texture uploads, reduced link-status information, hid custom items owned by soft-deleted accounts, and hardened the Discord bot against mentions, raw error leakage, unbounded autocomplete caching, and sharing private decks by ID.
 - **Theme flash** - theme, glass backdrop, and accessibility appearance apply before first paint instead of waiting for hydration.
 - **Language menu** - the language selector opens upward when needed so it stays on screen.
 - **Builder skill dragging** - dragging skills and abilities works with mouse, touch, and pen and places them in the dropped position.

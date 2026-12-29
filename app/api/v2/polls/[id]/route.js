@@ -18,6 +18,6 @@ export async function GET(_request, { params }) {
     }
     return NextResponse.json({
         poll,
-        viewer: user ? { id: user.id, name: user.globalName || user.username || user.id } : null,
+        viewer: user ? { name: user.globalName || user.username } : null,
     });
 }

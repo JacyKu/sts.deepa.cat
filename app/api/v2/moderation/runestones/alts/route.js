@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireModerator } from '../../../../../../lib/moderation';
 import { limitRequest } from '../../../../../../lib/rate-limit';
+import { bodyTooLarge, tooLargeJson } from '../../../../../../lib/request-guards';
 import {
     ALT_FILE_MAX_BYTES,
     RunestoneAssetError,
@@ -23,6 +24,7 @@ export async function POST(request) {
         hint: 'Too many Runestone alt art changes. Try again shortly.',
     });
     if (limited) return limited;
+    if (bodyTooLarge(request, ALT_FILE_MAX_BYTES + 1024 * 1024)) return tooLargeJson();
     try {
         const form = await request.formData();
         const file = form.get('file');

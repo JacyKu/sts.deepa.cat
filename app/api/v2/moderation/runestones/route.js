@@ -7,6 +7,7 @@ import {
     importRunestonePack,
     importRunestonePackFromMonuFiles,
 } from '../../../../../lib/runestone-assets';
+import { bodyTooLarge, tooLargeJson } from '../../../../../lib/request-guards';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +18,10 @@ export async function GET() {
         return NextResponse.json(await getRunestoneStatus());
     } catch (err) {
         return NextResponse.json(
-            { error: err instanceof RunestoneAssetError ? err.message : 'Could not load Runestone texturepack status.' },
+            {
+                error:
+                    err instanceof RunestoneAssetError ? err.message : 'Could not load Runestone texturepack status.',
+            },
             { status: err instanceof RunestoneAssetError ? err.status : 500 }
         );
     }
@@ -39,6 +43,7 @@ export async function POST(request) {
         const contentType = request.headers.get('content-type') || '';
         let status;
         if (contentType.includes('multipart/form-data')) {
+            if (bodyTooLarge(request, 82 * 1024 * 1024)) return tooLargeJson();
             const form = await request.formData();
             const file = form.get('file');
             if (!file || typeof file === 'string' || typeof file.arrayBuffer !== 'function') {
@@ -50,6 +55,7 @@ export async function POST(request) {
             const buffer = Buffer.from(await file.arrayBuffer());
             status = await importRunestonePack(buffer, { sourceName: file.name || 'upload.zip' });
         } else {
+            if (bodyTooLarge(request)) return tooLargeJson();
             const body = await request.json().catch(() => null);
             if (!body || body.source !== 'monu') {
                 throw new RunestoneAssetError('Choose a texturepack zip or use the Monu files source.', 400);

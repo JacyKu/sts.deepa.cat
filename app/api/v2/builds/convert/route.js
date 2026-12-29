@@ -18,6 +18,7 @@ import {
 import { computeBuildSummary, hasBadWords } from '../../../../../lib/public-builds';
 import { sanctionBlockForId } from '../../../../../lib/moderation';
 import { getDiscordUser } from '../../../../../lib/session';
+import { bodyTooLarge, tooLargeJson } from '../../../../../lib/request-guards';
 
 // Mirrors the client-side import parsing (app/_src/components/builder/
 // buildImportBar.js): accept a bare token, an old ?build=... URL, or a full
@@ -208,6 +209,7 @@ export async function POST(request) {
         return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
     }
 
+    if (bodyTooLarge(request)) return tooLargeJson();
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== 'object') {
         return NextResponse.json({ error: 'invalid request' }, { status: 400 });
@@ -331,8 +333,7 @@ export async function POST(request) {
         infusions: saved.infusions && typeof saved.infusions === 'object' ? saved.infusions : {},
         points: saved.points && typeof saved.points === 'object' ? saved.points : {},
         revelation: Boolean(saved.revelation),
-        basicInfusions:
-            saved.basicInfusions && typeof saved.basicInfusions === 'object' ? saved.basicInfusions : {},
+        basicInfusions: saved.basicInfusions && typeof saved.basicInfusions === 'object' ? saved.basicInfusions : {},
         globalInfusions:
             saved.globalInfusions && typeof saved.globalInfusions === 'object' ? saved.globalInfusions : {},
     };

@@ -3,6 +3,7 @@ import { confirmPendingLink, getPendingLink, ensureStsUser } from '../../../../.
 import { getDiscordUser } from '../../../../../../lib/session';
 import { refreshMinecraftAvatar } from '../../../../../../lib/minecraft-profile';
 import { sanctionBlock } from '../../../../../../lib/moderation';
+import { bodyTooLarge, tooLargeJson } from '../../../../../../lib/request-guards';
 
 // Confirms a pending Minecraft link. Requires a signed-in Discord session: the
 // confirmed UUID becomes that account's Minecraft identity. A UUID that is
@@ -18,6 +19,7 @@ export async function POST(request) {
     }
     // Snapshot the Discord profile so mod uploads can use the Discord name.
     ensureStsUser(user.id, user);
+    if (bodyTooLarge(request)) return tooLargeJson();
     const body = await request.json().catch(() => null);
     const code = typeof body?.code === 'string' ? body.code : '';
     if (!code || !getPendingLink(code)) {

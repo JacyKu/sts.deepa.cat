@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createNotification, listNotifications, NOTIFICATION_TYPES } from '../../../../../lib/sts-builds';
 import { requireModerator } from '../../../../../lib/moderation';
+import { bodyTooLarge, tooLargeJson } from '../../../../../lib/request-guards';
 
 // Moderator-only announcements - same storage as the bot's /notify command,
 // so they appear in the site's notification bar on the next page load.
@@ -15,6 +16,7 @@ export async function GET() {
 export async function POST(request) {
     const { user, error } = await requireModerator();
     if (error) return error;
+    if (bodyTooLarge(request)) return tooLargeJson();
     const body = await request.json().catch(() => null);
     const message = body && typeof body.message === 'string' ? body.message.trim().slice(0, 500) : '';
     if (!message) {
