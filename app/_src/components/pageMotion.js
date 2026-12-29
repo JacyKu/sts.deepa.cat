@@ -95,6 +95,16 @@ function isSlideRoot(el) {
     return Boolean(el && el.hasAttribute && el.hasAttribute('data-page-slide-root'));
 }
 
+// Page-level wrappers (a route's <main> or a direct child of the slide panel)
+// should appear without a full-page enter/exit or FLIP animation. Inner
+// elements such as cards and list rows still animate individually.
+function isPageRoot(el) {
+    if (!el || el.nodeType !== 1) return false;
+    if (el.tagName === 'MAIN') return true;
+    const parent = el.parentElement;
+    return Boolean(parent && parent.hasAttribute && parent.hasAttribute('data-page-slide-root'));
+}
+
 const SKELETON_SELECTOR = '[data-page-motion-skeleton]';
 
 function isSkeletonElement(el) {
@@ -197,7 +207,7 @@ export default function PageMotion() {
             let count = 0;
             for (const [el, delta] of moved) {
                 if (count >= MAX_ANIMATED) break;
-                if (isMotionExcluded(el) || isSlideRoot(el)) continue;
+                if (isMotionExcluded(el) || isSlideRoot(el) || isPageRoot(el)) continue;
                 // Skip descendants of another moved element so nested cards
                 // and their children don't receive compounding transforms.
                 let parent = el.parentElement;
@@ -257,7 +267,8 @@ export default function PageMotion() {
                     oldRects.has(el) ||
                     isMotionExcluded(el) ||
                     isSkeletonElement(el) ||
-                    isSlideRoot(el)
+                    isSlideRoot(el) ||
+                    isPageRoot(el)
                 )
                     continue;
                 let parent = el.parentElement;
@@ -274,37 +285,6 @@ export default function PageMotion() {
             }
         }
 
-        // On very large pages (cards/grids with hundreds of nodes) FLIP tracking
-        // is too expensive, but a route change still swaps the whole page root.
-        // Find only those page-level additions so the normal page enter
-        // animation still plays without measuring the rest of the tree.
-        function collectPageRootAdditions(records) {
-            const added = [];
-            const seen = new Set();
-            for (const record of records) {
-                if (record.type !== 'childList') continue;
-                for (const node of record.addedNodes) {
-                    if (node.nodeType !== 1 || seen.has(node) || !root.contains(node)) continue;
-                    const parent = node.parentElement;
-                    const isPageRoot =
-                        node.tagName === 'MAIN' ||
-                        Boolean(parent && parent.hasAttribute && parent.hasAttribute('data-page-slide-root'));
-                    if (!isPageRoot) continue;
-                    seen.add(node);
-                    added.push(node);
-                }
-            }
-            if (added.length <= 1) return added;
-            return added.filter((el) => {
-                let parent = el.parentElement;
-                while (parent && parent !== root) {
-                    if (seen.has(parent)) return false;
-                    parent = parent.parentElement;
-                }
-                return true;
-            });
-        }
-
         function animateRemovals(records, oldRects, scrollX, scrollY) {
             const removed = [];
             const seen = new Set();
@@ -319,7 +299,14 @@ export default function PageMotion() {
             let count = 0;
             for (const el of removed) {
                 if (count >= 24) break;
-                if (isSkippedElement(el) || isMotionExcluded(el) || isSkeletonElement(el) || isSlideRoot(el)) continue;
+                if (
+                    isSkippedElement(el) ||
+                    isMotionExcluded(el) ||
+                    isSkeletonElement(el) ||
+                    isSlideRoot(el) ||
+                    isPageRoot(el)
+                )
+                    continue;
                 const rect = oldRects.get(el);
                 if (!rect || rect.w < 24 || rect.h < 16) continue;
                 if (!intersectsViewport(rect, scrollX, scrollY, 40)) continue;
@@ -373,27 +360,9 @@ export default function PageMotion() {
             // Very large pages (hundreds of cards/chips) are interaction-heavy:
             // skip FLIP tracking there so ordinary filtering/scrolling stays
             // native-speed rather than re-measuring thousands of nodes. Page
-            // root swaps on route changes are still animated individually.
+            // roots never get a full-page enter animation.
             if (root.getElementsByTagName('*').length > MAX_TRACKED_ELEMENTS) {
                 if (lastRects.size > 0) lastRects = new Map();
-                const pageRoots = collectPageRootAdditions(records);
-                if (pageRoots.length > 0) {
-                    if (runningAnimations.size > 0) cancelRunning();
-                    if (motionDisabled() || records.some(isSkeletonAddition)) return;
-                    if (performance.now() - lastTypingAt < TYPING_QUIET_MS) return;
-                    for (const el of pageRoots) {
-                        if (isSkippedElement(el) || isMotionExcluded(el) || isSkeletonElement(el) || isSlideRoot(el)) {
-                            continue;
-                        }
-                        const rect = el.getBoundingClientRect();
-                        animateEnterElement(el, {
-                            x: rect.left + window.scrollX,
-                            y: rect.top + window.scrollY,
-                            w: rect.width,
-                            h: rect.height,
-                        });
-                    }
-                }
                 return;
             }
 
