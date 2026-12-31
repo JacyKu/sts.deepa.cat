@@ -1636,6 +1636,33 @@
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
 }
 
+.czSharedToggles {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.czSharedToggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--text-2);
+    font-size: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+}
+
+.czSharedToggle:hover {
+    color: var(--text-1);
+}
+
+.czSharedToggle input {
+    margin: 0;
+    cursor: pointer;
+}
+
 .czSkillRow {
     display: flex;
     align-items: center;

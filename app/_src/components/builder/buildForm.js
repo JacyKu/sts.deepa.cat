@@ -1184,10 +1184,15 @@ function allowedCzTreeNames() {
     return CZ_MAIN_TREES;
 }
 
-function getSharedCzSkills(czData, regionValue) {
-    if (!czData) return [];
+function getSharedCzTreeNames(regionValue) {
     const sharedTrees = ['Aspect'];
     if (regionValue === 3) sharedTrees.push('Prismatic', 'Celestial Gift');
+    return sharedTrees;
+}
+
+function getSharedCzSkills(czData, regionValue) {
+    if (!czData) return [];
+    const sharedTrees = getSharedCzTreeNames(regionValue);
     return czData.trees
         .filter((tree) => sharedTrees.includes(tree.tree))
         .flatMap((tree) => tree.skills || []);
@@ -1402,6 +1407,9 @@ export default function BuildForm({
     const [czData, setCzData] = React.useState(null);
     const [czOpen, setCzOpen] = React.useState(false);
     const [czSelectedTree, setCzSelectedTree] = React.useState(CZ_MAIN_TREES[0]);
+    // Visibility toggles are stored per class tree so hiding a group in one
+    // tree does not hide it in the others.
+    const [czVisibilityByTree, setCzVisibilityByTree] = React.useState({});
     const [charmStatsOpen, setCharmStatsOpen] = React.useState(false);
     const [delveOpen, setDelveOpen] = React.useState(false);
     const [delveInfusions, setDelveInfusions] = React.useState({}); // slot -> infusion name (levels live in delvePoints)
@@ -4492,18 +4500,24 @@ export default function BuildForm({
         ? applyStoredOrder(currentSpecSkills, (s) => s.scoreboardId, specOrderContainer)
         : currentSpecSkills;
     const czOrderContainer = czActiveTree ? `cz.${regionValue}.${czActiveTree.tree}` : null;
-    const czSharedSkills = getSharedCzSkills(czData, regionValue);
+    const czSkillTreeMap = new Map(
+        (czData?.trees || []).flatMap((tree) => (tree.skills || []).map((skill) => [skill.name, tree.tree]))
+    );
+    const czSharedTreeNames = getSharedCzTreeNames(regionValue);
+    const czActiveTreeName = czActiveTree ? czActiveTree.tree : null;
+    const czVisibility = czActiveTreeName ? czVisibilityByTree[czActiveTreeName] || {} : {};
+    const czTreeSkills = czActiveTree && czVisibility.__tree !== false ? czActiveTree.skills : [];
+    const czSharedSkills = getSharedCzSkills(czData, regionValue).filter(
+        (skill) => czVisibility[czSkillTreeMap.get(skill.name)] !== false
+    );
     const czDisplaySkills = czActiveTree
-        ? [...czActiveTree.skills, ...czSharedSkills].filter(
+        ? [...czTreeSkills, ...czSharedSkills].filter(
               (ability, index, list) => list.findIndex((entry) => entry.name === ability.name) === index
           )
         : [];
     const czSkillList = czOrderContainer
         ? applyStoredOrder(czDisplaySkills, (a) => a.name, czOrderContainer)
         : czDisplaySkills;
-    const czSkillTreeMap = new Map(
-        (czData?.trees || []).flatMap((tree) => (tree.skills || []).map((skill) => [skill.name, tree.tree]))
-    );
 
     // Totals of every stat across all equipped charms (effect summary).
     // Memoised: a fresh array here invalidated the two memos below on every
@@ -6320,6 +6334,38 @@ export default function BuildForm({
                                         </>
                                     )}
                                 </span>
+                                <div className={styles.czSharedToggles}>
+                                    {[
+                                        { key: '__tree', label: czActiveTree?.tree || 'Tree' },
+                                        ...czSharedTreeNames.map((treeName) => ({
+                                            key: treeName,
+                                            label: treeName,
+                                        })),
+                                    ].map((group) => (
+                                        <label
+                                            key={group.key}
+                                            className={styles.czSharedToggle}
+                                            title={`Show ${group.label} abilities in ${czActiveTree?.tree || 'this tree'}`}
+                                        >
+                                            <input
+                                                type="checkbox"
+                                                checked={czVisibility[group.key] !== false}
+                                                onChange={(e) =>
+                                                    czActiveTreeName &&
+                                                    setCzVisibilityByTree((prev) => ({
+                                                        ...prev,
+                                                        [czActiveTreeName]: {
+                                                            ...(prev[czActiveTreeName] || {}),
+                                                            [group.key]: e.target.checked,
+                                                        },
+                                                    }))
+                                                }
+                                                aria-label={`Show ${group.label} abilities`}
+                                            />
+                                            {group.label}
+                                        </label>
+                                    ))}
+                                </div>
                                 <button type="button" className={styles.skillActionButton} onClick={clearCz}>
                                     {t('builder.skills.clearAll')}
                                 </button>
