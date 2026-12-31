@@ -1301,6 +1301,75 @@ function HealthControls({ value, onSchedule, onCommit, currentHealth, healthFina
     );
 }
 
+// A single Celestial Zenith / Darkest Depths ability row. Kept memoized so
+// unhiding multiple class trees does not re-render every row while dragging or
+// toggling another ability.
+const CzSkillRow = React.memo(function CzSkillRow({
+    ability,
+    regionValue,
+    selected,
+    triggerTaken,
+    orderContainer,
+    actionsRef,
+}) {
+    const t = useTranslation();
+    const desc =
+        (regionValue === 2 ? ability.depths_description : ability.zenith_description) ||
+        ability.zenith_description ||
+        '';
+    const tooltip = React.useMemo(
+        () =>
+            [
+                `${ability.name} (${ability.trigger})`,
+                formatCzDescription(desc, t),
+                triggerTaken ? t('builder.cz.triggerTaken') : null,
+            ]
+                .filter(Boolean)
+                .join('\n\n'),
+        [ability.name, ability.trigger, desc, triggerTaken, t]
+    );
+    const iconSrc = React.useMemo(() => czIconSrc(ability.name), [ability.name]);
+    return (
+        <div
+            data-drag-row=""
+            data-drag-container={orderContainer || ''}
+            data-drag-key={ability.name}
+            className={`${styles.czSkillRow}${triggerTaken && !selected ? ` ${styles.czDisabled}` : ''}`}
+            title={tooltip}
+        >
+            <span
+                className={styles.dragHandle}
+                onPointerDown={(e) => actionsRef.current?.startCzDrag?.(ability.name, e)}
+                title={t('builder.skills.dragToReorder')}
+            >
+                ⠿
+            </span>
+            <input
+                type="checkbox"
+                checked={selected}
+                disabled={triggerTaken && !selected}
+                onChange={(e) => actionsRef.current?.toggleCzAbility?.(ability.name, e.target.checked)}
+                aria-label={`${ability.name} (${ability.trigger})`}
+            />
+            <img
+                className={`${styles.skillIcon} ${styles.frameCrop}`}
+                src={iconSrc}
+                alt=""
+                width={26}
+                height={26}
+                loading="lazy"
+                decoding="async"
+                draggable={false}
+                onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                }}
+            />
+            <span className={styles.skillName}>{ability.name}</span>
+            <span className={styles.czTrigger}>{ability.trigger}</span>
+        </div>
+    );
+});
+
 export default function BuildForm({
     update,
     build,
@@ -1406,10 +1475,10 @@ export default function BuildForm({
     const [czAbilities, setCzAbilities] = React.useState({}); // ability name -> selected (always Twisted)
     const [czData, setCzData] = React.useState(null);
     const [czOpen, setCzOpen] = React.useState(false);
-    const [czSelectedTree, setCzSelectedTree] = React.useState(CZ_MAIN_TREES[0]);
-    // Visibility toggles are stored per class tree so hiding a group in one
-    // tree does not hide it in the others.
-    const [czVisibilityByTree, setCzVisibilityByTree] = React.useState({});
+    // Visibility toggles for each class tree and shared ability group.
+    const [czVisibility, setCzVisibility] = React.useState(() =>
+        Object.fromEntries(CZ_MAIN_TREES.map((name, index) => [name, index === 0]))
+    );
     const [charmStatsOpen, setCharmStatsOpen] = React.useState(false);
     const [delveOpen, setDelveOpen] = React.useState(false);
     const [delveInfusions, setDelveInfusions] = React.useState({}); // slot -> infusion name (levels live in delvePoints)
@@ -1581,16 +1650,12 @@ export default function BuildForm({
         }
     }, [draft, build, buildId, buildRevision]);
 
-    // Drag-to-reorder of skill/ability lists. dragState drives styling; the
-    // ref holds the in-flight drag so handlers never read stale state.
-    // dragTarget tracks which row the pointer is over (drop highlight).
-    // Pointer events are used instead of HTML5 drag-and-drop so it works with
-    // mouse, touch and pen (including mobile).
-    const [dragState, setDragState] = React.useState(null); // { container, key }
+    // Drag-to-reorder of skill/ability lists. While dragging, classes and DOM
+    // order are updated directly and pointer moves are throttled to animation
+    // frames so the huge builder form does not re-render for every row crossed.
     const dragStateRef = React.useRef(null);
-    const [dragTarget, setDragTarget] = React.useState(null); // { container, key }
-    const dragTargetRef = React.useRef(null);
-    const [orderVersion, setOrderVersion] = React.useState(0);
+    const czRowActionsRef = React.useRef(null);
+    const [, setOrderVersion] = React.useState(0);
     const dragCleanupRef = React.useRef(null);
 
     React.useEffect(
@@ -1616,14 +1681,17 @@ export default function BuildForm({
             ghost.removeAttribute('data-drag-key');
             ghost.setAttribute('aria-hidden', 'true');
             ghost.style.position = 'fixed';
-            ghost.style.left = `${e.clientX - 24}px`;
-            ghost.style.top = `${e.clientY - 18}px`;
-            ghost.style.width = `${row.offsetWidth}px`;
+            ghost.style.left = '0';
+            ghost.style.top = '0';
+            ghost.style.transform = `translate3d(${e.clientX - 24}px, ${e.clientY - 18}px, 0)`;
+            ghost.style.width = `${row.getBoundingClientRect().width}px`;
             ghost.style.pointerEvents = 'none';
             ghost.style.opacity = '0.85';
             ghost.style.zIndex = '9999';
             ghost.style.margin = '0';
+            ghost.style.willChange = 'transform';
             document.body.appendChild(ghost);
+            row.classList.add(styles.skillDragging);
         }
         const d = {
             container,
@@ -1631,24 +1699,34 @@ export default function BuildForm({
             keys: sortedList.map(keyOf),
             pointerId: e.pointerId,
             ghost,
+            row,
+            targetRow: null,
+            lastPointer: null,
+            frame: 0,
+            orderChanged: false,
         };
         dragStateRef.current = d;
-        dragTargetRef.current = null;
-        setDragState({ container, key });
-        setDragTarget(null);
 
         const findTargetRow = (x, y) => {
             const el = document.elementFromPoint(x, y);
             const target = el && el.closest ? el.closest('[data-drag-row]') : null;
-            if (!target || target.dataset.dragContainer !== container) return null;
+            if (!target || target === d.row || target.dataset.dragContainer !== container) return null;
             return target;
         };
 
-        const onMove = (event) => {
-            if (!dragStateRef.current || event.pointerId !== d.pointerId) return;
+        const setTargetRow = (nextTarget) => {
+            if (d.targetRow === nextTarget) return;
+            if (d.targetRow) d.targetRow.classList.remove(styles.skillDragOver);
+            d.targetRow = nextTarget;
+            if (nextTarget) nextTarget.classList.add(styles.skillDragOver);
+        };
+
+        const processMove = () => {
+            d.frame = 0;
+            if (dragStateRef.current !== d || !d.lastPointer) return;
+            const event = d.lastPointer;
             if (d.ghost) {
-                d.ghost.style.left = `${event.clientX - 24}px`;
-                d.ghost.style.top = `${event.clientY - 18}px`;
+                d.ghost.style.transform = `translate3d(${event.clientX - 24}px, ${event.clientY - 18}px, 0)`;
             }
             // Auto-scroll the page while hovering near its edges.
             const MARGIN = 80;
@@ -1656,13 +1734,8 @@ export default function BuildForm({
             else if (event.clientY > window.innerHeight - MARGIN) window.scrollBy(0, 18);
 
             const targetRow = findTargetRow(event.clientX, event.clientY);
-            if (!targetRow) {
-                if (dragTargetRef.current) {
-                    dragTargetRef.current = null;
-                    setDragTarget(null);
-                }
-                return;
-            }
+            setTargetRow(targetRow);
+            if (!targetRow) return;
             const targetKeyStr = targetRow.dataset.dragKey;
             const current = dragStateRef.current;
             if (!current) return;
@@ -1680,19 +1753,28 @@ export default function BuildForm({
                 const next = moveInOrder(current.keys, (k) => k, current.key, targetKey, after);
                 if (next !== current.keys) {
                     current.keys = next;
-                    writeOrder(current.container, next);
-                    setOrderVersion((v) => v + 1);
+                    current.orderChanged = true;
+                    if (row && targetRow.parentElement && row.parentElement === targetRow.parentElement) {
+                        if (after) targetRow.parentElement.insertBefore(row, targetRow.nextSibling);
+                        else targetRow.parentElement.insertBefore(row, targetRow);
+                    }
                 }
-            }
-            const overKey = targetKey !== undefined ? targetKey : targetKeyStr;
-            if (dragTargetRef.current?.key !== overKey) {
-                dragTargetRef.current = { container, key: overKey };
-                setDragTarget({ container, key: overKey });
             }
         };
 
-        const finish = () => {
+        const onMove = (event) => {
+            if (!dragStateRef.current || event.pointerId !== d.pointerId) return;
+            d.lastPointer = event;
+            if (!d.frame) d.frame = requestAnimationFrame(processMove);
+        };
+
+        const finish = (event) => {
             if (dragStateRef.current !== d) return;
+            if (event?.type === 'pointerup' && d.frame) {
+                cancelAnimationFrame(d.frame);
+                d.frame = 0;
+                processMove();
+            }
             endSkillDrag();
         };
         const onBlur = () => finish();
@@ -1703,6 +1785,9 @@ export default function BuildForm({
             window.removeEventListener('pointercancel', finish);
             window.removeEventListener('blur', onBlur);
             dragCleanupRef.current = null;
+            if (d.frame) cancelAnimationFrame(d.frame);
+            if (row) row.classList.remove(styles.skillDragging);
+            if (d.targetRow) d.targetRow.classList.remove(styles.skillDragOver);
             if (d.ghost) d.ghost.remove();
         };
         window.addEventListener('pointermove', onMove);
@@ -1712,11 +1797,13 @@ export default function BuildForm({
     }
 
     function endSkillDrag() {
+        const d = dragStateRef.current;
         dragStateRef.current = null;
-        dragTargetRef.current = null;
-        setDragState(null);
-        setDragTarget(null);
         if (dragCleanupRef.current) dragCleanupRef.current();
+        if (d?.orderChanged) {
+            writeOrder(d.container, d.keys);
+            setOrderVersion((v) => v + 1);
+        }
     }
 
     // Called by HealthControls once the slider/number box is released or the
@@ -2361,9 +2448,6 @@ export default function BuildForm({
                 )
             );
             setCzAbilities(nextCz);
-            if (CZ_ZENITH_ONLY_TREES.includes(czSelectedTree)) {
-                setCzSelectedTree(CZ_MAIN_TREES[0]);
-            }
         }
         refreshClassBuffs(skillPoints, nextSpecPoints, nextEnhancements);
         const itemNames = Object.fromEntries(new FormData(formRef.current).entries());
@@ -3210,21 +3294,6 @@ export default function BuildForm({
         if (changed) setCzAbilities(next);
     }, [czData, regionValue, czAbilities]);
 
-    // Open the tree that actually contains the loaded abilities: a saved
-    // Celestial Zenith / Darkest Depths build must show its own tree instead
-    // of the default one. Only auto-switches when the current selection has
-    // none of the loaded abilities, so manual tree picks stay intact.
-    React.useEffect(() => {
-        if (!czData || !czOpen || Object.keys(czAbilities).length === 0) return;
-        const loadedNames = new Set(Object.keys(czAbilities));
-        const hasAny = (t) => t.skills.some((s) => loadedNames.has(s.name));
-        const currentHasAny = czSelectedTree ? czData.trees.some((t) => t.tree === czSelectedTree && hasAny(t)) : false;
-        if (currentHasAny) return;
-        const allowed = allowedCzTreeNames();
-        const treeOf = czData.trees.find((t) => allowed.includes(t.tree) && hasAny(t));
-        if (treeOf && treeOf.tree !== czSelectedTree) setCzSelectedTree(treeOf.tree);
-    }, [czData, czOpen, czAbilities, regionValue]);
-
     function sendUpdate(event) {
         event.preventDefault();
         const itemNames = Object.fromEntries(new FormData(event.target).entries());
@@ -3804,7 +3873,6 @@ export default function BuildForm({
         setBasicInfusions({});
         setRevelation(false);
         setCzAbilities({});
-        setCzSelectedTree(CZ_MAIN_TREES[0]);
         applyBuildName('Monumenta Builder');
         setNotesDraft('');
         setActiveBuildId(null);
@@ -4485,10 +4553,6 @@ export default function BuildForm({
         const trigger = czAbilityMap.get(name)?.trigger;
         return trigger && trigger !== 'Passive' && trigger !== 'Weapon Aspect';
     }).length;
-    const allowedCzTrees = allowedCzTreeNames();
-    const czTrees = czData ? czData.trees.filter((t) => allowedCzTrees.includes(t.tree)) : [];
-    const czActiveTree = czTrees.find((t) => t.tree === czSelectedTree) || czTrees[0] || null;
-
     // Reorderable lists (drag-to-arrange), with the user's custom order from
     // localStorage applied per class / specialization / tree.
     const classOrderContainer = gameClass != 'none' ? `class.${gameClass}` : null;
@@ -4499,25 +4563,62 @@ export default function BuildForm({
     const specSkillList = specOrderContainer
         ? applyStoredOrder(currentSpecSkills, (s) => s.scoreboardId, specOrderContainer)
         : currentSpecSkills;
-    const czOrderContainer = czActiveTree ? `cz.${regionValue}.${czActiveTree.tree}` : null;
-    const czSkillTreeMap = new Map(
-        (czData?.trees || []).flatMap((tree) => (tree.skills || []).map((skill) => [skill.name, tree.tree]))
+    const czSkillTreeMap = React.useMemo(
+        () =>
+            new Map(
+                (czData?.trees || []).flatMap((tree) => (tree.skills || []).map((skill) => [skill.name, tree.tree]))
+            ),
+        [czData]
     );
+    const czSelectedByTrigger = React.useMemo(() => {
+        const map = new Map();
+        for (const tree of czData?.trees || []) {
+            for (const skill of tree.skills || []) {
+                if (skill.trigger === 'Passive' || czAbilities[skill.name] === undefined) continue;
+                let entries = map.get(skill.trigger);
+                if (!entries) {
+                    entries = [];
+                    map.set(skill.trigger, entries);
+                }
+                entries.push({ name: skill.name, tree: tree.tree });
+            }
+        }
+        return map;
+    }, [czData, czAbilities]);
     const czSharedTreeNames = getSharedCzTreeNames(regionValue);
-    const czActiveTreeName = czActiveTree ? czActiveTree.tree : null;
-    const czVisibility = czActiveTreeName ? czVisibilityByTree[czActiveTreeName] || {} : {};
-    const czTreeSkills = czActiveTree && czVisibility.__tree !== false ? czActiveTree.skills : [];
-    const czSharedSkills = getSharedCzSkills(czData, regionValue).filter(
-        (skill) => czVisibility[czSkillTreeMap.get(skill.name)] !== false
+    const czVisibilityGroups = [
+        ...CZ_MAIN_TREES.map((treeName) => ({ key: treeName, label: treeName })),
+        ...czSharedTreeNames.map((treeName) => ({ key: treeName, label: treeName })),
+    ];
+    // Unchecked groups hide their unselected abilities, but any ability the
+    // player has already checked stays visible (and selected) in the list.
+    const visibleCzSkillsForTree = (tree) => {
+        if (!tree) return [];
+        const skills = tree.skills || [];
+        if (czVisibility[tree.tree] !== false) return skills;
+        return skills.filter((skill) => czAbilities[skill.name] !== undefined);
+    };
+    const czTreeSkills = CZ_MAIN_TREES.flatMap((treeName) =>
+        visibleCzSkillsForTree((czData?.trees || []).find((tree) => tree.tree === treeName))
     );
-    const czDisplaySkills = czActiveTree
-        ? [...czTreeSkills, ...czSharedSkills].filter(
-              (ability, index, list) => list.findIndex((entry) => entry.name === ability.name) === index
-          )
-        : [];
+    const czSharedSkills = czSharedTreeNames.flatMap((treeName) =>
+        visibleCzSkillsForTree((czData?.trees || []).find((tree) => tree.tree === treeName))
+    );
+    const czDisplaySkills = [...czTreeSkills, ...czSharedSkills].filter(
+        (ability, index, list) => list.findIndex((entry) => entry.name === ability.name) === index
+    );
+    const czOrderContainer = czDisplaySkills.length > 0 ? `cz.${regionValue}.all` : null;
     const czSkillList = czOrderContainer
         ? applyStoredOrder(czDisplaySkills, (a) => a.name, czOrderContainer)
         : czDisplaySkills;
+    czRowActionsRef.current = {
+        startCzDrag: (name, event) => {
+            if (czOrderContainer) {
+                startSkillDrag(czOrderContainer, name, event, czSkillList, (a) => a.name);
+            }
+        },
+        toggleCzAbility: czChanged,
+    };
 
     // Totals of every stat across all equipped charms (effect summary).
     // Memoised: a fresh array here invalidated the two memos below on every
@@ -5764,55 +5865,7 @@ export default function BuildForm({
                                     />
                                 </FloatingLabel>
                             </div>
-                            {czOpen ? (
-                                <div className={styles.czTreeSelector}>
-                                    <FloatingLabel label={t('builder.misc.tree')}>
-                                        <Select classNamePrefix="sts-select"
-                                            instanceId="cz-tree"
-                                            name="czTree"
-                                            options={czTrees.map((t) => ({ value: t.tree, label: t.tree }))}
-                                            value={
-                                                czActiveTree
-                                                    ? { value: czActiveTree.tree, label: czActiveTree.tree }
-                                                    : null
-                                            }
-                                            onChange={(opt) => setCzSelectedTree(opt.value)}
-                                            isSearchable={false}
-                                            menuPosition="absolute"
-                                        menuPlacement="auto"
-                                            theme={(theme) => ({
-                                                ...theme,
-                                                borderRadius: 0,
-                                                colors: {
-                                                    ...theme.colors,
-                                                    primary: 'var(--text-1)',
-                                                    primary25: 'var(--surface-2)',
-                                                    neutral0: 'var(--glass-menu)',
-                                                    neutral5: 'var(--glass-2)',
-                                                    neutral10: 'var(--glass-2)',
-                                                    neutral20: 'var(--control-border)',
-                                                    neutral30: 'var(--control-border-hover)',
-                                                    neutral60: 'var(--text-2)',
-                                                    neutral80: 'var(--text-1)',
-                                                },
-                                            })}
-                                            styles={{
-                                                container: (base) => ({ ...base, width: '100%', minWidth: 180 }),
-                                                control: (base) => ({ ...base, minHeight: 42, height: 42 }),
-                                                valueContainer: (base) => ({
-                                                    ...base,
-                                                    height: 42,
-                                                    paddingTop: 0,
-                                                    paddingBottom: 0,
-                                                }),
-                                                indicatorsContainer: (base) => ({ ...base, height: 42 }),
-                                                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                                                menu: (base) => ({ ...base, zIndex: 9999 }),
-                                            }}
-                                        />
-                                    </FloatingLabel>
-                                </div>
-                            ) : (
+                            {!czOpen && (
                                 <div>
                                     <div className={styles.enchantTooltip}>
                                         <SelectInput
@@ -6061,21 +6114,13 @@ export default function BuildForm({
                                         // enhancement box, even if a stale catalog puts one here.
                                         const showEnhancement = regionValue >= 3 && skill.enhancement !== false;
                                         const tooltip = [skill.simpleDescription].filter(Boolean).join('\n\n');
-                                        const dragging =
-                                            dragState &&
-                                            dragState.container === classOrderContainer &&
-                                            dragState.key === skill.scoreboardId;
-                                        const over =
-                                            dragTarget &&
-                                            dragTarget.container === classOrderContainer &&
-                                            dragTarget.key === skill.scoreboardId;
                                         return (
                                             <div
                                                 key={skill.scoreboardId}
                                                 data-drag-row=""
                                                 data-drag-container={classOrderContainer || ''}
                                                 data-drag-key={skill.scoreboardId}
-                                                className={`${styles.skillRow} ${dragging ? styles.skillDragging : ''}${over ? ` ${styles.skillDragOver}` : ''}`}
+                                                className={styles.skillRow}
                                             >
                                                 <span
                                                     className={styles.dragHandle}
@@ -6217,21 +6262,13 @@ export default function BuildForm({
                                     if (maxPoints === 0) return '';
                                     const points = specSkillPoints[skill.scoreboardId] || 0;
                                     const tooltip = [skill.simpleDescription].filter(Boolean).join('\n\n');
-                                    const dragging =
-                                        dragState &&
-                                        dragState.container === specOrderContainer &&
-                                        dragState.key === skill.scoreboardId;
-                                    const over =
-                                        dragTarget &&
-                                        dragTarget.container === specOrderContainer &&
-                                        dragTarget.key === skill.scoreboardId;
                                     return (
                                         <div
                                             key={skill.scoreboardId}
                                             data-drag-row=""
                                             data-drag-container={specOrderContainer || ''}
                                             data-drag-key={skill.scoreboardId}
-                                            className={`${styles.skillRow} ${dragging ? styles.skillDragging : ''}${over ? ` ${styles.skillDragOver}` : ''}`}
+                                            className={styles.skillRow}
                                         >
                                             <span
                                                 className={styles.dragHandle}
@@ -6335,29 +6372,19 @@ export default function BuildForm({
                                     )}
                                 </span>
                                 <div className={styles.czSharedToggles}>
-                                    {[
-                                        { key: '__tree', label: czActiveTree?.tree || 'Tree' },
-                                        ...czSharedTreeNames.map((treeName) => ({
-                                            key: treeName,
-                                            label: treeName,
-                                        })),
-                                    ].map((group) => (
+                                    {czVisibilityGroups.map((group) => (
                                         <label
                                             key={group.key}
                                             className={styles.czSharedToggle}
-                                            title={`Show ${group.label} abilities in ${czActiveTree?.tree || 'this tree'}`}
+                                            title={`Show ${group.label} abilities`}
                                         >
                                             <input
                                                 type="checkbox"
                                                 checked={czVisibility[group.key] !== false}
                                                 onChange={(e) =>
-                                                    czActiveTreeName &&
-                                                    setCzVisibilityByTree((prev) => ({
+                                                    setCzVisibility((prev) => ({
                                                         ...prev,
-                                                        [czActiveTreeName]: {
-                                                            ...(prev[czActiveTreeName] || {}),
-                                                            [group.key]: e.target.checked,
-                                                        },
+                                                        [group.key]: e.target.checked,
                                                     }))
                                                 }
                                                 aria-label={`Show ${group.label} abilities`}
@@ -6373,94 +6400,33 @@ export default function BuildForm({
                             {!czData ? (
                                 <div className={styles.skillsLoading}>{t('builder.cz.loading')}</div>
                             ) : (
-                                czActiveTree && (
+                                czSkillList.length > 0 && (
                                     <div className={styles.czTreeSkills}>
                                         {czSkillList.map((ability) => {
-                                            const selected = czAbilities[ability.name] !== undefined;
-                                            const desc =
-                                                (regionValue === 2
-                                                    ? ability.depths_description
-                                                    : ability.zenith_description) ||
-                                                ability.zenith_description ||
-                                                '';
-                                            const sourceTree =
-                                                czSkillTreeMap.get(ability.name) || czActiveTree.tree;
-                                            const triggerTaken =
-                                                ability.trigger !== 'Passive' &&
-                                                czData.trees.some(
-                                                    (t2) =>
-                                                        t2.tree !== sourceTree &&
-                                                        t2.skills.some(
-                                                            (s2) =>
-                                                                s2.name !== ability.name &&
-                                                                czAbilities[s2.name] !== undefined &&
-                                                                s2.trigger === ability.trigger
-                                                        )
-                                                );
-                                            const tooltip = [
-                                                `${ability.name} (${ability.trigger})`,
-                                                formatCzDescription(desc, t),
-                                                triggerTaken ? t('builder.cz.triggerTaken') : null,
-                                            ]
-                                                .filter(Boolean)
-                                                .join('\n\n');
-                                            const dragging =
-                                                dragState &&
-                                                dragState.container === czOrderContainer &&
-                                                dragState.key === ability.name;
-                                            const over =
-                                                dragTarget &&
-                                                dragTarget.container === czOrderContainer &&
-                                                dragTarget.key === ability.name;
+                                            const sourceTree = czSkillTreeMap.get(ability.name) || '';
+                                            const triggerEntries =
+                                                ability.trigger !== 'Passive'
+                                                    ? czSelectedByTrigger.get(ability.trigger)
+                                                    : null;
+                                            let triggerTaken = false;
+                                            if (triggerEntries) {
+                                                for (const entry of triggerEntries) {
+                                                    if (entry.name !== ability.name && entry.tree !== sourceTree) {
+                                                        triggerTaken = true;
+                                                        break;
+                                                    }
+                                                }
+                                            }
                                             return (
-                                                <div
+                                                <CzSkillRow
                                                     key={ability.name}
-                                                    data-drag-row=""
-                                                    data-drag-container={czOrderContainer || ''}
-                                                    data-drag-key={ability.name}
-                                                    className={`${styles.czSkillRow}${
-                                                        triggerTaken && !selected ? ` ${styles.czDisabled}` : ''
-                                                    }${dragging ? ` ${styles.skillDragging}` : ''}${
-                                                        over ? ` ${styles.skillDragOver}` : ''
-                                                    }`}
-                                                    title={tooltip}
-                                                >
-                                                    <span
-                                                        className={styles.dragHandle}
-                                                        onPointerDown={(e) =>
-                                                            czOrderContainer &&
-                                                            startSkillDrag(
-                                                                czOrderContainer,
-                                                                ability.name,
-                                                                e,
-                                                                czSkillList,
-                                                                (a) => a.name
-                                                            )
-                                                        }
-                                                        title={t('builder.skills.dragToReorder')}
-                                                    >
-                                                        ⠿
-                                                    </span>
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={selected}
-                                                        disabled={triggerTaken && !selected}
-                                                        onChange={(e) => czChanged(ability.name, e.target.checked)}
-                                                        aria-label={`${ability.name} (${ability.trigger})`}
-                                                    />
-                                                    <img
-                                                        className={`${styles.skillIcon} ${styles.frameCrop}`}
-                                                        src={czIconSrc(ability.name)}
-                                                        alt=""
-                                                        width={26}
-                                                        height={26}
-                                                        onError={(e) => {
-                                                            e.currentTarget.style.display = 'none';
-                                                        }}
-                                                    />
-                                                    <span className={styles.skillName}>{ability.name}</span>
-                                                    <span className={styles.czTrigger}>{ability.trigger}</span>
-                                                </div>
+                                                    ability={ability}
+                                                    regionValue={regionValue}
+                                                    selected={czAbilities[ability.name] !== undefined}
+                                                    triggerTaken={triggerTaken}
+                                                    orderContainer={czOrderContainer}
+                                                    actionsRef={czRowActionsRef}
+                                                />
                                             );
                                         })}
                                     </div>

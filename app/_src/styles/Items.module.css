@@ -1669,6 +1669,7 @@
     gap: 8px;
     padding: 3px 8px;
     cursor: help;
+    contain: layout style;
 }
 
 .czSkillRow:hover {
