@@ -42,7 +42,6 @@ status: unreleased
 - **Animations** - global page-motion and loading-skeleton animations, plus tab-switch transitions that slide content below the header/tab bar while headers and buttons update separately.
 - **Discord bot** - reworked build, deck, and Runestone card commands and views, with clearer responses and deck saving restricted to the user who ran the command.
 - **Profile display** - profile dropdowns match the site style, wrapped stat card text is left-aligned, and profile dates follow the site date setting.
-- **Site redirect** - voidrim.gay now redirects to sts.deepa.cat.
 
 ## Fixed
 
