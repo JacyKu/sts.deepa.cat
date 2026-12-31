@@ -419,6 +419,7 @@ export default function PublicProfileView({ profile, skillsVersion, czVersion, c
                             </div>
                         )}
                     </div>
+                    {profile.pronouns && <Muted className={styles.pronouns}>{profile.pronouns}</Muted>}
                     {Array.isArray(profile.minecraft) && profile.minecraft.length > 0 && (
                         <ul className={styles.minecraftList}>
                             {profile.minecraft.map((account) => (

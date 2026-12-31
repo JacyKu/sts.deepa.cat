@@ -22,6 +22,7 @@ function emptyDraft() {
         showCustomItems: true,
         showMinecraft: true,
         displayName: '',
+        pronouns: '',
         showDisplayNameOnCards: false,
         nicknames: [],
         featuredBuilds: [],
@@ -40,6 +41,7 @@ function draftFromProfile(profile) {
         showCustomItems: profile.showCustomItems !== false,
         showMinecraft: profile.showMinecraft !== false,
         displayName: profile.displayName || profile.name || '',
+        pronouns: profile.pronouns || '',
         showDisplayNameOnCards: Boolean(profile.showDisplayNameOnCards),
         nicknames: Array.isArray(profile.nicknames) ? profile.nicknames : [],
         featuredBuilds: Array.isArray(profile.featuredBuilds) ? profile.featuredBuilds : [],
@@ -60,6 +62,18 @@ function collectDraftNames(draft) {
     return names;
 }
 
+function normalizePronouns(value) {
+    const trimmed = String(value || '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    if (!trimmed) return '';
+    const parts = trimmed.split('/');
+    const first = (parts[0] || '').trim();
+    const second = (parts[1] || '').trim();
+    if (!first) return '';
+    return second ? `${first}/${second}` : first;
+}
+
 // Normalise the editable draft so whitespace, duplicate names and the display
 // name fallback do not count as unsaved changes.
 function normalizedDraft(draft) {
@@ -78,6 +92,7 @@ function normalizedDraft(draft) {
         showCustomItems: Boolean(draft.showCustomItems),
         showMinecraft: Boolean(draft.showMinecraft),
         displayName,
+        pronouns: normalizePronouns(draft.pronouns),
         showDisplayNameOnCards: Boolean(draft.showDisplayNameOnCards),
         nicknames: names.slice(1),
         featuredBuilds: Array.isArray(draft.featuredBuilds) ? draft.featuredBuilds : [],
@@ -154,11 +169,15 @@ export default function AccountProfileSection() {
     const maxName = (data && data.nameMaxLength) || MAX_NAME;
     const namePlaceholder = t('profile.account.namePlaceholder').replace('{min}', String(minName));
     const nameInvalid = t('profile.account.nameInvalid').replace('{min}', String(minName));
+    const pronounsMax = (data && data.pronounsMaxLength) || 24;
 
     function errorMessage(code, fallback) {
         if (code === 'invalid_name') return nameInvalid;
         if (code === 'invalid_nickname') return t('profile.account.nicknameInvalid');
         if (code === 'invalid_display_name') return t('profile.account.displayNameInvalid');
+        if (code === 'invalid_pronouns') {
+            return t('profile.account.pronounsInvalid').replace('{max}', String(pronounsMax));
+        }
         if (code === 'name_taken') return t('profile.account.nameTaken');
         if (code === 'already_exists') return t('profile.account.alreadyExists');
         if (code === 'invalid_featured_build') return t('profile.account.featuredInvalid');
@@ -225,6 +244,7 @@ export default function AccountProfileSection() {
                     showCustomItems: draft.showCustomItems,
                     showMinecraft: draft.showMinecraft,
                     displayName,
+                    pronouns: normalizePronouns(draft.pronouns),
                     showDisplayNameOnCards: draft.showDisplayNameOnCards,
                     nicknames: draft.nicknames.map((value) => value.trim()).filter(Boolean),
                     featuredBuilds: draft.featuredBuilds,
@@ -609,6 +629,29 @@ export default function AccountProfileSection() {
                             {t('profile.account.nicknameAdd')}
                         </Button>
                     </div>
+                </div>
+
+                <div className={`${styles.profileDisplayName} ${styles.profileSubSection}`}>
+                    <p className={styles.profileSubTitle}>{t('profile.account.pronounsLabel')}</p>
+                    <Muted>{t('profile.account.pronounsHint').replace('{max}', String(pronounsMax))}</Muted>
+                    <Input
+                        type="text"
+                        value={draft.pronouns}
+                        maxLength={pronounsMax}
+                        onChange={(event) => setFlag('pronouns', event.target.value)}
+                        placeholder="they/them"
+                        aria-label={t('profile.account.pronounsLabel')}
+                        list="profile-pronoun-presets"
+                        className={styles.profileNameInput}
+                    />
+                    <datalist id="profile-pronoun-presets">
+                        <option value="he/him" />
+                        <option value="she/her" />
+                        <option value="they/them" />
+                        <option value="he/they" />
+                        <option value="she/they" />
+                        <option value="any" />
+                    </datalist>
                 </div>
 
                 <div className={`${styles.profileDisplayName} ${styles.profileSubSection}`}>
