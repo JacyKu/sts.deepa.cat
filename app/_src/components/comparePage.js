@@ -8,6 +8,7 @@ import CharmShortener from '../utils/builder/charmShortener';
 import CharmFormatter from '../utils/items/charmFormatter';
 import { computeCharmTotals } from './builder/charmSelector';
 import { decodeBuildParam } from '../utils/builder/buildUrlCodec';
+import { parseBuildLinkInput } from '../utils/builder/parseBuildLink';
 import CheckboxWithLabel from './items/checkboxWithLabel';
 import { useTranslation } from './useTranslation';
 import { Badge, Button, Card, ErrorText, Input, Muted, Page, SuccessText, Title } from './ui';
@@ -488,44 +489,16 @@ async function resolveInput(raw, itemData, t) {
     let link = String(raw || '').trim();
     if (!link) return { error: t('compare.errors.enterLink') };
 
-    // Bare token or legacy query -> decode directly with the page's data.
-    let candidate = link;
+    // Bare token, legacy query, or builder URL -> decode directly with the
+    // page's data. Saved /b/ links and bare ids fall through to the endpoint.
     try {
-        if (link.includes('?build=')) {
-            const qIdx = link.indexOf('?');
-            const paramStr = link.slice(qIdx + 1);
-            const params = new URLSearchParams(paramStr);
-            candidate = params.get('build') || '';
-            if (!(candidate.includes('=') && candidate.includes('&')) && paramStr.includes('=')) {
-                candidate = paramStr.replace(/^build=/, '');
-            }
-        } else if (/^https?:\/\//i.test(link)) {
-            const idx = link.lastIndexOf('/builder');
-            if (idx !== -1) {
-                candidate = link.slice(idx + '/builder'.length).replace(/^[/?]/, '');
-                const qIdx = candidate.indexOf('?');
-                if (qIdx !== -1) candidate = candidate.slice(0, qIdx);
-                const fIdx = candidate.indexOf('#');
-                if (fIdx !== -1) candidate = candidate.slice(0, fIdx);
-            } else if (/\/b(?:\/v\d+)?\//.test(link)) {
-                candidate = null; // saved short link -> endpoint
-            } else {
-                candidate = null;
-            }
-        }
-        if (
-            candidate &&
-            (candidate.startsWith('v1_') ||
-                candidate.startsWith('z:') ||
-                (candidate.includes('=') && candidate.includes('&')))
-        ) {
-            candidate = decodeURIComponent(candidate.trim());
+        const candidate = parseBuildLinkInput(link);
+        if (candidate) {
             const parsed = parseBuild(candidate, itemData);
             if (parsed) return { token: candidate, parsed };
-            candidate = null;
         }
     } catch (e) {
-        candidate = null;
+        // fall through to the convert endpoint
     }
 
     // Everything else (saved /b/ links, a bare database id, unknown

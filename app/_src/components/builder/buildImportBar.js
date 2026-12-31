@@ -5,41 +5,10 @@ import { useRouter } from 'next/navigation';
 import styles from '../../styles/Items.module.css';
 import { getStsBase } from '../../utils/base';
 import { encodeBuildParam } from '../../utils/builder/buildUrlCodec';
+import { parseBuildLinkInput } from '../../utils/builder/parseBuildLink';
 import { stashImportedBuildState } from '../../utils/builder/importedBuildState';
 import { useTranslation } from '../useTranslation';
 import { Button } from '../ui';
-
-function parseImportedBuild(raw) {
-    let str = String(raw || '').trim();
-    if (!str) return null;
-    try {
-        if (str.includes('?build=')) {
-            const qIdx = str.indexOf('?');
-            const paramStr = str.slice(qIdx + 1);
-            const params = new URLSearchParams(paramStr);
-            str = params.get('build') || '';
-            if (!(str.includes('=') && str.includes('&')) && paramStr.includes('=')) {
-                // legacy query was spread across raw params (build=m=A&o=B style)
-                str = paramStr.replace(/^build=/, '');
-            }
-        } else if (/^https?:\/\//i.test(str)) {
-            const idx = str.lastIndexOf('/builder');
-            if (idx === -1) return null;
-            str = str.slice(idx + '/builder'.length);
-            str = str.replace(/^[/?]/, '');
-            const qIdx = str.indexOf('?');
-            if (qIdx !== -1) str = str.slice(0, qIdx);
-            const fIdx = str.indexOf('#');
-            if (fIdx !== -1) str = str.slice(0, fIdx);
-        }
-        str = decodeURIComponent(str);
-    } catch (e) {
-        return null;
-    }
-    str = str.trim();
-    const valid = str.startsWith('v1_') || str.startsWith('z:') || (str.includes('=') && str.includes('&'));
-    return valid ? str : null;
-}
 
 export default function BuildImportBar({ embedded }) {
     const router = useRouter();
@@ -51,7 +20,7 @@ export default function BuildImportBar({ embedded }) {
     async function handleImport() {
         const raw = value.trim();
         if (!raw || loading) return;
-        const buildString = parseImportedBuild(raw);
+        const buildString = parseBuildLinkInput(raw);
         if (buildString) {
             setError(false);
             setValue('');
