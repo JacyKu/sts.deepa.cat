@@ -400,7 +400,6 @@ function parseBuild(build, itemData, enabledBoxes = {}) {
                 // potion for alch bags) - mirror the builder's display rules.
                 if ((def.type === 'spellPowerPercent' || def.type === 'spellDamage') && !engine?.showSpellStats) continue;
                 if (def.type === 'potionDamage' && String(engine.spellPowerPercent) !== '100.00') continue;
-                if (def.type === 'spellDamage' && String(engine.potionDamage) !== '0.00') continue;
             }
             rows.push({
                 labelKey: def.name,

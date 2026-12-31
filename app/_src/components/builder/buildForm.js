@@ -1166,7 +1166,9 @@ function formatCzDescription(desc, t) {
         .replace(/key\.\w+/g, (match) => KEYBINDS[match] || match);
 }
 
-// The trees listed on the Celestial Zenith abilities wiki page.
+// The class trees listed on the Celestial Zenith abilities wiki page. The
+// Aspect, Prismatic and Celestial Gift abilities are shared across all of
+// these trees instead of being separate tree choices.
 const CZ_MAIN_TREES = [
     'Dawnbringer',
     'Earthbound',
@@ -1175,14 +1177,20 @@ const CZ_MAIN_TREES = [
     'Shadowdancer',
     'Steelsage',
     'Windwalker',
-    'Prismatic',
 ];
 const CZ_ZENITH_ONLY_TREES = ['Prismatic', 'Celestial Gift'];
 
-function allowedCzTreeNames(regionValue) {
-    const trees = [...CZ_MAIN_TREES, 'Aspect'];
-    if (regionValue === 3) trees.push('Celestial Gift');
-    return regionValue === 2 ? trees.filter((tree) => !CZ_ZENITH_ONLY_TREES.includes(tree)) : trees;
+function allowedCzTreeNames() {
+    return CZ_MAIN_TREES;
+}
+
+function getSharedCzSkills(czData, regionValue) {
+    if (!czData) return [];
+    const sharedTrees = ['Aspect'];
+    if (regionValue === 3) sharedTrees.push('Prismatic', 'Celestial Gift');
+    return czData.trees
+        .filter((tree) => sharedTrees.includes(tree.tree))
+        .flatMap((tree) => tree.skills || []);
 }
 
 // Resource-pack icons: class/spec skills live in images/skills (unofficial
@@ -3204,7 +3212,7 @@ export default function BuildForm({
         const hasAny = (t) => t.skills.some((s) => loadedNames.has(s.name));
         const currentHasAny = czSelectedTree ? czData.trees.some((t) => t.tree === czSelectedTree && hasAny(t)) : false;
         if (currentHasAny) return;
-        const allowed = allowedCzTreeNames(regionValue);
+        const allowed = allowedCzTreeNames();
         const treeOf = czData.trees.find((t) => allowed.includes(t.tree) && hasAny(t));
         if (treeOf && treeOf.tree !== czSelectedTree) setCzSelectedTree(treeOf.tree);
     }, [czData, czOpen, czAbilities, regionValue]);
@@ -4458,7 +4466,7 @@ export default function BuildForm({
         const trigger = czAbilityMap.get(name)?.trigger;
         return trigger && trigger !== 'Passive' && trigger !== 'Weapon Aspect';
     }).length;
-    const allowedCzTrees = allowedCzTreeNames(regionValue);
+    const allowedCzTrees = allowedCzTreeNames();
     const czTrees = czData ? czData.trees.filter((t) => allowedCzTrees.includes(t.tree)) : [];
     const czActiveTree = czTrees.find((t) => t.tree === czSelectedTree) || czTrees[0] || null;
 
@@ -4473,11 +4481,18 @@ export default function BuildForm({
         ? applyStoredOrder(currentSpecSkills, (s) => s.scoreboardId, specOrderContainer)
         : currentSpecSkills;
     const czOrderContainer = czActiveTree ? `cz.${regionValue}.${czActiveTree.tree}` : null;
+    const czSharedSkills = getSharedCzSkills(czData, regionValue);
+    const czDisplaySkills = czActiveTree
+        ? [...czActiveTree.skills, ...czSharedSkills].filter(
+              (ability, index, list) => list.findIndex((entry) => entry.name === ability.name) === index
+          )
+        : [];
     const czSkillList = czOrderContainer
-        ? applyStoredOrder(czActiveTree.skills, (a) => a.name, czOrderContainer)
-        : czActiveTree
-          ? czActiveTree.skills
-          : [];
+        ? applyStoredOrder(czDisplaySkills, (a) => a.name, czOrderContainer)
+        : czDisplaySkills;
+    const czSkillTreeMap = new Map(
+        (czData?.trees || []).flatMap((tree) => (tree.skills || []).map((skill) => [skill.name, tree.tree]))
+    );
 
     // Totals of every stat across all equipped charms (effect summary).
     // Memoised: a fresh array here invalidated the two memos below on every
@@ -5609,8 +5624,7 @@ export default function BuildForm({
                                     return '';
                                 if (stat.spellOnly && !showSpellStats) return '';
                                 return itemsToDisplay[stat.type] !== undefined &&
-                                    (stat.type != 'potionDamage' || itemsToDisplay.spellPowerPercent == '100.00') && // only show potion damage if spell power is 100% (default)
-                                    (stat.type != 'spellDamage' || itemsToDisplay.potionDamage == '0.00') ? ( // only show spell damage if potion damage is 0
+                                    (stat.type != 'potionDamage' || itemsToDisplay.spellPowerPercent == '100.00') ? ( // only show potion damage if spell power is 100% (default)
                                     <div key={stat.type}>
                                         <p
                                             className={`${styles.statRow} mb-0 mt-1`}
@@ -6312,11 +6326,13 @@ export default function BuildForm({
                                                     : ability.zenith_description) ||
                                                 ability.zenith_description ||
                                                 '';
+                                            const sourceTree =
+                                                czSkillTreeMap.get(ability.name) || czActiveTree.tree;
                                             const triggerTaken =
                                                 ability.trigger !== 'Passive' &&
                                                 czData.trees.some(
                                                     (t2) =>
-                                                        t2.tree !== czActiveTree.tree &&
+                                                        t2.tree !== sourceTree &&
                                                         t2.skills.some(
                                                             (s2) =>
                                                                 s2.name !== ability.name &&
