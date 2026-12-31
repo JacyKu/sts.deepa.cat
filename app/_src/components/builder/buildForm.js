@@ -762,6 +762,8 @@ function recalcBuild(data, itemData) {
     const skillEffects = aggregateSkillEffects(skillCalcState.entries, data);
     const signature = JSON.stringify({
         region: data.region ?? null,
+        class: data.class ?? null,
+        czMode: data.czMode ?? null,
         items: [
             data.mainhand ?? null,
             data.offhand ?? null,
@@ -1175,6 +1177,13 @@ const CZ_MAIN_TREES = [
     'Windwalker',
     'Prismatic',
 ];
+const CZ_ZENITH_ONLY_TREES = ['Prismatic', 'Celestial Gift'];
+
+function allowedCzTreeNames(regionValue) {
+    const trees = [...CZ_MAIN_TREES, 'Aspect'];
+    if (regionValue === 3) trees.push('Celestial Gift');
+    return regionValue === 2 ? trees.filter((tree) => !CZ_ZENITH_ONLY_TREES.includes(tree)) : trees;
+}
 
 // Resource-pack icons: class/spec skills live in images/skills (unofficial
 // mod textures where available - those are transparent), CZ abilities in
@@ -2325,20 +2334,25 @@ export default function BuildForm({
             setCharms([]);
         }
         if (nextRegion === 2) {
-            // Prismatic is Celestial Zenith-only (not available in the Depths).
+            // Prismatic and Celestial Gift are Celestial Zenith-only (not
+            // available in the Depths).
             nextCz = Object.fromEntries(
                 Object.entries(nextCz).filter(
                     ([name]) =>
-                        !czData?.trees?.some((t) => t.tree === 'Prismatic' && t.skills.some((s) => s.name === name))
+                        !czData?.trees?.some(
+                            (t) => CZ_ZENITH_ONLY_TREES.includes(t.tree) && t.skills.some((s) => s.name === name)
+                        )
                 )
             );
             setCzAbilities(nextCz);
-            if (czSelectedTree === 'Prismatic') {
+            if (CZ_ZENITH_ONLY_TREES.includes(czSelectedTree)) {
                 setCzSelectedTree(CZ_MAIN_TREES[0]);
             }
         }
         refreshClassBuffs(skillPoints, nextSpecPoints, nextEnhancements);
         const itemNames = Object.fromEntries(new FormData(formRef.current).entries());
+        itemNames.region = String(nextRegion);
+        itemNames.czMode = isCzDd ? '1' : '0';
         applyStatsUpdate(itemNames, itemData, setStats, update);
     }
 
@@ -2492,6 +2506,7 @@ export default function BuildForm({
 
     function recalcBuildStats(statOverrides) {
         const itemNames = Object.fromEntries(new FormData(formRef.current).entries());
+        itemNames.czMode = czOpen ? '1' : '0';
         if (statOverrides) {
             for (const [key, value] of Object.entries(statOverrides)) {
                 itemNames[key] = value;
@@ -2567,8 +2582,14 @@ export default function BuildForm({
     function czChanged(abilityName, checked) {
         // checked true selects; false deselects. Abilities are always Twisted.
         const next = { ...czAbilities };
-        if (checked) next[abilityName] = true;
-        else delete next[abilityName];
+        if (checked) {
+            const aspectNames =
+                czData?.trees?.find((t) => t.tree === 'Aspect')?.skills.map((s) => s.name) || [];
+            if (aspectNames.includes(abilityName)) {
+                for (const name of aspectNames) delete next[name];
+            }
+            next[abilityName] = true;
+        } else delete next[abilityName];
         setCzAbilities(next);
     }
 
@@ -3128,7 +3149,7 @@ export default function BuildForm({
         };
     }, [needsSkillsData, skillsData]);
 
-    const needsCzData = regionValue === 2 || Object.keys(czAbilities).length > 0;
+    const needsCzData = czOpen || regionValue === 2 || Object.keys(czAbilities).length > 0;
     React.useEffect(() => {
         if (!needsCzData || czData) return undefined;
         let cancelled = false;
@@ -3142,18 +3163,36 @@ export default function BuildForm({
         };
     }, [needsCzData, czData]);
 
-    // Prismatic abilities only exist in Celestial Zenith (Ring); drop them when
-    // planning a Darkest Depths (Isles) build, once the data is known.
+    // Prismatic / Celestial Gift abilities only exist in Celestial Zenith;
+    // drop them when planning a Darkest Depths build once the data is known.
+    // Also keep only one Aspect passive selected on restored/edited builds.
     React.useEffect(() => {
-        if (!czData || regionValue !== 2 || Object.keys(czAbilities).length === 0) return;
-        const prismaticNames = new Set(
-            czData.trees.find((t) => t.tree === 'Prismatic')?.skills.map((s) => s.name) || []
-        );
-        const next = Object.fromEntries(Object.entries(czAbilities).filter(([name]) => !prismaticNames.has(name)));
-        if (Object.keys(next).length !== Object.keys(czAbilities).length) {
-            setCzAbilities(next);
+        if (!czData || Object.keys(czAbilities).length === 0) return;
+        const next = { ...czAbilities };
+        let changed = false;
+        if (regionValue === 2) {
+            const zenithOnlyNames = new Set(
+                czData.trees
+                    .filter((t) => CZ_ZENITH_ONLY_TREES.includes(t.tree))
+                    .flatMap((t) => t.skills.map((s) => s.name))
+            );
+            for (const name of Object.keys(next)) {
+                if (zenithOnlyNames.has(name)) {
+                    delete next[name];
+                    changed = true;
+                }
+            }
         }
-    }, [czData, regionValue]);
+        const aspectNames = new Set(
+            (czData.trees.find((t) => t.tree === 'Aspect')?.skills || []).map((s) => s.name)
+        );
+        const selectedAspects = Object.keys(next).filter((name) => aspectNames.has(name));
+        for (const name of selectedAspects.slice(1)) {
+            delete next[name];
+            changed = true;
+        }
+        if (changed) setCzAbilities(next);
+    }, [czData, regionValue, czAbilities]);
 
     // Open the tree that actually contains the loaded abilities: a saved
     // Celestial Zenith / Darkest Depths build must show its own tree instead
@@ -3165,7 +3204,7 @@ export default function BuildForm({
         const hasAny = (t) => t.skills.some((s) => loadedNames.has(s.name));
         const currentHasAny = czSelectedTree ? czData.trees.some((t) => t.tree === czSelectedTree && hasAny(t)) : false;
         if (currentHasAny) return;
-        const allowed = CZ_MAIN_TREES.filter((t) => !(regionValue === 2 && t === 'Prismatic'));
+        const allowed = allowedCzTreeNames(regionValue);
         const treeOf = czData.trees.find((t) => allowed.includes(t.tree) && hasAny(t));
         if (treeOf && treeOf.tree !== czSelectedTree) setCzSelectedTree(treeOf.tree);
     }, [czData, czOpen, czAbilities, regionValue]);
@@ -3495,6 +3534,9 @@ export default function BuildForm({
                 ...(Object.keys(delveEntries).length > 0 ? { delveEnabled: '1' } : {}),
                 ...(hasBasicInfusions ? { infusionsEnabled: '1' } : {}),
                 ...(loadedRevelation ? { revelation: '1' } : {}),
+                // A build with CZ abilities is a Darkest Depths/Celestial
+                // Zenith build even though both share numeric regions 2/3.
+                czMode: czPart ? '1' : '0',
                 // Potions are a browser preference, not part of the build.
                 potions: builderPotionsValue(),
             },
@@ -3519,12 +3561,14 @@ export default function BuildForm({
             refreshClassBuffs(skillPoints, specSkillPoints, {}, loadedClass, loadedSpec);
         }
         if (loadedRegion === 2) {
-            const prismaticOnly = Object.keys(nextCz).filter((name) =>
-                czData?.trees?.some((t) => t.tree === 'Prismatic' && t.skills.some((s) => s.name === name))
+            const zenithOnly = Object.keys(nextCz).filter((name) =>
+                czData?.trees?.some(
+                    (t) => CZ_ZENITH_ONLY_TREES.includes(t.tree) && t.skills.some((s) => s.name === name)
+                )
             );
-            if (prismaticOnly.length > 0) {
+            if (zenithOnly.length > 0) {
                 const cleaned = { ...nextCz };
-                prismaticOnly.forEach((name) => delete cleaned[name]);
+                zenithOnly.forEach((name) => delete cleaned[name]);
                 setCzAbilities(cleaned);
             }
         }
@@ -4393,29 +4437,29 @@ export default function BuildForm({
         { type: 'throwRate', name: 'builder.stats.projectile.throwRate', percent: false },
     ];
     const magicStats = [
+        {
+            type: 'spellPowerPercent',
+            name: 'builder.stats.magic.spellPowerPercent',
+            percent: true,
+            spellOnly: true,
+        },
         { type: 'magicDamagePercent', name: 'builder.stats.magic.magicDamagePercent', percent: true },
         { type: 'classMagicDamagePercent', name: 'builder.stats.magic.classMagicDamagePercent', percent: true },
-        // { type: "spellPowerPercent", name: "builder.stats.magic.spellPowerPercent", percent: true },
-        // technically for consistency having this ^ line here doesn't make sense because it's like if
-        // melee stats listed "weapon base attack damage" as a line
-        // but i might re add it anyway if people don't like it being removed
-
         // one of these two gets hidden later depending on if potion damage exists
         // spell is only for wands, potion is only for alch bags
-        { type: 'spellDamage', name: 'builder.stats.magic.spellDamage', percent: true },
+        { type: 'spellDamage', name: 'builder.stats.magic.spellDamage', percent: true, spellOnly: true },
+        { type: 'spellCooldownPercent', name: 'builder.stats.magic.spellCooldownPercent', percent: true },
         { type: 'potionDamage', name: 'builder.stats.magic.potionDamage', percent: false },
     ];
 
     const czAllSkills = czData ? czData.trees.flatMap((t) => t.skills) : [];
     const czAbilityMap = new Map(czAllSkills.map((s) => [s.name, s]));
-    const czActiveCount = Object.keys(czAbilities).filter(
-        (name) => czAbilityMap.get(name)?.trigger && czAbilityMap.get(name).trigger !== 'Passive'
-    ).length;
-    const czTrees = czData
-        ? czData.trees
-              .filter((t) => CZ_MAIN_TREES.includes(t.tree))
-              .filter((t) => regionValue !== 2 || t.tree !== 'Prismatic')
-        : [];
+    const czActiveCount = Object.keys(czAbilities).filter((name) => {
+        const trigger = czAbilityMap.get(name)?.trigger;
+        return trigger && trigger !== 'Passive' && trigger !== 'Weapon Aspect';
+    }).length;
+    const allowedCzTrees = allowedCzTreeNames(regionValue);
+    const czTrees = czData ? czData.trees.filter((t) => allowedCzTrees.includes(t.tree)) : [];
     const czActiveTree = czTrees.find((t) => t.tree === czSelectedTree) || czTrees[0] || null;
 
     // Reorderable lists (drag-to-arrange), with the user's custom order from
@@ -5557,11 +5601,13 @@ export default function BuildForm({
                             />
                             <h6 className="text-center fw-bold">&nbsp;</h6>
                             {magicStats.map((stat) => {
+                                const showSpellStats = gameClass === 'mage' || czOpen;
                                 if (
                                     stat.type == 'classMagicDamagePercent' &&
                                     itemsToDisplay.classMagicDamagePercent == 100
                                 )
                                     return '';
+                                if (stat.spellOnly && !showSpellStats) return '';
                                 return itemsToDisplay[stat.type] !== undefined &&
                                     (stat.type != 'potionDamage' || itemsToDisplay.spellPowerPercent == '100.00') && // only show potion damage if spell power is 100% (default)
                                     (stat.type != 'spellDamage' || itemsToDisplay.potionDamage == '0.00') ? ( // only show spell damage if potion damage is 0
@@ -5595,6 +5641,7 @@ export default function BuildForm({
 
     return (
         <form ref={formRef} onSubmit={sendUpdate} onReset={resetForm} id="buildForm">
+            <input type="hidden" name="czMode" value={czOpen ? '1' : '0'} readOnly />
             {showRevisionNotice && revisionNotice && (
                 <RevisionNotice
                     requested={revisionNotice.requested}

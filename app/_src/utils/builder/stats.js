@@ -61,6 +61,12 @@ class Stats {
     ) {
         this.region = Number(formData.region);
         if (![1, 2, 3].includes(this.region)) this.region = 3; // guard against non-numeric/absent region (e.g. legacy 'cz'/'dd' links) -LC
+        // Darkest Depths / Celestial Zenith hide the class selector, but wand
+        // magic still uses the spell damage formula (with wand Spell Power at
+        // 35% effectiveness, matching Aspect of the Wand).
+        this.czMode = formData.czMode === '1' || formData.czMode === 'true' || formData.czMode === true;
+        this.isMage = String(formData.class || '').toLowerCase() === 'mage';
+        this.showSpellStats = this.isMage || this.czMode;
         // The defaults reproduce the behaviour before these inputs existed: full
         // stacks for Stamina, full uptime for Tempo, just-triggered Reflexes and
         // no Scorch.
@@ -470,7 +476,8 @@ class Stats {
         // Magic Stats
 
         // base damage
-        this.spellPowerPercent.add(this.sumNumberStat(this.itemStats.mainhand, 'spell_power_base', 0));
+        const wandSpellPower = this.sumNumberStat(this.itemStats.mainhand, 'spell_power_base', 0);
+        this.spellPowerPercent.add(this.czMode ? wandSpellPower * 0.35 : wandSpellPower);
         let potionDamageBase = this.sumNumberStat(this.itemStats.mainhand, 'potion_damage_flat', 0);
 
         // gear damage

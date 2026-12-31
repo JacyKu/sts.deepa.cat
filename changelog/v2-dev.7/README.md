@@ -27,6 +27,7 @@ status: unreleased
 - **Item visibility preferences** - Hide unobtainable, Hide non-gear, and Hide quest items are now saved preferences available from Settings and the item browser.
 - **Item card colours** - custom item card background and border colours in Settings.
 - **Floating builder stat cards** - experimental desktop-only dock that keeps the full stat cards visible over the bottom of the window when the normal row is out of view.
+- **Builder spell stats and Depth abilities** - Spell Power and Total Spell Damage are shown for Mage and Depths/Celestial Zenith builds, Cooldown Multiplier is available in both Magic and Misc, and Depths/Celestial Zenith wand Spell Power is scaled to 35% before multiplication. Aspect abilities are available in both regions, Celestial Gift and Prismatic abilities are available in Celestial Zenith for all classes, and only one Aspect passive can be enabled at a time.
 - **Skill picker overlays** - new overlays for the mod's skill picker, along with updated textures and spritesheet support.
 
 ## Changed

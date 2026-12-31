@@ -134,9 +134,16 @@ const categoryDefs = [
         key: 'magic',
         title: 'builder.statCategories.magic',
         rows: [
+            { type: 'spellPowerPercent', name: 'builder.stats.magic.spellPowerPercent', percent: true },
             { type: 'magicDamagePercent', name: 'builder.stats.magic.magicDamagePercent', percent: true },
             { type: 'classMagicDamagePercent', name: 'builder.stats.magic.classMagicDamagePercent', percent: true },
             { type: 'spellDamage', name: 'builder.stats.magic.spellDamage', percent: true },
+            {
+                type: 'spellCooldownPercent',
+                name: 'builder.stats.magic.spellCooldownPercent',
+                percent: true,
+                invert: true,
+            },
             { type: 'potionDamage', name: 'builder.stats.magic.potionDamage', percent: false },
         ],
     },
@@ -327,9 +334,12 @@ function parseBuild(build, itemData, enabledBoxes = {}) {
 
     let engine = null;
     try {
+        const formData = buildFormFromParts(parts, itemData);
+        formData.class = gameClassFrom(parts) || 'none';
+        formData.czMode = partValue(parts, 'cz') ? '1' : '0';
         engine = new Stats(
             itemData,
-            buildFormFromParts(parts, itemData),
+            formData,
             enabledBoxes,
             {},
             buildBuffFlags(parts, gameClassFrom(parts))
@@ -387,6 +397,7 @@ function parseBuild(build, itemData, enabledBoxes = {}) {
             if (cat.key === 'magic') {
                 // Only one of the two weapon types applies (spell for wands,
                 // potion for alch bags) - mirror the builder's display rules.
+                if ((def.type === 'spellPowerPercent' || def.type === 'spellDamage') && !engine?.showSpellStats) continue;
                 if (def.type === 'potionDamage' && String(engine.spellPowerPercent) !== '100.00') continue;
                 if (def.type === 'spellDamage' && String(engine.potionDamage) !== '0.00') continue;
             }
