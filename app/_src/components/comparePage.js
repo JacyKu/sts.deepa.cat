@@ -337,7 +337,8 @@ function parseBuild(build, itemData, enabledBoxes = {}) {
     try {
         const formData = buildFormFromParts(parts, itemData);
         formData.class = gameClassFrom(parts) || 'none';
-        formData.czMode = partValue(parts, 'cz') ? '1' : '0';
+        formData.czMode =
+            partValue(parts, 'cz') || partValue(parts, 'czmode') === '1' ? '1' : '0';
         engine = new Stats(
             itemData,
             formData,

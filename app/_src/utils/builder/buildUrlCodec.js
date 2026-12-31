@@ -11,12 +11,11 @@ const BINARY_V1_PREFIX = 'v1_';
 const MAX_TOKEN_LENGTH = 8192;
 
 // The build token generation this codec currently produces. Short links are
-// versioned against this (/b/v8/<id>) so older decoder versions can be kept
+// versioned against this (/b/v9/<id>) so older decoder versions can be kept
 // around and the link routing stays honest about what a token contains.
-// v8 keeps the v7 binary layout; the bump only marks tokens written from now
-// on, and v7 tokens remain readable (and are re-written as v8 on the next
-// save).
-const CURRENT_TOKEN_VERSION = 8;
+// v9 adds a trailing Darkest Depths / Celestial Zenith flag so those modes
+// survive even with no selected abilities; older tokens remain readable.
+const CURRENT_TOKEN_VERSION = 9;
 
 // Reads the version byte out of a binary token (v1_<base64url>), or null for
 // legacy formats. Used to version short links and to validate that a token
@@ -263,7 +262,8 @@ export function decodeBuildParam(build, itemData) {
             version !== 5 &&
             version !== 6 &&
             version !== 7 &&
-            version !== 8
+            version !== 8 &&
+            version !== 9
         )
             return null;
 
@@ -413,6 +413,12 @@ export function decodeBuildParam(build, itemData) {
                         const ascension = bytes[offset++];
                         if (ascension > 0) legacy += `&asc=${ascension}`;
                     }
+                    // v9: Darkest Depths / Celestial Zenith mode flag. Kept
+                    // even when no abilities are selected so those regions do
+                    // not reload as plain Isles/Ring.
+                    if (version >= 9 && offset < bytes.length && bytes[offset] !== 0) {
+                        legacy += '&czmode=1';
+                    }
                 }
             }
         }
@@ -494,6 +500,7 @@ export function encodeBuildParam(legacyBuildString) {
                 if (name) czAbilities.push({ name });
             }
         }
+        const czMode = params.get('czmode') === '1' || params.get('czmode') === 'true';
         // Celestial Zenith ascension level (0-18).
         const ascRaw = params.get('asc');
         const ascension = ascRaw === null ? 0 : Number(ascRaw);
@@ -517,6 +524,7 @@ export function encodeBuildParam(legacyBuildString) {
             specSkills,
             enhancements,
             czAbilities,
+            czMode,
             ascension: ascensionValue,
             statValues,
         });
@@ -535,6 +543,7 @@ function encodeBuildParamBinaryV2({
     specSkills,
     enhancements,
     czAbilities,
+    czMode,
     ascension,
     statValues,
 }) {
@@ -617,6 +626,7 @@ function encodeBuildParamBinaryV2({
         czParts.push(writeVarint(nameBytes.length), nameBytes, Uint8Array.from([5]));
     }
     const czCount = writeVarint(czParts.length / 3);
+    const czModeFlag = Uint8Array.from([czMode ? 1 : 0]);
 
     const version = Uint8Array.from([CURRENT_TOKEN_VERSION]);
     const packed = concatBytes(
@@ -639,7 +649,8 @@ function encodeBuildParamBinaryV2({
         enCount,
         ...enParts,
         czCount,
-        ...czParts
+        ...czParts,
+        czModeFlag
     );
     return BINARY_V1_PREFIX + toBase64Url(packed);
 }

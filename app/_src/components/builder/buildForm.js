@@ -3265,6 +3265,9 @@ export default function BuildForm({
         const decoded = decodeBuildParam(loadToken, itemData);
         if (!decoded) return;
         let buildParts = decodeURI(decoded).split('&');
+        const czPart = buildParts.find((str) => str.includes('cz='));
+        const czModePart = buildParts.some((str) => str === 'czmode=1' || str === 'czmode=true');
+        const isCzMode = Boolean(czPart || czModePart);
         let itemNames = {
             mainhand: legacyItemName(buildParts, 'mainhand'),
             offhand: legacyItemName(buildParts, 'offhand'),
@@ -3329,14 +3332,14 @@ export default function BuildForm({
             loadedSkillPoints = nextPoints;
             setSkillPoints(nextPoints);
         }
-        let spPart = buildParts.find((str) => str.includes('sp='));
+        let spPart = isCzMode ? null : buildParts.find((str) => str.includes('sp='));
         if (spPart) {
             const specName = decodeURIComponent(spPart.split('sp=')[1]);
             if (specName) {
                 setSpec(specName);
             }
         }
-        let sskPart = buildParts.find((str) => str.includes('ssk='));
+        let sskPart = isCzMode ? null : buildParts.find((str) => str.includes('ssk='));
         let loadedSpecPoints = {};
         if (sskPart) {
             const nextPoints = {};
@@ -3362,7 +3365,6 @@ export default function BuildForm({
             loadedEnhancements = nextEnhancements;
             setEnhancements(nextEnhancements);
         }
-        let czPart = buildParts.find((str) => str.includes('cz='));
         let nextCz = {};
         if (czPart) {
             const parsedCz = {};
@@ -3376,7 +3378,11 @@ export default function BuildForm({
                 });
             nextCz = parsedCz;
             setCzAbilities(parsedCz);
+        }
+        if (isCzMode) {
             setCzOpen(true);
+            setSpec(null);
+            setSpecSkillPoints({});
         }
         // Skills that were removed from the API: drop their points from the
         // form so the counters stay honest (the original URL is untouched
@@ -3542,9 +3548,10 @@ export default function BuildForm({
                 ...(Object.keys(delveEntries).length > 0 ? { delveEnabled: '1' } : {}),
                 ...(hasBasicInfusions ? { infusionsEnabled: '1' } : {}),
                 ...(loadedRevelation ? { revelation: '1' } : {}),
-                // A build with CZ abilities is a Darkest Depths/Celestial
-                // Zenith build even though both share numeric regions 2/3.
-                czMode: czPart ? '1' : '0',
+                // A build with CZ abilities or the explicit mode flag is a
+                // Darkest Depths/Celestial Zenith build even though both share
+                // numeric regions 2/3.
+                czMode: isCzMode ? '1' : '0',
                 // Potions are a browser preference, not part of the build.
                 potions: builderPotionsValue(),
             },
@@ -3924,6 +3931,10 @@ export default function BuildForm({
             : Object.entries(czAbilities);
         if (czForUrl.length > 0) {
             legacy += `&cz=${encodeURIComponent(czForUrl.map(([name]) => name).join(','))}`;
+        }
+        const czModeForUrl = stateOverride?.czMode !== undefined ? Boolean(stateOverride.czMode) : czOpen;
+        if (czModeForUrl) {
+            legacy += '&czmode=1';
         }
 
         return encodeBuildParam(legacy);
@@ -5809,7 +5820,7 @@ export default function BuildForm({
                                     </div>
                                 </div>
                             )}
-                            {gameClass == 'none' || regionValue === 1 ? (
+                            {czOpen || gameClass == 'none' || regionValue === 1 ? (
                                 ''
                             ) : (
                                 <div className={`ms-3 ${styles.enchantTooltip}`}>

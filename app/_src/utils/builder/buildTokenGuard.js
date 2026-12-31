@@ -202,6 +202,9 @@ function sanitizeLegacyString(decoded, itemData, skillsData) {
     );
     if (cz.length > 0) legacy += `&cz=${encodeURIComponent(cz.join(','))}`;
 
+    const czMode = params.get('czmode');
+    if (czMode === '1' || czMode === 'true') legacy += '&czmode=1';
+
     const asc = params.get('asc');
     if (asc !== null && asc !== '') {
         const value = Number(asc);

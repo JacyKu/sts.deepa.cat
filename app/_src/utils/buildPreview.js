@@ -134,6 +134,8 @@ export function getLinkPreviewData(build, itemData, skillsData) {
                 if (name) czAbilities.push(name);
             }
         }
+        const czMode =
+            czAbilities.length > 0 || params.get('czmode') === '1' || params.get('czmode') === 'true';
         // Resolve display names from the current skills data when available.
         // Tokens store skill ids, so this is also where class updates are
         // applied: an id the catalog no longer knows (a removed/renamed skill,
@@ -188,12 +190,13 @@ export function getLinkPreviewData(build, itemData, skillsData) {
             specSkills,
             enhancements,
             czAbilities,
+            czMode,
             ascension,
             region,
             // Human-readable region for DD/CZ builds ("Darkest Depths" /
             // "Celestial Zenith"); null for plain Valley/Isles/Ring, where
             // callers keep showing the compact "R1".."R3" form.
-            regionLabel: czAbilities.length > 0 ? getRegionLabel(region, true) : null,
+            regionLabel: czMode ? getRegionLabel(region, true) : null,
         };
     } catch (e) {
         return null;
