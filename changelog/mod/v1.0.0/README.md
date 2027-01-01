@@ -12,7 +12,6 @@ status: Released
 
 - **Runestone Codex uploads** - upload your open Deck Overview to My Decks or update your owned cards from Card Storage with buttons on the Codex screen.
 - **Skill picker overlays** - load a build ID or link on the Class Selection GUI to highlight needed skills, specialization, and enhancements, with configurable colors, border-only styling, and positions.
-- **Texture dump uploads** - dump and upload item textures and spritesheets to STS from the mod as a moderator.
 
 ## Fixed
 
