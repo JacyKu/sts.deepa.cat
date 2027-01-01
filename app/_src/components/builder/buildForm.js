@@ -1167,8 +1167,8 @@ function formatCzDescription(desc, t) {
 }
 
 // The class trees listed on the Celestial Zenith abilities wiki page. The
-// Aspect, Prismatic and Celestial Gift abilities are shared across all of
-// these trees instead of being separate tree choices.
+// Aspect, Prismatic, Celestial Gift and Event abilities are shared across all
+// of these trees instead of being separate tree choices.
 const CZ_MAIN_TREES = [
     'Dawnbringer',
     'Earthbound',
@@ -1178,7 +1178,8 @@ const CZ_MAIN_TREES = [
     'Steelsage',
     'Windwalker',
 ];
-const CZ_ZENITH_ONLY_TREES = ['Prismatic', 'Celestial Gift'];
+const CZ_ZENITH_ONLY_TREES = ['Prismatic', 'Celestial Gift', 'Event'];
+const CZ_SHARED_TREE_LABELS = { Event: 'Events' };
 
 function allowedCzTreeNames() {
     return CZ_MAIN_TREES;
@@ -1186,7 +1187,7 @@ function allowedCzTreeNames() {
 
 function getSharedCzTreeNames(regionValue) {
     const sharedTrees = ['Aspect'];
-    if (regionValue === 3) sharedTrees.push('Prismatic', 'Celestial Gift');
+    if (regionValue === 3) sharedTrees.push('Prismatic', 'Celestial Gift', 'Event');
     return sharedTrees;
 }
 
@@ -1308,7 +1309,6 @@ const CzSkillRow = React.memo(function CzSkillRow({
     ability,
     regionValue,
     selected,
-    triggerTaken,
     orderContainer,
     actionsRef,
 }) {
@@ -1319,14 +1319,10 @@ const CzSkillRow = React.memo(function CzSkillRow({
         '';
     const tooltip = React.useMemo(
         () =>
-            [
-                `${ability.name} (${ability.trigger})`,
-                formatCzDescription(desc, t),
-                triggerTaken ? t('builder.cz.triggerTaken') : null,
-            ]
+            [`${ability.name} (${ability.trigger})`, formatCzDescription(desc, t)]
                 .filter(Boolean)
                 .join('\n\n'),
-        [ability.name, ability.trigger, desc, triggerTaken, t]
+        [ability.name, ability.trigger, desc, t]
     );
     const iconSrc = React.useMemo(() => czIconSrc(ability.name), [ability.name]);
     return (
@@ -1334,7 +1330,7 @@ const CzSkillRow = React.memo(function CzSkillRow({
             data-drag-row=""
             data-drag-container={orderContainer || ''}
             data-drag-key={ability.name}
-            className={`${styles.czSkillRow}${triggerTaken && !selected ? ` ${styles.czDisabled}` : ''}`}
+            className={styles.czSkillRow}
             title={tooltip}
         >
             <span
@@ -1347,7 +1343,6 @@ const CzSkillRow = React.memo(function CzSkillRow({
             <input
                 type="checkbox"
                 checked={selected}
-                disabled={triggerTaken && !selected}
                 onChange={(e) => actionsRef.current?.toggleCzAbility?.(ability.name, e.target.checked)}
                 aria-label={`${ability.name} (${ability.trigger})`}
             />
@@ -2437,8 +2432,8 @@ export default function BuildForm({
             setCharms([]);
         }
         if (nextRegion === 2) {
-            // Prismatic and Celestial Gift are Celestial Zenith-only (not
-            // available in the Depths).
+            // Prismatic, Celestial Gift and Event are Celestial Zenith-only
+            // (not available in the Depths).
             nextCz = Object.fromEntries(
                 Object.entries(nextCz).filter(
                     ([name]) =>
@@ -3263,8 +3258,8 @@ export default function BuildForm({
         };
     }, [needsCzData, czData]);
 
-    // Prismatic / Celestial Gift abilities only exist in Celestial Zenith;
-    // drop them when planning a Darkest Depths build once the data is known.
+    // Prismatic / Celestial Gift / Event abilities only exist in Celestial
+    // Zenith; drop them when planning a Darkest Depths build once the data is known.
     // Also keep only one Aspect passive selected on restored/edited builds.
     React.useEffect(() => {
         if (!czData || Object.keys(czAbilities).length === 0) return;
@@ -4563,32 +4558,13 @@ export default function BuildForm({
     const specSkillList = specOrderContainer
         ? applyStoredOrder(currentSpecSkills, (s) => s.scoreboardId, specOrderContainer)
         : currentSpecSkills;
-    const czSkillTreeMap = React.useMemo(
-        () =>
-            new Map(
-                (czData?.trees || []).flatMap((tree) => (tree.skills || []).map((skill) => [skill.name, tree.tree]))
-            ),
-        [czData]
-    );
-    const czSelectedByTrigger = React.useMemo(() => {
-        const map = new Map();
-        for (const tree of czData?.trees || []) {
-            for (const skill of tree.skills || []) {
-                if (skill.trigger === 'Passive' || czAbilities[skill.name] === undefined) continue;
-                let entries = map.get(skill.trigger);
-                if (!entries) {
-                    entries = [];
-                    map.set(skill.trigger, entries);
-                }
-                entries.push({ name: skill.name, tree: tree.tree });
-            }
-        }
-        return map;
-    }, [czData, czAbilities]);
     const czSharedTreeNames = getSharedCzTreeNames(regionValue);
     const czVisibilityGroups = [
         ...CZ_MAIN_TREES.map((treeName) => ({ key: treeName, label: treeName })),
-        ...czSharedTreeNames.map((treeName) => ({ key: treeName, label: treeName })),
+        ...czSharedTreeNames.map((treeName) => ({
+            key: treeName,
+            label: CZ_SHARED_TREE_LABELS[treeName] || treeName,
+        })),
     ];
     // Unchecked groups hide their unselected abilities, but any ability the
     // player has already checked stays visible (and selected) in the list.
@@ -6402,33 +6378,16 @@ export default function BuildForm({
                             ) : (
                                 czSkillList.length > 0 && (
                                     <div className={styles.czTreeSkills}>
-                                        {czSkillList.map((ability) => {
-                                            const sourceTree = czSkillTreeMap.get(ability.name) || '';
-                                            const triggerEntries =
-                                                ability.trigger !== 'Passive'
-                                                    ? czSelectedByTrigger.get(ability.trigger)
-                                                    : null;
-                                            let triggerTaken = false;
-                                            if (triggerEntries) {
-                                                for (const entry of triggerEntries) {
-                                                    if (entry.name !== ability.name && entry.tree !== sourceTree) {
-                                                        triggerTaken = true;
-                                                        break;
-                                                    }
-                                                }
-                                            }
-                                            return (
-                                                <CzSkillRow
-                                                    key={ability.name}
-                                                    ability={ability}
-                                                    regionValue={regionValue}
-                                                    selected={czAbilities[ability.name] !== undefined}
-                                                    triggerTaken={triggerTaken}
-                                                    orderContainer={czOrderContainer}
-                                                    actionsRef={czRowActionsRef}
-                                                />
-                                            );
-                                        })}
+                                        {czSkillList.map((ability) => (
+                                            <CzSkillRow
+                                                key={ability.name}
+                                                ability={ability}
+                                                regionValue={regionValue}
+                                                selected={czAbilities[ability.name] !== undefined}
+                                                orderContainer={czOrderContainer}
+                                                actionsRef={czRowActionsRef}
+                                            />
+                                        ))}
                                     </div>
                                 )
                             )}
