@@ -24,11 +24,27 @@ export const dynamic = 'force-dynamic';
 
 export default async function Page() {
     let entries = [];
+    let modEntries = [];
+    let botEntries = [];
     let loadError = null;
     try {
-        entries = (await readChangelogEntries()).slice(0, 1);
+        const [main, mod, bot] = await Promise.all([
+            readChangelogEntries(),
+            readChangelogEntries('mod'),
+            readChangelogEntries('bot'),
+        ]);
+        entries = main.slice(0, 1);
+        modEntries = mod.slice(0, 1);
+        botEntries = bot.slice(0, 1);
     } catch (error) {
         loadError = 'Unable to load the changelog right now.';
     }
-    return <ChangelogPage entries={entries} loadError={loadError} />;
+    return (
+        <ChangelogPage
+            entries={entries}
+            modEntries={modEntries}
+            botEntries={botEntries}
+            loadError={loadError}
+        />
+    );
 }

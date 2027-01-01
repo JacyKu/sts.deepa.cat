@@ -439,8 +439,17 @@ export default function PageMotion() {
             const meaningful = records.filter((record) => {
                 if (record.type !== 'childList') return false;
                 if (isMenuOverlayMutation(record)) return false;
-                for (const node of record.addedNodes) if (isLayoutNode(node)) return true;
-                for (const node of record.removedNodes) if (isLayoutNode(node)) return true;
+                const target = record.target;
+                const targetEl = target && (target.nodeType === 1 ? target : target.parentElement);
+                if (targetEl && targetEl.closest && targetEl.closest('[data-page-motion="skip"]')) {
+                    return false;
+                }
+                for (const node of record.addedNodes) {
+                    if (isLayoutNode(node) && !isMotionExcluded(node)) return true;
+                }
+                for (const node of record.removedNodes) {
+                    if (isLayoutNode(node) && !isMotionExcluded(node)) return true;
+                }
                 return false;
             });
             if (meaningful.length === 0) return;

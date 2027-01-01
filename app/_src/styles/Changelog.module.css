@@ -7,7 +7,7 @@
 }
 
 .pageHeader {
-    margin-bottom: 20px;
+    margin-bottom: 16px;
 }
 
 .title {
@@ -16,6 +16,31 @@
     font-weight: 700;
     line-height: 1.2;
     color: var(--text-1);
+}
+
+.contentWrap {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    overflow-x: clip;
+}
+
+.content {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+.outgoingContent {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    pointer-events: none;
 }
 
 .error {
