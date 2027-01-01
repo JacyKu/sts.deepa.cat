@@ -2,18 +2,13 @@
 
 import React from 'react';
 import styles from '../styles/CharmEval.module.css';
-import { Badge, Button, ErrorText, Input, Muted, Page, Textarea, Title } from './ui';
+import { Button, ErrorText, Page, Title } from './ui';
 
 const API_BASE = '/api/v2/charm-eval';
 const INT32_MIN = -2147483648;
 const INT32_MAX = 2147483647;
-const MAX_EFFECT_RESULTS = 60;
-
-function effectKey(name) {
-    return String(name || '')
-        .toLowerCase()
-        .replace(/ /g, '_');
-}
+const MAX_CONFIG_BYTES = 1024 * 1024;
+const MAX_CHARMS_BYTES = 4 * 1024 * 1024;
 
 function splitCharmLines(text) {
     return String(text || '')
@@ -34,6 +29,106 @@ function inspectCharmLines(lines) {
     return { entries, invalid };
 }
 
+function parseConfigText(text) {
+    const weights = {};
+    const errors = [];
+    let charmPower = 15;
+    let section = null;
+
+    const lines = String(text || '')
+        .replace(/^\uFEFF/, '')
+        .split(/\r?\n/);
+
+    lines.forEach((raw, index) => {
+        const lineNo = index + 1;
+        let line = raw.trim();
+        if (!line || line.startsWith('#')) return;
+
+        const commentAt = line.indexOf('#');
+        if (commentAt >= 0) line = line.slice(0, commentAt).trim();
+        if (!line) return;
+
+        if (line.startsWith('[') && line.endsWith(']')) {
+            section = line.slice(1, -1).trim().toLowerCase();
+            if (!['weights', 'general', 'config'].includes(section)) {
+                errors.push(`Line ${lineNo}: unsupported section [${section}].`);
+            }
+            return;
+        }
+
+        const eq = line.indexOf('=');
+        if (eq <= 0) {
+            errors.push(`Line ${lineNo}: expected key = value.`);
+            return;
+        }
+
+        const key = line.slice(0, eq).trim();
+        const value = line.slice(eq + 1).trim();
+
+        if (section === 'weights') {
+            if (!/^[A-Za-z0-9_]+$/.test(key)) {
+                errors.push(`Line ${lineNo}: invalid effect key "${key}".`);
+                return;
+            }
+            if (!/^-?\d+$/.test(value)) {
+                errors.push(`Line ${lineNo}: weight for ${key} must be a whole number.`);
+                return;
+            }
+            const num = Number(value);
+            if (!Number.isSafeInteger(num) || num < INT32_MIN || num > INT32_MAX) {
+                errors.push(`Line ${lineNo}: weight for ${key} is outside the allowed integer range.`);
+                return;
+            }
+            weights[key] = num;
+            return;
+        }
+
+        if (!section || section === 'general' || section === 'config') {
+            if (key === 'charm_power') {
+                if (!/^\d+$/.test(value)) {
+                    errors.push(`Line ${lineNo}: charm_power must be a whole number.`);
+                    return;
+                }
+                const num = Number(value);
+                if (!Number.isInteger(num) || num < 0 || num > 15) {
+                    errors.push(`Line ${lineNo}: charm_power must be from 0 to 15.`);
+                    return;
+                }
+                charmPower = num;
+                return;
+            }
+
+            // Flat effect = weight lines without a section header are accepted as weights.
+            if (!/^[A-Za-z0-9_]+$/.test(key)) {
+                errors.push(`Line ${lineNo}: invalid effect key "${key}".`);
+                return;
+            }
+            if (!/^-?\d+$/.test(value)) {
+                errors.push(`Line ${lineNo}: weight for ${key} must be a whole number.`);
+                return;
+            }
+            const num = Number(value);
+            if (!Number.isSafeInteger(num) || num < INT32_MIN || num > INT32_MAX) {
+                errors.push(`Line ${lineNo}: weight for ${key} is outside the allowed integer range.`);
+                return;
+            }
+            weights[key] = num;
+            return;
+        }
+    });
+
+    if (errors.length === 0) {
+        const keys = Object.keys(weights);
+        if (keys.length === 0) {
+            errors.push('Config must include at least one effect weight.');
+        } else if (!keys.some((key) => weights[key] !== 0)) {
+            errors.push('Config must include at least one effect with a non-zero weight.');
+        }
+    }
+
+    return { charmPower, weights, errors, weightCount: Object.keys(weights).length };
+}
+
 function sleep(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -48,92 +143,181 @@ async function readJson(response) {
     }
 }
 
-function formatAlgorithm(name) {
-    if (name === 'fast') return 'Fast';
-    if (name === 'naive') return 'Naive';
-    return String(name || 'Result');
+const ANSI_ESC_RE = /\u001b\[([0-9;]*)m/g;
+
+const ANSI_BASIC_COLORS = {
+    30: '#000000',
+    31: '#cd3131',
+    32: '#0dbc79',
+    33: '#e5e510',
+    34: '#2472c8',
+    35: '#bc3fbc',
+    36: '#11a8cd',
+    37: '#e5e5e5',
+    90: '#767676',
+    91: '#f14c4c',
+    92: '#23d18b',
+    93: '#f5f543',
+    94: '#3b8eea',
+    95: '#d670d6',
+    96: '#29b8db',
+    97: '#ffffff',
+};
+
+function parseAnsiSegments(text) {
+    const segments = [];
+    let lastIndex = 0;
+    let style = { color: null, bold: false, dim: false, italic: false, underline: false };
+    let match = ANSI_ESC_RE.exec(text);
+
+    while (match) {
+        if (match.index > lastIndex) {
+            segments.push({ text: text.slice(lastIndex, match.index), ...style });
+        }
+
+        const codes = match[1] === '' ? [0] : match[1].split(';').map(Number);
+        for (let i = 0; i < codes.length; i += 1) {
+            const code = codes[i];
+            if (code === 0) {
+                style = { color: null, bold: false, dim: false, italic: false, underline: false };
+            } else if (code === 1) {
+                style = { ...style, bold: true };
+            } else if (code === 2) {
+                style = { ...style, dim: true };
+            } else if (code === 3) {
+                style = { ...style, italic: true };
+            } else if (code === 4) {
+                style = { ...style, underline: true };
+            } else if (code === 22) {
+                style = { ...style, bold: false, dim: false };
+            } else if (code === 23) {
+                style = { ...style, italic: false };
+            } else if (code === 24) {
+                style = { ...style, underline: false };
+            } else if (code === 39) {
+                style = { ...style, color: null };
+            } else if (ANSI_BASIC_COLORS[code]) {
+                style = { ...style, color: ANSI_BASIC_COLORS[code] };
+            } else if (code === 38) {
+                if (codes[i + 1] === 2 && i + 4 < codes.length) {
+                    const r = codes[i + 2];
+                    const g = codes[i + 3];
+                    const b = codes[i + 4];
+                    if ([r, g, b].every((value) => Number.isInteger(value) && value >= 0 && value <= 255)) {
+                        style = { ...style, color: `rgb(${r}, ${g}, ${b})` };
+                    }
+                    i += 4;
+                } else if (codes[i + 1] === 5 && i + 2 < codes.length) {
+                    const paletteIndex = codes[i + 2];
+                    if (Number.isInteger(paletteIndex) && paletteIndex >= 0 && paletteIndex <= 255) {
+                        style = { ...style, color: `rgb(${ansi256ToRgb(paletteIndex).join(', ')})` };
+                    }
+                    i += 2;
+                }
+            }
+        }
+
+        lastIndex = ANSI_ESC_RE.lastIndex;
+        match = ANSI_ESC_RE.exec(text);
+    }
+
+    if (lastIndex < text.length) {
+        segments.push({ text: text.slice(lastIndex), ...style });
+    }
+    return segments;
 }
 
-function ResultCard({ result, title }) {
+function ansi256ToRgb(index) {
+    const basic = [
+        [0, 0, 0],
+        [205, 49, 49],
+        [13, 188, 121],
+        [229, 229, 16],
+        [36, 114, 200],
+        [188, 63, 188],
+        [17, 168, 205],
+        [229, 229, 229],
+        [102, 102, 102],
+        [241, 76, 76],
+        [35, 209, 139],
+        [245, 245, 67],
+        [59, 142, 234],
+        [214, 112, 214],
+        [41, 184, 219],
+        [255, 255, 255],
+    ];
+    if (index < 16) return basic[index];
+    if (index >= 232) {
+        const gray = 8 + (index - 232) * 10;
+        return [gray, gray, gray];
+    }
+    const value = index - 16;
+    const r = Math.floor(value / 36);
+    const g = Math.floor((value % 36) / 6);
+    const b = value % 6;
+    const channel = (n) => (n === 0 ? 0 : 55 + n * 40);
+    return [channel(r), channel(g), channel(b)];
+}
+
+function StatsBlock({ result }) {
+    const ansi = typeof result.stats_ansi === 'string' ? result.stats_ansi : '';
+    const plain = typeof result.stats_plain === 'string' ? result.stats_plain : '';
+    const source = ansi || plain;
+    if (!source) return null;
+
+    const segments = ansi ? parseAnsiSegments(ansi) : [{ text: plain, color: null, bold: false, dim: false, italic: false, underline: false }];
+    return (
+        <pre className={styles.stats}>
+            {segments.map((segment, index) => (
+                <span
+                    key={index}
+                    style={{
+                        color: segment.color || undefined,
+                        fontWeight: segment.bold ? 600 : undefined,
+                        fontStyle: segment.italic ? 'italic' : undefined,
+                        textDecoration: segment.underline ? 'underline' : undefined,
+                        opacity: segment.dim ? 0.75 : undefined,
+                    }}
+                >
+                    {segment.text}
+                </span>
+            ))}
+        </pre>
+    );
+}
+
+function ResultCard({ result }) {
     const names = Array.isArray(result.charm_names) ? result.charm_names : [];
-    const utility = result.utility_string ?? result.utility;
-    const stats = result.stats_plain || '';
     return (
         <div className={styles.resultCard}>
-            <div className={styles.resultHead}>
-                <h3 className={styles.resultTitle}>{title || formatAlgorithm(result.algorithm)}</h3>
-                <Badge variant="accent">{formatAlgorithm(result.algorithm)}</Badge>
-            </div>
-            <div className={styles.utilityRow}>
-                <span className={styles.utilityLabel}>Utility</span>
-                <strong className={styles.utilityValue}>{utility ?? '—'}</strong>
-            </div>
             <div className={styles.resultMeta}>
-                <span>Charm power used: {result.charm_power_used ?? 0}</span>
+                <span>{result.charm_power_used ?? 0} charm power</span>
                 {typeof result.elapsed_ms === 'number' ? (
-                    <span>Elapsed: {result.elapsed_ms.toFixed(2)} ms</span>
+                    <span>{result.elapsed_ms.toFixed(2)} ms</span>
                 ) : null}
             </div>
-            <div className={styles.resultSection}>
-                <span className={styles.subLabel}>Selected charms</span>
-                {names.length > 0 ? (
-                    <ul className={styles.charmNames}>
-                        {names.map((name, index) => (
-                            <li key={`${name}-${index}`}>{name}</li>
-                        ))}
-                    </ul>
-                ) : (
-                    <Muted>No charms selected.</Muted>
-                )}
-            </div>
-            {stats ? (
-                <div className={styles.resultSection}>
-                    <span className={styles.subLabel}>Stats</span>
-                    <pre className={styles.stats}>{stats}</pre>
-                </div>
+            {names.length > 0 ? (
+                <ul className={styles.charmNames}>
+                    {names.map((name, index) => (
+                        <li key={`${name}-${index}`}>{name}</li>
+                    ))}
+                </ul>
             ) : null}
+            <StatsBlock result={result} />
         </div>
     );
 }
 
 export default function CharmEvalPage() {
+    const [configText, setConfigText] = React.useState('');
+    const [configFileName, setConfigFileName] = React.useState('');
     const [charmText, setCharmText] = React.useState('');
-    const [charmPower, setCharmPower] = React.useState(15);
-    const [mode, setMode] = React.useState('fast');
-    const [forceNaive, setForceNaive] = React.useState(false);
-    const [effects, setEffects] = React.useState([]);
-    const [effectsLoading, setEffectsLoading] = React.useState(true);
-    const [effectsError, setEffectsError] = React.useState('');
-    const [effectSearch, setEffectSearch] = React.useState('');
-    const [weights, setWeights] = React.useState({});
+    const [charmsFileName, setCharmsFileName] = React.useState('');
     const [error, setError] = React.useState('');
     const [status, setStatus] = React.useState('');
     const [running, setRunning] = React.useState(false);
     const [result, setResult] = React.useState(null);
-    const fileInputRef = React.useRef(null);
     const runIdRef = React.useRef(0);
-
-    React.useEffect(() => {
-        let cancelled = false;
-        fetch(`${API_BASE}/effects`)
-            .then(async (response) => {
-                const data = await readJson(response);
-                if (!response.ok) throw new Error(data?.error || 'Unable to load charm effect metadata.');
-                return Array.isArray(data) ? data : [];
-            })
-            .then((data) => {
-                if (!cancelled) setEffects(data);
-            })
-            .catch((err) => {
-                if (!cancelled) setEffectsError(err.message || 'Unable to load charm effect metadata.');
-            })
-            .finally(() => {
-                if (!cancelled) setEffectsLoading(false);
-            });
-        return () => {
-            cancelled = true;
-        };
-    }, []);
 
     React.useEffect(
         () => () => {
@@ -142,149 +326,76 @@ export default function CharmEvalPage() {
         []
     );
 
-    const effectByKey = React.useMemo(() => {
-        const map = new Map();
-        for (const effect of effects) {
-            map.set(effectKey(effect.effectName), effect);
-        }
-        return map;
-    }, [effects]);
-
+    const parsedConfig = React.useMemo(() => parseConfigText(configText), [configText]);
     const charmLines = React.useMemo(() => splitCharmLines(charmText), [charmText]);
     const charmStats = React.useMemo(() => inspectCharmLines(charmLines), [charmLines]);
-    const addedKeys = Object.keys(weights);
 
-    const filteredEffects = React.useMemo(() => {
-        const query = effectSearch.trim().toLowerCase();
-        return effects
-            .filter((effect) => {
-                const key = effectKey(effect.effectName);
-                if (key in weights) return false;
-                if (!query) return true;
-                return [effect.effectName, effect.ability, effect.tree, key].some((value) =>
-                    String(value || '')
-                        .toLowerCase()
-                        .includes(query)
-                );
-            })
-            .slice(0, MAX_EFFECT_RESULTS);
-    }, [effects, effectSearch, weights]);
-
-    const matchingCount = React.useMemo(() => {
-        const query = effectSearch.trim().toLowerCase();
-        return effects.filter((effect) => {
-            const key = effectKey(effect.effectName);
-            if (key in weights) return false;
-            if (!query) return true;
-            return [effect.effectName, effect.ability, effect.tree, key].some((value) =>
-                String(value || '')
-                    .toLowerCase()
-                    .includes(query)
-            );
-        }).length;
-    }, [effects, effectSearch, weights]);
-
-    const addEffect = (key) => {
-        setWeights((current) => (key in current ? current : { ...current, [key]: '100' }));
-        setEffectSearch('');
-    };
-
-    const updateWeight = (key, value) => {
-        setWeights((current) => ({ ...current, [key]: value }));
-    };
-
-    const removeWeight = (key) => {
-        setWeights((current) => {
-            const next = { ...current };
-            delete next[key];
-            return next;
-        });
-    };
-
-    const clearWeights = () => {
-        setWeights({});
-    };
-
-    const handleFile = (event) => {
-        const file = event.target.files?.[0];
-        if (!file) return;
-        if (file.size > 4 * 1024 * 1024) {
-            setError('That file is too large. Charm data files should be well under 4 MB.');
-            event.target.value = '';
+    const readFile = (file, maxBytes, tooLargeMessage, onLoaded) => {
+        if (file.size > maxBytes) {
+            setError(tooLargeMessage);
             return;
         }
         file.text()
             .then((text) => {
-                setCharmText(text);
+                onLoaded(text, file.name);
                 setError('');
                 setResult(null);
             })
             .catch(() => setError('Unable to read that file.'));
-        event.target.value = '';
     };
 
-    const validate = () => {
-        if (charmLines.length === 0) return 'Add at least one charm data line.';
-        const parsedWeights = {};
-        let nonzero = false;
-        for (const [key, raw] of Object.entries(weights)) {
-            const text = String(raw ?? '').trim();
-            if (!/^-?\d+$/.test(text)) {
-                const label = effectByKey.get(key)?.effectName || key;
-                return `Weight for ${label} must be a whole number.`;
+    const handleConfigFile = (event) => {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        if (!file) return;
+        readFile(
+            file,
+            MAX_CONFIG_BYTES,
+            'That config file is too large. Config files should be well under 1 MB.',
+            (text, name) => {
+                setConfigText(text);
+                setConfigFileName(name);
             }
-            const value = Number(text);
-            if (!Number.isSafeInteger(value) || value < INT32_MIN || value > INT32_MAX) {
-                const label = effectByKey.get(key)?.effectName || key;
-                return `Weight for ${label} is outside the allowed integer range.`;
-            }
-            if (value !== 0) nonzero = true;
-            parsedWeights[key] = value;
-        }
-        if (!nonzero) return 'Add at least one effect with a non-zero weight.';
-        if (!Number.isInteger(charmPower) || charmPower < 0 || charmPower > 15) {
-            return 'Charm power must be a whole number from 0 to 15.';
-        }
-        return null;
+        );
     };
+
+    const handleCharmsFile = (event) => {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        if (!file) return;
+        readFile(
+            file,
+            MAX_CHARMS_BYTES,
+            'That charm data file is too large. Charm data files should be well under 4 MB.',
+            (text, name) => {
+                setCharmText(text);
+                setCharmsFileName(name);
+            }
+        );
+    };
+
+    const configReady = Boolean(configText.trim()) && parsedConfig.errors.length === 0;
+    const charmsReady = Boolean(charmText.trim()) && charmLines.length > 0;
 
     const handleSubmit = async (event) => {
         event.preventDefault();
-        if (running) return;
-        const validationError = validate();
-        if (validationError) {
-            setError(validationError);
-            setResult(null);
-            return;
-        }
-
-        const parsedWeights = {};
-        for (const [key, raw] of Object.entries(weights)) {
-            parsedWeights[key] = Number(String(raw).trim());
-        }
+        if (running || !configReady || !charmsReady) return;
 
         const runId = runIdRef.current + 1;
         runIdRef.current = runId;
         setRunning(true);
         setError('');
         setResult(null);
-        setStatus('Submitting evaluation…');
+        setStatus('Submitting…');
 
         try {
-            const compare = mode === 'compare';
             const body = {
-                charm_power: charmPower,
-                weights: parsedWeights,
+                charm_power: parsedConfig.charmPower,
+                weights: parsedConfig.weights,
                 charms: charmLines,
             };
-            if (compare) {
-                body.algorithms = ['fast', 'naive'];
-                if (forceNaive) body.force_naive = true;
-            } else {
-                body.algorithm = mode;
-            }
 
-            const submitResponse = await fetch(`${API_BASE}/jobs/${compare ? 'compare' : 'evaluate'}`, {
+            const submitResponse = await fetch(`${API_BASE}/jobs/evaluate`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(body),
@@ -315,7 +426,7 @@ export default function CharmEvalPage() {
                     continue;
                 }
                 if (statusData.status === 'running') {
-                    setStatus('Evaluating charms…');
+                    setStatus('Evaluating…');
                     continue;
                 }
                 if (statusData.status === 'failed') {
@@ -330,10 +441,7 @@ export default function CharmEvalPage() {
                         throw new Error(resultData?.error || `Could not load result (${resultResponse.status}).`);
                     }
                     if (runIdRef.current === runId) {
-                        setResult({
-                            type: compare ? 'compare' : 'evaluate',
-                            data: resultData.result ?? resultData,
-                        });
+                        setResult(resultData.result ?? resultData);
                         setStatus('');
                     }
                     break;
@@ -351,317 +459,96 @@ export default function CharmEvalPage() {
         }
     };
 
-    const compareData = result?.type === 'compare' ? result.data : null;
-    const compareEntries = compareData ? Object.entries(compareData.results || {}) : [];
-
     return (
-        <Page variant="medium">
+        <Page className={styles.container}>
             <Title>Charm Evaluator</Title>
-            <Muted className={styles.lede}>
-                Find the best charm combination for your build. Paste your charm data, choose which
-                charm effects matter to you, and let the evaluator score every combination.
-            </Muted>
 
             <form className={styles.form} onSubmit={handleSubmit}>
-                <div className={styles.workspaceGrid}>
-                    <section className={styles.panel}>
-                        <div className={styles.panelHead}>
-                            <h2 className={styles.panelTitle}>Charm data</h2>
-                            <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => fileInputRef.current?.click()}
-                            >
-                                Load .txt file
-                            </Button>
-                            <input
-                                ref={fileInputRef}
-                                type="file"
-                                accept=".txt,text/plain"
-                                className={styles.hiddenFile}
-                                onChange={handleFile}
-                            />
-                        </div>
-                        <label className={styles.label} htmlFor="charm-eval-charms">
-                            One charm per line
-                        </label>
-                        <Textarea
-                            id="charm-eval-charms"
-                            className={styles.charmTextarea}
-                            rows={11}
-                            spellCheck={false}
-                            value={charmText}
-                            onChange={(event) => {
-                                setCharmText(event.target.value);
-                                setResult(null);
-                            }}
-                            placeholder={
-                                "2;Demon's Vial of Potency;1;flamestrike_cooldown:flamestrike_range:flamestrike_fire_duration:flamestrike_knockback;-8.99:10.00:-3.00:20.00;-8.99:10.00:-2.00:40.00"
-                            }
+                <div className={styles.uploadGrid}>
+                    <div className={styles.uploadItem}>
+                        <input
+                            id="charm-eval-config"
+                            type="file"
+                            accept=".conf,.cfg,.ini,.txt,text/plain"
+                            className={styles.hiddenFile}
+                            onChange={handleConfigFile}
                         />
-                        <div className={styles.hintRow}>
-                            <span>
-                                {charmLines.length} line{charmLines.length === 1 ? '' : 's'} ·{' '}
-                                {charmStats.entries} charm entr{charmStats.entries === 1 ? 'y' : 'ies'}
+                        <label className={styles.uploadBox} htmlFor="charm-eval-config">
+                            <span className={styles.uploadLabel}>
+                                {configFileName || 'Upload config'}
                             </span>
-                            {charmStats.invalid > 0 ? (
-                                <span className={styles.warningText}>
-                                    {charmStats.invalid} line{charmStats.invalid === 1 ? '' : 's'} in an
-                                    unexpected format
-                                </span>
-                            ) : null}
-                        </div>
-                        <p className={styles.hint}>
-                            Get charm data in-game with Flowey&apos;s Monumenta Addons and{' '}
-                            <code>/fma copycharmdata</code>, then paste it here.
-                        </p>
-                    </section>
+                            <span className={styles.uploadMeta}>
+                                {configFileName
+                                    ? configReady
+                                        ? `${parsedConfig.charmPower} power · ${parsedConfig.weightCount} weights`
+                                        : 'invalid config'
+                                    : '.conf or weights'}
+                            </span>
+                        </label>
+                        {configFileName && parsedConfig.errors.length > 0 ? (
+                            <ErrorText className={styles.fileError}>
+                                {parsedConfig.errors.slice(0, 3).join(' ')}
+                            </ErrorText>
+                        ) : null}
+                        {configReady ? (
+                            <details className={styles.preview}>
+                                <summary>{parsedConfig.weightCount} weights</summary>
+                                <div className={styles.previewList}>
+                                    {Object.entries(parsedConfig.weights).map(([key, value]) => (
+                                        <div className={styles.previewRow} key={key}>
+                                            <span>{key}</span>
+                                            <span>{value}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </details>
+                        ) : null}
+                    </div>
 
-                    <section className={styles.panel}>
-                        <h2 className={styles.panelTitle}>Evaluation settings</h2>
-                        <div className={styles.field}>
-                            <label className={styles.label} htmlFor="charm-eval-power">
-                                Charm power
-                            </label>
-                            <Input
-                                id="charm-eval-power"
-                                type="number"
-                                min={0}
-                                max={15}
-                                step={1}
-                                value={charmPower}
-                                onChange={(event) => {
-                                    const value = Number(event.target.value);
-                                    setCharmPower(Number.isFinite(value) ? value : 0);
-                                }}
-                            />
-                        </div>
-                        <div className={styles.field}>
-                            <label className={styles.label} htmlFor="charm-eval-mode">
-                                Algorithm
-                            </label>
-                            <select
-                                id="charm-eval-mode"
-                                className={styles.select}
-                                value={mode}
-                                onChange={(event) => setMode(event.target.value)}
-                            >
-                                <option value="fast">Fast</option>
-                                <option value="naive">Naive</option>
-                                <option value="compare">Compare fast vs naive</option>
-                            </select>
-                        </div>
-                        {mode === 'compare' ? (
-                            <label className={styles.checkboxRow}>
-                                <input
-                                    type="checkbox"
-                                    checked={forceNaive}
-                                    onChange={(event) => setForceNaive(event.target.checked)}
-                                />
-                                <span>Force naive comparison on large datasets</span>
-                            </label>
-                        ) : null}
-                        <p className={styles.hint}>
-                            Charm power is the maximum total charm power used by the selected charms.
-                        </p>
-                        <Button type="submit" variant="primary" disabled={running} className={styles.submitBtn}>
-                            {running ? 'Evaluating…' : 'Run evaluation'}
-                        </Button>
-                        {status ? (
-                            <p className={styles.status} role="status" aria-live="polite">
-                                {status}
-                            </p>
-                        ) : null}
-                        {error ? <ErrorText className={styles.error}>{error}</ErrorText> : null}
-                    </section>
+                    <div className={styles.uploadItem}>
+                        <input
+                            id="charm-eval-charms"
+                            type="file"
+                            accept=".txt,text/plain"
+                            className={styles.hiddenFile}
+                            onChange={handleCharmsFile}
+                        />
+                        <label className={styles.uploadBox} htmlFor="charm-eval-charms">
+                            <span className={styles.uploadLabel}>
+                                {charmsFileName || 'Upload charms'}
+                            </span>
+                            <span className={styles.uploadMeta}>
+                                {charmsFileName
+                                    ? `${charmLines.length} lines · ${charmStats.entries} charms${
+                                          charmStats.invalid > 0 ? ` · ${charmStats.invalid} invalid` : ''
+                                      }`
+                                    : '.txt'}
+                            </span>
+                        </label>
+                    </div>
                 </div>
 
-                <section className={styles.panel}>
-                    <div className={styles.panelHead}>
-                        <h2 className={styles.panelTitle}>Effects and weights</h2>
-                        {addedKeys.length > 0 ? (
-                            <Button size="sm" variant="ghost" onClick={clearWeights}>
-                                Clear weights
-                            </Button>
-                        ) : null}
-                    </div>
-                    <div className={styles.effectsGrid}>
-                        <div>
-                            <label className={styles.label} htmlFor="charm-eval-effect-search">
-                                Add an effect
-                            </label>
-                            <Input
-                                id="charm-eval-effect-search"
-                                variant="search"
-                                placeholder="Search effects, abilities, or trees"
-                                value={effectSearch}
-                                onChange={(event) => setEffectSearch(event.target.value)}
-                            />
-                            {effectsLoading ? (
-                                <Muted className={styles.effectNote}>Loading effects…</Muted>
-                            ) : effectsError ? (
-                                <ErrorText className={styles.effectNote}>{effectsError}</ErrorText>
-                            ) : (
-                                <>
-                                    <div className={styles.effectList}>
-                                        {filteredEffects.length === 0 ? (
-                                            <Muted className={styles.effectNote}>
-                                                {matchingCount === 0 && effects.length > 0
-                                                    ? 'No matching effects left to add.'
-                                                    : 'No effects match this search.'}
-                                            </Muted>
-                                        ) : (
-                                            filteredEffects.map((effect) => {
-                                                const key = effectKey(effect.effectName);
-                                                return (
-                                                    <button
-                                                        key={key}
-                                                        type="button"
-                                                        className={styles.effectOption}
-                                                        onClick={() => addEffect(key)}
-                                                    >
-                                                        <span className={styles.effectName}>
-                                                            {effect.effectName}
-                                                        </span>
-                                                        <span className={styles.effectMeta}>
-                                                            {[effect.tree, effect.ability]
-                                                                .filter(Boolean)
-                                                                .join(' · ')}
-                                                        </span>
-                                                        <span className={styles.effectAdd}>Add</span>
-                                                    </button>
-                                                );
-                                            })
-                                        )}
-                                    </div>
-                                    <p className={styles.hint}>
-                                        {matchingCount > filteredEffects.length
-                                            ? `Showing ${filteredEffects.length} of ${matchingCount} matching effects. Refine the search to narrow the list.`
-                                            : `${matchingCount} matching effect${matchingCount === 1 ? '' : 's'}.`}
-                                    </p>
-                                </>
-                            )}
-                        </div>
-
-                        <div>
-                            <span className={styles.label}>Weighted effects</span>
-                            {addedKeys.length === 0 ? (
-                                <Muted className={styles.effectNote}>
-                                    No effects added yet. Add effects with positive weights to favor them,
-                                    or negative weights to avoid them.
-                                </Muted>
-                            ) : (
-                                <div className={styles.weightList}>
-                                    {addedKeys.map((key) => {
-                                        const effect = effectByKey.get(key);
-                                        return (
-                                            <div className={styles.weightRow} key={key}>
-                                                <div className={styles.weightInfo}>
-                                                    <span className={styles.effectName}>
-                                                        {effect?.effectName || key}
-                                                    </span>
-                                                    {effect?.tree || effect?.ability ? (
-                                                        <span className={styles.effectMeta}>
-                                                            {[effect?.tree, effect?.ability]
-                                                                .filter(Boolean)
-                                                                .join(' · ')}
-                                                        </span>
-                                                    ) : null}
-                                                </div>
-                                                <Input
-                                                    className={styles.weightInput}
-                                                    type="number"
-                                                    step={1}
-                                                    value={weights[key]}
-                                                    aria-label={`Weight for ${
-                                                        effect?.effectName || key
-                                                    }`}
-                                                    onChange={(event) =>
-                                                        updateWeight(key, event.target.value)
-                                                    }
-                                                />
-                                                <Button
-                                                    size="sm"
-                                                    variant="ghost"
-                                                    onClick={() => removeWeight(key)}
-                                                    aria-label={`Remove ${
-                                                        effect?.effectName || key
-                                                    }`}
-                                                >
-                                                    Remove
-                                                </Button>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            )}
-                            <p className={styles.hint}>
-                                Higher weights put more importance on an effect. Use negative weights to
-                                prefer lower values.
-                            </p>
-                        </div>
-                    </div>
-                </section>
+                <div className={styles.runRow}>
+                    <Button
+                        type="submit"
+                        variant="primary"
+                        disabled={running || !configReady || !charmsReady}
+                        className={styles.submitBtn}
+                    >
+                        {running ? 'Evaluating…' : 'Run evaluation'}
+                    </Button>
+                    {status ? (
+                        <p className={styles.status} role="status" aria-live="polite">
+                            {status}
+                        </p>
+                    ) : null}
+                    {error ? <ErrorText className={styles.error}>{error}</ErrorText> : null}
+                </div>
             </form>
 
             {result ? (
-                <section className={styles.panel}>
-                    <h2 className={styles.panelTitle}>Results</h2>
-                    {compareData ? (
-                        <>
-                            <div className={styles.compareSummary}>
-                                <div className={styles.summaryItem}>
-                                    <span className={styles.summaryLabel}>Best utility</span>
-                                    <strong className={styles.summaryValue}>
-                                        {compareData.utility_string ?? '—'}
-                                    </strong>
-                                </div>
-                                <div className={styles.summaryItem}>
-                                    <span className={styles.summaryLabel}>Active charms</span>
-                                    <strong className={styles.summaryValue}>
-                                        {compareData.active_charms ?? 0}
-                                    </strong>
-                                </div>
-                                <div className={styles.summaryItem}>
-                                    <span className={styles.summaryLabel}>Algorithms match</span>
-                                    <Badge variant={compareData.match ? 'success' : 'danger'}>
-                                        {compareData.match ? 'Yes' : 'No'}
-                                    </Badge>
-                                </div>
-                            </div>
-                            <div className={styles.resultList}>
-                                {compareEntries.map(([algorithm, entry]) => {
-                                    if (entry?.skipped) {
-                                        return (
-                                            <div className={styles.resultCard} key={algorithm}>
-                                                <div className={styles.resultHead}>
-                                                    <h3 className={styles.resultTitle}>
-                                                        {formatAlgorithm(algorithm)}
-                                                    </h3>
-                                                    <Badge variant="warning">Skipped</Badge>
-                                                </div>
-                                                <p className={styles.reasonText}>
-                                                    {entry.reason || 'This algorithm was skipped.'}
-                                                </p>
-                                            </div>
-                                        );
-                                    }
-                                    return (
-                                        <ResultCard
-                                            key={algorithm}
-                                            result={entry}
-                                            title={formatAlgorithm(algorithm)}
-                                        />
-                                    );
-                                })}
-                                {compareEntries.length === 0 ? (
-                                    <Muted>No algorithm results were returned.</Muted>
-                                ) : null}
-                            </div>
-                        </>
-                    ) : (
-                        <ResultCard result={result.data} title="Best combination" />
-                    )}
+                <section className={styles.results}>
+                    <ResultCard result={result} />
                 </section>
             ) : null}
         </Page>
