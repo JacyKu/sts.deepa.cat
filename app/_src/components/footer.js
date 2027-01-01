@@ -97,6 +97,7 @@ export default function Footer() {
     const spooky = useSpookyTheme();
     const [inviteOpen, setInviteOpen] = useState(false);
     const [modOpen, setModOpen] = useState(false);
+    const [githubOpen, setGithubOpen] = useState(false);
     const [inviteUrls, setInviteUrls] = useState(null);
     const [inviteFailed, setInviteFailed] = useState(false);
     const [kofiMugRequested, setKofiMugRequested] = useState(false);
@@ -112,16 +113,17 @@ export default function Footer() {
     }
 
     React.useEffect(() => {
-        if (!inviteOpen && !modOpen) return undefined;
+        if (!inviteOpen && !modOpen && !githubOpen) return undefined;
         const onKeyDown = (event) => {
             if (event.key === 'Escape') {
                 setInviteOpen(false);
                 setModOpen(false);
+                setGithubOpen(false);
             }
         };
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, [inviteOpen, modOpen]);
+    }, [inviteOpen, modOpen, githubOpen]);
 
     // The dialog must render OUTSIDE the footer: the footer's backdrop-filter
     // makes it a containing block, so a position:fixed overlay nested inside
@@ -163,16 +165,16 @@ export default function Footer() {
                         >
                             <DiscordIcon />
                         </button>
-                        <a
+                        <button
+                            type="button"
                             className={styles.link}
-                            href="https://github.com/JacyKu/sts.deepa.cat"
-                            target="_blank"
-                            rel="noopener noreferrer"
+                            onClick={() => setGithubOpen(true)}
                             aria-label="GitHub"
                             title="GitHub"
+                            aria-haspopup="dialog"
                         >
                             <GitHubIcon />
-                        </a>
+                        </button>
                         <button
                             type="button"
                             className={styles.textLink}
@@ -284,6 +286,65 @@ export default function Footer() {
                             ) : (
                                 <p className={styles.modalText}>{t('common.loading')}</p>
                             )}
+                        </div>
+                    </div>,
+                    document.body
+                )}
+            {githubOpen &&
+                typeof document !== 'undefined' &&
+                createPortal(
+                    <div className={styles.overlay} onClick={() => setGithubOpen(false)}>
+                        <div
+                            className={styles.modal}
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="sts-github-modal-title"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <div className={styles.modalHeader}>
+                                <h2 id="sts-github-modal-title" className={styles.modalTitle}>
+                                    {t('footer.githubTitle')}
+                                </h2>
+                                <button
+                                    type="button"
+                                    className={styles.modalClose}
+                                    onClick={() => setGithubOpen(false)}
+                                    aria-label={t('common.close')}
+                                    title={t('common.close')}
+                                >
+                                    &times;
+                                </button>
+                            </div>
+                            <p className={styles.modalText}>{t('footer.githubDescription')}</p>
+                            <div className={`${styles.modalActions} ${styles.modalActionsSingle}`}>
+                                <a
+                                    className={`${styles.modalAction} ${styles.modalActionPrimary}`}
+                                    href="https://github.com/JacyKu/sts.deepa.cat"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    <span className={styles.modalActionTitle}>{t('footer.githubSite')}</span>
+                                    <span className={styles.modalActionHint}>{t('footer.githubSiteHint')}</span>
+                                </a>
+                                <a
+                                    className={styles.modalAction}
+                                    href="https://github.com/JacyKu/sts-discord-bot"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    <span className={styles.modalActionTitle}>{t('footer.githubBot')}</span>
+                                    <span className={styles.modalActionHint}>{t('footer.githubBotHint')}</span>
+                                </a>
+                                <a
+                                    className={styles.modalAction}
+                                    href="https://github.com/JacyKu/spare-the-sympathy-mod"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    <span className={styles.modalActionTitle}>{t('footer.githubMod')}</span>
+                                    <span className={styles.modalActionHint}>{t('footer.githubModHint')}</span>
+                                </a>
+                            </div>
                         </div>
                     </div>,
                     document.body
