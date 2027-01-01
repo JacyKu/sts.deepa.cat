@@ -43,6 +43,11 @@
             "title": "Monumenta Class Changes",
             "description": "New, removed and changed Monumenta classes, skills and specializations recorded from the API"
         },
+        "charm-eval": {
+            "eyebrow": "Builds",
+            "title": "Charm Evaluator",
+            "description": "Find the best charm combination for your Monumenta build"
+        },
         "compare": {
             "eyebrow": "Builds",
             "title": "Build Comparison",

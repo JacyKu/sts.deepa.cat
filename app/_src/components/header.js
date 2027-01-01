@@ -684,6 +684,11 @@ export function HeaderNav() {
                 { href: base + '/builder', label: t('header.builder') },
                 { href: base + '/database', label: t('header.publicBuilds') },
                 { href: base + '/compare', label: t('header.compareBuilds') },
+                {
+                    href: base + '/charm-eval',
+                    label: t('header.charmEval'),
+                    tag: t('header.new'),
+                },
             ],
         },
         {
