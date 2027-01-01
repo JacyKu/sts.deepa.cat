@@ -693,6 +693,7 @@ export function HeaderNav() {
             links: [
                 { href: base + '/leaderboards', label: t('header.leaderboards') },
                 { href: base + '/polls', label: t('header.polls') },
+                { href: base + '/about', label: t('header.about') },
             ],
         },
         {

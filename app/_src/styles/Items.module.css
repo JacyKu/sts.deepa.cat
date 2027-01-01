@@ -410,6 +410,23 @@
     color: #545454;
 }
 
+.lofyMarketLink {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    align-self: flex-start;
+    width: fit-content;
+    margin-top: 4px;
+    color: var(--accent);
+    font-size: 0.82em;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.lofyMarketLink:hover {
+    color: var(--text-1);
+}
+
 /* Basic charm tiles: the NPC that sells the charm and their coordinates. */
 .charmTraderLine {
     color: #545454;

@@ -1,6 +1,7 @@
 import Enchants from './enchants';
 import LoreText from './loreText';
 import ItemHistoryPanel from './itemHistoryPanel';
+import LofyMarketLink from '../lofyMarketLink';
 import { renderObfuscated } from './obfuscatedText';
 import styles from '../../styles/Items.module.css';
 import React from 'react';
@@ -418,6 +419,7 @@ function MasterworkableItemTile(data) {
             ) : (
                 ''
             )}
+            {!activeItem.undiscovered ? <LofyMarketLink item={activeItem} /> : null}
             {(() => {
                 const historyEntry = data.historyByMasterwork ? data.historyByMasterwork[activeItem.masterwork] : null;
                 return (

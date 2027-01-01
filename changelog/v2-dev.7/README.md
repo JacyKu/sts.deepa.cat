@@ -29,6 +29,8 @@ status: unreleased
 - **Floating builder stat cards** - experimental desktop-only dock that keeps the full stat cards visible over the bottom of the window when the normal row is out of view.
 - **Builder spell stats and Depth abilities** - Spell Power and Total Spell Damage are shown for Mage and Depths/Celestial Zenith builds, Cooldown Multiplier is available in both Magic and Misc, and Depths/Celestial Zenith wand Spell Power is scaled to 35% before multiplication. Aspect abilities are available in both regions, Celestial Gift and Prismatic abilities are available in Celestial Zenith for all classes, and only one Aspect passive can be enabled at a time.
 - **Skill picker overlays** - new overlays for the mod's skill picker, along with updated textures and spritesheet support.
+- **About page** - a dedicated About page covering what the site offers, accounts and privacy, support, credits, tech stack and version, and links to related community projects.
+- **Lofy Market item links** - item cards link to matching Lofy Market tag searches to help find relevant shops.
 
 ## Changed
 

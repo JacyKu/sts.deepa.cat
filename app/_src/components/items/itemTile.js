@@ -1,6 +1,7 @@
 import Enchants from './enchants';
 import LoreText from './loreText';
 import ItemHistoryPanel from './itemHistoryPanel';
+import LofyMarketLink from '../lofyMarketLink';
 import TileAuthor from './tileAuthor';
 import { renderObfuscated } from './obfuscatedText';
 import { displayTier } from '../../utils/items/tierDisplay';
@@ -201,6 +202,7 @@ function ItemTile(data) {
                     {item.extras?.notes ? <p className={`${styles.infoText} m-0`}>{item.extras.notes}</p> : ''}
                 </>
             )}
+            <LofyMarketLink item={item} />
             <ItemHistoryPanel summary={data.history} historyKey={data.historyKey} currentItem={item} />
             {data.authorName ? <TileAuthor name={data.authorName} avatar={data.authorAvatar} /> : null}
         </div>

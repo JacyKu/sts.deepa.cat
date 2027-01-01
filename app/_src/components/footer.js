@@ -143,6 +143,9 @@ export default function Footer() {
                     </div>
                     <div className={styles.links}>
                         <DeferredLanguageSelector />
+                        <Link className={styles.textLink} href="/about">
+                            {t('footer.about')}
+                        </Link>
                         <Link className={styles.textLink} href="/changelog">
                             {t('footer.changelog')}
                         </Link>

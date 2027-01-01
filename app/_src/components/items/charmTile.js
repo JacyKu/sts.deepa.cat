@@ -4,6 +4,7 @@ import { displayTier } from '../../utils/items/tierDisplay';
 import { locationText } from '../../utils/items/locationDisplay';
 import { useLocationIds } from './locationIdsContext';
 import ItemHistoryPanel from './itemHistoryPanel';
+import LofyMarketLink from '../lofyMarketLink';
 import TileAuthor from './tileAuthor';
 import LoreText from './loreText';
 import { renderObfuscated } from './obfuscatedText';
@@ -273,6 +274,7 @@ function CharmTile(data) {
                     {item.extras?.notes ? <p className={`${styles.infoText} m-0`}>{`${item.extras.notes}`}</p> : ''}
                 </>
             )}
+            <LofyMarketLink item={item} />
             <ItemHistoryPanel summary={data.history} historyKey={data.historyKey} currentItem={item} />
             {data.authorName ? <TileAuthor name={data.authorName} avatar={data.authorAvatar} /> : null}
         </div>
