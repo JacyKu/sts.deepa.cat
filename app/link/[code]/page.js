@@ -17,6 +17,7 @@ export const metadata = {
         images: [{ url: '/favicon/favicon.png' }],
     },
     twitter: {
+        card: 'summary',
         title: embedText.title,
         description: embedText.description,
         images: ['/favicon/favicon.png'],

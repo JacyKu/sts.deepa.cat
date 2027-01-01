@@ -31,7 +31,7 @@ export async function generateMetadata({ params }) {
             title,
             description,
             openGraph: { title, description, images: [{ url: '/favicon/favicon.png' }] },
-            twitter: { title, description, images: ['/favicon/favicon.png'] },
+            twitter: { card: 'summary', title, description, images: ['/favicon/favicon.png'] },
         };
     }
     const labels = pageText.labels || {};
@@ -63,7 +63,7 @@ export async function generateMetadata({ params }) {
         title,
         description,
         openGraph: { title, description, images: [{ url: imageUrl }] },
-        twitter: { title, description, images: [imageUrl] },
+        twitter: { card: 'summary', title, description, images: [imageUrl] },
     };
 }
 
