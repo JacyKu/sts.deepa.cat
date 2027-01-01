@@ -1,10 +1,25 @@
 /** @type {import('next').NextConfig} */
+const rawAssetPrefix = (process.env.STS_ASSET_PREFIX || '').trim();
+const assetPrefix = rawAssetPrefix
+    ? `/${rawAssetPrefix.replace(/^\/+|\/+$/g, '')}`
+    : '';
+
 const nextConfig = {
     poweredByHeader: false,
     serverExternalPackages: ['better-sqlite3', 'sharp'],
     transpilePackages: ['@deepa/shared'],
+    ...(assetPrefix ? { assetPrefix } : {}),
     experimental: {
         proxyClientMaxBodySize: 90 * 1024 * 1024,
+    },
+    async rewrites() {
+        if (!assetPrefix) return [];
+        return [
+            {
+                source: `${assetPrefix}/_next/static/:path*`,
+                destination: '/_next/static/:path*',
+            },
+        ];
     },
     async redirects() {
         return [
@@ -16,6 +31,8 @@ const nextConfig = {
         ];
     },
     async headers() {
+        const staticAssetSources = ['/_next/static/:path*'];
+        if (assetPrefix) staticAssetSources.push(`${assetPrefix}/_next/static/:path*`);
         return [
             {
                 source: '/(.*)',
@@ -33,14 +50,14 @@ const nextConfig = {
             },
             // Build output and favicon assets: immutable/hashed files can be
             // cached aggressively in browsers and at the Cloudflare edge.
-            {
-                source: '/_next/static/:path*',
+            ...staticAssetSources.map((source) => ({
+                source,
                 headers: [
                     { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
                     { key: 'CDN-Cache-Control', value: 'public, max-age=31536000, immutable' },
                     { key: 'Cloudflare-CDN-Cache-Control', value: 'public, max-age=31536000, immutable' },
                 ],
-            },
+            })),
             {
                 source: '/favicon/:path*',
                 headers: [
