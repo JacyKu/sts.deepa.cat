@@ -74,5 +74,6 @@ status: Released
 
 ## Removed
 
+- **2Deem** - removed the 2Deem feature.
 - **Legacy builder and Items UI** - removed the experimental builder layout, build list, per-item add buttons, and Add to build action.
 - **Legacy tools and shortcuts** - removed stat sets item lookup, old changes shortcuts, and the live notification stream.
