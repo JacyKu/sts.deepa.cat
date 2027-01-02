@@ -68,9 +68,17 @@ export function proxy(request) {
     if (pathname.startsWith('/api/')) {
         const limits = readRateLimits();
         const isWrite = request.method !== 'GET' && request.method !== 'HEAD' && request.method !== 'OPTIONS';
-        const limit = isWrite ? limits.apiWritePerMinute : limits.apiPerMinute;
+        const isMod = pathname.startsWith('/api/v2/mod/');
+        const limit = isMod
+            ? isWrite
+                ? limits.modApiWritePerMinute
+                : limits.modApiPerMinute
+            : isWrite
+              ? limits.apiWritePerMinute
+              : limits.apiPerMinute;
         const ip = getClientIp(request);
-        const result = consumeRateLimit(`${isWrite ? 'api-w' : 'api-r'}:${ip}`, limit, MINUTE_MS);
+        const bucket = isMod ? (isWrite ? 'mod-w' : 'mod-r') : isWrite ? 'api-w' : 'api-r';
+        const result = consumeRateLimit(`${bucket}:${ip}`, limit, MINUTE_MS);
         if (!result.allowed) {
             return rateLimitResponse({ resetAt: result.resetAt, hint: 'Slow down and try again shortly.' });
         }
