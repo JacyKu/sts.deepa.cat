@@ -5,7 +5,6 @@ import {
     saveBuild,
     updateBuildState,
     BUILD_NAME_MAX,
-    countRecentModSaves,
     countRecentBuilds,
     countRecentCustomItems,
     findBuildByState,
@@ -18,7 +17,11 @@ import {
     verifyModToken,
 } from '../../../../../lib/sts-builds';
 import { createUploadedCustomItems, findUnknownItemNames } from '../../../../../lib/item-uploads';
-import { getBuildTokenVersion, getBuildItemHashes } from '../../../../_src/utils/builder/buildUrlCodec';
+import {
+    getBuildTokenVersion,
+    getBuildItemHashes,
+    decodeBuildParam,
+} from '../../../../_src/utils/builder/buildUrlCodec';
 import { sanitizeBuildTokenForStorage } from '../../../../_src/utils/builder/buildTokenGuard';
 import { getItemData, getSkillsData } from '../../../../_src/utils/itemsData';
 import { computeBuildSummary, hasBadWords } from '../../../../../lib/public-builds';
@@ -43,9 +46,8 @@ import { warmEmbedImage } from '../../../../../lib/embed-warm';
 // Every save goes through the API so the player always gets a short link,
 // never the raw token.
 //
-// Account saves are limited to keep a leaked UUID from flooding someone's
-// profile with junk builds.
-const SAVE_BUDGET = { per: 20, minutes: 60 };
+// Account saves are limited by the shared daily build budget below; the mod
+// requires the per-device token, so there is no separate hourly burst cap.
 
 export async function POST(request) {
     // Mod uploads embed up to 50 items with their lore lines, so they get a
@@ -70,114 +72,21 @@ export async function POST(request) {
         if (blocked) return blocked;
     }
     const [itemData, skillsData] = await Promise.all([getItemData(), getSkillsData()]);
-    // Decode with the mod author's existing custom items merged in, so a token
-    // referencing them survives validation intact.
-    const tokenData = mergeReferencedCustomItems(itemData, link ? link.discord_id : null, getBuildItemHashes(token));
-    // The codec passes unknown strings through as "legacy" best effort, which
-    // would let junk through: validate/drop unknown items, charms, classes,
-    // skills and out-of-range stats before the token is stored. Binary tokens
-    // (all the mod sends) are kept only when they are already clean.
-    const sanitized = sanitizeBuildTokenForStorage(token, tokenData, skillsData);
-    if (!sanitized.ok) {
+    // Validate the token shape before creating any custom items.
+    const decodedToken = decodeBuildParam(token, itemData);
+    if (!decodedToken || !new URLSearchParams(decodedToken).has('m')) {
         return NextResponse.json({ error: 'invalid build' }, { status: 400 });
     }
-    const storedToken = sanitized.token;
-
     const name = typeof body?.name === 'string' && body.name.trim() ? body.name.trim().slice(0, BUILD_NAME_MAX) : null;
     if (name && hasBadWords(name)) {
         return NextResponse.json({ error: 'profanity' }, { status: 400 });
     }
-    const tokenVersion = getBuildTokenVersion(storedToken);
-
-    // Delve infusion preferences picked in the armoury ("Preferred Delve
-    // Infusion" on each equipment icon). Only known slot names with short
-    // string values survive.
-    const SLOT_RE = /^(mainhand|offhand|helmet|chestplate|leggings|boots)$/;
-    const sanitizeInfusions = (raw) => {
-        const out = {};
-        if (!raw || typeof raw !== 'object') return out;
-        for (const [slot, value] of Object.entries(raw)) {
-            if (!SLOT_RE.test(slot) || typeof value !== 'string' || !value) continue;
-            const clean = value.trim().slice(0, 64);
-            if (clean && clean !== 'None' && clean !== 'any') out[slot] = clean;
-        }
-        return out;
-    };
-    const infusions = sanitizeInfusions(body?.infusions);
-    const basicInfusions = body?.basicInfusions && typeof body.basicInfusions === 'object' ? body.basicInfusions : {};
-
-    const ownerId = link ? link.discord_id : null;
-    // If this loadout was already saved (from the site or an earlier export),
-    // reuse that build instead of creating a near-duplicate: the mod can't
-    // send site-only state (Revelation, global infusion levels) and its token
-    // stats differ, so the exact-state match below is not enough on its own.
-    const existingRow = findEquivalentBuild(ownerId, storedToken, name, itemData);
-    const existingState = existingRow?.parsedState || null;
-    const state = {
-        token: storedToken,
-        infusions,
-        points:
-            body?.points && typeof body.points === 'object'
-                ? body.points
-                : existingState && existingState.points && typeof existingState.points === 'object'
-                  ? existingState.points
-                  : {},
-        // Site-only settings the mod doesn't normally send ride along on a
-        // re-export. The mod cannot detect an item's Revelation infusion, so
-        // when it uploads delve infusions it states its assumption (on) and
-        // that wins.
-        revelation:
-            typeof body?.revelation === 'boolean'
-                ? body.revelation
-                : existingState
-                  ? Boolean(existingState.revelation)
-                  : false,
-        basicInfusions,
-        globalInfusions:
-            existingState && existingState.globalInfusions && typeof existingState.globalInfusions === 'object'
-                ? existingState.globalInfusions
-                : {},
-    };
-    // Exact-state fallback for a token that can't be fingerprinted.
-    const existingId = existingRow ? existingRow.id : findBuildByState(ownerId, state);
-
-    if (link && !existingId) {
-        // Linked: save to the Discord account, private.
-        const used = countRecentModSaves(link.discord_id, SAVE_BUDGET.minutes);
-        if (used >= SAVE_BUDGET.per) {
-            return NextResponse.json({ error: 'too many saves' }, { status: 429 });
-        }
-    }
-
-    // Daily upload limit: linked accounts are counted from the database (site
-    // and mod saves share the budget); unlinked UUIDs are counted in memory.
     const limits = readRateLimits();
-    if (!existingId) {
-        if (link) {
-            if (limits.buildsPerDay > 0 && countRecentBuilds(link.discord_id) >= limits.buildsPerDay) {
-                return rateLimitResponse({ hint: 'Daily build limit reached. Try again tomorrow.' });
-            }
-        } else {
-            // Keyed on the caller's IP, not the body UUID: the UUID is
-            // client-supplied, so rotating it must not refresh the daily budget.
-            const quota = consumeRateLimit(
-                `anon-mod-build:${getClientIp(request)}`,
-                limits.anonymousBuildsPerDay,
-                dayWindowMs()
-            );
-            if (!quota.allowed) {
-                return rateLimitResponse({
-                    resetAt: quota.resetAt,
-                    hint: 'Daily build limit reached. Try again tomorrow.',
-                });
-            }
-        }
-    }
 
-    // Equipment the site doesn't know about (unreleased/event items) is
-    // uploaded by the mod alongside the build; create those as custom items
-    // on the linked account first so they can be resolved into the summary
-    // below (and shown on build cards).
+    // Equipment/charms the site doesn't know about (unreleased/event/CZ items)
+    // are uploaded by the mod alongside the build. Create them BEFORE the token
+    // is sanitized and merged: otherwise the token's unknown item hashes and
+    // custom charm keys are stripped, leaving a blank saved build.
     let createdItems = [];
     if (link && Array.isArray(body?.items) && body.items.length > 0) {
         const unknown = new Set(
@@ -207,6 +116,96 @@ export async function POST(request) {
                 items: allowed,
                 itemData,
             }).created;
+        }
+    }
+
+    // Decode with the author's custom items (including the ones just created)
+    // merged in, so a token referencing them survives validation intact. The
+    // codec passes unknown strings through as "legacy" best effort, which would
+    // let junk through: validate/drop unknown items, charms, classes, skills
+    // and out-of-range stats before the token is stored. Binary tokens (all the
+    // mod sends) are kept only when they are already clean.
+    const tokenData = mergeReferencedCustomItems(itemData, link ? link.discord_id : null, getBuildItemHashes(token));
+    const sanitized = sanitizeBuildTokenForStorage(token, tokenData, skillsData);
+    if (!sanitized.ok) {
+        return NextResponse.json({ error: 'invalid build' }, { status: 400 });
+    }
+    const storedToken = sanitized.token;
+    const tokenVersion = getBuildTokenVersion(storedToken);
+
+    // Delve infusion preferences picked in the armoury ("Preferred Delve
+    // Infusion" on each equipment icon). Only known slot names with short
+    // string values survive.
+    const SLOT_RE = /^(mainhand|offhand|helmet|chestplate|leggings|boots)$/;
+    const sanitizeInfusions = (raw) => {
+        const out = {};
+        if (!raw || typeof raw !== 'object') return out;
+        for (const [slot, value] of Object.entries(raw)) {
+            if (!SLOT_RE.test(slot) || typeof value !== 'string' || !value) continue;
+            const clean = value.trim().slice(0, 64);
+            if (clean && clean !== 'None' && clean !== 'any') out[slot] = clean;
+        }
+        return out;
+    };
+    const infusions = sanitizeInfusions(body?.infusions);
+    const basicInfusions = body?.basicInfusions && typeof body.basicInfusions === 'object' ? body.basicInfusions : {};
+
+    const ownerId = link ? link.discord_id : null;
+    // If this loadout was already saved (from the site or an earlier export),
+    // reuse that build instead of creating a near-duplicate: the mod can't
+    // send site-only state (Revelation, global infusion levels) and its token
+    // stats differ, so the exact-state match below is not enough on its own.
+    const existingRow = findEquivalentBuild(ownerId, storedToken, name, tokenData);
+    const existingState = existingRow?.parsedState || null;
+    const state = {
+        token: storedToken,
+        infusions,
+        points:
+            body?.points && typeof body.points === 'object'
+                ? body.points
+                : existingState && existingState.points && typeof existingState.points === 'object'
+                  ? existingState.points
+                  : {},
+        // Site-only settings the mod doesn't normally send ride along on a
+        // re-export. The mod cannot detect an item's Revelation infusion, so
+        // when it uploads delve infusions it states its assumption (on) and
+        // that wins.
+        revelation:
+            typeof body?.revelation === 'boolean'
+                ? body.revelation
+                : existingState
+                  ? Boolean(existingState.revelation)
+                  : false,
+        basicInfusions,
+        globalInfusions:
+            existingState && existingState.globalInfusions && typeof existingState.globalInfusions === 'object'
+                ? existingState.globalInfusions
+                : {},
+    };
+    // Exact-state fallback for a token that can't be fingerprinted.
+    const existingId = existingRow ? existingRow.id : findBuildByState(ownerId, state);
+
+    // Daily upload limit: linked accounts are counted from the database (site
+    // and mod saves share the budget); unlinked UUIDs are counted in memory.
+    if (!existingId) {
+        if (link) {
+            if (limits.buildsPerDay > 0 && countRecentBuilds(link.discord_id) >= limits.buildsPerDay) {
+                return rateLimitResponse({ hint: 'Daily build limit reached. Try again tomorrow.' });
+            }
+        } else {
+            // Keyed on the caller's IP, not the body UUID: the UUID is
+            // client-supplied, so rotating it must not refresh the daily budget.
+            const quota = consumeRateLimit(
+                `anon-mod-build:${getClientIp(request)}`,
+                limits.anonymousBuildsPerDay,
+                dayWindowMs()
+            );
+            if (!quota.allowed) {
+                return rateLimitResponse({
+                    resetAt: quota.resetAt,
+                    hint: 'Daily build limit reached. Try again tomorrow.',
+                });
+            }
         }
     }
 

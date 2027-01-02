@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getLinkByUuid, verifyModToken } from '../../../../../lib/sts-builds';
 import { sanctionBlockForId } from '../../../../../lib/moderation';
 import { bodyTooLarge, tooLargeJson } from '../../../../../lib/request-guards';
-import { replaceOwnedCardIds } from '../../../../../lib/card-collection';
+import { addOwnedCardIds } from '../../../../../lib/card-collection';
 
 export const dynamic = 'force-dynamic';
 
@@ -55,7 +55,7 @@ export async function POST(request) {
     if (!cardIds) {
         return NextResponse.json({ error: 'Missing cardIds.' }, { status: 400 });
     }
-    const ownedCardIds = replaceOwnedCardIds(auth.link.discord_id, cardIds);
+    const ownedCardIds = addOwnedCardIds(auth.link.discord_id, cardIds);
     if (!ownedCardIds) {
         return NextResponse.json({ error: 'Invalid cardIds.' }, { status: 400 });
     }

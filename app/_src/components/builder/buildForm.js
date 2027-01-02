@@ -3902,8 +3902,11 @@ export default function BuildForm({
             'snowball',
             'trident',
             'alchemist bag',
+            'misc',
+            'miscellaneous',
+            'written book',
         ];
-        let offhands = ['offhand', 'offhand shield', 'offhand sword'];
+        let offhands = ['offhand', 'offhand shield', 'offhand sword', 'misc', 'miscellaneous', 'written book'];
         let actualItemType = mainhands.includes(itemType.toLowerCase())
             ? 'mainhand'
             : offhands.includes(itemType.toLowerCase())
@@ -4633,11 +4636,18 @@ export default function BuildForm({
                     'snowball',
                     'trident',
                     'alchemist bag',
+                    'misc',
+                    'miscellaneous',
+                    'written book',
                 ],
                 itemData,
                 favouriteSet
             ),
-            offhand: getRelevantItems(['offhand', 'offhand shield', 'offhand sword'], itemData, favouriteSet),
+            offhand: getRelevantItems(
+                ['offhand', 'offhand shield', 'offhand sword', 'misc', 'miscellaneous', 'written book'],
+                itemData,
+                favouriteSet
+            ),
             helmet: getRelevantItems(['helmet'], itemData, favouriteSet),
             chestplate: getRelevantItems(['chestplate'], itemData, favouriteSet),
             leggings: getRelevantItems(['leggings'], itemData, favouriteSet),
